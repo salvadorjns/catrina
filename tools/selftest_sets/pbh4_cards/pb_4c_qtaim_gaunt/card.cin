@@ -1,0 +1,9 @@
+# CATRINA self-test pb_4c_qtaim_gaunt: QTAIM of the DHF Gaunt density (PbH4)
+! DHF Gaunt x2c-SVPall QTAIM
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

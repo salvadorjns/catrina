@@ -1,0 +1,7 @@
+# CATRINA self-test xc_x2c_b3lyp: GKS B3LYP with X2C
+! GKS B3LYP X2C cc-pVDZ-DK
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

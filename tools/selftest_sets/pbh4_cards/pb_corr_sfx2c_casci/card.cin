@@ -1,0 +1,9 @@
+# CATRINA self-test pb_corr_sfx2c_casci: CASCI(4,4) on RHF SFX2C (PbH4, valence)
+! RHF SFX2C CASCI(4,4) x2c-SVPall
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

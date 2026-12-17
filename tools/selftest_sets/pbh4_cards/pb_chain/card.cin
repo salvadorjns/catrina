@@ -1,0 +1,17 @@
+# CATRINA self-test pb_chain: chain: PBE0 SFX2C Opt -> GHF X2C CCSD(T) -> DHF QTAIM at that geometry
+! PBE0 SFX2C x2c-SVPall Opt
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*
+
+$new_job
+! GHF X2C CCSD(T) x2c-SVPall
+* read
+
+$new_job
+! DHF x2c-SVPall QTAIM
+* read

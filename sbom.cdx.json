@@ -1,0 +1,492 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.5",
+ "serialNumber": "urn:uuid:56d4f0a3-1f45-4e3a-8598-a494c4975179",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-12-02T19:55:49.734551+00:00",
+  "component": {
+   "type": "application",
+   "name": "catrina",
+   "version": "1.0.0",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause"
+    }
+   ]
+  }
+ },
+ "components": [
+  {
+   "type": "library",
+   "name": "numpy",
+   "version": "2.5.3",
+   "purl": "pkg:pypi/numpy@2.5.3",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "scipy",
+   "version": "1.18.1",
+   "purl": "pkg:pypi/scipy@1.18.1",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pyscf",
+   "version": "2.15.0",
+   "purl": "pkg:pypi/pyscf@2.15.0",
+   "licenses": [
+    {
+     "expression": "Apache-2.0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "zquatev",
+   "version": "0.2.2",
+   "purl": "pkg:pypi/zquatev@0.2.2",
+   "licenses": [
+    {
+     "expression": "BSD-2-Clause (FreeBSD; upstream README, github.com/qsimulate-open/zquatev)"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "h5py",
+   "version": "3.16.0",
+   "purl": "pkg:pypi/h5py@3.16.0",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "psutil",
+   "version": "7.2.2",
+   "purl": "pkg:pypi/psutil@7.2.2",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "threadpoolctl",
+   "version": "3.7.0",
+   "purl": "pkg:pypi/threadpoolctl@3.7.0",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "matplotlib",
+   "version": "3.11.2",
+   "purl": "pkg:pypi/matplotlib@3.11.2",
+   "licenses": [
+    {
+     "expression": "Matplotlib License (PSF-based, BSD-compatible)"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "PySide6-Essentials",
+   "version": "6.12.0",
+   "purl": "pkg:pypi/pyside6-essentials@6.12.0",
+   "licenses": [
+    {
+     "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    },
+    {
+     "name": "catrina:note",
+     "value": "LGPL-3.0 option used: dynamically linked, unmodified, replaceable by the user"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "shiboken6",
+   "version": "6.12.0",
+   "purl": "pkg:pypi/shiboken6@6.12.0",
+   "licenses": [
+    {
+     "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    },
+    {
+     "name": "catrina:note",
+     "value": "LGPL-3.0 option used (as PySide6)"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "scikit-image",
+   "version": "0.26.0",
+   "purl": "pkg:pypi/scikit-image@0.26.0",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "rdkit",
+   "version": "2026.9.2",
+   "purl": "pkg:pypi/rdkit@2026.9.2",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "numba",
+   "version": "0.68.1",
+   "purl": "pkg:pypi/numba@0.68.1",
+   "licenses": [
+    {
+     "expression": "BSD-2-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "llvmlite",
+   "version": "0.50.0",
+   "purl": "pkg:pypi/llvmlite@0.50.0",
+   "licenses": [
+    {
+     "expression": "BSD-2-Clause AND Apache-2.0 WITH LLVM-exception"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "basis_set_exchange",
+   "version": "0.12",
+   "purl": "pkg:pypi/basis_set_exchange@0.12",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause (license file of the package)"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "jax",
+   "version": "0.12.1",
+   "purl": "pkg:pypi/jax@0.12.1",
+   "licenses": [
+    {
+     "expression": "Apache-2.0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "jaxlib",
+   "version": "0.12.1",
+   "purl": "pkg:pypi/jaxlib@0.12.1",
+   "licenses": [
+    {
+     "expression": "Apache-2.0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "ml_dtypes",
+   "version": "0.7.0",
+   "purl": "pkg:pypi/ml_dtypes@0.7.0",
+   "licenses": [
+    {
+     "expression": "Apache-2.0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "opt_einsum",
+   "version": "3.4.0",
+   "purl": "pkg:pypi/opt_einsum@3.4.0",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "vtk",
+   "version": "9.7.2",
+   "purl": "pkg:pypi/vtk@9.7.2",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pyvista",
+   "version": "0.49.2",
+   "purl": "pkg:pypi/pyvista@0.49.2",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pyvistaqt",
+   "version": "0.13.2",
+   "purl": "pkg:pypi/pyvistaqt@0.13.2",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "Pillow",
+   "version": "12.3.0",
+   "purl": "pkg:pypi/pillow@12.3.0",
+   "licenses": [
+    {
+     "expression": "MIT-CMU"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    },
+    {
+     "name": "catrina:note",
+     "value": "GIF export of the VTK viewer (extra `viz`)"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "block2",
+   "version": "0.5.4",
+   "purl": "pkg:pypi/block2@0.5.4",
+   "licenses": [
+    {
+     "expression": "GPL-3.0-only"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    },
+    {
+     "name": "catrina:note",
+     "value": "GPL-3.0: optional DMRG backend (extra `dmrg`), never shipped with CATRINA; a distribution or wheelhouse that bundles it must follow GPL-3.0"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "PyYAML",
+   "version": "6.0.3",
+   "purl": "pkg:pypi/pyyaml@6.0.3",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "libcint",
+   "licenses": [
+    {
+     "expression": "BSD-2-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:note",
+     "value": "compiled into the PySCF wheel"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "libxc",
+   "licenses": [
+    {
+     "expression": "MPL-2.0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:note",
+     "value": "compiled into the PySCF wheel"
+    }
+   ]
+  }
+ ]
+}

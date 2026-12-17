@@ -1,0 +1,184 @@
+"""Cores and memory that a CATRINA run may use.
+
+Every CATRINA program accepts ``--nprocs N`` and ``--memory SIZE`` (e.g. ``16GB``, ``4000MB``, ``0.5TB``).
+Without them the limits come, in this order, from the environment variables ``CATRINA_NPROCS`` and
+``CATRINA_MEMORY`` (set by the job scripts of ``catrina-submit``), from the allocation of the batch scheduler
+(Slurm, LSF, PBS/Torque, SGE), from the CPU affinity / cgroup of the process, and finally from the machine.
+
+``apply()`` exports the result so that every library and every worker process stays inside it:
+OMP/MKL/OpenBLAS thread variables, PySCF's thread count and ``max_memory``, and ``CATRINA_NPROCS`` /
+``CATRINA_MEMORY_MB`` for the CATRINA engine (its QTAIM worker pool and RAM guard read them).
+"""
+from __future__ import annotations
+
+import os
+import re
+
+_UNITS = {"": 1.0, "B": 1.0 / 2**20, "K": 1.0 / 1024, "KB": 1.0 / 1024, "KIB": 1.0 / 1024, "M": 1.0, "MB": 1.0,
+          "MIB": 1.0, "G": 1024.0, "GB": 1024.0, "GIB": 1024.0, "T": 1024.0**2, "TB": 1024.0**2, "TIB": 1024.0**2}
+
+
+def parse_memory(text, default_unit="MB"):
+    """'16GB' -> 16384.0 (MB). A bare number is read in ``default_unit``. Returns None for empty input."""
+    if text is None:
+        return None
+    if isinstance(text, (int, float)):
+        return float(text) * _UNITS[default_unit.upper()]
+    s = str(text).strip().upper().replace(" ", "")
+    if not s:
+        return None
+    m = re.fullmatch(r"([0-9]*\.?[0-9]+)([A-Z]*)", s)
+    if not m or m.group(2) not in _UNITS:
+        raise ValueError(f"memory '{text}' not understood (examples: 16GB, 4000MB, 0.5TB)")
+    unit = m.group(2) or default_unit.upper()
+    return float(m.group(1)) * _UNITS[unit]
+
+
+def format_memory(mb):
+    mb = float(mb)
+    return f"{mb / 1024:.4g} GB" if mb >= 1024 else f"{mb:.0f} MB"
+
+
+def scheduler_grant(environ=None):
+    """Cores and memory granted by a batch scheduler to this job, from its environment variables."""
+    env = os.environ if environ is None else environ
+    g = {"scheduler": None, "cores": None, "memory_mb": None}
+
+    def _int(k):
+        v = str(env.get(k, "")).strip()
+        m = re.match(r"^(\d+)", v)
+        return int(m.group(1)) if m else None
+
+    if env.get("SLURM_JOB_ID"):
+        g["scheduler"] = "slurm"
+        cpt = _int("SLURM_CPUS_PER_TASK")
+        ntasks = _int("SLURM_NTASKS") or 1
+        g["cores"] = (cpt * ntasks) if cpt else (_int("SLURM_CPUS_ON_NODE") or _int("SLURM_JOB_CPUS_PER_NODE"))
+        if _int("SLURM_MEM_PER_NODE"):
+            g["memory_mb"] = float(_int("SLURM_MEM_PER_NODE"))
+        elif _int("SLURM_MEM_PER_CPU") and g["cores"]:
+            g["memory_mb"] = float(_int("SLURM_MEM_PER_CPU")) * g["cores"]
+    elif env.get("LSB_JOBID"):
+        g["scheduler"] = "lsf"
+        g["cores"] = _int("LSB_DJOB_NUMPROC") or _int("LSB_MAX_NUM_PROCESSORS")
+    elif env.get("PBS_JOBID"):
+        g["scheduler"] = "pbs"
+        g["cores"] = _int("PBS_NP") or _int("NCPUS") or _int("PBS_NUM_PPN")
+        mem = env.get("PBS_RESC_MEM") or env.get("PBS_RESC_TOTAL_MEM")
+        if mem:
+            try:
+                g["memory_mb"] = parse_memory(str(mem).lower().replace("b", "B").upper(), "B")
+            except ValueError:
+                pass
+    elif env.get("JOB_ID") and env.get("NSLOTS"):
+        g["scheduler"] = "sge"
+        g["cores"] = _int("NSLOTS")
+    return g
+
+
+def machine():
+    """Logical CPUs usable by this process and memory (MB) of the machine or of its cgroup."""
+    try:
+        cpus = len(os.sched_getaffinity(0))
+    except Exception:
+        cpus = os.cpu_count() or 1
+    total = avail = None
+    try:
+        import psutil
+        vm = psutil.virtual_memory()
+        total, avail = vm.total / 2**20, vm.available / 2**20
+    except Exception:
+        pass
+    for f in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            raw = open(f).read().strip()
+            if raw != "max" and int(raw) > 0:
+                lim = int(raw) / 2**20
+                if total is None or lim < total:
+                    total = lim
+                    avail = min(avail, lim) if avail else lim
+        except Exception:
+            continue
+    return {"cores": max(1, int(cpus)), "memory_mb": total, "available_mb": avail}
+
+
+def resolve(nprocs=None, memory=None, environ=None):
+    """Return {'cores', 'memory_mb', 'source'}: explicit options, CATRINA_* variables, scheduler, machine."""
+    env = os.environ if environ is None else environ
+    mach = machine()
+    grant = scheduler_grant(env)
+    cs, ms = [], []
+    if nprocs not in (None, "", 0, "0"):
+        cores = int(nprocs); cs.append("--nprocs")
+    elif str(env.get("CATRINA_NPROCS", "")).strip().isdigit() and int(env["CATRINA_NPROCS"]) > 0:
+        cores = int(env["CATRINA_NPROCS"]); cs.append("CATRINA_NPROCS")
+    elif grant["cores"]:
+        cores = int(grant["cores"]); cs.append(f"{grant['scheduler']} allocation")
+    else:
+        cores = mach["cores"]; cs.append("machine")
+    if cores > mach["cores"]:
+        cores = mach["cores"]; cs.append(f"clamped to the {mach['cores']} usable CPUs")
+    mem = None
+    if memory not in (None, "", 0, "0"):
+        mem = parse_memory(memory, "MB"); ms.append("--memory")
+    elif env.get("CATRINA_MEMORY"):
+        mem = parse_memory(env["CATRINA_MEMORY"], "MB"); ms.append("CATRINA_MEMORY")
+    elif str(env.get("CATRINA_MEMORY_MB", "")).strip():
+        mem = float(env["CATRINA_MEMORY_MB"]); ms.append("CATRINA_MEMORY_MB")
+    elif grant["memory_mb"]:
+        mem = float(grant["memory_mb"]); ms.append(f"{grant['scheduler']} allocation")
+    else:
+        mem = mach["memory_mb"]; ms.append("machine")
+    if mem and mach["memory_mb"] and mem > mach["memory_mb"]:
+        mem = mach["memory_mb"]; ms.append(f"clamped to the {format_memory(mach['memory_mb'])} of the machine")
+    return {"cores": int(max(1, cores)), "memory_mb": float(mem) if mem else None,
+            "source": f"cores: {', '.join(cs)}; memory: {', '.join(ms)}", "memory_source": ms[0],
+            "scheduler": grant["scheduler"]}
+
+
+def apply(nprocs=None, memory=None, environ=None, pyscf=True):
+    """Resolve the limits and export them (environment of this process and of its children, PySCF)."""
+    env = os.environ if environ is None else environ
+    r = resolve(nprocs, memory, env)
+    n = str(r["cores"])
+    explicit = nprocs not in (None, "", 0, "0") or bool(env.get("CATRINA_NPROCS"))
+    for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMBA_NUM_THREADS"):
+        if explicit or not env.get(k):
+            env[k] = n
+    env["CATRINA_NPROCS"] = n
+    if r["memory_mb"] and r["memory_source"] != "machine":
+        env["CATRINA_MEMORY_MB"] = f"{r['memory_mb']:.0f}"
+        # PySCF reads PYSCF_MAX_MEMORY (MB) for the default Mole.max_memory
+        env["PYSCF_MAX_MEMORY"] = f"{0.85 * r['memory_mb']:.0f}"
+    if pyscf:
+        try:
+            from pyscf import lib
+            lib.num_threads(r["cores"])
+            if r["memory_mb"] and env.get("CATRINA_MEMORY_MB"):
+                from pyscf import __config__, gto
+                __config__.MAX_MEMORY = int(0.85 * r["memory_mb"])
+                gto.Mole.max_memory = int(0.85 * r["memory_mb"])    # class default read when a Mole is built
+        except Exception:
+            pass
+    return r
+
+
+def memory_cap_mb(environ=None):
+    """The CATRINA memory budget in MB (CATRINA_MEMORY_MB), or None."""
+    env = os.environ if environ is None else environ
+    try:
+        v = float(env.get("CATRINA_MEMORY_MB", "") or 0)
+        return v if v > 0 else None
+    except ValueError:
+        return None
+
+
+def add_arguments(parser):
+    """--nprocs and --memory for an argparse parser."""
+    parser.add_argument("--nprocs", "--cores", dest="nprocs", type=int, default=None,
+                        help="CPU cores to use (default: the scheduler allocation, CATRINA_NPROCS, or all the cores "
+                             "this process may use)")
+    parser.add_argument("--memory", "--ram", dest="memory", default=None,
+                        help="memory to use, e.g. 16GB or 4000MB (default: the scheduler allocation, CATRINA_MEMORY, "
+                             "or the memory of the machine)")
+    return parser

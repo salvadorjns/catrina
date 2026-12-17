@@ -1,0 +1,7 @@
+# CATRINA self-test scf_uks_sfx2c: UKS PBE0 with the SFX2C Hamiltonian (cc-pVDZ-DK)
+! UKS PBE0 SFX2C cc-pVDZ-DK TightSCF
+* xyz 1 2
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

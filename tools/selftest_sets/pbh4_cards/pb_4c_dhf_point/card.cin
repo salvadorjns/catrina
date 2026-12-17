@@ -1,0 +1,9 @@
+# CATRINA self-test pb_4c_dhf_point: DHF, point nucleus (PbH4)
+! DHF x2c-SVPall PointNucleus
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

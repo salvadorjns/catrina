@@ -1,0 +1,1000 @@
+"""catrina-scf: CATRINA's own SCF from a structure file (no external program).
+
+    catrina-scf water.xyz --basis cc-pVDZ --method rks --xc b3lyp
+    catrina-scf auh.xyz --basis dyall-v2z --method gks --xc pbe0 --hamiltonian x2c1e
+    catrina-scf water.xyz --basis cc-pVDZ --method rhf --eri cd --cd-tau 1e-6
+    catrina-scf water.xyz --basis 6-31G --method dks --xc b3lyp           # four-component Dirac-Kohn-Sham
+
+Writes <name>_scf.json (energies, convergence history, orbital energies, provenance) next to the input
+or in --outdir, and a Molden file for the nonrelativistic/one-component cases.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+
+def build(args):
+    from catrina import molecule as cmol
+    from catrina.native import build_pyscf_molecule
+    mass = None
+    m = cmol.load(args.structure, charge=args.charge, multiplicity=args.multiplicity)
+    if args.nuclear_mass_numbers:
+        mass = _mass_numbers(args.nuclear_mass_numbers, list(m.symbols))
+    mol, bprov, nuc = build_pyscf_molecule(m, args.basis, finite_nucleus=not args.point_nucleus, mass_overrides=mass)
+    return m, mol, bprov, nuc
+
+
+def _mass_numbers(spec, symbols):
+    """--nuclear-mass-numbers: '18,2,2' (atom order) or 'O=18,H=2' (per element) -> {element: A}.  The finite
+    nucleus is set per element, so atoms of one element share a mass number."""
+    out = {}
+    items = [x.strip() for x in str(spec).split(",") if x.strip()]
+    if all("=" in x for x in items):
+        for x in items:
+            k, v = x.split("=", 1)
+            k = k.strip()
+            if k.isdigit():                                   # 1-based atom number = mass number
+                k = symbols[int(k) - 1]
+            out[k.capitalize()] = int(v)
+    else:
+        if len(items) != len(symbols):
+            raise SystemExit(f"--nuclear-mass-numbers: {len(items)} values for {len(symbols)} atoms "
+                             f"(give one per atom in order, or element=A)")
+        for sym, v in zip(symbols, items):
+            if sym in out and out[sym] != int(v):
+                raise SystemExit(f"--nuclear-mass-numbers: two mass numbers for {sym} ({out[sym]}, {v}); the "
+                                 f"finite nucleus is set per element")
+            out[sym] = int(v)
+    return out
+
+
+def _guess(args, mol, log):
+    """Starting density from the orbitals of another program's file, projected onto this basis."""
+    src = args.guess_from
+    if str(src).lower() == "none":
+        return None
+    from catrina import wavefunction_io as W
+    from catrina import checkpoint as CK
+    if str(src).lower() == "auto":
+        if str(args.structure).lower().endswith(".cchk"):
+            src = args.structure
+        elif str(args.structure).startswith("smiles:") or not W.is_wavefunction_file(args.structure):
+            return None
+        else:
+            src = args.structure
+    if str(src).lower().endswith(".cchk"):
+        if not Path(src).is_file():
+            raise SystemExit(f"--guess-from: {src} not found")
+        return CK.restart_density(src, mol, args.method, log=log)
+    if args.method not in ("rhf", "uhf", "rks", "uks"):
+        log(f"--guess-from: orbitals of {Path(src).name} not used for {args.method} (standard guess)")
+        return None
+    try:
+        wf = W.wavefunction(src)
+    except Exception as exc:
+        log(f"--guess-from: {Path(src).name} gives no usable orbitals ({exc}); standard guess")
+        return None
+    from pyscf.scf import addons
+    dms = [(c * np.asarray(o)) @ c.T for c, o in zip(wf.C, wf.occ)]
+    if len(dms) == 1 and args.method in ("uhf", "uks"):
+        dms = [dms[0] / 2, dms[0] / 2]
+    elif len(dms) == 2 and args.method in ("rhf", "rks"):
+        dms = [dms[0] + dms[1]]
+    try:
+        proj = [addons.project_dm_nr2nr(wf.mol, d, mol) for d in dms]
+    except Exception as exc:
+        log(f"--guess-from: projection failed ({exc}); standard guess")
+        return None
+    S = mol.intor("int1e_ovlp")
+    ne = sum(float(np.einsum("ij,ji->", d, S)) for d in proj)
+    log(f"starting orbitals: {wf.raw.program} {wf.raw.fmt} file {Path(src).name} ({wf.raw.kind}), density projected "
+        f"onto this basis ({ne:.4f} of {mol.nelectron} electrons)")
+    return proj[0] if args.method in ("rhf", "rks") else np.array(proj)
+
+
+def _fukui(args, mol, log):
+    """Finite-difference Fukui functions with the same method and Hamiltonian (any of rhf ... dks);
+    restricted methods switch to their unrestricted variant for the odd-electron ions."""
+    from pyscf.dft import gen_grid
+    from pyscf.tools.cubegen import Cube as _Cube
+    from catrina import electronic_state as es
+    from catrina.engine import density_descriptors as dd
+
+    def build(charge, _spin):
+        m = mol.copy()
+        m.charge = charge
+        m.spin = (mol.nelectron - (charge - mol.charge)) % 2
+        m.build(False, False)
+        return m
+
+    states = {}
+
+    def state(m):
+        if m.charge not in states:
+            meth = args.method
+            if m.spin and meth in ("rhf", "rks"):
+                meth = "u" + meth[1:]
+            spec = {"method": meth, "xc": args.xc, "hamiltonian": "dc" if meth in ("dhf", "dks") else args.hamiltonian,
+                    "eri": args.eri}
+            st = es.run_state(m, spec, conv=args.conv, max_iter=args.max_iter, grid_level=args.grid_level,
+                              cd_tau=args.cd_tau, auxbasis=args.auxbasis)
+            if not st.converged:
+                raise RuntimeError(f"SCF for charge {m.charge} did not converge")
+            states[m.charge] = st
+        return states[m.charge]
+
+    rho = lambda m, P: es.density_on_points(m, state(m).dm4, P)
+    g = gen_grid.Grids(mol); g.level = args.grid_level; g.build()
+    f = dd.fukui(build, None, g.coords, g.weights, rho_runner=rho)
+    labels = [mol.atom_pure_symbol(i) + str(i + 1) for i in range(mol.natm)]
+    res = {"integrals": f["integrals"],
+           "condensed_hirshfeld": {k: dict(zip(labels, v)) for k, v in f["condensed"].items()},
+           "picture_change": state(mol).provenance["picture_change"]}
+    outdir = Path(args.outdir) if args.outdir else Path(".")
+    cb = _Cube(mol, 60, 60, 60, margin=4.0)
+    pts = cb.get_coords()
+    r = {dq: rho(build(mol.charge + dq, None), pts) for dq in (-1, 0, 1)}
+    for name, v in (("f_plus", r[-1] - r[0]), ("f_minus", r[0] - r[1]), ("dual", r[-1] - 2 * r[0] + r[1])):
+        path = outdir / f"fukui_{name}.cube"
+        cb.write(v.reshape(cb.nx, cb.ny, cb.nz), str(path), comment=f"CATRINA Fukui {name} ({args.method})")
+        res[name + "_cube"] = str(path)
+    ch = res["condensed_hirshfeld"]
+    log("Fukui functions condensed on Hirshfeld atoms:")
+    log(f"  {'atom':>6} " + " ".join(f"{k:>10}" for k in ch))
+    for lab in labels:
+        log(f"  {lab:>6} " + " ".join(f"{ch[k][lab]:10.4f}" for k in ch))
+    return res
+
+
+def _print_orbitals(args, mol, out, log):
+    """Energy components, every orbital energy with its occupation, HOMO and LUMO, written live to the output."""
+    from catrina import thermo as TH
+    ev = 27.211386245988
+    log("")
+    log(f"SCF RESULT  E = {out.get('e_tot', float('nan')):.12f} Eh   converged: {out.get('converged')}   "
+        f"cycles: {out.get('iterations')}")
+    for k, lab in (("e_nuc", "nuclear repulsion"), ("e_one", "one-electron"), ("e_coul", "Coulomb"),
+                   ("e_exch", "exchange (HF)"), ("e_xc", "exchange-correlation (DFT)"), ("s2", "<S**2>")):
+        if out.get(k) is not None:
+            log(f"  {lab:<28s}{out[k]:20.12f}")
+    for k, v in (out.get("energy_terms") or {}).items():
+        if isinstance(v, (int, float)):
+            log(f"  {k:<28s}{v:20.12f}")
+    moe = out.get("orbital_energies")
+    if moe is None:
+        moe = out.get("positive_energy_orbital_energies")
+    if moe is None:
+        return
+    fr = TH.frontier(args.method, int(mol.nelectron), int(mol.spin), moe)
+    if fr:
+        out["frontier_orbitals"] = fr
+    arr = np.asarray(moe, float)
+    chans = [("alpha", arr[0]), ("beta", arr[1])] if arr.ndim == 2 and args.method in ("uhf", "uks") else [("", arr.ravel())]
+    for lab, e in chans:
+        e = np.sort(e)
+        if args.method in ("dhf", "dks"):
+            e = e[e > -137.035999 ** 2]
+        if fr and lab:
+            nocc = fr["nocc"][0 if lab == "alpha" else 1]
+        elif fr:
+            nocc = fr["nocc"]
+        else:
+            nocc = 0
+        occ = 2.0 if args.method in ("rhf", "rks") else 1.0
+        log(f"ORBITAL ENERGIES{' (' + lab + ')' if lab else ''}{' (positive-energy spinors)' if args.method in ('dhf', 'dks') else ''}")
+        log("    NO    OCC          E(Eh)              E(eV)")
+        for i, x in enumerate(e):
+            tag = "  <- HOMO" if i == nocc - 1 else ("  <- LUMO" if i == nocc else "")
+            o = occ if i < nocc else 0.0
+            if args.method in ("rhf", "rks") and mol.nelectron % 2 and i == nocc - 1:
+                o = 1.0
+            log(f"  {i + 1:4d}  {o:6.4f} {x:18.10f} {x * ev:18.6f}{tag}")
+    for ln in TH.frontier_lines(fr):
+        log(ln)
+
+
+def _geometry(args, mol, log):
+    from catrina.geometry import Surface, optimize, harmonic
+    meth = args.method
+    spec = {"method": meth, "xc": args.xc, "hamiltonian": "dc" if meth in ("dhf", "dks") else args.hamiltonian,
+            "eri": args.eri}
+    srf = Surface(mol, spec, log=log)
+    x = mol.atom_coords()
+    res = {}
+    if args.optimize:
+        from catrina import checkpoint as CK
+        outdir0, name0 = _outdir_name(args)
+        ck = outdir0 / f"{name0}_{args.method}.cchk"
+
+        def keep(xb, e, g, k):
+            CK.write(ck, mol, method=args.method, xc=args.xc, hamiltonian=args.hamiltonian, basis_spec=args.basis,
+                     e_tot=e, converged=False, coords_bohr=xb,
+                     info={"optimization_in_progress": True, "step": k, "max_gradient": float(np.abs(g).max())})
+        o = optimize(srf, x, on_step=keep)
+        x = o["coords_bohr"]
+        res["optimization"] = {k: v for k, v in o.items() if k != "coords_bohr"}
+        res["optimized_coords_bohr"] = x.tolist()
+        outdir = Path(args.outdir) if args.outdir else Path(".")
+        name = "smiles" if args.structure.startswith("smiles:") else Path(args.structure).stem
+        A = 0.529177210903
+        lines = [str(mol.natm), f"CATRINA {meth} optimized, E = {o['energy']:.10f} Eh"]
+        lines += [f"{mol.atom_pure_symbol(i)} {x[i,0]*A:.8f} {x[i,1]*A:.8f} {x[i,2]*A:.8f}" for i in range(mol.natm)]
+        (outdir / f"{name}_opt.xyz").write_text("\n".join(lines) + "\n")
+        res["optimized_xyz"] = str(outdir / f"{name}_opt.xyz")
+        log(f"optimized: E = {o['energy']:.10f} Eh in {o['iterations']} steps; converged = {o['converged']}")
+        log("optimized geometry (Angstrom):")
+        for ln in lines[2:]:
+            log("  " + ln)
+    e_here = res.get("optimization", {}).get("energy")
+    try:
+        # SCF at the final geometry: orbital energies, HOMO/LUMO (as ORCA prints them after an optimization)
+        from catrina import thermo as TH
+        e_fin, st_fin, _m = srf.energy(x, want_state=True)
+        e_here = float(e_fin)
+        if st_fin.mo_energy is not None:
+            moe = np.asarray(st_fin.mo_energy)
+            res["final_orbital_energies"] = moe.tolist()
+            fr = TH.frontier(args.method, int(mol.nelectron), int(mol.spin), moe)
+            if fr:
+                res["frontier_orbitals"] = fr
+                log(f"orbitals at the {'optimized' if args.optimize else 'final'} geometry (E = {e_fin:.12f} Eh):")
+                for ln in TH.frontier_lines(fr):
+                    log(ln)
+    except Exception as exc:
+        log(f"(orbital energies at the final geometry not available: {exc})")
+    if args.frequencies:
+        iso = {int(k) - 1: int(v) for k, v in (t.split("=") for t in args.isotopes.split(",") if t.strip())}
+        h = harmonic(srf, x, mass_numbers=iso or None)
+        res["masses_u"] = h["masses_u"]
+        res["frequencies_cm1"] = h["frequencies_cm1"].tolist()
+        mw = np.repeat(np.asarray(h["masses_u"]), 3)
+        res["modes_cartesian"] = (np.asarray(h["modes_mass_weighted"]) / np.sqrt(mw)[:, None]).tolist()
+        res["coords_angstrom"] = (np.asarray(x).reshape(-1, 3) * 0.529177210903).tolist()
+        res["symbols"] = [mol.atom_pure_symbol(i) for i in range(mol.natm)]
+        if args.raman:
+            if args.method not in ("rhf", "rks") or args.hamiltonian != "nr":
+                raise SystemExit("--raman: analytic polarizabilities need a nonrelativistic rhf/rks state")
+            from catrina.properties import polarizability_response, raman_activities
+            from catrina.scf_native import NativeSCF
+
+            def afn(m):
+                sc = NativeSCF(m, args.method, "nr", args.xc, args.eri)
+                return polarizability_response(sc, sc.kernel())
+            res["raman_activities_A4_amu"] = raman_activities(mol, None, x, h["modes_mass_weighted"], h["masses_u"],
+                                                              alpha_fn=afn).tolist()
+        res["ir_intensities_km_mol"] = h["ir_intensities_km_mol"].tolist()
+        log("harmonic frequencies (cm-1): " + ", ".join(f"{f:.1f}" for f in h["frequencies_cm1"]))
+        log("")
+        log("  mode   frequency (cm-1)   IR intensity (km/mol)")
+        for k_, (f_, i_) in enumerate(zip(h["frequencies_cm1"], h["ir_intensities_km_mol"])):
+            log(f"  {k_ + 1:4d} {f_:16.2f}{'i' if f_ < 0 else ' '} {i_:20.4f}")
+        try:
+            from catrina import thermo as TH
+            from catrina.structure_tools import analyse
+            syms = [mol.atom_pure_symbol(i) for i in range(mol.natm)]
+            pg = analyse(syms, np.asarray(x).reshape(-1, 3), mol.charge, mol.spin + 1).get("point_group", "C1")
+            if e_here is None:
+                e_here = srf.energy(x)
+            tt = TH.thermochemistry(h["frequencies_cm1"], h["masses_u"], x, e_here, multiplicity=mol.spin + 1,
+                                    point_group=pg, temperature=args.thermo_temperature, pressure_atm=args.pressure,
+                                    symmetry=args.symmetry_number)
+            res["thermochemistry"] = tt
+            for ln in TH.report_lines(tt):
+                log(ln)
+        except Exception as exc:
+            log(f"(thermochemistry not available: {exc})")
+    res["energy_evaluations"] = srf.calls
+    return res
+
+
+def _excited(args, s, r, log):
+    from catrina.tddft import LinearResponse, spectrum, EV
+    kind = ("CIS" if args.tda else "TDHF") if not s.dft else ("TDA" if args.tda else "TDDFT")
+    if s.kind == "r" and args.hamiltonian == "nr":
+        lr = LinearResponse(s, r, singlet=not args.triplets, tda=args.tda)
+        w, f = lr.kernel(args.excited)
+        res = {"method": f"{kind} ({'triplet' if args.triplets else 'singlet'})", "transition_dipoles_au": lr.tdm.T.tolist()}
+    else:
+        # open-shell (UHF/UKS, spin-conserving), generalized (GHF) and two-component X2C references: matrix-free
+        # spin-orbital solver; transition dipoles with the picture-changed operator
+        if args.triplets:
+            raise SystemExit("--triplets: only for closed-shell rhf/rks references (other references give all states)")
+        from catrina.response import MatrixFreeResponse
+        lr = MatrixFreeResponse(s, r, tda=args.tda)
+        w, f = lr.kernel(args.excited, log=log)
+        keep = w > 1e-4
+        if not keep.all():
+            log(f"{int((~keep).sum())} root(s) below 1e-4 Eh dropped (rotations within a degenerate open-shell ground "
+                f"state, e.g. the pi components of a 2Pi state)")
+            w, f = w[keep], f[keep]
+        res = {"method": f"{kind} ({s.kind}-reference, spin-orbital, matrix-free)", "converged": lr.converged}
+    res.update({"energies_hartree": w.tolist(), "energies_ev": (w * EV).tolist(),
+                "wavelengths_nm": (1239.8419843320026 / (w * EV)).tolist(), "oscillator_strengths": f.tolist()})
+    for k, (e, ff) in enumerate(zip(w * EV, f), 1):
+        log(f"excited state {k}: {e:.4f} eV ({1239.8419843320026 / e:.1f} nm)  f = {ff:.5f}")
+    if not args.triplets:
+        outdir = Path(args.outdir) if args.outdir else Path(".")
+        name = "smiles" if args.structure.startswith("smiles:") else Path(args.structure).stem
+        x, eps = spectrum(w * EV, f, args.fwhm)
+        csv = outdir / f"{name}_uvvis.csv"
+        csv.write_text("energy_eV,wavelength_nm,epsilon_L_mol-1_cm-1\n" +
+                       "\n".join(f"{a:.5f},{1239.8419843320026 / a if a > 0 else 0:.3f},{b:.6g}" for a, b in zip(x, eps)))
+        try:
+            import matplotlib
+            matplotlib.use("Agg")
+            import matplotlib.pyplot as plt
+            fig, ax = plt.subplots(figsize=(6, 3.4))
+            ax.plot(x, eps, color="#1f4e79", lw=1.6)
+            ax2 = ax.twinx()
+            ax2.vlines(w * EV, 0, f, color="#c0392b", lw=1.2)
+            ax.set_xlabel("Excitation energy (eV)"); ax.set_ylabel(r"$\varepsilon$ (L mol$^{-1}$ cm$^{-1}$)")
+            ax2.set_ylabel("Oscillator strength"); ax2.set_ylim(bottom=0); ax.set_ylim(bottom=0)
+            ax.set_title(f"{kind} absorption spectrum (FWHM {args.fwhm} eV)", fontsize=9)
+            fig.tight_layout(); fig.savefig(outdir / f"{name}_uvvis.png", dpi=200); plt.close(fig)
+            res["spectrum_png"] = str(outdir / f"{name}_uvvis.png")
+        except Exception as exc:                                         # plotting is optional
+            log(f"spectrum plot skipped: {exc}")
+        res["spectrum_csv"] = str(csv)
+    return res
+
+
+def _iqa(args, mol, r, nmodel, env, log):
+    """Interacting quantum atoms of the converged nonrelativistic state (fail-closed otherwise)."""
+    from catrina import iqa
+    if args.hamiltonian != "nr" or args.method not in ("rhf", "uhf", "rks", "uks"):
+        raise SystemExit("--iqa: only nonrelativistic rhf/uhf/rks/uks states; relativistic IQA is not implemented "
+                         "(ZORA self energies are gauge dependent; a 2c/4c formulation is a research problem)")
+    if nmodel is not None or env is not None or args.field or args.point_charges:
+        raise SystemExit("--iqa: external fields, point charges, PCM, FDE, Fermi nuclei and QED potentials are not "
+                         "partitioned; run IQA on the isolated molecule")
+    if args.iqa_wavefunction == "scf":
+        res = iqa.iqa_from_scf(mol, r, partition=args.iqa, level=args.iqa_grid, log=log)
+    else:
+        if args.method != "rhf":
+            raise SystemExit("--iqa-wavefunction needs --method rhf")
+        from pyscf import scf as pscf
+        mf = pscf.RHF(mol)
+        mf.mo_coeff, mf.mo_occ, mf.mo_energy = np.asarray(r.mo_coeff), np.asarray(r.mo_occ), np.asarray(r.mo_energy)
+        mf.e_tot, mf.converged = r.e_tot, True
+        ncas = nel = None
+        if args.iqa_wavefunction == "casscf":
+            ncas, nel = (int(x) for x in args.iqa_cas.split(","))
+        res, ecorr = iqa.iqa_correlated(mol, mf, args.iqa_wavefunction, partition=args.iqa, level=args.iqa_grid,
+                                        ncas=ncas, nelecas=nel, log=log)
+    log(iqa.format_table(res))
+    return res.to_dict()
+
+
+def _write_checkpoint(args, mol, ctx, out, path):
+    from catrina import checkpoint as CK
+    geo = (out.get("geometry") or {}).get("optimized_coords_bohr")
+    extra = {}
+    no = out.get("natural_orbitals") or {}
+    if no.get("_arrays"):
+        extra = no.pop("_arrays")
+    d, r = ctx.get("dirac"), ctx.get("result")
+    common = dict(method=args.method, xc=args.xc, basis_spec=args.basis, coords_bohr=geo, extra_arrays=extra,
+                  converged=out.get("converged"), e_tot=out.get("e_tot"))
+    if d is not None:
+        return CK.write(path, mol, hamiltonian="dc", mo_coeff=d.mo_coeff, mo_energy=d.mo_energy, dm=d.dm,
+                        n_negative_energy=d.n_negative_energy, info={"interaction": args.interaction}, **common)
+    if r is not None:
+        return CK.write(path, mol, hamiltonian=args.hamiltonian, mo_coeff=r.mo_coeff, mo_occ=r.mo_occ,
+                        mo_energy=r.mo_energy, dm=r.dm, **common)
+    return CK.write(path, mol, hamiltonian=args.hamiltonian, **common)
+
+
+def _recoil(args, mol, ctx, log):
+    """Nuclear recoil (finite nuclear mass): normal and specific mass shifts of every nucleus (Hughes-Eckart)."""
+    from catrina import recoil
+    r = ctx.get("result")
+    if r is None:
+        raise SystemExit("--recoil: rhf/uhf/ghf/rks/uks/gks states (the four-component recoil operator is not "
+                         "implemented)")
+    syms = [mol.atom_pure_symbol(i) for i in range(mol.natm)]
+    mm = _mass_numbers(args.nuclear_mass_numbers, syms) if args.nuclear_mass_numbers else {}
+    masses = [mm.get(sy) for sy in syms]
+    out = []
+    for i in range(mol.natm):
+        M = recoil.nuclear_mass_me(mol, i, masses[i] if i < len(masses) else None)
+        ms = recoil.mass_shifts_determinant(mol, np.asarray(r.dm), M)
+        ms.update(atom=i + 1, symbol=mol.atom_pure_symbol(i), nuclear_mass_me=float(M))
+        out.append(ms)
+        log(f"nuclear recoil {mol.atom_pure_symbol(i)}{i + 1}: M = {M:.3f} m_e  NMS = {ms['NMS']:.10f}  "
+            f"SMS = {ms['SMS']:.10f}  total = {ms['total']:.10f} Eh")
+    return {"operator": "nonrelativistic recoil (1/2M)(sum p_i)^2: NMS + SMS (Hughes & Eckart 1930)",
+            "nuclei": out, "note": "one-body of a determinant; exact for one nucleus (atoms), per-nucleus "
+                                   "first-order estimate in molecules"}
+
+
+def _natural_orbitals(args, mol, r, log):
+    """Natural orbitals and occupation numbers: of a correlated wave function on the rhf/uhf orbitals (mp2, cisd,
+    ccsd) or of the UHF/UKS density (uno). Writes <name>_<kind>_no.molden."""
+    from pyscf import scf as pscf
+    from pyscf.tools import molden
+    kind = args.natural_orbitals
+    if r is None or args.method not in ("rhf", "uhf", "rks", "uks") or args.hamiltonian != "nr":
+        raise SystemExit("--natural-orbitals: nonrelativistic rhf/uhf (correlated) or uhf/uks (uno) states")
+    if kind != "uno" and args.method not in ("rhf", "uhf"):
+        raise SystemExit("--natural-orbitals mp2/cisd/ccsd: on rhf or uhf orbitals")
+    if kind == "uno" and args.method not in ("uhf", "uks"):
+        raise SystemExit("--natural-orbitals uno: of a uhf/uks state")
+    S = mol.intor("int1e_ovlp")
+    unr = args.method in ("uhf", "uks")
+    mf = (pscf.UHF if unr else pscf.RHF)(mol)
+    mf.mo_coeff, mf.mo_occ, mf.mo_energy = np.asarray(r.mo_coeff), np.asarray(r.mo_occ), np.asarray(r.mo_energy)
+    mf.e_tot, mf.converged = r.e_tot, True
+    ecorr = None
+    if kind == "uno":
+        D = np.asarray(r.dm); D = D[0] + D[1]
+        C = None
+    else:
+        from pyscf import mp, ci, cc
+        solver = {"mp2": mp.MP2, "cisd": ci.CISD, "ccsd": cc.CCSD}[kind](mf)
+        solver.verbose = 0
+        solver.kernel()
+        ecorr = float(solver.e_corr)
+        D_mo = solver.make_rdm1()
+        C = mf.mo_coeff
+        if unr:
+            D = C[0] @ D_mo[0] @ C[0].T + C[1] @ D_mo[1] @ C[1].T
+        else:
+            D = C @ D_mo @ C.T
+    # natural orbitals: S^1/2 D S^1/2 eigenvectors, back-transformed
+    w, U = np.linalg.eigh(S)
+    Sh, Smh = (U * np.sqrt(w)) @ U.T, (U / np.sqrt(w)) @ U.T
+    n, V = np.linalg.eigh(Sh @ D @ Sh)
+    order = np.argsort(-n)
+    n, V = n[order], V[:, order]
+    Cno = Smh @ V
+    outdir, name = _outdir_name(args)
+    path = outdir / f"{name}_{kind}_no.molden"
+    with open(path, "w") as fh:
+        molden.header(mol, fh)
+        molden.orbital_coeff(mol, fh, Cno, ene=np.zeros_like(n), occ=n)
+    k = int(np.sum(n > 1e-6))
+    frac = [float(x) for x in n if 0.02 < x < 1.98]
+    log(f"natural orbitals ({kind}): occupations " + ", ".join(f"{x:.5f}" for x in n[:min(len(n), 12)])
+        + (f"; correlation energy {ecorr:.10f} Eh" if ecorr is not None else "") + f"; written to {path.name}")
+    res = {"kind": kind, "occupations": n.tolist(), "n_electrons": float(n.sum()), "molden": str(path),
+           "fractionally_occupied": frac, "n_occupied_above_1e-6": k,
+           "suggested_active_space": {"electrons": int(round(sum(frac))), "orbitals": len(frac)},
+           "_arrays": {"no_coeff": Cno, "no_occ": n}}
+    if ecorr is not None:
+        res["e_corr"] = ecorr
+        res["e_tot_correlated"] = float(r.e_tot + ecorr)
+    return res
+
+
+def build_parser():
+    """The catrina-scf command-line parser (also used to check the worked examples)."""
+    p = argparse.ArgumentParser(prog="catrina-scf", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("structure", help="molecule: a structure (.xyz/.mol/.sdf/.pdb/.mol2/.cube), smiles:<string>, or a file "
+                   "of another program (Gaussian .fchk/.chk/.log/.gjf, GAMESS .log/.dat/.inp, ORCA .gbw/.out/.inp, "
+                   "Molden, .wfx/.wfn, Psi4/NWChem/Molpro/Q-Chem/Dalton/Molcas outputs): its geometry, charge and "
+                   "multiplicity are used, and its orbitals as the starting guess (see --guess-from)")
+    p.add_argument("--basis", default="cc-pVDZ", help="basis specification, e.g. 'cc-pVDZ; Au=dyall-v2z'")
+    p.add_argument("--charge", type=int, default=None,
+                   help='total molecular charge (default: from the file, else 0)')
+    p.add_argument("--guess-from", default="auto",
+                   help="starting orbitals: 'auto' (the orbitals of the input file when it holds them, else the "
+                        "standard guess), 'none', or a wave-function file of another program (.gbw, .fchk, .molden, "
+                        ".wfx, GAMESS/Gaussian outputs ...) whose density is projected onto the new basis")
+    p.add_argument("--multiplicity", type=int, default=None,
+                   help='spin multiplicity 2S+1 (default: from the comment line of the file, e.g. multiplicity=2, otherwise 1 for an even and 2 for an odd number of electrons)')
+    p.add_argument("--method", default="rhf", choices=["rhf", "uhf", "ghf", "rks", "uks", "gks", "dhf", "dks"],
+                   help='r = restricted (closed shell), u = unrestricted (collinear spin), g = generalized (spinors; needed with spin-orbit Hamiltonians); hf = Hartree-Fock, ks = Kohn-Sham (with --xc); dhf/dks = four-component Dirac-Hartree-Fock / Dirac-Kohn-Sham')
+    p.add_argument("--xc", default=None, help="exchange-correlation functional (libxc names, e.g. b3lyp, pbe0, tpss)")
+    p.add_argument("--hamiltonian", default="nr", choices=["nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "zora", "zora-so"],
+                   help="one-electron Hamiltonian for rhf..gks (dhf/dks are always Dirac-Coulomb)")
+    p.add_argument("--eri", default="exact", choices=["exact", "cd", "df"],
+                   help='two-electron integrals: exact four-index, cd = Cholesky decomposition (--cd-tau), df = density fitting (--auxbasis)')
+    p.add_argument("--cd-tau", type=float, default=1e-8,
+                   help='Cholesky threshold of --eri cd (largest neglected diagonal integral)')
+    p.add_argument("--auxbasis", default="weigend",
+                   help='auxiliary basis of --eri df (e.g. weigend, cc-pvdz-jkfit)')
+    p.add_argument("--grid-level", type=int, default=3,
+                   help='DFT integration grid, 0 (coarse) to 9 (very fine); also used by Fukui and ELF')
+    p.add_argument("--conv", type=float, default=1e-10,
+                   help='SCF convergence: energy change below this (Eh) and orbital-gradient norm below max(1e-2 sqrt(conv), 1e-9)')
+    p.add_argument("--max-iter", type=int, default=200,
+                   help='maximum number of SCF iterations')
+    p.add_argument("--point-nucleus", action="store_true",
+                   help='point nuclear charges instead of the default Gaussian nuclei')
+    p.add_argument("--nucleus", choices=["gaussian", "fermi"], default="gaussian",
+                   help="nuclear charge distribution (Fermi: two-parameter, skin 2.30 fm, same rms radius)")
+    p.add_argument("--uehling", action="store_true", help="add the Uehling vacuum-polarization potential (QED)")
+    p.add_argument("--interaction", choices=["coulomb", "gaunt", "breit"], default="coulomb",
+                   help="two-electron interaction of dhf/dks")
+    p.add_argument("--nuclear-mass-numbers", default="", metavar="A1,A2,...",
+                   help='mass numbers of the nuclei (finite-nucleus radii), comma list in atom order; default: most abundant isotopes')
+    p.add_argument("--fukui", action="store_true",
+                   help="also run N+1 and N-1 electrons and write Fukui functions (condensed Hirshfeld values and cubes)")
+    p.add_argument("--optimize", action="store_true",
+                   help="optimize the geometry (BFGS on finite-difference gradients of this method); writes <name>_opt.xyz")
+    p.add_argument("--frequencies", action="store_true",
+                   help="harmonic frequencies and IR intensities at the (optimized) geometry")
+    p.add_argument("--isotopes", default="",
+                   help="isotopes for the vibrational analysis, atom number (1-based) = mass number, e.g. '2=2,3=2' (D2O)")
+    p.add_argument("--excited", type=int, default=0,
+                   help="number of excited states by linear response (TDHF/TDDFT; rhf/rks; uhf/uks/ghf and X2C references "
+                        "through the matrix-free spin-orbital solver); writes the "
+                        "UV-Vis spectrum <name>_uvvis.csv and .png")
+    p.add_argument("--tda", action="store_true", help="Tamm-Dancoff approximation (CIS for HF)")
+    p.add_argument("--triplets", action="store_true", help="triplet instead of singlet excitations")
+    p.add_argument("--fwhm", type=float, default=0.3, help="Gaussian broadening of the spectrum (eV)")
+    p.add_argument("--polarizability", action="store_true",
+                   help="static dipole polarizability: analytic response for rhf/rks, finite field otherwise")
+    p.add_argument("--efg", action="store_true", help="electric field gradients and quadrupole couplings at all nuclei")
+    p.add_argument("--nmr", action="store_true", help="GIAO NMR shielding tensors (nonrelativistic rhf/rks)")
+    p.add_argument("--gtensor", action="store_true",
+                   help="EPR g tensor of a Kramers doublet (four-component dhf/dks states)")
+    p.add_argument("--ibo", action="store_true", help="intrinsic atomic/bond orbitals: IAO charges and IBO populations")
+    p.add_argument("--aromaticity", default="", metavar="RING",
+                   help="ring atoms (1-based, in order, e.g. 1,2,3,4,5,6): Iring, MCI, PDI, HOMA, DI/LI")
+    p.add_argument("--partition", default="becke", choices=["becke", "hirshfeld"],
+                   help="fuzzy-atom partition for --aromaticity")
+    p.add_argument("--pcm", default="", choices=["", "C-PCM", "COSMO", "IEF-PCM", "SS(V)PE"],
+                   help="implicit solvation model (own SCF methods)")
+    p.add_argument("--solvent", default="", help="solvent name for --pcm (water, acetonitrile, dmso, ...)")
+    p.add_argument("--eps", type=float, default=78.3553, help="dielectric constant for --pcm (default water)")
+    p.add_argument("--md", type=int, default=0, metavar="STEPS", help="Born-Oppenheimer MD steps (velocity Verlet)")
+    p.add_argument("--dt", type=float, default=10.0, help="MD time step (atomic units of time; 10 au = 0.24 fs)")
+    p.add_argument("--temperature", type=float, default=0.0, help="initial Maxwell-Boltzmann temperature (K)")
+    p.add_argument("--thermostat", nargs="?", const="bussi", default=None, choices=["bussi", "berendsen"],
+                   help="thermostat at --temperature: bussi (default; canonical sampling through velocity rescaling) or "
+                        "berendsen (equilibration only: not canonical)")
+    p.add_argument("--tau", type=float, default=100.0, help="thermostat coupling time (atomic units of time)")
+    p.add_argument("--hyperfine", default="", metavar="ATOMS",
+                   help="hyperfine A tensors of a Kramers doublet at these atoms (1-based, e.g. 1,3; dhf/dks)")
+    p.add_argument("--g-nuclear", default="", help="nuclear g factors of the --hyperfine atoms (default 1 each)")
+    p.add_argument("--iqa", default="", choices=["", "qtaim", "becke"],
+                   help="interacting quantum atoms energy partition (nonrelativistic rhf/uhf/rks/uks; QTAIM basins or "
+                        "Becke fuzzy atoms)")
+    p.add_argument("--iqa-grid", default="normal", choices=["coarse", "normal", "fine"],
+                   help="IQA integration/Poisson grid (coarse ~1e-4, normal ~1e-5 Eh closure)")
+    p.add_argument("--iqa-wavefunction", default="scf", choices=["scf", "mp2", "ccsd", "fci", "casscf"],
+                   help="IQA of a correlated wave function on the rhf orbitals (spin-traced 1- and 2-RDMs)")
+    p.add_argument("--iqa-cas", default="", metavar="NORB,NELEC", help="active space for --iqa-wavefunction casscf")
+    p.add_argument("--thermo-temperature", type=float, default=298.15,
+                   help="temperature (K) of the thermochemistry printed with --frequencies (default 298.15)")
+    p.add_argument("--pressure", type=float, default=1.0, help="pressure (atm) of the thermochemistry (default 1)")
+    p.add_argument("--symmetry-number", type=int, default=None,
+                   help="rotational symmetry number (default: from the point group of the geometry)")
+    p.add_argument("--raman", action="store_true", help="Raman activities (with --frequencies; rhf/rks)")
+    p.add_argument("--field", default="", help="uniform electric field 'Fx,Fy,Fz' (au) in the Hamiltonian")
+    p.add_argument("--point-charges", default="",
+                   help="file of point charges 'q x y z' (Angstrom), electrostatic embedding (QM/MM)")
+    p.add_argument("--pauli", action="store_true",
+                   help="first-order Pauli corrections (mass velocity, Darwin) of a nonrelativistic rhf/rks state")
+    p.add_argument("--elf-basins", action="store_true",
+                   help="topological ELF analysis: attractors, basins (core, mono-/disynaptic) and their populations")
+    p.add_argument("--fde", default="", metavar="ENV",
+                   help="frozen-density embedding: structure file of the environment subsystem (same basis, neutral "
+                        "closed shell unless --fde-charge); rhf/uhf/rks/uks, nonrelativistic or scalar")
+    p.add_argument("--fde-charge", type=int, default=0, help="charge of the --fde environment")
+    p.add_argument("--fde-kinetic", default="gga_k_lc94",
+                   help="nonadditive kinetic functional (gga_k_lc94 = PW91k, default; lda_k_tf = Thomas-Fermi)")
+    p.add_argument("--fde-xc", default="", help="nonadditive xc functional (default: --xc, or lda,vwn for HF)")
+    p.add_argument("--freeze-thaw", action="store_true", help="relax the environment density too (freeze-and-thaw)")
+    p.add_argument("--correlation", default="", type=str.lower,
+                   help="correlated energy on the HF reference: mp2, cisd, qcisd, qcisd(t), ccsd, ccsd(t), fci, "
+                        "casci, casscf, nevpt2, mrcisd, dmrg; with every Hamiltonian (nr, scalar dkh/zora/sfx2c1e, "
+                        "spin-orbit x2c1e/zora-so on ghf, four-component dhf with Fermi nuclei, Uehling, Gaunt/Breit)")
+    p.add_argument("--cas", default="", help="active space electrons,orbitals for casci/casscf/nevpt2/mrcisd/dmrg "
+                                             "(spatial orbitals for rhf/uhf, spinors for ghf/dhf)")
+    p.add_argument("--frozen-core", default="0", help="frozen core orbitals for --correlation: a number or auto "
+                                                      "(noble-gas cores)")
+    p.add_argument("--corr-roots", type=int, default=1, help="roots of fci/casci/casscf/mrcisd/dmrg")
+    p.add_argument("--dmrg-bond-dim", type=int, default=500, help="DMRG bond dimension")
+    p.add_argument("--recoil", action="store_true",
+                   help="nuclear recoil: normal and specific mass shifts (finite nuclear mass) of every nucleus")
+    p.add_argument("--natural-orbitals", default="", choices=["", "mp2", "cisd", "ccsd", "uno"],
+                   help="natural orbitals and occupation numbers: of MP2, CISD or CCSD on the rhf/uhf orbitals, or the "
+                        "UHF natural orbitals (uno) of a uhf/uks state; writes <name>_<kind>_no.molden and suggests an "
+                        "active space from the fractional occupations")
+    p.add_argument("--outdir", default=None,
+                   help='folder for the output files (default: next to the structure)')
+    from catrina import resources
+    resources.add_arguments(p)
+    return p
+
+
+def main(argv=None):
+    if (argv is None and len(sys.argv) == 1) or (argv is not None and len(argv) == 0):
+        # started without arguments (double click, or from a remote window with a display): open the interface
+        from catrina import launchers
+        if launchers.has_display():
+            return launchers.open_gui([])
+    p = build_parser()
+    args = p.parse_args(argv)
+    if args.fde and args.method not in ("rhf", "uhf", "rks", "uks"):
+        p.error("--fde: rhf/uhf/rks/uks subsystems")
+    if args.hyperfine and args.method not in ("dhf", "dks"):
+        p.error("--hyperfine: four-component dhf/dks states")
+    if args.gtensor and args.method not in ("dhf", "dks"):
+        p.error("--gtensor: four-component dhf/dks states (spin-orbit coupling to all orders)")
+    if args.method in ("rks", "uks", "gks", "dks") and not args.xc:
+        p.error("Kohn-Sham methods need --xc")
+    from catrina import resources
+    try:
+        args._resources = resources.apply(args.nprocs, args.memory)
+    except ValueError as exc:
+        p.error(str(exc))
+    return _run_with_report(args, p, argv)
+
+
+def _outdir_name(args):
+    smi = str(args.structure).startswith("smiles:")
+    outdir = Path(args.outdir) if args.outdir else (Path(args.structure).parent if not smi else Path("."))
+    return outdir, ("smiles" if smi else Path(args.structure).stem)
+
+
+def _run_with_report(args, p, argv):
+    """Run, writing <name>_<method>.log (ORCA-style), .bibtex and, on failure or no convergence, .err."""
+    import collections
+    import sys as _sys
+    from catrina import run_report as RR
+    outdir, name = _outdir_name(args)
+    outdir.mkdir(parents=True, exist_ok=True)
+    stem = outdir / f"{name}_{args.method}"
+    tail = collections.deque(maxlen=200)
+
+    live = {"rep": None}
+
+    def log(s):
+        tail.append(str(s))
+        print(s, flush=True)
+        if live["rep"] is not None:
+            for ln in str(s).splitlines() or [""]:
+                live["rep"].w(" " + ln)
+
+    rep = RR.Report(stem.with_suffix(".log"), "catrina-scf", f"{args.method.upper()} / {args.basis}",
+                    argv=["catrina-scf"] + list(argv if argv is not None else _sys.argv[1:]))
+    rep.big("PROGRESS OF THE CALCULATION (written as it happens)")
+    live["rep"] = rep
+    ctx = {"log": log}
+    inputs = [] if str(args.structure).startswith("smiles:") else [args.structure]
+    try:
+        code = _run(args, p, ctx)
+        live["rep"] = None
+    except SystemExit as exc:
+        if exc.code not in (0, None):
+            rep.w("")
+            rep.w("ERROR: invalid combination of options (see the message printed above)")
+            rep.finish(ok=False)
+        raise
+    except BaseException as exc:
+        live["rep"] = None
+        err = RR.write_err(stem.with_suffix(".err"), exc, argv=rep.argv, log_tail=tail, inputs=inputs)
+        try:
+            if ctx.get("mol") is not None:
+                RR.scf_report(rep, args, ctx["mol"], ctx.get("m"), ctx.get("result"), ctx.get("out") or {}, dirac=ctx.get("dirac"))
+            else:
+                rep.input_section(inputs)
+        except Exception:
+            pass
+        rep.w("")
+        rep.w(f"ERROR: {type(exc).__name__}: {exc}")
+        rep.finish(ok=False, err_file=err)
+        print(f"CATRINA failed: {type(exc).__name__}: {exc}\n  details: {err}\n  output:  {rep.path}", flush=True)
+        if isinstance(exc, KeyboardInterrupt):
+            raise
+        return 1
+    out = ctx.get("out") or {}
+    mol = ctx.get("mol")
+    from catrina import run_citations as RC
+    feats = RC.features_from_scf(args, out)
+    elements = sorted({mol.atom_pure_symbol(i) for i in range(mol.natm)}) if mol is not None else None
+    try:
+        if mol is not None:
+            RR.scf_report(rep, args, mol, ctx.get("m"), ctx.get("result"), out, dirac=ctx.get("dirac"))
+    except Exception as exc:
+        rep.warn(f"part of the report could not be written ({type(exc).__name__}: {exc})")
+    if ctx.get("json"):
+        rep.file(ctx["json"], "every number of this run (JSON)")
+    for k, what in (("molden", "orbitals (Molden)"), ("optimized_xyz", "optimized geometry")):
+        v = out.get(k) or (out.get("geometry") or {}).get(k)
+        if v:
+            rep.file(v, what)
+    rep.timing("Total", out.get("seconds", time.time() - rep.t0))
+    ok = bool(out.get("converged", True))
+    err = None
+    if not ok:
+        err = RR.write_err(stem.with_suffix(".err"), RuntimeError(
+            f"the SCF did not converge in {out.get('iterations')} iterations"), argv=rep.argv, log_tail=tail,
+            inputs=inputs)
+    rep.finish(ok=ok, features=feats, elements=elements, err_file=err)
+    print(f"  output: {rep.path}  citations: {rep.path.with_suffix('.bibtex')}" + (f"  error: {err}" if err else ""),
+          flush=True)
+    return code
+
+
+def _run(args, p, ctx):
+    log = ctx["log"]
+    m, mol, bprov, nuc = build(args)
+    ctx["m"], ctx["mol"] = m, mol
+    t0 = time.perf_counter()
+    nmodel = None
+    pert = None
+    if args.field or args.point_charges:
+        from catrina.perturbations import PerturbedNucleus
+        F = np.array([float(x) for x in args.field.split(",")]) if args.field else None
+        Q = []
+        if args.point_charges:
+            for line in Path(args.point_charges).read_text().splitlines():
+                t = line.split()
+                if len(t) == 4 and not line.lstrip().startswith("#"):
+                    Q.append((float(t[0]), np.array([float(x) for x in t[1:]]) / 0.529177210903))
+        pert = PerturbedNucleus(mol, field=F, charges=Q)
+    if args.nucleus == "fermi" or args.uehling:
+        from catrina.nuclear_qed import NuclearModel
+        nmodel = NuclearModel(mol, fermi=args.nucleus == "fermi", uehling=args.uehling)
+        log("nuclear model: " + ("Fermi" if args.nucleus == "fermi" else "Gaussian") +
+            (" + Uehling vacuum polarization" if args.uehling else ""))
+    if pert is not None:
+        pert.base = nmodel
+        nmodel = pert
+    ctx["nuclear_model"] = nmodel
+    args._mol = mol
+    if args.method in ("dhf", "dks"):
+        from catrina.scf_dirac import DiracSCF
+        d = DiracSCF(mol, xc=args.xc if args.method == "dks" else None, conv=args.conv, max_iter=args.max_iter,
+                     grid_level=args.grid_level, log=log, interaction=args.interaction, nuclear_model=nmodel)
+        e = d.kernel(dm0=_guess(args, mol, log))
+        ctx["dirac"] = d
+        out = {"method": args.method, "hamiltonian": "Dirac-Coulomb (4c)", "xc": args.xc, "converged": d.converged,
+               "iterations": d.iterations, "e_tot": e, "energy_terms": d.energy_terms,
+               "n_negative_energy_solutions": d.n_negative_energy,
+               "positive_energy_orbital_energies": [float(x) for x in d.mo_energy[d.n_negative_energy:]],
+               "history": d.history}
+        ctx["out"] = out
+        if args.gtensor:
+            if mol.nelectron % 2 == 0:
+                p.error("--gtensor needs a Kramers doublet (odd number of electrons)")
+            from catrina import epr
+            _, S4, _ = d.matrices()
+            occ = d.mo_coeff[:, d.n_negative_energy:d.n_negative_energy + mol.nelectron]
+            gt = epr.g_tensor(mol, occ, S4)
+            out["g_tensor"] = {"tensor": gt["g"].tolist(), "principal": gt["principal"].tolist(),
+                               "shift_ppm": ((gt["principal"] - 2.0) * 1e6).tolist(),
+                               "partner_overlap": gt["partner_overlap"], "note": "four-component, first order, Dirac-Coulomb"}
+            log("g tensor principal values: " + ", ".join(f"{x:.7f}" for x in gt["principal"]))
+        if args.hyperfine:
+            if mol.nelectron % 2 == 0:
+                p.error("--hyperfine needs a Kramers doublet (odd number of electrons)")
+            from catrina import epr
+            _, S4, _ = d.matrices()
+            occ = d.mo_coeff[:, d.n_negative_energy:d.n_negative_energy + mol.nelectron]
+            atoms = [int(x) - 1 for x in args.hyperfine.split(",")]
+            gns = [float(x) for x in args.g_nuclear.split(",")] if args.g_nuclear else [1.0] * len(atoms)
+            out["hyperfine"] = {}
+            for a, gn in zip(atoms, gns):
+                hf_ = epr.a_tensor(mol, occ, S4, a, gn)
+                out["hyperfine"][f"{mol.atom_pure_symbol(a)}{a + 1}"] = {
+                    "g_nuclear": gn, "A_MHz": hf_["A_MHz"].tolist(), "principal_MHz": hf_["principal_MHz"].tolist(),
+                    "isotropic_MHz": hf_["isotropic_MHz"], "parallel_MHz": hf_["parallel_MHz"],
+                    "note": "four-component, first order, point-dipole nucleus; " + hf_["note"]}
+                log(f"hyperfine {mol.atom_pure_symbol(a)}{a + 1} (g_N = {gn}): A principal = "
+                    + ", ".join(f"{x:.4f}" for x in hf_["principal_MHz"]) + f" MHz; along the magnetization axis "
+                    f"{hf_['parallel_MHz']:.4f} MHz")
+    else:
+        from catrina.scf_native import NativeSCF
+        env = None
+        if args.pcm:
+            from catrina.solvation import PCMSolvent
+            env = PCMSolvent(mol, args.pcm, eps=args.eps, solvent=args.solvent or None)
+            log(f"PCM {env.method}: eps = {env.eps}, {len(env.zeta)} surface charges")
+        if args.fde:
+            if env is not None:
+                p.error("--fde and --pcm cannot be combined")
+            from catrina import embedding as emb_
+            from catrina import molecule as cmol
+            from catrina.native import build_pyscf_molecule
+            molB = build_pyscf_molecule(cmol.load(args.fde, charge=args.fde_charge), args.basis,
+                                        finite_nucleus=not args.point_nucleus)[0]
+            fxc = args.fde_xc or (args.xc if args.method in ("rks", "uks") else "lda,vwn")
+            if args.freeze_thaw:
+                ft = emb_.freeze_and_thaw(mol, molB, args.method, xc=args.xc, fde_xc=fxc, kinetic=args.fde_kinetic,
+                                          hamiltonian=args.hamiltonian, conv=args.conv, log=log)
+                log(f"freeze-and-thaw total energy {ft['e_tot']:.10f} Eh after {ft['cycles']} cycles")
+                out_ft = {"method": f"FDE freeze-and-thaw ({args.method}, nonadditive {fxc} + {args.fde_kinetic})",
+                          "e_tot": ft["e_tot"], "energy_A": ft["energy_A"], "energy_B": ft["energy_B"],
+                          "history": ft["history"], "note": "no charge transfer between subsystems"}
+                outp = Path(args.outdir or ".") / (Path(args.structure).stem + "_fde.json")
+                outp.write_text(json.dumps(out_ft, indent=1, default=float))
+                log(f"wrote {outp}")
+                ctx["out"] = {"converged": True, **out_ft}
+                # the standard results file too, so a job (catrina-job) reports the energy like any other step
+                name_ = "smiles" if args.structure.startswith("smiles:") else Path(args.structure).stem
+                std = Path(args.outdir or Path(args.structure).parent) / f"{name_}_{args.method}_scf.json"
+                std.write_text(json.dumps({"converged": True, "method": args.method, "fde_freeze_thaw": out_ft,
+                                           "e_tot": ft["e_tot"]}, indent=1, default=float))
+                print(f"E = {ft['e_tot']:.12f} Eh  converged=True  -> {std}  (freeze-and-thaw: A + B)")
+                return 0
+            sB = NativeSCF(molB, args.method, args.hamiltonian, args.xc, conv=args.conv, log=lambda m_: None)
+            rB = sB.kernel()
+            PB = np.asarray(rB.dm)
+            PB = PB[0] + PB[1] if PB.ndim == 3 else PB
+            env = emb_.FrozenDensityEmbedding(mol, molB, PB, xc=fxc, kinetic=args.fde_kinetic, grid_level=args.grid_level)
+            log(f"FDE: frozen environment {args.fde} (E = {rB.e_tot:.10f} Eh), nonadditive {fxc} + {args.fde_kinetic}")
+        s = NativeSCF(mol, args.method, args.hamiltonian, args.xc, args.eri, args.cd_tau, args.auxbasis,
+                      args.grid_level, args.conv, args.max_iter, log=log, nuclear_model=nmodel, environment=env)
+        r = s.kernel(dm0=_guess(args, mol, log))
+        ctx["result"] = r
+        out = {**r.summary(), "orbital_energies": np.asarray(r.mo_energy).tolist(), "history": r.history}
+        if getattr(r, "convergence_note", ""):
+            out["convergence_note"] = r.convergence_note
+        ctx["out"] = out
+        from catrina.electronic_state import _pc_label
+        out["four_component_representation"] = _pc_label(args.hamiltonian)
+        if args.fde:
+            out["fde"] = {"environment": args.fde, "interaction_energy_variable_part": s.e_environment,
+                          "constant_part": env.constant(), "note": "e_tot is E_A + E_int without the environment's "
+                          "own energy E_B; constant_part = environment density in the nuclei of A + nuclear repulsion"}
+        elif env is not None:
+            out["solvation"] = {"model": env.method, "eps": env.eps, "polarization_energy": s.e_environment,
+                                "surface_charge": float(np.sum(env.q))}
+            log(f"PCM polarization energy = {s.e_environment:.10f} Eh, total surface charge {np.sum(env.q):+.5f}")
+        if args.excited > 0:
+            out["excited_states"] = _excited(args, s, r, log)
+        if args.polarizability and args.method in ("rhf", "rks") and args.hamiltonian == "nr" and nmodel is None:
+            from catrina.properties import polarizability_response
+            a = polarizability_response(s, r)
+            out["polarizability_au"] = {"tensor": a.tolist(), "isotropic": float(np.trace(a) / 3), "method": "analytic response"}
+            log(f"static polarizability (isotropic) = {np.trace(a) / 3:.6f} au")
+        if args.nmr:
+            from catrina.nmr import shielding, isotropic
+            t = shielding(s, r)
+            out["nmr_shielding_ppm"] = {"tensors": t.tolist(), "isotropic": isotropic(t).tolist(), "gauge": "GIAO"}
+            for i, v in enumerate(isotropic(t)):
+                log(f"NMR shielding {mol.atom_pure_symbol(i)}{i + 1}: {v:.3f} ppm")
+        if args.ibo:
+            from catrina import orbital_analysis as oa
+            Cocc = np.asarray(r.mo_coeff)
+            if Cocc.ndim == 3:
+                p.error("--ibo: closed-shell (rhf/rks) or generalized (ghf/gks) states")
+            Cocc = Cocc[:, np.asarray(r.mo_occ) > 0]
+            C_ibo, info = oa.ibo(mol, Cocc)
+            out["ibo"] = {"iao_charges": oa.iao_charges(mol, Cocc).tolist(), "functional": info["functional"],
+                          "atomic_populations": info["atomic_populations"].tolist()}
+            log("IAO charges: " + ", ".join(f"{mol.atom_pure_symbol(i)}{i + 1} {q:+.4f}"
+                                            for i, q in enumerate(out["ibo"]["iao_charges"])))
+        if args.aromaticity:
+            from catrina import chemical_indices as ci
+            ring = [int(x) - 1 for x in args.aromaticity.split(",")]
+            si = ci.sharing_indices(mol, np.asarray(r.dm), ci.fuzzy_aoms(mol, args.partition))
+            res = {"ring": [x + 1 for x in ring], "partition": args.partition, "Iring": si.iring(ring),
+                   "MCI": si.mci(ring), "DI": si.di().tolist(), "LI": si.li().tolist()}
+            if len(ring) == 6:
+                res["PDI"] = si.pdi(ring)
+            try:
+                res["HOMA"] = ci.homa(mol, ring)
+            except KeyError:
+                pass
+            out["aromaticity"] = res
+            log(f"aromaticity ({args.partition} atoms): Iring = {res['Iring']:.5f}, MCI = {res['MCI']:.5f}"
+                + (f", PDI = {res['PDI']:.5f}" if "PDI" in res else "") + (f", HOMA = {res['HOMA']:.4f}" if "HOMA" in res else ""))
+        if args.iqa:
+            out["iqa"] = _iqa(args, mol, r, nmodel, env, log)
+        if args.pauli:
+            if args.method not in ("rhf", "rks") or args.hamiltonian != "nr":
+                p.error("--pauli is first-order perturbation theory on a nonrelativistic rhf/rks state")
+            from catrina.zora_pauli import pauli_first_order
+            out["pauli_first_order"] = {**pauli_first_order(mol, np.asarray(r.dm)),
+                                        "nature": "first-order perturbative energy correction (mass-velocity + Darwin) on "
+                                                  "the nonrelativistic density; not a variational Hamiltonian, no Pauli "
+                                                  "state or density is produced"}
+            log("first-order Pauli: " + json.dumps(out["pauli_first_order"]))
+        if args.method in ("rhf", "rks", "uhf", "uks"):
+            from pyscf.tools import molden
+            outdir = Path(args.outdir or Path(args.structure).parent if not args.structure.startswith("smiles:") else ".")
+            mf_path = outdir / (Path(args.structure).stem + "_scf.molden")
+            with open(mf_path, "w") as fh:
+                molden.header(mol, fh)
+                if r.mo_coeff.ndim == 3:
+                    molden.orbital_coeff(mol, fh, r.mo_coeff[0], ene=r.mo_energy[0], occ=r.mo_occ[0], spin="Alpha")
+                    molden.orbital_coeff(mol, fh, r.mo_coeff[1], ene=r.mo_energy[1], occ=r.mo_occ[1], spin="Beta")
+                else:
+                    molden.orbital_coeff(mol, fh, r.mo_coeff, ene=r.mo_energy, occ=r.mo_occ)
+            out["molden"] = str(mf_path)
+    if pert is not None:
+        out["e_tot"] += pert.energy_classical()
+        out["external_perturbation"] = {"field_au": pert.field.tolist(), "point_charges": len(pert.charges),
+                                        "classical_energy": pert.energy_classical()}
+        log(f"external field {pert.field.tolist()} au, {len(pert.charges)} point charges: nuclei-charges (and "
+            f"nuclei-field) energy {pert.energy_classical():+.10f} Eh, added to the SCF energy below")
+    if args.polarizability and "polarizability_au" not in out:
+        from catrina.properties import polarizability_finite_field
+        a = polarizability_finite_field(mol, {"method": args.method, "xc": args.xc, "eri": args.eri,
+                                              "hamiltonian": "dc" if args.method in ("dhf", "dks") else args.hamiltonian},
+                                        base=nmodel)
+        out["polarizability_au"] = {"tensor": a.tolist(), "isotropic": float(np.trace(a) / 3), "method": "finite field"}
+        log(f"static polarizability (isotropic, finite field) = {np.trace(a) / 3:.6f} au")
+    if args.efg:
+        from catrina import electronic_state as es
+        from catrina.properties import efg
+        spec = {"method": args.method, "xc": args.xc, "eri": args.eri,
+                "hamiltonian": "dc" if args.method in ("dhf", "dks") else args.hamiltonian}
+        st = es.run_state(mol, spec, conv=args.conv, nuclear_model=nmodel)
+        rows = []
+        for a in range(mol.natm):
+            V = efg(mol, st.dm4, a)
+            w = np.linalg.eigvalsh(V); w = w[np.argsort(np.abs(w))]
+            eta = float((w[0] - w[1]) / w[2]) if abs(w[2]) > 1e-12 else 0.0
+            rows.append({"atom": mol.atom_pure_symbol(a) + str(a + 1), "tensor_au": V.tolist(), "Vzz_au": float(w[2]), "eta": eta})
+            log(f"EFG {rows[-1]['atom']}: Vzz = {w[2]:.6f} au, eta = {eta:.4f}")
+        out["efg"] = {"picture_change": st.provenance["picture_change"], "nuclei": rows}
+    try:
+        _print_orbitals(args, mol, out, log)
+    except Exception as exc:
+        log(f"(orbital energy table not available: {exc})")
+    if args.optimize or args.frequencies:
+        out["geometry"] = _geometry(args, mol, log)
+    if args.md > 0:
+        from catrina import dynamics as dy
+        spec = {"method": args.method, "xc": args.xc, "eri": args.eri,
+                "hamiltonian": "dc" if args.method in ("dhf", "dks") else args.hamiltonian}
+        tr = dy.run_bomd(mol, spec, steps=args.md, dt=args.dt, T0=args.temperature or None,
+                         thermostat_T=args.temperature if args.thermostat else None,
+                         thermostat=args.thermostat or "bussi", tau=args.tau, log=log)
+        outdir = Path(args.outdir or (Path(args.structure).parent if not args.structure.startswith("smiles:") else "."))
+        xyz = outdir / (Path(args.structure).stem + "_md.xyz")
+        dy.write_xyz(mol, tr, xyz)
+        out["md"] = {"trajectory": str(xyz), "dt_au": args.dt, "epot": tr["epot"], "ekin": tr["ekin"],
+                     "etot": tr["etot"], "temperature_K": tr["temperature"]}
+    if args.fukui:
+        out["fukui"] = _fukui(args, mol, log)
+    if args.elf_basins:
+        from catrina import electronic_state as es
+        from catrina.elf_topology import analyse
+        meth = args.method
+        spec = {"method": meth, "xc": args.xc, "hamiltonian": "dc" if meth in ("dhf", "dks") else args.hamiltonian,
+                "eri": args.eri}
+        st = es.run_state(mol, spec, conv=args.conv, grid_level=args.grid_level)
+        out["elf_topology"] = analyse(mol, st.dm4)
+        for b in out["elf_topology"]["basins"]:
+            log(f"ELF basin {b['type']:<14s} population {b['population']:.3f} e   ELF(attractor) {b['elf']:.3f}")
+    if args.natural_orbitals:
+        out["natural_orbitals"] = _natural_orbitals(args, mol, ctx.get("result"), log)
+    if args.correlation:
+        from catrina import correlation
+        out["correlation"] = correlation.run(args, mol, ctx, log)
+    if args.recoil:
+        out["nuclear_recoil"] = _recoil(args, mol, ctx, log)
+    out["seconds"] = time.perf_counter() - t0
+    out["molecule"] = m.to_dict()
+    out["basis_provenance"] = bprov
+    out["nuclear_model"] = nuc
+    if nmodel is not None:
+        _nq = getattr(nmodel, "report", None) or getattr(getattr(nmodel, "base", None), "report", None)
+        if _nq:      # only when a finite nucleus / QED potential was actually requested
+            out["nuclear_model_qed"] = _nq
+    outdir = Path(args.outdir) if args.outdir else (Path(args.structure).parent if not args.structure.startswith("smiles:") else Path("."))
+    outdir.mkdir(parents=True, exist_ok=True)
+    name = "smiles" if args.structure.startswith("smiles:") else Path(args.structure).stem
+    path = outdir / f"{name}_{args.method}_scf.json"
+    try:
+        out["checkpoint"] = str(_write_checkpoint(args, mol, ctx, out, outdir / f"{name}_{args.method}.cchk"))
+        log(f"checkpoint (restart file): {out['checkpoint']}")
+    except Exception as exc:                                    # the checkpoint never fails a finished run
+        log(f"checkpoint not written: {type(exc).__name__}: {exc}")
+    # e_tot is the SCF energy at the input geometry; e_final is the number to use: the optimized SCF energy when
+    # the geometry was optimized (geometry.optimization.energy), otherwise e_tot
+    _opt = (out.get("geometry") or {}).get("optimization") or {}
+    out["e_final"] = _opt.get("energy", out.get("e_tot")) if isinstance(_opt, dict) else out.get("e_tot")
+    path.write_text(json.dumps(out, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
+    ctx["out"], ctx["json"] = out, path
+    where = "  (SCF at the input geometry; the optimized energy is printed above)" if args.optimize else ""
+    print(f"E = {out['e_tot']:.12f} Eh  converged={out['converged']}  -> {path}{where}")
+    return 0 if out["converged"] else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

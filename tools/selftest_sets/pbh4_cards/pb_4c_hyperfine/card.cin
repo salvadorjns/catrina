@@ -1,0 +1,9 @@
+# CATRINA self-test pb_4c_hyperfine: hyperfine tensors of PbH, DHF
+! DHF x2c-SVPall
+%epr
+  hyperfine "1,2"
+end
+* xyz 0 2
+  Pb  0.000000  0.000000  0.000000
+  H   0.000000  0.000000  1.839000
+*

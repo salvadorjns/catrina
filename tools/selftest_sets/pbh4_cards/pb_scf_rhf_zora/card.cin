@@ -1,0 +1,9 @@
+# CATRINA self-test pb_scf_rhf_zora: RHF ZORA on PbH4
+! RHF ZORA x2c-SVPall TightSCF
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

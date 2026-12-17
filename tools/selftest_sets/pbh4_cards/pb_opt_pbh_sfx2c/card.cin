@@ -1,0 +1,6 @@
+# CATRINA self-test pb_opt_pbh_sfx2c: PbH bond length without spin-orbit, UKS PBE0 SFX2C
+! UKS PBE0 SFX2C x2c-SVPall Opt
+* xyz 0 2
+  Pb  0.000000  0.000000  0.000000
+  H   0.000000  0.000000  1.839000
+*

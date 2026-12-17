@@ -1,0 +1,235 @@
+"""Internally contracted CASPT2 (Andersson, Malmqvist, Roos, Sadlej & Wolinski, J. Phys. Chem. 94, 5483 (1990);
+Andersson, Malmqvist & Roos, J. Chem. Phys. 96, 1218 (1992)) for CATRINA's spinor CAS wave functions, evaluated
+in the determinant space of all at-most-double excitations out of the CAS.
+
+First-order interacting space: V_SD = span{ a+_p a_q |Psi0>, a+_p a+_q a_s a_r |Psi0> } with at least one inactive
+annihilation or virtual creation (the internal excitations stay in the CAS space and are excluded). Zeroth-order
+Hamiltonian (Andersson's standard partitioning, IPEA shift 0):
+
+    H0 = P0 F P0 + P_SD F P_SD (+ ...),   F = sum_pq f_pq a+_p a_q,   f = h + sum_rs gamma_rs [(pq|rs) - (ps|rq)]
+
+with gamma the CAS one-body density (inactive spinors fully occupied). The first-order wave function solves
+P_SD (F - E0_F) P_SD |Psi1> = - P_SD H |Psi0>,   E0_F = <Psi0|F|Psi0>,   E2 = <Psi0|H|Psi1>.
+
+Implementation: every contracted function a+..a..|Psi0> lies in the block of determinants with one external
+label (its inactive holes and virtual particles); the span of each block is orthonormalized (singular values
+above ``ortho_thr``), which gives the projector P_SD exactly. The linear equations are solved by preconditioned
+conjugate gradients with one-body F applications in determinant space. The result is invariant to rotations
+within the inactive, active and virtual spaces. For a closed-shell singlet in a spin-orbital basis it equals
+the spin-adapted IC-CASPT2 (the singlet part of the spin-orbital first-order space is the spin-adapted one).
+Scope: small and medium spinor spaces (up to 128 spinors), like catrina.nevpt2.
+"""
+from __future__ import annotations
+
+import itertools
+import time
+
+import numpy as np
+
+from catrina.engine import gasci as g
+from catrina.engine.cc_general import _apply_string
+from catrina.nevpt2 import _bits
+
+try:
+    import numba as _nb
+    njit = _nb.njit(cache=True, nogil=True)
+except Exception:  # pragma: no cover
+    def njit(f):
+        return f
+
+
+@njit
+def _apply_op(dets_src, coef, ann, cre, full, out_idx, out_val):
+    """Apply one excitation operator to a sparse vector (dets_src, coef); results (index in full, value)."""
+    m = 0
+    for I in range(dets_src.shape[0]):
+        ok, lo, hi, s = _apply_string(dets_src[I, 0], dets_src[I, 1], ann, cre)
+        if not ok:
+            continue
+        J = g._find(full, lo, hi)
+        if J >= 0:
+            out_idx[m] = J
+            out_val[m] = s * coef[I]
+            m += 1
+    return m
+
+
+@njit
+def _one_body_sigma(dets, f, norb, x, y):
+    """y += F x for a one-body operator F = sum_pq f_pq a+_p a_q (determinants sorted)."""
+    occ = np.empty(norb, dtype=np.int64)
+    for I in range(dets.shape[0]):
+        c = x[I]
+        if c == 0:
+            continue
+        lo, hi = dets[I, 0], dets[I, 1]
+        ne = g._occ_list(lo, hi, norb, occ)
+        for a in range(ne):
+            q = occ[a]
+            y[I] += f[q, q] * c
+            s1 = g._count_below(lo, hi, q)
+            l1, h1 = g._flip(lo, hi, q)
+            for p in range(norb):
+                if p == q or g._test(l1, h1, p):
+                    continue
+                v = f[p, q]
+                if v == 0:
+                    continue
+                s2 = g._count_below(l1, h1, p)
+                l2, h2 = g._flip(l1, h1, p)
+                J = g._find(dets, l2, h2)
+                if J >= 0:
+                    y[J] += (1.0 if (s1 + s2) % 2 == 0 else -1.0) * v * c
+
+
+def ic_caspt2(h, eri, ncore, ncas, nelecas, ecore=0.0, root=0, nroots=1, ortho_thr=1e-10, tol=1e-9, max_iter=200,
+              log=print):
+    """IC-CASPT2 (IPEA shift 0) for the spinor Hamiltonian (h, chemists' eri) in an orthonormal spinor basis ordered
+    inactive | active | virtual. Returns dict with E0, E2, E_total, the CAS energy and diagnostics."""
+    from catrina.engine.correlated import SpinorHamiltonian
+    t0 = time.perf_counter()
+    h = np.asarray(h, complex)
+    eri = np.asarray(eri, complex)
+    nmo = h.shape[0]
+    nvir = nmo - ncore - ncas
+    nel = ncore + nelecas
+    act = slice(ncore, ncore + ncas)
+    H = SpinorHamiltonian(h, eri, nel, ecore)
+    Hc = H.fold_core(ncore)
+    Ha = SpinorHamiltonian(Hc.h[:ncas, :ncas], Hc.eri[:ncas, :ncas, :ncas, :ncas], nelecas, Hc.ecore)
+    cas = g.GASCI(Ha.h, Ha.eri, nelecas, [(ncas, nelecas, nelecas)], ecore=Ha.ecore)
+    E, X = cas.kernel(nroots=max(nroots, root + 1))
+    E0, c0 = float(E[root]), X[:, root] / np.linalg.norm(X[:, root])
+    g1a, _ = cas.make_rdm12(root)
+    gam = np.zeros((nmo, nmo), complex)
+    gam[:ncore, :ncore] = np.eye(ncore)
+    gam[act, act] = g1a
+    F = h + np.einsum("pqrs,sr->pq", eri, gam) - np.einsum("psrq,sr->pq", eri, gam)
+    E0F = float(np.real(np.einsum("pq,qp", F, gam)))
+    # determinant space of at most two inactive holes and two virtual particles
+    spaces = [(ncore, max(0, ncore - 2), ncore), (ncas, max(0, nel - 2), nel)] + ([(nvir, nel, nel)] if nvir else [])
+    if ncore == 0:
+        spaces = spaces[1:]
+    full = g.GASCI(h, eri, nel, spaces, ecore=ecore)
+    dets = full.dets
+    nd = len(dets)
+    core_mask = sum(1 << p for p in range(ncore))
+    # Psi0 in the full space
+    src = np.zeros((len(cas.dets), 2), np.uint64)
+    for k, d in enumerate(cas.dets):
+        full_bits = core_mask | sum(1 << (p + ncore) for p in _bits(d[0], d[1]))
+        src[k] = (full_bits & (2 ** 64 - 1), full_bits >> 64)
+    order = np.lexsort((src[:, 0], src[:, 1]))
+    src = np.ascontiguousarray(src[order])
+    c0s = np.ascontiguousarray(c0[order].astype(complex))
+    psi0 = np.zeros(nd, complex)
+    for k in range(len(src)):
+        psi0[g._find(dets, src[k, 0], src[k, 1])] = c0s[k]
+    V = full.apply(psi0)[:, 0]
+    if abs(float(np.real(np.vdot(psi0, V))) + ecore - E0) > 1e-8:
+        raise RuntimeError("CAS energy not reproduced in the extended determinant space")
+    # external label of every determinant
+    ext = np.zeros(nd, dtype=object)
+    incas = np.zeros(nd, bool)
+    for i, d in enumerate(dets):
+        occ = set(_bits(d[0], d[1]))
+        holes = tuple(p for p in range(ncore) if p not in occ)
+        parts = tuple(p for p in sorted(occ) if p >= ncore + ncas)
+        ext[i] = (holes, parts)
+        incas[i] = not holes and not parts
+    V[incas] = 0.0
+    # contracted functions grouped by external label
+    cre_set = list(range(ncore, nmo))                   # active + virtual
+    ann_set = list(range(0, ncore + ncas))              # inactive + active
+    vir0 = ncore + ncas
+    blocks = {}
+    buf_i = np.empty(len(src), np.int64)
+    buf_v = np.empty(len(src), complex)
+
+    def add(ann, cre):
+        m = _apply_op(src, c0s, np.array(ann, np.int64), np.array(cre, np.int64), dets, buf_i, buf_v)
+        if m == 0:
+            return
+        idx, val = buf_i[:m].copy(), buf_v[:m].copy()
+        if np.max(np.abs(val)) < 1e-14:
+            return
+        lab = ext[idx[0]]
+        blocks.setdefault(lab, []).append((idx, val))
+    for q in ann_set:
+        for p in cre_set:
+            if p != q and (q < ncore or p >= vir0):
+                add([q], [p])
+    for r, s in itertools.combinations(ann_set, 2):
+        for p, q in itertools.combinations(cre_set, 2):
+            if r < ncore or s < ncore or p >= vir0 or q >= vir0:
+                add([r, s], [p, q])
+    Q = {}
+    nfun = 0
+    for lab, vecs in blocks.items():
+        idx = np.unique(np.concatenate([v[0] for v in vecs]))
+        pos = {int(j): k for k, j in enumerate(idx)}
+        M = np.zeros((len(idx), len(vecs)), complex)
+        for col, (ii, vv) in enumerate(vecs):
+            for j, val in zip(ii, vv):
+                M[pos[int(j)], col] += val
+        U, sv, _ = np.linalg.svd(M, full_matrices=False)
+        keep = sv > np.sqrt(ortho_thr)
+        Q[lab] = (idx, U[:, keep])
+        nfun += len(vecs)
+    dim = sum(q[1].shape[1] for q in Q.values())
+
+    def P(x):
+        y = np.zeros_like(x)
+        for idx, U in Q.values():
+            y[idx] = U @ (U.conj().T @ x[idx])
+        return y
+
+    fr = np.ascontiguousarray(F)
+    diagF = np.zeros(nd)
+    occbuf = np.empty(nmo, np.int64)
+    fd = np.real(np.diag(F))
+    for i, d in enumerate(dets):
+        diagF[i] = sum(fd[p] for p in _bits(d[0], d[1]))
+    den = diagF - E0F
+    den[np.abs(den) < 1e-6] = 1e-6
+
+    def A(x):
+        y = np.zeros(nd, complex)
+        _one_body_sigma(dets, fr, nmo, np.ascontiguousarray(P(x)), y)
+        return P(y - E0F * P(x))
+    b = -P(V)
+    # preconditioned conjugate gradients in the projected space (A Hermitian, positive without intruders)
+    x = P(b / den)
+    r = b - A(x)
+    z = P(r / den)
+    p = z.copy()
+    rz = np.vdot(r, z)
+    it = 0
+    for it in range(1, max_iter + 1):
+        Ap = A(p)
+        alpha = rz / np.vdot(p, Ap)
+        x += alpha * p
+        r -= alpha * Ap
+        if np.linalg.norm(r) < tol:
+            break
+        z = P(r / den)
+        rz_new = np.vdot(r, z)
+        p = z + (rz_new / rz) * p
+        rz = rz_new
+    else:
+        raise RuntimeError(f"CASPT2 equations did not converge (residual {np.linalg.norm(r):.1e})")
+    e2 = float(np.real(np.vdot(V, x)))
+    del occbuf
+    log(f"IC-CASPT2: {nd} determinants, {len(Q)} external labels, {nfun} contracted functions spanning {dim} "
+        f"dimensions, {it} CG iterations, E2 = {e2:.12f} ({time.perf_counter() - t0:.1f} s)")
+    return {"E0": E0, "E2": e2, "E_total": E0 + e2, "E0_fock": E0F, "ndet": int(nd), "dimension": int(dim),
+            "iterations": it, "ipea_shift": 0.0}
+
+
+def caspt2_from_gasscf(g_, root=0, log=print):
+    """IC-CASPT2 on top of a converged catrina.mcscf2c.GASSCF (CAS spaces), any own 2c Hamiltonian."""
+    C = g_.Cp_final if hasattr(g_, "Cp_final") else g_.Cp
+    h = C.conj().T @ g_.h2c @ C
+    B = g_._B(C, C)
+    eri = np.einsum("Ppq,Prs->pqrs", B, B, optimize=True)
+    return ic_caspt2(h, eri, g_.ni, g_.na, g_.nea, ecore=g_.enuc, root=root, nroots=g_.nroots, log=log)

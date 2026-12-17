@@ -1,0 +1,3218 @@
+{
+ "built": "2026-12-15 21:31",
+ "catrina_build": "b5fde09",
+ "queue": "q_residual",
+ "cores": 8,
+ "max_active": 8,
+ "cases": [
+  {
+   "id": "scf_rhf_nr",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with the NR Hamiltonian (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "scf_rhf_sfx2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with the SFX2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.079361088263
+  },
+  {
+   "id": "scf_rhf_x2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with the X2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.079363625098
+  },
+  {
+   "id": "scf_rhf_x2csnso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with the X2C-SNSO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.079362470027
+  },
+  {
+   "id": "scf_rhf_dkh1",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with the DKH1 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.079370984959
+  },
+  {
+   "id": "scf_rhf_dkh2",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with the DKH2 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.079360863532
+  },
+  {
+   "id": "scf_rhf_zora",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with the ZORA Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.103805839444
+  },
+  {
+   "id": "scf_rhf_zoraso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with the ZORA-SO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.103808006721
+  },
+  {
+   "id": "scf_uhf_nr",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UHF with the NR Hamiltonian (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.63185982878
+  },
+  {
+   "id": "scf_uhf_sfx2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UHF with the SFX2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.68482293036
+  },
+  {
+   "id": "scf_uhf_x2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UHF with the X2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.684827445498
+  },
+  {
+   "id": "scf_uhf_x2csnso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UHF with the X2C-SNSO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.684825466684
+  },
+  {
+   "id": "scf_uhf_dkh1",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UHF with the DKH1 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.684832891074
+  },
+  {
+   "id": "scf_uhf_dkh2",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UHF with the DKH2 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.684822724225
+  },
+  {
+   "id": "scf_uhf_zora",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UHF with the ZORA Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.709199561128
+  },
+  {
+   "id": "scf_uhf_zoraso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UHF with the ZORA-SO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.709202808928
+  },
+  {
+   "id": "scf_ghf_nr",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GHF with the NR Hamiltonian (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.63185982878
+  },
+  {
+   "id": "scf_ghf_sfx2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GHF with the SFX2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.68482293036
+  },
+  {
+   "id": "scf_ghf_x2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GHF with the X2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.684827445498
+  },
+  {
+   "id": "scf_ghf_x2csnso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GHF with the X2C-SNSO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.684825466684
+  },
+  {
+   "id": "scf_ghf_dkh1",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GHF with the DKH1 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.684832891074
+  },
+  {
+   "id": "scf_ghf_dkh2",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GHF with the DKH2 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.684822724225
+  },
+  {
+   "id": "scf_ghf_zora",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GHF with the ZORA Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.709199561128
+  },
+  {
+   "id": "scf_ghf_zoraso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GHF with the ZORA-SO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.709202808928
+  },
+  {
+   "id": "scf_rks_nr",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RKS PBE0 with the NR Hamiltonian (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "scf_rks_sfx2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RKS PBE0 with the SFX2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.392349237627
+  },
+  {
+   "id": "scf_rks_x2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RKS PBE0 with the X2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.392351624139
+  },
+  {
+   "id": "scf_rks_x2csnso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RKS PBE0 with the X2C-SNSO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.39235053433
+  },
+  {
+   "id": "scf_rks_dkh1",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RKS PBE0 with the DKH1 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.392359120549
+  },
+  {
+   "id": "scf_rks_dkh2",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RKS PBE0 with the DKH2 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.392348995052
+  },
+  {
+   "id": "scf_rks_zora",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RKS PBE0 with the ZORA Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.416770855297
+  },
+  {
+   "id": "scf_rks_zoraso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RKS PBE0 with the ZORA-SO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -76.416772934477
+  },
+  {
+   "id": "scf_uks_nr",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UKS PBE0 with the NR Hamiltonian (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.890217875757
+  },
+  {
+   "id": "scf_uks_sfx2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UKS PBE0 with the SFX2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.944088783925
+  },
+  {
+   "id": "scf_uks_x2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UKS PBE0 with the X2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.944092687118
+  },
+  {
+   "id": "scf_uks_x2csnso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UKS PBE0 with the X2C-SNSO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.944090974323
+  },
+  {
+   "id": "scf_uks_dkh1",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UKS PBE0 with the DKH1 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.944098734131
+  },
+  {
+   "id": "scf_uks_dkh2",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UKS PBE0 with the DKH2 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.944088560599
+  },
+  {
+   "id": "scf_uks_zora",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UKS PBE0 with the ZORA Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.968444752306
+  },
+  {
+   "id": "scf_uks_zoraso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "UKS PBE0 with the ZORA-SO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.968447653403
+  },
+  {
+   "id": "scf_gks_nr",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GKS PBE0 with the NR Hamiltonian (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.890217875757
+  },
+  {
+   "id": "scf_gks_sfx2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GKS PBE0 with the SFX2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.944088783925
+  },
+  {
+   "id": "scf_gks_x2c",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GKS PBE0 with the X2C Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.944092687118
+  },
+  {
+   "id": "scf_gks_x2csnso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GKS PBE0 with the X2C-SNSO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.944090974323
+  },
+  {
+   "id": "scf_gks_dkh1",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GKS PBE0 with the DKH1 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.944098734131
+  },
+  {
+   "id": "scf_gks_dkh2",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GKS PBE0 with the DKH2 Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.9440885606
+  },
+  {
+   "id": "scf_gks_zora",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GKS PBE0 with the ZORA Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.968444752306
+  },
+  {
+   "id": "scf_gks_zoraso",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "GKS PBE0 with the ZORA-SO Hamiltonian (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO",
+    "ORBITAL ENERGIES"
+   ],
+   "reference": -75.968447653403
+  },
+  {
+   "id": "4c_dhf_coulomb_pointnucleus",
+   "cat": "2 Four-component",
+   "title": "DHF, Dirac-Coulomb, PointNucleus nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.081574126707
+  },
+  {
+   "id": "4c_dhf_coulomb_gaussian",
+   "cat": "2 Four-component",
+   "title": "DHF, Dirac-Coulomb, Gaussian nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.081561395265
+  },
+  {
+   "id": "4c_dhf_coulomb_fermi",
+   "cat": "2 Four-component",
+   "title": "DHF, Dirac-Coulomb, Fermi nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.081561395265
+  },
+  {
+   "id": "4c_dhf_gaunt_pointnucleus",
+   "cat": "2 Four-component",
+   "title": "DHF, Dirac-Coulomb-Gaunt, PointNucleus nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.073748034156
+  },
+  {
+   "id": "4c_dhf_gaunt_gaussian",
+   "cat": "2 Four-component",
+   "title": "DHF, Dirac-Coulomb-Gaunt, Gaussian nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.073735302994
+  },
+  {
+   "id": "4c_dhf_gaunt_fermi",
+   "cat": "2 Four-component",
+   "title": "DHF, Dirac-Coulomb-Gaunt, Fermi nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.073735302994
+  },
+  {
+   "id": "4c_dhf_breit_pointnucleus",
+   "cat": "2 Four-component",
+   "title": "DHF, Dirac-Coulomb-Breit, PointNucleus nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.074044060577
+  },
+  {
+   "id": "4c_dhf_breit_gaussian",
+   "cat": "2 Four-component",
+   "title": "DHF, Dirac-Coulomb-Breit, Gaussian nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.074031329417
+  },
+  {
+   "id": "4c_dhf_breit_fermi",
+   "cat": "2 Four-component",
+   "title": "DHF, Dirac-Coulomb-Breit, Fermi nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.074031329417
+  },
+  {
+   "id": "4c_dks_coulomb_pointnucleus",
+   "cat": "2 Four-component",
+   "title": "DKS PBE0, Dirac-Coulomb, PointNucleus nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.393898894565
+  },
+  {
+   "id": "4c_dks_coulomb_gaussian",
+   "cat": "2 Four-component",
+   "title": "DKS PBE0, Dirac-Coulomb, Gaussian nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.393886172391
+  },
+  {
+   "id": "4c_dks_coulomb_fermi",
+   "cat": "2 Four-component",
+   "title": "DKS PBE0, Dirac-Coulomb, Fermi nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.393886172391
+  },
+  {
+   "id": "4c_dks_gaunt_pointnucleus",
+   "cat": "2 Four-component",
+   "title": "DKS PBE0, Dirac-Coulomb-Gaunt, PointNucleus nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.391940644202
+  },
+  {
+   "id": "4c_dks_gaunt_gaussian",
+   "cat": "2 Four-component",
+   "title": "DKS PBE0, Dirac-Coulomb-Gaunt, Gaussian nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.391927922103
+  },
+  {
+   "id": "4c_dks_gaunt_fermi",
+   "cat": "2 Four-component",
+   "title": "DKS PBE0, Dirac-Coulomb-Gaunt, Fermi nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.391927922103
+  },
+  {
+   "id": "4c_dks_breit_pointnucleus",
+   "cat": "2 Four-component",
+   "title": "DKS PBE0, Dirac-Coulomb-Breit, PointNucleus nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.392015578475
+  },
+  {
+   "id": "4c_dks_breit_gaussian",
+   "cat": "2 Four-component",
+   "title": "DKS PBE0, Dirac-Coulomb-Breit, Gaussian nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.392002856377
+  },
+  {
+   "id": "4c_dks_breit_fermi",
+   "cat": "2 Four-component",
+   "title": "DKS PBE0, Dirac-Coulomb-Breit, Fermi nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "HOMO"
+   ],
+   "reference": -76.392002856377
+  },
+  {
+   "id": "4c_dhf_cation",
+   "cat": "2 Four-component",
+   "title": "DHF of the water cation (Kramers doublet, open shell)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.686884341607
+  },
+  {
+   "id": "4c_dhf_unc",
+   "cat": "2 Four-component",
+   "title": "DHF in the decontracted cc-pVDZ basis",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.085343292566
+  },
+  {
+   "id": "4c_dhf_dyall",
+   "cat": "2 Four-component",
+   "title": "DHF in Dyall's v2z basis",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.110795329381
+  },
+  {
+   "id": "qed_dhf_uehling",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "DHF + Uehling vacuum polarization (QED), Gaussian nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "NUCLEI / QED"
+   ],
+   "reference": -76.081802008015
+  },
+  {
+   "id": "qed_dhf_uehling_fermi",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "DHF + Uehling, Fermi nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "NUCLEI / QED"
+   ],
+   "reference": -76.081802011575
+  },
+  {
+   "id": "qed_dhf_gaunt_uehling_fermi",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "DHF Gaunt + Uehling + Fermi nuclei (everything on)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "NUCLEI / QED"
+   ],
+   "reference": -76.073975913984
+  },
+  {
+   "id": "qed_dks_uehling",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "DKS PBE0 + Uehling",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.394126608614
+  },
+  {
+   "id": "qed_x2c_uehling",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "GHF X2C + Uehling",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.079615697119
+  },
+  {
+   "id": "qed_dkh2_uehling",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "RHF DKH2 + Uehling",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.07961293555
+  },
+  {
+   "id": "nuc_dkh2_point",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "RHF DKH2, point nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.079374311027
+  },
+  {
+   "id": "nuc_dkh2_fermi",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "RHF DKH2, Fermi nuclei",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.079360863532
+  },
+  {
+   "id": "nuc_isotopes",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "DHF with 18O and deuterium nuclear radii (%nucleus masses)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.081561395265
+  },
+  {
+   "id": "recoil_rhf",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "nuclear recoil (normal + specific mass shifts), RHF",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "NUCLEAR RECOIL O1"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "recoil_dkh2",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "nuclear recoil (normal + specific mass shifts), RHF DKH2",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "NUCLEAR RECOIL O1"
+   ],
+   "reference": -76.079360863532
+  },
+  {
+   "id": "recoil_uhf",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "nuclear recoil (normal + specific mass shifts), UHF",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "NUCLEAR RECOIL O1"
+   ],
+   "reference": -75.63185982878
+  },
+  {
+   "id": "recoil_dhf",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "nuclear recoil (normal + specific mass shifts), DHF",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "NUCLEAR RECOIL O1"
+   ],
+   "gap": "four-component recoil operator is not implemented"
+  },
+  {
+   "id": "xc_lda",
+   "cat": "4 Functionals",
+   "title": "RKS LDA",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.189746410964
+  },
+  {
+   "id": "xc_svwn",
+   "cat": "4 Functionals",
+   "title": "RKS SVWN",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.854676582676
+  },
+  {
+   "id": "xc_pbe",
+   "cat": "4 Functionals",
+   "title": "RKS PBE",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.3334294828
+  },
+  {
+   "id": "xc_blyp",
+   "cat": "4 Functionals",
+   "title": "RKS BLYP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.39794468533
+  },
+  {
+   "id": "xc_bp86",
+   "cat": "4 Functionals",
+   "title": "RKS BP86",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.420336883042
+  },
+  {
+   "id": "xc_b3lyp",
+   "cat": "4 Functionals",
+   "title": "RKS B3LYP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.420356162196
+  },
+  {
+   "id": "xc_pbe0",
+   "cat": "4 Functionals",
+   "title": "RKS PBE0",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "xc_tpss",
+   "cat": "4 Functionals",
+   "title": "RKS TPSS",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.423106617037
+  },
+  {
+   "id": "xc_tpssh",
+   "cat": "4 Functionals",
+   "title": "RKS TPSSh",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.41648044097
+  },
+  {
+   "id": "xc_scan",
+   "cat": "4 Functionals",
+   "title": "RKS SCAN",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.389692300994
+  },
+  {
+   "id": "xc_r2scan",
+   "cat": "4 Functionals",
+   "title": "RKS R2SCAN",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.381353124808
+  },
+  {
+   "id": "xc_m062x",
+   "cat": "4 Functionals",
+   "title": "RKS M06-2X",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.388621324471
+  },
+  {
+   "id": "xc_camb3lyp",
+   "cat": "4 Functionals",
+   "title": "RKS CAM-B3LYP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.391782807933
+  },
+  {
+   "id": "xc_wb97x",
+   "cat": "4 Functionals",
+   "title": "RKS wB97X",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.400359493465
+  },
+  {
+   "id": "xc_hse06",
+   "cat": "4 Functionals",
+   "title": "RKS HSE06",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.345187346698
+  },
+  {
+   "id": "xc_b971",
+   "cat": "4 Functionals",
+   "title": "RKS B97-1",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.396668030665
+  },
+  {
+   "id": "xc_revpbe",
+   "cat": "4 Functionals",
+   "title": "RKS revPBE",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.394452053743
+  },
+  {
+   "id": "xc_pw91",
+   "cat": "4 Functionals",
+   "title": "RKS PW91",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.39027452739
+  },
+  {
+   "id": "xc_grid2",
+   "cat": "4 Functionals",
+   "title": "RKS PBE0 on a coarse grid (Grid2)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338819926459
+  },
+  {
+   "id": "xc_grid6",
+   "cat": "4 Functionals",
+   "title": "RKS PBE0 on a fine grid (Grid6)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338820788179
+  },
+  {
+   "id": "xc_x2c_b3lyp",
+   "cat": "4 Functionals",
+   "title": "GKS B3LYP with X2C",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.474077951114
+  },
+  {
+   "id": "xc_dks_b3lyp",
+   "cat": "4 Functionals",
+   "title": "DKS B3LYP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.475463101139
+  },
+  {
+   "id": "eri_exact_rhf",
+   "cat": "5 Integrals",
+   "title": "RHF, integrals: NoRI",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "eri_exact_rks",
+   "cat": "5 Integrals",
+   "title": "PBE0, integrals: NoRI",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "eri_exact_uhf",
+   "cat": "5 Integrals",
+   "title": "UHF, integrals: NoRI",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.63185982878
+  },
+  {
+   "id": "eri_exact_ghfx2c",
+   "cat": "5 Integrals",
+   "title": "GHF X2C, integrals: NoRI",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.079363625098
+  },
+  {
+   "id": "eri_exact_dhf",
+   "cat": "5 Integrals",
+   "title": "DHF, integrals: NoRI",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.081561395265
+  },
+  {
+   "id": "eri_cd_rhf",
+   "cat": "5 Integrals",
+   "title": "RHF, integrals: CD",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759319801
+  },
+  {
+   "id": "eri_cd_rks",
+   "cat": "5 Integrals",
+   "title": "PBE0, integrals: CD",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338820796481
+  },
+  {
+   "id": "eri_cd_uhf",
+   "cat": "5 Integrals",
+   "title": "UHF, integrals: CD",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.631859837642
+  },
+  {
+   "id": "eri_cd_ghfx2c",
+   "cat": "5 Integrals",
+   "title": "GHF X2C, integrals: CD",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.079363631795
+  },
+  {
+   "id": "eri_cd_dhf",
+   "cat": "5 Integrals",
+   "title": "DHF, integrals: CD",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.081561395265
+  },
+  {
+   "id": "eri_ri_rhf",
+   "cat": "5 Integrals",
+   "title": "RHF, integrals: RIJK",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.025929913098
+  },
+  {
+   "id": "eri_ri_rks",
+   "cat": "5 Integrals",
+   "title": "PBE0, integrals: RIJK",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338671787195
+  },
+  {
+   "id": "eri_ri_uhf",
+   "cat": "5 Integrals",
+   "title": "UHF, integrals: RIJK",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.630996406165
+  },
+  {
+   "id": "eri_ri_ghfx2c",
+   "cat": "5 Integrals",
+   "title": "GHF X2C, integrals: RIJK",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.078560476605
+  },
+  {
+   "id": "eri_ri_dhf",
+   "cat": "5 Integrals",
+   "title": "DHF, integrals: RIJK",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.081561395265
+  },
+  {
+   "id": "eri_ri_auxbasis",
+   "cat": "5 Integrals",
+   "title": "RHF RIJK with the cc-pVDZ-JKFIT auxiliary basis",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026738400303
+  },
+  {
+   "id": "basis_sto3g",
+   "cat": "6 Basis sets",
+   "title": "RHF / STO-3G",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -74.963014875271
+  },
+  {
+   "id": "basis_631gs",
+   "cat": "6 Basis sets",
+   "title": "RHF / 6-31G*",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.009095550832
+  },
+  {
+   "id": "basis_ccpvdz",
+   "cat": "6 Basis sets",
+   "title": "RHF / cc-pVDZ",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "basis_augccpvdz",
+   "cat": "6 Basis sets",
+   "title": "RHF / aug-cc-pVDZ",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.041380780581
+  },
+  {
+   "id": "basis_ccpvtz",
+   "cat": "6 Basis sets",
+   "title": "RHF / cc-pVTZ",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.057114620101
+  },
+  {
+   "id": "basis_def2svp",
+   "cat": "6 Basis sets",
+   "title": "RHF / def2-SVP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.960972033865
+  },
+  {
+   "id": "basis_def2tzvp",
+   "cat": "6 Basis sets",
+   "title": "RHF / def2-TZVP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.058991842426
+  },
+  {
+   "id": "basis_pcseg1",
+   "cat": "6 Basis sets",
+   "title": "RHF / pcseg-1",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.003647169859
+  },
+  {
+   "id": "basis_ccpvdz_unc",
+   "cat": "6 Basis sets",
+   "title": "RHF / cc-pVDZ:unc",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.030382184071
+  },
+  {
+   "id": "basis_uncdef2svp",
+   "cat": "6 Basis sets",
+   "title": "RHF / unc-def2-SVP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.006591732522
+  },
+  {
+   "id": "basis_ccpvdzdk",
+   "cat": "6 Basis sets",
+   "title": "RHF DKH2 / cc-pVDZ-DK",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.079360863532
+  },
+  {
+   "id": "basis_ccpvtzdk",
+   "cat": "6 Basis sets",
+   "title": "RHF DKH2 / cc-pVTZ-DK",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.107841309161
+  },
+  {
+   "id": "basis_augccpvdzdk",
+   "cat": "6 Basis sets",
+   "title": "RHF DKH2 / aug-cc-pVDZ-DK",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.09396343892
+  },
+  {
+   "id": "basis_anorccvdzp",
+   "cat": "6 Basis sets",
+   "title": "RHF DKH2 / ANO-RCC-VDZP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.107228566073
+  },
+  {
+   "id": "basis_anorccvtzp",
+   "cat": "6 Basis sets",
+   "title": "RHF DKH2 / ANO-RCC-VTZP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.116270552947
+  },
+  {
+   "id": "basis_anorccmb",
+   "cat": "6 Basis sets",
+   "title": "RHF DKH2 / ANO-RCC-MB",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.99602412933
+  },
+  {
+   "id": "basis_anor1",
+   "cat": "6 Basis sets",
+   "title": "GHF X2C / ANO-R1",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.105474935156
+  },
+  {
+   "id": "basis_x2csvpall",
+   "cat": "6 Basis sets",
+   "title": "GHF X2C / x2c-SVPall",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.014914332289
+  },
+  {
+   "id": "basis_x2ctzvpall",
+   "cat": "6 Basis sets",
+   "title": "GHF X2C / x2c-TZVPall",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.10896695261
+  },
+  {
+   "id": "basis_x2csvpall2c",
+   "cat": "6 Basis sets",
+   "title": "GHF X2C / x2c-SVPall-2c",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.014914332289
+  },
+  {
+   "id": "basis_jorgedzpdkh",
+   "cat": "6 Basis sets",
+   "title": "RHF DKH2 / jorge-DZP-DKH",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.090587193273
+  },
+  {
+   "id": "basis_dyallv2z",
+   "cat": "6 Basis sets",
+   "title": "GHF X2C / dyall-v2z",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.107395822852
+  },
+  {
+   "id": "basis_dyallcv2z",
+   "cat": "6 Basis sets",
+   "title": "GHF X2C / dyall-cv2z",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.107395822852
+  },
+  {
+   "id": "basis_dyallae2z",
+   "cat": "6 Basis sets",
+   "title": "GHF X2C / dyall-ae2z",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.107395822852
+  },
+  {
+   "id": "basis_ccpvdzdk_unc",
+   "cat": "6 Basis sets",
+   "title": "RHF DKH2 / cc-pVDZ-DK:unc",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.081923082643
+  },
+  {
+   "id": "basis_uncanorccvdzp",
+   "cat": "6 Basis sets",
+   "title": "RHF DKH2 / unc-ANO-RCC-VDZP",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.117203975737
+  },
+  {
+   "id": "basis_per_element",
+   "cat": "6 Basis sets",
+   "title": "different basis per element (%basis O ... H ...)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.05583247603
+  },
+  {
+   "id": "basis_newgto",
+   "cat": "6 Basis sets",
+   "title": "your own basis functions for H (%basis newgto)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "basis_newgto_unc",
+   "cat": "6 Basis sets",
+   "title": "own basis + decontraction keyword (Decontract)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.081923082643
+  },
+  {
+   "id": "corr_rhf_mp2",
+   "cat": "7 Correlation",
+   "title": "MP2 on RHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.230762879593
+  },
+  {
+   "id": "corr_rhf_cisd",
+   "cat": "7 Correlation",
+   "title": "CISD on RHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.231969371535
+  },
+  {
+   "id": "corr_rhf_qcisd",
+   "cat": "7 Correlation",
+   "title": "QCISD on RHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.240227281874
+  },
+  {
+   "id": "corr_rhf_qcisdt",
+   "cat": "7 Correlation",
+   "title": "QCISD(T) on RHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.243208791598
+  },
+  {
+   "id": "corr_rhf_ccsd",
+   "cat": "7 Correlation",
+   "title": "CCSD on RHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.240086741932
+  },
+  {
+   "id": "corr_rhf_ccsdt",
+   "cat": "7 Correlation",
+   "title": "CCSD(T) on RHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.243145448962
+  },
+  {
+   "id": "corr_rhf_fci",
+   "cat": "7 Correlation",
+   "title": "FCI on RHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.012569975467
+  },
+  {
+   "id": "corr_rhf_casci44",
+   "cat": "7 Correlation",
+   "title": "CASCI(4,4) on RHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -74.970446119394
+  },
+  {
+   "id": "corr_rhf_casscf44",
+   "cat": "7 Correlation",
+   "title": "CASSCF(4,4) on RHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -74.976117077258
+  },
+  {
+   "id": "corr_rhf_nevpt244",
+   "cat": "7 Correlation",
+   "title": "NEVPT2(4,4) on RHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.001776868085
+  },
+  {
+   "id": "corr_rhf_mrcisd44",
+   "cat": "7 Correlation",
+   "title": "MRCISD(4,4) on RHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.012270916895
+  },
+  {
+   "id": "corr_rhf_dmrg44",
+   "cat": "7 Correlation",
+   "title": "DMRG(4,4) on RHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -74.970446119394
+  },
+  {
+   "id": "corr_dkh2_mp2",
+   "cat": "7 Correlation",
+   "title": "MP2 on RHF DKH2 (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.28351917744
+  },
+  {
+   "id": "corr_dkh2_cisd",
+   "cat": "7 Correlation",
+   "title": "CISD on RHF DKH2 (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.284702236174
+  },
+  {
+   "id": "corr_dkh2_qcisd",
+   "cat": "7 Correlation",
+   "title": "QCISD on RHF DKH2 (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.292974553232
+  },
+  {
+   "id": "corr_dkh2_qcisdt",
+   "cat": "7 Correlation",
+   "title": "QCISD(T) on RHF DKH2 (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.295962109956
+  },
+  {
+   "id": "corr_dkh2_ccsd",
+   "cat": "7 Correlation",
+   "title": "CCSD on RHF DKH2 (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.292833538592
+  },
+  {
+   "id": "corr_dkh2_ccsdt",
+   "cat": "7 Correlation",
+   "title": "CCSD(T) on RHF DKH2 (cc-pVDZ-DK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -76.295898556439
+  },
+  {
+   "id": "corr_dkh2_fci",
+   "cat": "7 Correlation",
+   "title": "FCI on RHF DKH2 (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.055438004315
+  },
+  {
+   "id": "corr_dkh2_casci44",
+   "cat": "7 Correlation",
+   "title": "CASCI(4,4) on RHF DKH2 (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.013303600595
+  },
+  {
+   "id": "corr_dkh2_casscf44",
+   "cat": "7 Correlation",
+   "title": "CASSCF(4,4) on RHF DKH2 (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.018952898059
+  },
+  {
+   "id": "corr_dkh2_nevpt244",
+   "cat": "7 Correlation",
+   "title": "NEVPT2(4,4) on RHF DKH2 (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.044633815342
+  },
+  {
+   "id": "corr_dkh2_mrcisd44",
+   "cat": "7 Correlation",
+   "title": "MRCISD(4,4) on RHF DKH2 (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.055139739438
+  },
+  {
+   "id": "corr_dkh2_dmrg44",
+   "cat": "7 Correlation",
+   "title": "DMRG(4,4) on RHF DKH2 (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.013303600595
+  },
+  {
+   "id": "corr_uhf_mp2",
+   "cat": "7 Correlation",
+   "title": "MP2 on UHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.785084376879
+  },
+  {
+   "id": "corr_uhf_cisd",
+   "cat": "7 Correlation",
+   "title": "CISD on UHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.797083762602
+  },
+  {
+   "id": "corr_uhf_qcisd",
+   "cat": "7 Correlation",
+   "title": "QCISD on UHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.801657955296
+  },
+  {
+   "id": "corr_uhf_qcisdt",
+   "cat": "7 Correlation",
+   "title": "QCISD(T) on UHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.803727342502
+  },
+  {
+   "id": "corr_uhf_ccsd",
+   "cat": "7 Correlation",
+   "title": "CCSD on UHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.801547432564
+  },
+  {
+   "id": "corr_uhf_ccsdt",
+   "cat": "7 Correlation",
+   "title": "CCSD(T) on UHF (cc-pVDZ)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.803680707209
+  },
+  {
+   "id": "corr_uhf_fci",
+   "cat": "7 Correlation",
+   "title": "FCI on UHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -74.69497242696
+  },
+  {
+   "id": "corr_uhf_casci44",
+   "cat": "7 Correlation",
+   "title": "CASCI(5,4) on UHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -74.65440783634
+  },
+  {
+   "id": "corr_uhf_casscf44",
+   "cat": "7 Correlation",
+   "title": "CASSCF(5,4) on UHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -74.101690779509
+  },
+  {
+   "id": "corr_uhf_nevpt244",
+   "cat": "7 Correlation",
+   "title": "NEVPT2(5,4) on UHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -74.117372687923
+  },
+  {
+   "id": "corr_uhf_mrcisd44",
+   "cat": "7 Correlation",
+   "title": "MRCISD(5,4) on UHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -74.694972348858
+  },
+  {
+   "id": "corr_uhf_dmrg44",
+   "cat": "7 Correlation",
+   "title": "DMRG(5,4) on UHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -74.659757094571
+  },
+  {
+   "id": "corr_ghfx2c_mp2",
+   "cat": "7 Correlation",
+   "title": "MP2 on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.041412564208
+  },
+  {
+   "id": "corr_ghfx2c_cisd",
+   "cat": "7 Correlation",
+   "title": "CISD on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054732098612
+  },
+  {
+   "id": "corr_ghfx2c_qcisd",
+   "cat": "7 Correlation",
+   "title": "QCISD on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.055339167056
+  },
+  {
+   "id": "corr_ghfx2c_qcisdt",
+   "cat": "7 Correlation",
+   "title": "QCISD(T) on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.055396354118
+  },
+  {
+   "id": "corr_ghfx2c_ccsd",
+   "cat": "7 Correlation",
+   "title": "CCSD on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.055322146501
+  },
+  {
+   "id": "corr_ghfx2c_ccsdt",
+   "cat": "7 Correlation",
+   "title": "CCSD(T) on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.055389474318
+  },
+  {
+   "id": "corr_ghfx2c_fci",
+   "cat": "7 Correlation",
+   "title": "FCI on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.055438569838
+  },
+  {
+   "id": "corr_ghfx2c_casci44",
+   "cat": "7 Correlation",
+   "title": "CASCI(4,8) on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.01330432872
+  },
+  {
+   "id": "corr_ghfx2c_casscf44",
+   "cat": "7 Correlation",
+   "title": "CASSCF(4,8) on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "gap": "CASSCF with spin-orbit coupling is available for four-component"
+  },
+  {
+   "id": "corr_ghfx2c_nevpt244",
+   "cat": "7 Correlation",
+   "title": "NEVPT2(4,8) on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "gap": "NEVPT2 is available for rhf/uhf"
+  },
+  {
+   "id": "corr_ghfx2c_mrcisd44",
+   "cat": "7 Correlation",
+   "title": "MRCISD(4,8) on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.055140308212
+  },
+  {
+   "id": "corr_ghfx2c_dmrg44",
+   "cat": "7 Correlation",
+   "title": "DMRG(4,8) on GHF X2C (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.01330432872
+  },
+  {
+   "id": "corr_dhf_mp2",
+   "cat": "7 Correlation",
+   "title": "MP2 on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.040790571493
+  },
+  {
+   "id": "corr_dhf_cisd",
+   "cat": "7 Correlation",
+   "title": "CISD on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054108418775
+  },
+  {
+   "id": "corr_dhf_qcisd",
+   "cat": "7 Correlation",
+   "title": "QCISD on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054715305361
+  },
+  {
+   "id": "corr_dhf_qcisdt",
+   "cat": "7 Correlation",
+   "title": "QCISD(T) on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054772494274
+  },
+  {
+   "id": "corr_dhf_ccsd",
+   "cat": "7 Correlation",
+   "title": "CCSD on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054698325076
+  },
+  {
+   "id": "corr_dhf_ccsdt",
+   "cat": "7 Correlation",
+   "title": "CCSD(T) on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054765632433
+  },
+  {
+   "id": "corr_dhf_fci",
+   "cat": "7 Correlation",
+   "title": "FCI on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.05481473354
+  },
+  {
+   "id": "corr_dhf_casci44",
+   "cat": "7 Correlation",
+   "title": "CASCI(4,8) on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.012682364613
+  },
+  {
+   "id": "corr_dhf_casscf44",
+   "cat": "7 Correlation",
+   "title": "CASSCF(4,8) on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.050808500064
+  },
+  {
+   "id": "corr_dhf_nevpt244",
+   "cat": "7 Correlation",
+   "title": "NEVPT2(4,8) on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "gap": "NEVPT2 is available for rhf/uhf"
+  },
+  {
+   "id": "corr_dhf_mrcisd44",
+   "cat": "7 Correlation",
+   "title": "MRCISD(4,8) on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054516456583
+  },
+  {
+   "id": "corr_dhf_dmrg44",
+   "cat": "7 Correlation",
+   "title": "DMRG(4,8) on DHF (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.012682364613
+  },
+  {
+   "id": "corr_dhfgaunt_mp2",
+   "cat": "7 Correlation",
+   "title": "MP2 on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.040793923115
+  },
+  {
+   "id": "corr_dhfgaunt_cisd",
+   "cat": "7 Correlation",
+   "title": "CISD on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054108886477
+  },
+  {
+   "id": "corr_dhfgaunt_qcisd",
+   "cat": "7 Correlation",
+   "title": "QCISD on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054714854629
+  },
+  {
+   "id": "corr_dhfgaunt_qcisdt",
+   "cat": "7 Correlation",
+   "title": "QCISD(T) on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054772427668
+  },
+  {
+   "id": "corr_dhfgaunt_ccsd",
+   "cat": "7 Correlation",
+   "title": "CCSD on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054698863664
+  },
+  {
+   "id": "corr_dhfgaunt_ccsdt",
+   "cat": "7 Correlation",
+   "title": "CCSD(T) on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054766377653
+  },
+  {
+   "id": "corr_dhfgaunt_fci",
+   "cat": "7 Correlation",
+   "title": "FCI on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054815535045
+  },
+  {
+   "id": "corr_dhfgaunt_casci44",
+   "cat": "7 Correlation",
+   "title": "CASCI(4,8) on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.012681103716
+  },
+  {
+   "id": "corr_dhfgaunt_casscf44",
+   "cat": "7 Correlation",
+   "title": "CASSCF(4,8) on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.043406619674
+  },
+  {
+   "id": "corr_dhfgaunt_nevpt244",
+   "cat": "7 Correlation",
+   "title": "NEVPT2(4,8) on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "gap": "NEVPT2 is available for rhf/uhf"
+  },
+  {
+   "id": "corr_dhfgaunt_mrcisd44",
+   "cat": "7 Correlation",
+   "title": "MRCISD(4,8) on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.054517191008
+  },
+  {
+   "id": "corr_dhfgaunt_dmrg44",
+   "cat": "7 Correlation",
+   "title": "DMRG(4,8) on DHF Gaunt (STO-3G)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "FINAL CORRELATED ENERGY",
+    "json:1:correlation.e_total"
+   ],
+   "reference": -75.012681103716
+  },
+  {
+   "id": "corr_frozencore",
+   "cat": "7 Correlation",
+   "title": "CCSD(T) with frozen core (FrozenCore)",
+   "expect": [
+    "FINAL CORRELATED ENERGY"
+   ],
+   "reference": -76.241028463036
+  },
+  {
+   "id": "corr_nofrozencore",
+   "cat": "7 Correlation",
+   "title": "CCSD(T) all electrons (NoFrozenCore)",
+   "expect": [
+    "FINAL CORRELATED ENERGY"
+   ],
+   "reference": -76.243145448962
+  },
+  {
+   "id": "corr_casscf_roots",
+   "cat": "7 Correlation",
+   "title": "state-averaged CASSCF(4,4), 3 roots (%casscf nroots)",
+   "expect": [
+    "FINAL CORRELATED ENERGY"
+   ],
+   "reference": -74.975939447448
+  },
+  {
+   "id": "corr_dmrg_bonddim",
+   "cat": "7 Correlation",
+   "title": "DMRG(8,6) with bond dimension 200 (%corr bonddim)",
+   "expect": [
+    "FINAL CORRELATED ENERGY"
+   ],
+   "reference": -75.012491888318
+  },
+  {
+   "id": "corr_dhf_qed_ccsdt",
+   "cat": "7 Correlation",
+   "title": "4c DHF Gaunt + QED + Fermi, CCSD(T) (all relativistic terms at once)",
+   "expect": [
+    "FINAL CORRELATED ENERGY"
+   ],
+   "reference": -75.05492928653
+  },
+  {
+   "id": "corr_dhf_recoil_fci",
+   "cat": "7 Correlation",
+   "title": "4c DHF + recoil + FCI",
+   "expect": [
+    "FINAL CORRELATED ENERGY",
+    "NUCLEAR RECOIL"
+   ],
+   "gap": "four-component recoil operator is not implemented"
+  },
+  {
+   "id": "natorb_mp2",
+   "cat": "8 Natural orbitals",
+   "title": "MP2 natural orbitals",
+   "expect": [
+    "NATURAL ORBITALS \\(mp2"
+   ],
+   "reference": -76.230762879593
+  },
+  {
+   "id": "natorb_cisd",
+   "cat": "8 Natural orbitals",
+   "title": "CISD natural orbitals",
+   "expect": [
+    "NATURAL ORBITALS \\(cisd"
+   ],
+   "reference": -76.231969371535
+  },
+  {
+   "id": "natorb_ccsd",
+   "cat": "8 Natural orbitals",
+   "title": "CCSD natural orbitals",
+   "expect": [
+    "NATURAL ORBITALS \\(ccsd"
+   ],
+   "reference": -76.240086754891
+  },
+  {
+   "id": "natorb_uno",
+   "cat": "8 Natural orbitals",
+   "title": "UNO natural orbitals",
+   "expect": [
+    "NATURAL ORBITALS \\(uno"
+   ],
+   "reference": -75.63185982878
+  },
+  {
+   "id": "geom_opt_rhf",
+   "cat": "9 Geometry and vibrations",
+   "title": "RHF optimization",
+   "expect": [
+    "OPTIMIZED ENERGY"
+   ],
+   "reference": -76.027040772547,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "geom_opt_freq_pbe0",
+   "cat": "9 Geometry and vibrations",
+   "title": "PBE0 optimization + frequencies + thermochemistry",
+   "expect": [
+    "OPTIMIZED ENERGY",
+    "FREQUENCIES",
+    "THERMOCHEMISTRY \\(298.15 K",
+    "Final Gibbs free energy",
+    "Zero point energy"
+   ],
+   "reference": -76.338965867937,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "geom_freq_isotopes",
+   "cat": "9 Geometry and vibrations",
+   "title": "frequencies of D2O (%freq isotopes)",
+   "expect": [
+    "FREQUENCIES",
+    "THERMOCHEMISTRY"
+   ],
+   "reference": -76.338820768768,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "geom_freq_thermo_373",
+   "cat": "9 Geometry and vibrations",
+   "title": "thermochemistry at 373.15 K and 2 atm",
+   "expect": [
+    "THERMOCHEMISTRY \\(373.15 K, 2 atm"
+   ],
+   "reference": -76.338820768768,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "geom_raman",
+   "cat": "9 Geometry and vibrations",
+   "title": "frequencies + Raman activities",
+   "expect": [
+    "FREQUENCIES"
+   ],
+   "reference": -76.026759313156,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "geom_opt_freq_uks",
+   "cat": "9 Geometry and vibrations",
+   "title": "UKS cation optimization + frequencies",
+   "expect": [
+    "OPTIMIZED ENERGY",
+    "THERMOCHEMISTRY"
+   ],
+   "reference": -75.89496405757,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "geom_opt_dkh2",
+   "cat": "9 Geometry and vibrations",
+   "title": "RHF DKH2 optimization + frequencies",
+   "expect": [
+    "OPTIMIZED ENERGY",
+    "THERMOCHEMISTRY"
+   ],
+   "reference": -76.079638914636,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "geom_opt_x2c",
+   "cat": "9 Geometry and vibrations",
+   "title": "GHF X2C optimization",
+   "expect": [
+    "OPTIMIZED ENERGY"
+   ],
+   "reference": -76.079641635123,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "geom_opt_dhf",
+   "cat": "9 Geometry and vibrations",
+   "title": "four-component DHF optimization",
+   "expect": [
+    "OPTIMIZED ENERGY"
+   ],
+   "reference": -76.081846242604,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "geom_freq_dhf",
+   "cat": "9 Geometry and vibrations",
+   "title": "four-component DHF frequencies + thermochemistry",
+   "expect": [
+    "FREQUENCIES",
+    "THERMOCHEMISTRY"
+   ],
+   "reference": -75.005226340349,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "td_rks",
+   "cat": "10 Excited states",
+   "title": "TDDFT PBE0, 5 states",
+   "expect": [
+    "EXCITED STATES"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "td_rks_tda",
+   "cat": "10 Excited states",
+   "title": "TDA PBE0, 5 states",
+   "expect": [
+    "EXCITED STATES"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "td_rks_triplets",
+   "cat": "10 Excited states",
+   "title": "TDDFT triplets",
+   "expect": [
+    "EXCITED STATES"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "td_cis",
+   "cat": "10 Excited states",
+   "title": "CIS (TDA on HF)",
+   "expect": [
+    "EXCITED STATES"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "td_tdhf",
+   "cat": "10 Excited states",
+   "title": "TDHF (RPA)",
+   "expect": [
+    "EXCITED STATES"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "td_uks",
+   "cat": "10 Excited states",
+   "title": "TDDFT of the cation (UKS)",
+   "expect": [
+    "EXCITED STATES"
+   ],
+   "reference": -75.890217875757
+  },
+  {
+   "id": "td_ghf_x2c",
+   "cat": "10 Excited states",
+   "title": "TDHF on GHF X2C (spin-orbit)",
+   "expect": [
+    "EXCITED STATES"
+   ],
+   "reference": -76.079363625098
+  },
+  {
+   "id": "td_fwhm",
+   "cat": "10 Excited states",
+   "title": "TDDFT spectrum with 0.3 eV broadening",
+   "expect": [
+    "EXCITED STATES"
+   ],
+   "reference": -76.420356162196
+  },
+  {
+   "id": "prop_nmr_rhf",
+   "cat": "11 Properties",
+   "title": "GIAO NMR shieldings, RHF",
+   "expect": [
+    "NMR isotropic shieldings"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "prop_nmr_rks",
+   "cat": "11 Properties",
+   "title": "GIAO NMR shieldings, PBE0",
+   "expect": [
+    "NMR isotropic shieldings"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "prop_polar_rhf",
+   "cat": "11 Properties",
+   "title": "static polarizability, RHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "prop_efg_rhf",
+   "cat": "11 Properties",
+   "title": "electric field gradients, RHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "prop_polar_rks",
+   "cat": "11 Properties",
+   "title": "static polarizability, PBE0",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "prop_efg_rks",
+   "cat": "11 Properties",
+   "title": "electric field gradients, PBE0",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "prop_polar_uhf",
+   "cat": "11 Properties",
+   "title": "static polarizability, UHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.63185982878
+  },
+  {
+   "id": "prop_efg_uhf",
+   "cat": "11 Properties",
+   "title": "electric field gradients, UHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.63185982878
+  },
+  {
+   "id": "prop_polar_x2c",
+   "cat": "11 Properties",
+   "title": "static polarizability, GHF X2C",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.079363625098
+  },
+  {
+   "id": "prop_efg_x2c",
+   "cat": "11 Properties",
+   "title": "electric field gradients, GHF X2C",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.079363625098
+  },
+  {
+   "id": "prop_polar_dhf",
+   "cat": "11 Properties",
+   "title": "static polarizability, DHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.081561395265
+  },
+  {
+   "id": "prop_efg_dhf",
+   "cat": "11 Properties",
+   "title": "electric field gradients, DHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.081561395265
+  },
+  {
+   "id": "prop_field",
+   "cat": "11 Properties",
+   "title": "uniform electric field 0.001 au along z (%elprop field)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.02595243253
+  },
+  {
+   "id": "prop_gtensor_dhf",
+   "cat": "11 Properties",
+   "title": "EPR g tensor of the cation, DHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.686884341607
+  },
+  {
+   "id": "prop_gtensor_dks",
+   "cat": "11 Properties",
+   "title": "EPR g tensor of the cation, DKS PBE0",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.94549124229
+  },
+  {
+   "id": "prop_hyperfine_dhf",
+   "cat": "11 Properties",
+   "title": "hyperfine tensors of O, H of the cation, DHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.686884341607
+  },
+  {
+   "id": "prop_pauli",
+   "cat": "11 Properties",
+   "title": "first-order Pauli corrections (mass-velocity, Darwin)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "ana_ibo",
+   "cat": "12 Analysis",
+   "title": "IAO charges and intrinsic bond orbitals",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "ana_fukui",
+   "cat": "12 Analysis",
+   "title": "Fukui functions (N+1, N-1)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "ana_elf",
+   "cat": "12 Analysis",
+   "title": "ELF basins",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "ana_aromaticity_benzene",
+   "cat": "12 Analysis",
+   "title": "aromaticity indices of benzene (Iring, MCI, PDI, HOMA)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -227.890512680078
+  },
+  {
+   "id": "ana_aromaticity_hirshfeld",
+   "cat": "12 Analysis",
+   "title": "aromaticity of benzene, Hirshfeld partition",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -227.890512680078
+  },
+  {
+   "id": "iqa_qtaim_rhf",
+   "cat": "13 IQA",
+   "title": "IQA, QTAIM basins, RHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "iqa_becke_rhf",
+   "cat": "13 IQA",
+   "title": "IQA, Becke fuzzy atoms, RHF",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "iqa_qtaim_rks",
+   "cat": "13 IQA",
+   "title": "IQA, QTAIM basins, PBE0",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "iqa_qtaim_uhf",
+   "cat": "13 IQA",
+   "title": "IQA, QTAIM basins, UHF cation",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -75.63185982878
+  },
+  {
+   "id": "iqa_mp2",
+   "cat": "13 IQA",
+   "title": "IQA of the MP2 wave function",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ]
+  },
+  {
+   "id": "iqa_ccsd",
+   "cat": "13 IQA",
+   "title": "IQA of the CCSD wave function",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -74.963014875271
+  },
+  {
+   "id": "iqa_fci",
+   "cat": "13 IQA",
+   "title": "IQA of the FCI wave function",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -74.963014875271
+  },
+  {
+   "id": "iqa_casscf",
+   "cat": "13 IQA",
+   "title": "IQA of the CASSCF wave function",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -74.963014875271
+  },
+  {
+   "id": "iqa_fine_grid",
+   "cat": "13 IQA",
+   "title": "IQA on the fine grid",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "env_cpcm",
+   "cat": "14 Environment",
+   "title": "C-PCM water",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.347822236672
+  },
+  {
+   "id": "env_cosmo",
+   "cat": "14 Environment",
+   "title": "COSMO water",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.347759154748
+  },
+  {
+   "id": "env_iefpcm",
+   "cat": "14 Environment",
+   "title": "IEF-PCM water",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.34776551476
+  },
+  {
+   "id": "env_ssvpe",
+   "cat": "14 Environment",
+   "title": "SS(V)PE water",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.347705388164
+  },
+  {
+   "id": "env_cpcm_keyword",
+   "cat": "14 Environment",
+   "title": "CPCM(acetonitrile) keyword",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.036609561193
+  },
+  {
+   "id": "env_cpcm_epsilon",
+   "cat": "14 Environment",
+   "title": "C-PCM with a given dielectric constant",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.034636194152
+  },
+  {
+   "id": "env_fde",
+   "cat": "14 Environment",
+   "title": "frozen-density embedding in a second water molecule",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.114294290002
+  },
+  {
+   "id": "env_fde_freezethaw",
+   "cat": "14 Environment",
+   "title": "frozen-density embedding, freeze-and-thaw",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -152.671941906575
+  },
+  {
+   "id": "env_pointcharges",
+   "cat": "14 Environment",
+   "title": "electrostatic embedding in TIP3P-like point charges",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.019858397708
+  },
+  {
+   "id": "env_pcm_dkh2",
+   "cat": "14 Environment",
+   "title": "C-PCM water on RHF DKH2",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.089346827116
+  },
+  {
+   "id": "md_bussi",
+   "cat": "15 Molecular dynamics",
+   "title": "BOMD, 20 steps, bussi thermostat at 300 K",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ]
+  },
+  {
+   "id": "md_berendsen",
+   "cat": "15 Molecular dynamics",
+   "title": "BOMD, 20 steps, berendsen thermostat at 300 K",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ]
+  },
+  {
+   "id": "md_nve",
+   "cat": "15 Molecular dynamics",
+   "title": "BOMD, 20 steps without thermostat (NVE)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ]
+  },
+  {
+   "id": "qtaim_rhf",
+   "cat": "16 QTAIM",
+   "title": "QTAIM of RHF",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "qtaim_rks",
+   "cat": "16 QTAIM",
+   "title": "QTAIM of PBE0",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "qtaim_dkh2",
+   "cat": "16 QTAIM",
+   "title": "QTAIM of RHF DKH2",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -76.079360863532
+  },
+  {
+   "id": "qtaim_x2c",
+   "cat": "16 QTAIM",
+   "title": "QTAIM of GHF X2C",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -76.079363625098
+  },
+  {
+   "id": "qtaim_dhf",
+   "cat": "16 QTAIM",
+   "title": "QTAIM of DHF",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -76.081561395265
+  },
+  {
+   "id": "qtaim_dhfgaunt",
+   "cat": "16 QTAIM",
+   "title": "QTAIM of DHF Gaunt",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -76.073735302994
+  },
+  {
+   "id": "qtaim_int_proaim",
+   "cat": "16 QTAIM",
+   "title": "QTAIM integration proaim",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "qtaim_int_promega1",
+   "cat": "16 QTAIM",
+   "title": "QTAIM integration promega1",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "qtaim_int_promega5",
+   "cat": "16 QTAIM",
+   "title": "QTAIM integration promega5",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "qtaim_dhf_gccsd",
+   "cat": "16 QTAIM",
+   "title": "QTAIM of the 4c CCSD density (engine post-HF)",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -75.005226340349
+  },
+  {
+   "id": "qtaim_dhf_casscf",
+   "cat": "16 QTAIM",
+   "title": "QTAIM of 4c CASSCF(4,8 spinors)",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -75.005226340349
+  },
+  {
+   "id": "qtaim_dhf_fci_roots",
+   "cat": "16 QTAIM",
+   "title": "QTAIM of 4c FCI, 2 levels",
+   "expect": [
+    "QTAIM: "
+   ],
+   "reference": -75.005226340349
+  },
+  {
+   "id": "wf_chain",
+   "cat": "17 Workflow",
+   "title": "3 chained steps ($new_job, * read): PBE0 Opt -> CCSD(T)/DKH2 -> MP2 NatOrbs",
+   "expect": [
+    "STEP 3 OF 3",
+    "FINAL CORRELATED ENERGY",
+    "NATURAL ORBITALS"
+   ],
+   "reference": -76.230960671223
+  },
+  {
+   "id": "wf_link1",
+   "cat": "17 Workflow",
+   "title": "Gaussian-style --Link1-- between steps",
+   "expect": [
+    "STEP 2 OF 2"
+   ],
+   "reference": -76.338820768768
+  },
+  {
+   "id": "wf_charge_change",
+   "cat": "17 Workflow",
+   "title": "second step reads the geometry with another charge (* read 1 2)",
+   "expect": [
+    "STEP 2 OF 2"
+   ],
+   "reference": -75.63185982878
+  },
+  {
+   "id": "wf_xyzfile",
+   "cat": "17 Workflow",
+   "title": "geometry from a file (* xyzfile 0 1 water.xyz)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "wf_smiles",
+   "cat": "17 Workflow",
+   "title": "geometry from SMILES (* smiles 0 1 O)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.025975673664
+  },
+  {
+   "id": "wf_moinp",
+   "cat": "17 Workflow",
+   "title": "restart from a checkpoint (%moinp of the .cchk of a first run)",
+   "expect": [
+    "STEP 2 OF 2"
+   ],
+   "reference": -76.057114620101
+  },
+  {
+   "id": "wf_autostart",
+   "cat": "17 Workflow",
+   "title": "the same input twice: the second run reuses the finished steps",
+   "expect": [
+    "reused"
+   ],
+   "cmd": "catrina card.cin > card_first.log 2> card_first.err && catrina card.cin > card.log 2> card.err",
+   "reference": -76.2309606705
+  },
+  {
+   "id": "wf_miniprint",
+   "cat": "17 Workflow",
+   "title": "MiniPrint (short log)",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156
+  },
+  {
+   "id": "wf_pal_maxcore",
+   "cat": "17 Workflow",
+   "title": "%pal and %maxcore inside the card",
+   "expect": [
+    "Resources: \\d+ cores.*cores: --nprocs"
+   ]
+  },
+  {
+   "id": "wf_options_block",
+   "cat": "17 Workflow",
+   "title": "%options: any catrina-scf option written as on the command line",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ],
+   "reference": -76.026759313156,
+   "tolerance": 5e-05
+  },
+  {
+   "id": "wf_check_only",
+   "cat": "17 Workflow",
+   "title": "catrina-job --check: prints the commands without running",
+   "expect": [
+    "catrina-scf"
+   ],
+   "cmd": "catrina-job card.cin --check > card.log 2> card.err"
+  },
+  {
+   "id": "ext_orca_qtaim",
+   "cat": "18 ORCA / Gaussian (cluster programs)",
+   "title": "ORCA DKH2 optimization, then QTAIM and 4c FCI by CATRINA",
+   "expect": [
+    "STEP 2 OF 2",
+    "FINAL CORRELATED ENERGY"
+   ],
+   "extern": "orca"
+  },
+  {
+   "id": "ext_orca_sp",
+   "cat": "18 ORCA / Gaussian (cluster programs)",
+   "title": "ORCA single point (module orca/6 found by itself)",
+   "expect": [
+    "CATRINA TERMINATED NORMALLY"
+   ],
+   "extern": "orca"
+  },
+  {
+   "id": "ext_gaussian",
+   "cat": "18 ORCA / Gaussian (cluster programs)",
+   "title": "Gaussian HF/6-31G* then CATRINA X2C at that geometry",
+   "expect": [
+    "STEP 2 OF 2"
+   ],
+   "extern": "gaussian"
+  },
+  {
+   "id": "err_unknown_keyword",
+   "cat": "19 Explicit errors (must be rejected)",
+   "title": "misspelled functional B3LPY",
+   "expect": [],
+   "error": "unknown keyword .B3LPY.*did you mean b3lyp"
+  },
+  {
+   "id": "err_read_first",
+   "cat": "19 Explicit errors (must be rejected)",
+   "title": "* read in the first step",
+   "expect": [],
+   "error": "read' in the first step"
+  },
+  {
+   "id": "err_pauli_uhf",
+   "cat": "19 Explicit errors (must be rejected)",
+   "title": "Pauli corrections asked for UHF",
+   "expect": [],
+   "error": "--pauli is first-order perturbation theory"
+  },
+  {
+   "id": "err_gtensor_closed",
+   "cat": "19 Explicit errors (must be rejected)",
+   "title": "g tensor of a closed shell",
+   "expect": [],
+   "error": "needs a Kramers doublet"
+  },
+  {
+   "id": "err_bad_basis",
+   "cat": "19 Explicit errors (must be rejected)",
+   "title": "a basis that does not exist",
+   "expect": [],
+   "error": "(?i)(unknown|not found|no such|basis)"
+  },
+  {
+   "id": "err_cas_too_big",
+   "cat": "19 Explicit errors (must be rejected)",
+   "title": "active space larger than the molecule",
+   "expect": [],
+   "error": "(?i)active space"
+  },
+  {
+   "id": "limit_usr1",
+   "cat": "20 Time limit",
+   "title": "LSF sends USR1 5 min before the 10-min limit: CATRINA stops cleanly",
+   "expect": [
+    "INTERRUPTED by SIGUSR1"
+   ],
+   "wall": 10,
+   "allow_rc": [
+    143
+   ]
+  }
+ ]
+}

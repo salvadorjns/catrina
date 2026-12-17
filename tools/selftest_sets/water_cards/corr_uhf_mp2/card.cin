@@ -1,0 +1,7 @@
+# CATRINA self-test corr_uhf_mp2: MP2 on UHF (cc-pVDZ)
+! UHF MP2 cc-pVDZ
+* xyz 1 2
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

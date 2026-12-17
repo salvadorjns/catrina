@@ -1,0 +1,9 @@
+# CATRINA self-test pb_corr_dkh2_qcisd: QCISD on RHF DKH2 (PbH4, valence)
+! RHF DKH2 QCISD x2c-SVPall
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

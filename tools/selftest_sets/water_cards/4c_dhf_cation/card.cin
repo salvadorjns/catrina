@@ -1,0 +1,7 @@
+# CATRINA self-test 4c_dhf_cation: DHF of the water cation (Kramers doublet, open shell)
+! DHF cc-pVDZ
+* xyz 1 2
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

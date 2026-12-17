@@ -1,0 +1,7 @@
+# CATRINA self-test prop_efg_x2c: electric field gradients, GHF X2C
+! GHF X2C cc-pVDZ-DK EFG
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

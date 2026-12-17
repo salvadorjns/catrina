@@ -1,0 +1,16 @@
+# CATRINA self-test wf_chain: 3 chained steps ($new_job, * read): PBE0 Opt -> CCSD(T)/DKH2 -> MP2 NatOrbs
+# chained steps
+! PBE0 cc-pVDZ Opt TightSCF
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*
+
+$new_job
+! HF CCSD(T) DKH2 cc-pVDZ-DK
+* read
+
+$new_job
+! HF MP2 NatOrbs cc-pVDZ
+* read

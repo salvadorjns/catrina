@@ -1,0 +1,9 @@
+# CATRINA self-test pb_polar_sfx2c: polarizability, SFX2C
+! RHF SFX2C x2c-SVPall Polar
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

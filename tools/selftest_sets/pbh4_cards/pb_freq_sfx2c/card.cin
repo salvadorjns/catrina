@@ -1,0 +1,9 @@
+# CATRINA self-test pb_freq_sfx2c: PbH4 frequencies + thermochemistry, PBE0 SFX2C
+! PBE0 SFX2C x2c-SVPall Freq
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

@@ -1,0 +1,10 @@
+# CATRINA self-test env_fde: frozen-density embedding in a second water molecule
+! PBE0 cc-pVDZ
+%fde
+  environment "water2.xyz"
+end
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

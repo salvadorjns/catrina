@@ -1,0 +1,645 @@
+"""Interacting quantum atoms (IQA), nonrelativistic.
+
+Blanco, Martin Pendas & Francisco, J. Chem. Theory Comput. 1, 1096 (2005); Martin Pendas, Blanco & Francisco,
+J. Chem. Theory Comput. 2, 90 (2006). The total energy of a nonrelativistic (Schroedinger-Coulomb) state is
+split exactly into atomic self energies and pair interaction energies using the one- and two-particle density
+matrices and atomic weight functions w_A(r) with sum_A w_A = 1:
+
+    E = sum_A E_self^A + sum_{A<B} E_int^AB
+    E_self^A = T^A + V_ne^AA + V_ee^AA
+    E_int^AB = V_nn^AB + V_ne^AB + V_ne^BA + V_cl^AB + V_xc^AB
+
+    T^A      = 1/2 int w_A sum_pq D_pq grad phi_p . grad phi_q             (gradient form; L_A = -1/4 int w_A lap rho)
+    V_ne^AB  = int w_A rho v_B                                              (electrons of A, nucleus B)
+    V_ee^AB  = int int w_A(1) w_B(2) rho_2(1,2) / r12   (A != B),   V_ee^AA = 1/2 (same with w_A w_A)
+
+Partitions: 'qtaim' (zero-flux basins; every grid point is assigned to the nucleus its gradient path of rho
+ascends to) and 'becke' (fuzzy Becke cells). Wave functions:
+
+* determinants (RHF/UHF): V_cl from rho, exchange from the occupied orbitals of each spin;
+* Kohn-Sham (RKS/UKS, LDA/GGA/meta-GGA and global hybrids): the "amalgamated" scheme of Maxwell, Martin Pendas
+  & Popelier, Phys. Chem. Chem. Phys. 18, 20986 (2016): interatomic V_xc^AB = exact exchange of the KS orbitals,
+  intra-atomic V_xc^AA = int w_A e_xc^DFA + a0 (V_x^AA + 1/2 sum_B V_x^AB) - 1/2 sum_B V_x^AB, so that the terms
+  add up to E_xc exactly (a0 = fraction of exact exchange). The pair terms are a model, not the exact xc;
+* correlated wave functions: spin-traced 1-RDM and 2-RDM in an orthonormal orbital basis (PySCF convention,
+  E = sum h_pq D_pq + 1/2 sum (pq|rs) G_pqrs + E_nn), e.g. FCI, CASCI/CASSCF, CCSD (Lambda, unrelaxed) or MP2.
+
+The two-electron terms need the Coulomb potential of densities truncated to one atom. It is obtained with Becke's
+multicentre Poisson solver (A. D. Becke and R. M. Dickson, J. Chem. Phys. 89, 2993 (1988)): the source is split
+into Becke cells, each cell is expanded in real spherical harmonics around its nucleus, and the radial equations
+are integrated with cubic splines in Becke's mapped radial variable.
+
+Checks reported with every result: closure E_IQA - E_reference; populations sum to N; L_A (zero for exact QTAIM
+basins); and the row sums sum_B V_cl^AB and sum_B V_x^AB compared with the same quantities evaluated with the
+analytic Coulomb potential of the full density (PySCF int1e_grids), which is independent of the Poisson solver.
+
+Relativistic IQA is not implemented: this module refuses any Hamiltonian other than the nonrelativistic one.
+"""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+
+import numpy as np
+
+GRID_PRESETS = {           # radial points (first row / beyond), Lebedev points, lmax of the Poisson expansion
+    "coarse": (75, 100, 302, 12),
+    "normal": (100, 130, 434, 16),
+    "fine": (130, 170, 590, 20),
+}
+
+
+# ------------------------------------------------------------------------------------- spherical harmonics
+def real_sph_harm(lmax, dirs):
+    """Orthonormal real spherical harmonics Y_lm(dirs) for l <= lmax; dirs (n, 3) unit vectors -> (n, (lmax+1)^2)."""
+    from scipy.special import sph_harm_y
+    x, y, z = dirs[:, 0], dirs[:, 1], dirs[:, 2]
+    theta = np.arccos(np.clip(z, -1.0, 1.0))
+    phi = np.arctan2(y, x)
+    out = np.empty((len(dirs), (lmax + 1) ** 2))
+    k = 0
+    for l in range(lmax + 1):
+        for m in range(-l, l + 1):
+            Y = sph_harm_y(l, abs(m), theta, phi)
+            if m == 0:
+                out[:, k] = Y.real
+            elif m > 0:
+                out[:, k] = np.sqrt(2.0) * (-1) ** m * Y.real
+            else:
+                out[:, k] = np.sqrt(2.0) * (-1) ** m * Y.imag
+            k += 1
+    return out
+
+
+def _lagrange_matrix(xnodes, xq, order=6):
+    """Sparse Lagrange interpolation matrix (len(xq), len(xnodes)); xnodes ascending."""
+    from scipy.sparse import csr_matrix
+    n = len(xnodes)
+    order = min(order, n)
+    i0 = np.clip(np.searchsorted(xnodes, xq) - order // 2, 0, n - order)
+    rows, cols, vals = [], [], []
+    for k in range(order):
+        Lk = np.ones_like(xq)
+        xk = xnodes[i0 + k]
+        for j in range(order):
+            if j != k:
+                xj = xnodes[i0 + j]
+                Lk = Lk * (xq - xj) / (xk - xj)
+        rows.append(np.arange(len(xq))); cols.append(i0 + k); vals.append(Lk)
+    return csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(len(xq), n))
+
+
+def _interval_weights(N, m=8):
+    """(N-1, N) weights of int_{k}^{k+1} y(t) dt on a unit-spaced grid t = 0..N-1 (local m-point Lagrange
+    polynomials, sixth to eighth order); cumulative integrals are cumsums of the rows applied to y."""
+    W = np.zeros((N - 1, N))
+    m = min(m, N)
+    q = 1.0 / np.arange(1, m + 1)
+    for j in range(N - 1):
+        s0 = int(np.clip(j - m // 2 + 1, 0, N - m))
+        xs = np.arange(s0, s0 + m) - j                        # interval is [0, 1]
+        V = np.vander(xs.astype(float), m, increasing=True)  # V[k, p] = x_k^p
+        W[j, s0:s0 + m] = q @ np.linalg.inv(V)
+    return W
+
+
+# --------------------------------------------------------------------------------------- molecular grid
+class MolecularGrid:
+    """Atom-centred radial x Lebedev grid with Becke cell weights, structured for the multicentre Poisson solver.
+
+    Radial quadrature: Becke's mapping r = rm (1 + x) / (1 - x) with Gauss-Chebyshev (second kind) nodes in x,
+    rm = Bragg radius (half of it for atoms other than H), A. D. Becke, J. Chem. Phys. 88, 2547 (1988)."""
+
+    def __init__(self, mol, level="normal"):
+        from pyscf.dft import radi, LebedevGrid
+        self.mol = mol
+        self.level = level
+        nrad1, nrad2, nang, lmax = GRID_PRESETS[level]
+        self.lmax = lmax
+        self.nlm = (lmax + 1) ** 2
+        ang = LebedevGrid.MakeAngularGrid(nang)
+        self.dirs = ang[:, :3]
+        self.wang = ang[:, 3] * 4 * np.pi
+        self.Yang = real_sph_harm(lmax, self.dirs)                         # (nang, nlm)
+        self.lvals = np.concatenate([[l] * (2 * l + 1) for l in range(lmax + 1)])
+        X = mol.atom_coords()
+        self.centers = X
+        self.atoms = []
+        coords, wq, owner = [], [], []
+        for a in range(mol.natm):
+            Z = mol.atom_charge(a)
+            n = nrad1 if Z <= 2 else nrad2
+            rm = radi.BRAGG_RADII[Z] * (1.0 if Z == 1 else 0.5)
+            i = np.arange(1, n + 1)
+            x = np.cos(i * np.pi / (n + 1))
+            wx = np.pi / (n + 1) * np.sin(i * np.pi / (n + 1)) ** 2 / np.sqrt(1 - x ** 2)
+            order = np.argsort(x)                                          # ascending x = ascending r
+            x, wx = x[order], wx[order]
+            r = rm * (1 + x) / (1 - x)
+            drdx = 2 * rm / (1 - x) ** 2
+            wr = wx * drdx * r ** 2
+            self.atoms.append({"x": x, "r": r, "drdx": drdx, "rm": rm, "n": n, "h": np.pi / (n + 1),
+                               "sin": np.sqrt(1 - x ** 2), "Wint": _interval_weights(n + 2),
+                               "start": sum(len(c) for c in coords)})
+            pts = X[a] + r[:, None, None] * self.dirs[None, :, :]
+            coords.append(pts.reshape(-1, 3))
+            wq.append((wr[:, None] * self.wang[None, :]).ravel())
+            owner.append(np.full(n * nang, a))
+        self.coords = np.concatenate(coords)
+        self.owner = np.concatenate(owner)
+        from catrina.chemical_indices import becke_weights
+        self.cell = becke_weights(mol, self.coords) if mol.natm > 1 else np.ones((len(self.coords), 1))
+        self.pown = self.cell[np.arange(len(self.coords)), self.owner]
+        self.weights = np.concatenate(wq) * self.pown
+        self.nang = nang
+        self._Ycache = {}
+        self._Mcache = {}
+        self.cache = mol.natm * len(self.coords) * self.nlm * 8 < 1.5e9     # keep Y_lm of all centres in memory
+
+    def __len__(self):
+        return len(self.coords)
+
+    def block(self, a):
+        s = self.atoms[a]["start"]
+        return slice(s, s + self.atoms[a]["n"] * self.nang)
+
+    def _geometry(self, c):
+        """Y_lm of the directions of all points from centre c and the radial interpolation matrix."""
+        if c not in self._Ycache:
+            d = self.coords - self.centers[c]
+            r = np.linalg.norm(d, axis=1)
+            dirs = d / np.where(r > 0, r, 1.0)[:, None]
+            Y = real_sph_harm(self.lmax, dirs)
+            at = self.atoms[c]
+            xq = (r - at["rm"]) / (r + at["rm"])
+            tq = (np.pi - np.arccos(np.clip(xq, -1, 1))) / at["h"]          # nodes at t = 1..n
+            M = _lagrange_matrix(np.arange(1.0, at["n"] + 1), np.clip(tq, 1.0, float(at["n"])), order=8)
+            self._Ycache[c] = Y
+            self._Mcache[c] = (M, r)
+        return self._Ycache[c], self._Mcache[c]
+
+    # ------------------------------------------------------------------------------------- Poisson solver
+    def potential(self, f, chunk=64):
+        """Coulomb potential  V(r_g) = int f(r') / |r_g - r'| dr'  of grid functions f (ng,) or (ng, ns)."""
+        f = np.asarray(f, float)
+        one = f.ndim == 1
+        F = f[:, None] if one else f
+        V = np.zeros_like(F)
+        for s0 in range(0, F.shape[1], chunk):
+            Fs = F[:, s0:s0 + chunk]
+            ns = Fs.shape[1]
+            for c, at in enumerate(self.atoms):
+                n = at["n"]
+                fc = (Fs[self.block(c)] * self.pown[self.block(c), None]).reshape(n, self.nang, ns)
+                flm = np.einsum("ras,a,al->rls", fc, self.wang, self.Yang, optimize=True)   # (n, nlm, ns)
+                r, x, drdx = at["r"], at["x"], at["drdx"]
+                # radial integrals in t, theta = pi - h t (the Chebyshev nodes are uniform in theta; t = 0 is
+                # r = 0, t = n + 1 is r = infinity); local high-order quadrature keeps the round-off of
+                # s^(1-l) f_lm near the nucleus local
+                jac = (at["h"] * at["sin"] * drdx)[:, None, None]
+                Wint = at["Wint"]
+                U = np.empty_like(flm)
+                for l in range(self.lmax + 1):
+                    sl = slice(l * l, (l + 1) ** 2)
+                    z = np.zeros((1,) + flm[:, sl, :].shape[1:])
+                    g_in = np.concatenate([z, flm[:, sl, :] * (r ** (l + 2))[:, None, None] * jac, z])
+                    g_out = np.concatenate([z, flm[:, sl, :] * (r ** (1 - l))[:, None, None] * jac, z])
+                    c_in = np.concatenate([z, np.cumsum(np.tensordot(Wint, g_in, axes=(1, 0)), axis=0)])
+                    # outer integral accumulated from infinity inwards: s^(1-l) f_lm is huge (round-off and
+                    # aliasing) close to the nucleus, and a difference of two cumulative sums would cancel it badly
+                    iv = np.tensordot(Wint, g_out, axes=(1, 0))                   # interval integrals
+                    c_out = np.concatenate([np.cumsum(iv[::-1], axis=0)[::-1], z])  # int_{t_k}^{end}
+                    inner = c_in[1:-1] * r[:, None, None] ** (-l - 1)
+                    outer = c_out[1:-1]
+                    # |int_0^r s^(l+2) f ds| / r^(l+1) <= max|f| r^2 / (l+3): clamps round-off blow-up at small r
+                    bound = np.abs(flm[:, sl, :]).max(axis=0)[None] * (r ** 2 / (l + 3))[:, None, None]
+                    inner = np.clip(inner, -bound, bound)
+                    U[:, sl, :] = 4 * np.pi / (2 * l + 1) * (inner + outer * r[:, None, None] ** l)
+                Y, (M, rq) = self._geometry(c)
+                far = rq > r[-1]
+                for lm in range(self.nlm):
+                    Ug = M @ U[:, lm, :]                                      # (ng, ns)
+                    if far.any():
+                        l = self.lvals[lm]
+                        Ug[far] = (U[-1, lm, :] * r[-1] ** (l + 1))[None, :] / rq[far, None] ** (l + 1)
+                    V[:, s0:s0 + ns] += Y[:, lm, None] * Ug
+                if not self.cache:
+                    self.clear()
+        return V[:, 0] if one else V
+
+    def clear(self):
+        self._Ycache.clear()
+        self._Mcache.clear()
+
+
+# ---------------------------------------------------------------------------------------- partitions
+def _rho_grad(mol, dm, pts):
+    from pyscf.dft import numint
+    ao = numint.eval_ao(mol, pts, deriv=1)
+    rho = numint.eval_rho(mol, ao, dm, xctype="GGA")
+    return rho[0], rho[1:4].T
+
+
+def qtaim_weights(mol, dm, grid, max_steps=600, log=None):
+    """Binary QTAIM basin weights (ng, natm): each grid point is assigned to the nucleus its gradient path of
+    rho ascends to (normalized-gradient midpoint steps, beta spheres checked by tracing their surface points).
+    Points with rho < 1e-14 are assigned to the nearest nucleus scaled by its Bragg radius (no contribution)."""
+    from pyscf.dft import radi
+    X = mol.atom_coords()
+    natm = mol.natm
+    if natm == 1:
+        return np.ones((len(grid), 1)), {"unassigned": 0, "fallback": 0, "beta_radius": [0.0]}
+    D = np.linalg.norm(X[:, None] - X[None], axis=2) + np.eye(natm) * 1e9
+    beta = 0.3 * D.min(axis=1)
+
+    def ascend(P, allow_fallback=True):
+        lab = np.full(len(P), -1)
+        P = P.copy()
+        for _ in range(max_steps):
+            act = np.where(lab < 0)[0]
+            if not len(act):
+                break
+            d = np.linalg.norm(P[act, None] - X[None], axis=2)
+            inside = d < beta[None]
+            hit = inside.any(axis=1)
+            lab[act[hit]] = np.argmax(inside[hit], axis=1)
+            act = act[~hit]
+            if not len(act):
+                break
+            dn = d[~hit].min(axis=1)
+            h = np.clip(0.2 * dn, 0.02, 0.8)[:, None]
+            _, g = _rho_grad(mol, dm, P[act])
+            gn = g / np.maximum(np.linalg.norm(g, axis=1), 1e-300)[:, None]
+            _, g2 = _rho_grad(mol, dm, P[act] + 0.5 * h * gn)
+            g2n = g2 / np.maximum(np.linalg.norm(g2, axis=1), 1e-300)[:, None]
+            P[act] += h * g2n
+        left = lab < 0
+        nfb = int(left.sum())
+        if nfb:
+            d = np.linalg.norm(P[left, None] - X[None], axis=2)
+            lab[left] = np.argmin(d, axis=1)
+        return lab, nfb
+
+    # beta spheres: every surface point must ascend to its own nucleus
+    from pyscf.dft import LebedevGrid
+    sph = LebedevGrid.MakeAngularGrid(26)[:, :3]
+    for a in range(natm):
+        for _ in range(8):
+            lab, _ = ascend(X[a] + beta[a] * 1.001 * sph)
+            if np.all(lab == a):
+                break
+            beta[a] *= 0.8
+    P = grid.coords
+    rho, _ = _rho_grad(mol, dm, P)
+    lab = np.full(len(P), -1)
+    dist = np.linalg.norm(P[:, None] - X[None], axis=2)
+    inb = dist < beta[None]
+    hit = inb.any(axis=1)
+    lab[hit] = np.argmax(inb[hit], axis=1)
+    tiny = (~hit) & (rho < 1e-14)
+    rb = np.array([radi.BRAGG_RADII[mol.atom_charge(a)] for a in range(natm)])
+    lab[tiny] = np.argmin(dist[tiny] / rb[None], axis=1)
+    todo = np.where(lab < 0)[0]
+    t0 = time.time()
+    lab_t, nfb = ascend(P[todo])
+    lab[todo] = lab_t
+    W = np.zeros((len(P), natm))
+    W[np.arange(len(P)), lab] = 1.0
+    info = {"traced_points": int(len(todo)), "fallback_nearest_nucleus": nfb, "negligible_density_points": int(tiny.sum()),
+            "beta_radius_bohr": beta.tolist(), "seconds": round(time.time() - t0, 1)}
+    if log:
+        log(f"IQA/QTAIM: {len(todo)} grid points traced to their attractors in {info['seconds']} s "
+            f"({nfb} without an attractor -> nearest nucleus)")
+    return W, info
+
+
+# ---------------------------------------------------------------------------------------------- driver
+@dataclass
+class IQAResult:
+    labels: list
+    partition: str
+    method: str
+    N: np.ndarray
+    T: np.ndarray
+    L: np.ndarray
+    Vne: np.ndarray            # [A, B]: electrons of A with nucleus B
+    Vnn: np.ndarray
+    Vcl: np.ndarray            # symmetric; diagonal = intra-atomic (with the 1/2)
+    Vxc: np.ndarray
+    E_self: np.ndarray
+    E_int: np.ndarray
+    E_iqa: float
+    E_ref: float
+    DI: np.ndarray
+    Vx_exact: np.ndarray | None = None
+    checks: dict = field(default_factory=dict)
+    info: dict = field(default_factory=dict)
+
+    @property
+    def closure_error(self):
+        return self.E_iqa - self.E_ref
+
+    def to_dict(self):
+        n = len(self.labels)
+        pairs = {f"{self.labels[a]}-{self.labels[b]}": {
+            "E_int": float(self.E_int[a, b]), "V_nn": float(self.Vnn[a, b]),
+            "V_ne(A,nucB)": float(self.Vne[a, b]), "V_ne(B,nucA)": float(self.Vne[b, a]),
+            "V_cl": float(self.Vcl[a, b]), "V_xc": float(self.Vxc[a, b]), "DI": float(self.DI[a, b])}
+            for a in range(n) for b in range(a + 1, n)}
+        atoms = {self.labels[a]: {
+            "N": float(self.N[a]), "q": float(self.info["Z"][a] - self.N[a]), "T": float(self.T[a]),
+            "L": float(self.L[a]), "V_ne_own": float(self.Vne[a, a]), "V_cl_intra": float(self.Vcl[a, a]),
+            "V_xc_intra": float(self.Vxc[a, a]), "E_self": float(self.E_self[a])} for a in range(n)}
+        d = {"partition": self.partition, "method": self.method, "atoms": atoms, "pairs": pairs,
+             "E_IQA": self.E_iqa, "E_reference": self.E_ref, "closure_error": self.closure_error,
+             "checks": self.checks, "info": self.info, "units": "Hartree",
+             "convention": "E = sum_A E_self^A + sum_{A<B} E_int^AB; T in gradient form; L_A = -1/4 int w_A lap rho"}
+        if self.Vx_exact is not None:
+            d["exact_exchange_of_KS_orbitals"] = self.Vx_exact.tolist()
+        return d
+
+
+def _nuclear_potential(mol, coords, b):
+    """Potential of nucleus b (point or Gaussian model of mol) at the points: -Z erf(sqrt(zeta) r)/r."""
+    from scipy.special import erf
+    from pyscf.gto import mole
+    r = np.linalg.norm(coords - mol.atom_coord(b), axis=1)
+    Z = mol.atom_charge(b)
+    zeta = mol._env[mol._atm[b, mole.PTR_ZETA]]
+    if zeta > 0:
+        return -Z * erf(np.sqrt(zeta) * r) / r
+    return -Z / r
+
+
+def _analytic_potential_rows(mol, coords, weights, dms, block=2000):
+    """For AO matrices dms (k, nao, nao) return the potentials  sum_mn D_mn <m| 1/|r-r_g| |n>  at the points."""
+    out = np.zeros((len(dms), len(coords)))
+    for i in range(0, len(coords), block):
+        v = mol.intor("int1e_grids", grids=coords[i:i + block])          # (g, nao, nao)
+        out[:, i:i + block] = np.einsum("gmn,kmn->kg", v, dms, optimize=True)
+    return out
+
+
+def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbitals=None, e_ref=None,
+        partition="qtaim", level="normal", method="", hamiltonian="nr", log=print, checks=True):
+    """IQA of a nonrelativistic state.
+
+    Determinant / Kohn-Sham: mo_coeff (nao, nmo) or (2, nao, nmo) and mo_occ; xc = functional name for KS.
+    Correlated: orbitals (nao, n) orthonormal, rdm1 (n, n) and rdm2 (n, n, n, n) spin traced, PySCF convention.
+    e_ref: the energy of the same state (closure check)."""
+    from pyscf.dft import numint
+    if hamiltonian != "nr":
+        raise NotImplementedError("relativistic IQA is not implemented (see the manual: the intra-atomic terms of "
+                                  "ZORA are gauge dependent and the 2c/4c formulation is a research problem); "
+                                  "CATRINA computes IQA only for the nonrelativistic Hamiltonian")
+    if mol.has_ecp():
+        raise NotImplementedError("IQA needs an all-electron basis (no ECP)")
+    if log is None:
+        log = lambda *_: None                                                  # noqa: E731
+    t_start = time.time()
+    labels = [f"{mol.atom_pure_symbol(a)}{a + 1}" for a in range(mol.natm)]
+    natm = mol.natm
+    grid = MolecularGrid(mol, level)
+    ng = len(grid)
+    W = grid.weights
+    correlated = rdm2 is not None
+    if correlated:
+        C = np.asarray(orbitals)
+        D1 = np.asarray(rdm1)
+        dm_ao = C @ D1 @ C.T
+    else:
+        mc = np.asarray(mo_coeff)
+        mocc = np.asarray(mo_occ)
+        if mc.ndim == 2:            # restricted: spin orbitals of both spins share the spatial orbitals
+            occ_sets = [mc[:, mocc > 0] * np.sqrt(mocc[mocc > 0] / 2.0)] * 2
+        else:
+            occ_sets = [mc[s][:, mocc[s] > 0] * np.sqrt(mocc[s][mocc[s] > 0]) for s in range(2)]
+        dm_spin = [o @ o.T for o in occ_sets]
+        dm_ao = dm_spin[0] + dm_spin[1]
+    ao = numint.eval_ao(mol, grid.coords, deriv=2)
+    ao0 = ao[0]
+    rho = np.einsum("gm,mn,gn->g", ao0, dm_ao, ao0, optimize=True)
+    gd = np.einsum("xgm,mn,gn->xg", ao[1:4], dm_ao, ao0, optimize=True)
+    tau2 = np.einsum("xgm,mn,xgn->g", ao[1:4], dm_ao, ao[1:4], optimize=True)          # sum n |grad phi|^2
+    lap_ao = ao[4] + ao[7] + ao[9]
+    lap_rho = 2 * tau2 + 2 * np.einsum("gm,mn,gn->g", lap_ao, dm_ao, ao0, optimize=True)
+    del ao, lap_ao, gd
+    # ----- partition
+    if partition == "qtaim":
+        Wat, pinfo = qtaim_weights(mol, dm_ao, grid, log=log)
+    elif partition == "becke":
+        Wat, pinfo = grid.cell.copy(), {"note": "Becke cells (k = 3, no size adjustment)"}
+    else:
+        raise ValueError("partition: 'qtaim' or 'becke'")
+    Z = np.array([mol.atom_charge(a) for a in range(natm)], float)
+    N = Wat.T @ (W * rho)
+    T = 0.5 * Wat.T @ (W * tau2)
+    L = -0.25 * Wat.T @ (W * lap_rho)
+    vnuc = np.array([_nuclear_potential(mol, grid.coords, b) for b in range(natm)])      # (B, g)
+    Vne = np.einsum("ga,bg->ab", Wat * (W * rho)[:, None], vnuc)
+    Vnn = np.zeros((natm, natm))
+    X = mol.atom_coords()
+    for a in range(natm):
+        for b in range(natm):
+            if a != b:
+                Vnn[a, b] = Z[a] * Z[b] / np.linalg.norm(X[a] - X[b])
+    # ----- classical Coulomb
+    t0 = time.time()
+    U = grid.potential(Wat * rho[:, None])                                   # (g, B)
+    Mcl = np.einsum("ga,gb->ab", Wat * (W * rho)[:, None], U)               # unhalved
+    # M^AB and M^BA are equal analytically; their difference measures the Poisson error of truncated sources,
+    # and the symmetric mean keeps sum_AB M^AB (which is exact by linearity) unchanged
+    chk = {"classical_pair_asymmetry_max_abs": float(np.max(np.abs(Mcl - Mcl.T)))}
+    Vcl = 0.5 * (Mcl + Mcl.T)
+    Vcl[np.diag_indices(natm)] *= 0.5
+    if checks:
+        vh = _analytic_potential_rows(mol, grid.coords, W, dm_ao[None])[0]
+        rows = Wat.T @ (W * rho * vh)
+        chk["classical_row_sums_poisson_vs_analytic_max_abs"] = float(np.max(np.abs(Mcl.sum(axis=1) - rows)))
+        from pyscf import scf as _scf
+        J = _scf.hf.get_jk(mol, dm_ao, with_k=False)[0]
+        chk["J_poisson_minus_analytic"] = float(0.5 * Mcl.sum() - 0.5 * np.einsum("mn,mn", dm_ao, J))
+    chk["electron_count_error"] = float(N.sum() - mol.nelectron)
+    log(f"IQA: classical Coulomb by multicentre Poisson ({ng} points, lmax {grid.lmax}) in {time.time() - t0:.1f} s")
+    # ----- exchange-correlation
+    Vx_exact = None
+    exc_atoms = None
+    if not correlated:
+        Mx = np.zeros((natm, natm))
+        DI = np.zeros((natm, natm))
+        rows_x = np.zeros(natm)
+        for s, o in enumerate(occ_sets):
+            if o.shape[1] == 0:
+                continue
+            phi = ao0 @ o                                                      # (g, nocc)
+            n = phi.shape[1]
+            iu = np.triu_indices(n)
+            pair = phi[:, iu[0]] * phi[:, iu[1]]                               # (g, npair)
+            fac = np.where(iu[0] == iu[1], 1.0, 2.0)
+            Sat = np.einsum("ga,gp->ap", Wat * W[:, None], pair)              # atomic overlaps of the pairs
+            for b in range(natm):
+                u = grid.potential(Wat[:, b:b + 1] * pair)                     # (g, npair)
+                Mx[:, b] -= np.einsum("ga,gp,p->a", Wat * W[:, None], pair * u, fac, optimize=True)
+            DI += 2.0 * np.einsum("ap,bp,p->ab", Sat, Sat, fac)
+            if checks:
+                K = _analytic_potential_rows(mol, grid.coords, W, np.einsum("mi,nj->ijmn", o, o).reshape(-1, *dm_ao.shape)
+                                             [np.ravel_multi_index(iu, (n, n))])
+                rows_x -= np.einsum("ga,gp,pg,p->a", Wat * W[:, None], pair, K, fac, optimize=True)
+        chk["exchange_pair_asymmetry_max_abs"] = float(np.max(np.abs(Mx - Mx.T)))
+        Vx = 0.5 * (Mx + Mx.T)
+        Vx[np.diag_indices(natm)] *= 0.5
+        DI_full = DI.copy()
+        if checks:
+            chk["exchange_row_sums_poisson_vs_analytic_max_abs"] = float(np.max(np.abs(Mx.sum(axis=1) - rows_x)))
+        if xc:
+            ni = numint.NumInt()
+            omega, alpha, hyb = ni.rsh_and_hybrid_coeff(xc, spin=mol.spin)
+            if omega != 0:
+                raise NotImplementedError("IQA: range-separated functionals are not supported (pair partition of "
+                                          "the long-range exchange is not implemented)")
+            if ni.libxc.is_nlc(xc):
+                raise NotImplementedError("IQA: nonlocal (VV10) correlation is not supported")
+            xctype = ni._xc_type(xc)
+            ao_x = numint.eval_ao(mol, grid.coords, deriv={"LDA": 0, "GGA": 1, "MGGA": 2}.get(xctype, 0))
+            if xctype == "HF":
+                exc_dens = np.zeros(ng)
+            else:
+                rs = [ni.eval_rho(mol, ao_x, dm_spin[s], xctype=xctype) for s in range(2)]
+                exc = ni.eval_xc(xc, (rs[0], rs[1]), spin=1, deriv=0)[0]
+                rho_t = rs[0][0] + rs[1][0] if xctype != "LDA" else rs[0] + rs[1]
+                exc_dens = exc * rho_t
+            exc_atoms = Wat.T @ (W * exc_dens)
+            Vx_exact = Vx.copy()
+            Vxc = Vx.copy()                                                    # interatomic: exact KS exchange
+            for a in range(natm):
+                inter = sum(Vx[a, b] for b in range(natm) if b != a)
+                Vxc[a, a] = exc_atoms[a] + hyb * (Vx[a, a] + 0.5 * inter) - 0.5 * inter
+            method = method or f"KS ({xc}), amalgamated xc partition"
+        else:
+            Vxc = Vx
+            method = method or "Hartree-Fock determinant"
+    else:
+        Cg = ao0 @ C                                                           # (g, n) orbitals on the grid
+        n = C.shape[1]
+        iu = np.triu_indices(n)
+        npair = len(iu[0])
+        pair = Cg[:, iu[0]] * Cg[:, iu[1]]
+        fac = np.where(iu[0] == iu[1], 1.0, 2.0)
+        G = np.asarray(rdm2)
+        # (pq|rs) is symmetric in p<->q and r<->s, so only the symmetrized 2-RDM contributes; fold it onto p<=q, r<=s
+        Gs = 0.25 * (G + G.transpose(1, 0, 2, 3) + G.transpose(0, 1, 3, 2) + G.transpose(1, 0, 3, 2))
+        Gp = Gs[iu[0], iu[1]][:, iu[0], iu[1]] * (fac[:, None] * fac[None, :])
+        Mee = np.zeros((natm, natm))
+        Sat = np.einsum("ga,gp->ap", Wat * W[:, None], pair)
+        for b in range(natm):
+            u = grid.potential(Wat[:, b:b + 1] * pair)                         # (g, npair)
+            H = u @ Gp.T                                                       # (g, npair): sum_rs G_pq,rs u_rs
+            Mee[:, b] = np.einsum("ga,gp,gp->a", Wat * W[:, None], pair, H, optimize=True)
+        chk["two_electron_pair_asymmetry_max_abs"] = float(np.max(np.abs(Mee - Mee.T)))
+        Vee = 0.5 * (Mee + Mee.T)
+        Vee[np.diag_indices(natm)] *= 0.5
+        Vxc = Vee - Vcl
+        # DI(A,B) = -2 int int w_A w_B rho_xc = 2 (N_A N_B - sum G S^A S^B)  (A != B); diagonal = 2 * the A,A analogue
+        pairS = np.einsum("ap,pq,bq->ab", Sat, Gp, Sat)
+        DI_full = 2.0 * (np.outer(N, N) - pairS)
+        if checks:
+            # row sums against the analytic potential of each orbital pair
+            dms = np.einsum("mi,nj->ijmn", C, C)[iu[0], iu[1]]
+            K = _analytic_potential_rows(mol, grid.coords, W, dms)             # (npair, g)
+            Hk = Gp @ K                                                        # (npair, g)
+            rows = np.einsum("ga,gp,pg->a", Wat * W[:, None], pair, Hk, optimize=True)
+            chk["two_electron_row_sums_poisson_vs_analytic_max_abs"] = float(np.max(np.abs(Mee.sum(axis=1) - rows)))
+        method = method or "correlated (1-RDM, 2-RDM)"
+    E_self = T + np.diag(Vne) + np.diag(Vcl) + np.diag(Vxc)
+    E_int = np.zeros((natm, natm))
+    for a in range(natm):
+        for b in range(natm):
+            if a != b:
+                E_int[a, b] = Vnn[a, b] + Vne[a, b] + Vne[b, a] + Vcl[a, b] + Vxc[a, b]
+    E_iqa = float(E_self.sum() + E_int[np.triu_indices(natm, 1)].sum())
+    chk["L_max_abs"] = float(np.max(np.abs(L)))
+    if checks:
+        from pyscf import gto as _g
+        chk["T_grid_minus_analytic"] = float(T.sum() - np.einsum("mn,mn", dm_ao, mol.intor("int1e_kin")))
+        chk["Vne_grid_minus_analytic"] = float(Vne.sum() - np.einsum("mn,mn", dm_ao, mol.intor("int1e_nuc")))
+    info = {"Z": Z.tolist(), "grid_points": ng, "grid_level": level, "lmax": grid.lmax, "partition_info": pinfo,
+            "seconds": round(time.time() - t_start, 1)}
+    if exc_atoms is not None:
+        info["atomic_exc_DFA"] = exc_atoms.tolist()
+        info["xc_partition"] = ("amalgamated (Maxwell, Martin Pendas & Popelier 2016): V_xc^AB = exact exchange of the "
+                                "KS orbitals; V_xc^AA closes the functional's E_xc")
+    res = IQAResult(labels, partition, method, N, T, L, Vne, Vnn, Vcl, Vxc, E_self, E_int, E_iqa,
+                    float(e_ref) if e_ref is not None else float("nan"), DI_full, Vx_exact, chk, info)
+    grid.clear()
+    if log:
+        log(f"IQA ({partition}, {method}): E_IQA = {E_iqa:.8f} Eh"
+            + (f", reference {e_ref:.8f} Eh, closure error {E_iqa - e_ref:+.2e} Eh" if e_ref is not None else ""))
+    return res
+
+
+def iqa_from_scf(mol, result, partition="qtaim", level="normal", log=print):
+    """IQA of a CATRINA NativeSCF result (rhf, uhf, rks, uks; nonrelativistic)."""
+    if result.method not in ("rhf", "uhf", "rks", "uks"):
+        raise NotImplementedError("IQA: rhf, uhf, rks or uks states (generalized/spinor states are not supported)")
+    xc = result.xc if result.method in ("rks", "uks") else None
+    return iqa(mol, mo_coeff=result.mo_coeff, mo_occ=result.mo_occ, xc=xc, e_ref=result.e_tot, partition=partition,
+               level=level, hamiltonian=result.hamiltonian, log=log)
+
+
+def iqa_correlated(mol, mf, method="ccsd", partition="qtaim", level="normal", ncas=None, nelecas=None, log=print):
+    """IQA of a correlated wave function built on a PySCF RHF object mf: 'fci', 'ccsd', 'mp2' or 'casscf'
+    (ncas, nelecas). Returns (IQAResult, E_correlated)."""
+    from pyscf import fci, cc, mp, mcscf, ao2mo
+    C = mf.mo_coeff
+    n = C.shape[1]
+    if method == "fci":
+        solver = fci.FCI(mf)
+        e, civec = solver.kernel()
+        d1, d2 = solver.make_rdm12(civec, n, mol.nelectron)
+    elif method == "ccsd":
+        m = cc.CCSD(mf)
+        m.conv_tol = 1e-10
+        m.kernel()
+        m.solve_lambda()
+        d1, d2 = m.make_rdm1(), m.make_rdm2()
+        e = m.e_tot
+    elif method == "mp2":
+        m = mp.MP2(mf)
+        m.kernel()
+        d1, d2 = m.make_rdm1(), m.make_rdm2()
+        e = m.e_tot
+        log("note: MP2 unrelaxed RDMs do not reproduce E(MP2) exactly; the closure is checked against the "
+            "RDM energy")
+        h1 = C.T @ mf.get_hcore() @ C
+        eri = ao2mo.restore(1, ao2mo.kernel(mol, C), n)
+        e = float(np.einsum("pq,pq", h1, d1) + 0.5 * np.einsum("pqrs,pqrs", eri, d2) + mol.energy_nuc())
+    elif method == "casscf":
+        m = mcscf.CASSCF(mf, ncas, nelecas)
+        m.conv_tol = 1e-10
+        m.kernel()
+        d1, d2 = mcscf.addons.make_rdm12(m)
+        C = m.mo_coeff
+        e = m.e_tot
+    else:
+        raise ValueError("method: fci, ccsd, mp2 or casscf")
+    r = iqa(mol, orbitals=C, rdm1=d1, rdm2=d2, e_ref=e, partition=partition, level=level,
+            method=f"{method.upper()} (spin-traced RDMs)", log=log)
+    return r, e
+
+
+def format_table(res):
+    """Plain-text report of an IQA result (Hartree and kcal/mol for interactions)."""
+    H2K = 627.5094740631
+    lines = [f"IQA ({res.partition}; {res.method})",
+             f"{'atom':>6} {'N':>10} {'q':>9} {'T':>14} {'L':>10} {'E_self':>16}"]
+    for a, lab in enumerate(res.labels):
+        lines.append(f"{lab:>6} {res.N[a]:10.5f} {res.info['Z'][a] - res.N[a]:+9.5f} {res.T[a]:14.6f} "
+                     f"{res.L[a]:10.2e} {res.E_self[a]:16.8f}")
+    lines.append(f"{'pair':>8} {'E_int':>14} {'kcal/mol':>10} {'V_cl':>12} {'V_xc':>12} {'DI':>8}")
+    n = len(res.labels)
+    for a in range(n):
+        for b in range(a + 1, n):
+            lines.append(f"{res.labels[a] + '-' + res.labels[b]:>8} {res.E_int[a, b]:14.6f} "
+                         f"{res.E_int[a, b] * H2K:10.2f} {res.Vcl[a, b]:12.6f} {res.Vxc[a, b]:12.6f} {res.DI[a, b]:8.4f}")
+    lines.append(f"E_IQA = {res.E_iqa:.8f} Eh; reference {res.E_ref:.8f} Eh; closure error {res.closure_error:+.2e} Eh")
+    return "\n".join(lines)

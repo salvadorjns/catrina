@@ -1,0 +1,9 @@
+# CATRINA self-test pb_nmr_nr: GIAO NMR shieldings, nonrelativistic
+! RHF x2c-SVPall NMR
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

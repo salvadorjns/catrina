@@ -1,0 +1,788 @@
+{
+"aromaticity": {
+"seconds": 15.8,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -232.323852743931  dE = +0.00e+00  |g| = 3.88e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rhf/nr it   9  E = -230.623487459585  dE = -6.82e-12  |g| = 8.82e-08",
+"aromaticity (becke atoms): Iring = 0.01208, MCI = 0.01813, PDI = 0.08002, HOMA = 0.9791",
+"E = -230.623487459585 Eh  converged=True  -> benzene_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"auh-dkh2": {
+"seconds": 22.6,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/dkh2 it   1  E = -18990.755094636545  dE = +0.00e+00  |g| = 2.07e+02",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/dkh2 it  11  E = -18991.282146223271  dE = -2.33e-08  |g| = 2.81e-06",
+"E = -18991.282146223275 Eh  converged=True  -> auh_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"auh-nr": {
+"seconds": 22.8,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -14492.963060823651  dE = +0.00e+00  |g| = 5.27e+04",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -17865.285516045646  dE = -1.40e-07  |g| = 8.12e-06",
+"E = -17865.285516045642 Eh  converged=True  -> auh_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"auh-sfx2c1e": {
+"seconds": 24.0,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/sfx2c1e it   1  E = -19008.621272748405  dE = +0.00e+00  |g| = 1.78e+02",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/sfx2c1e it  11  E = -19009.558277323460  dE = -1.85e-08  |g| = 2.61e-06",
+"E = -19009.558277323464 Eh  converged=True  -> auh_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"auh-x2c1e": {
+"seconds": 162.2,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF gks/x2c1e it   1  E = -19002.666761494012  dE = +0.00e+00  |g| = 8.89e+01",
+"   ... 7 more SCF iterations ...",
+"native SCF gks/x2c1e it   9  E = -19035.243251372871  dE = -8.35e-08  |g| = 5.86e-06",
+"E = -19035.243251372871 Eh  converged=True  -> auh_gks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"auh-zora": {
+"seconds": 159.4,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/zora it   1  E = -19544.424828664869  dE = +0.00e+00  |g| = 3.03e+03",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/zora it  11  E = -19672.449840076028  dE = -4.88e-08  |g| = 4.28e-06",
+"E = -19672.449840076028 Eh  converged=True  -> auh_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"campaign-ladder": {
+"seconds": 229.5,
+"date": "2026-12-07",
+"excerpt": [
+"[campaign] nr: started",
+"[campaign] sfx2c1e: started",
+"[campaign] nr: done (44.6 s)",
+"[campaign] sfx2c1e: done (44.6 s)",
+"[campaign] x2c1e: started",
+"[campaign] x2c1e: done (184.8 s)"
+],
+"shown": {},
+"returncode": 0
+},
+"ccsdt-dkh2": {
+"seconds": 1.4,
+"date": "2026-12-11",
+"excerpt": [
+"native SCF rhf/dkh2 it   1  E = -75.909947506840  dE = +0.00e+00  |g| = 1.40e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/dkh2 it  11  E = -76.079360863532  dE = -4.41e-13  |g| = 2.56e-08",
+"correlation CCSD(T): E(ref) = -76.079360863532  E(corr) = -0.214426914294  E(total) = -76.293787777826 Eh  [(T) -0.0030427994]",
+"checkpoint (restart file): h2o_rhf.cchk",
+"E = -76.079360863532 Eh  converged=True  -> h2o_rhf_scf.json",
+"  output: h2o_rhf.log  citations: h2o_rhf.bibtex"
+],
+"shown": {},
+"returncode": 0
+},
+"cholesky-integrals": {
+"seconds": 1.1,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -76.270192576446  dE = +0.00e+00  |g| = 1.38e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.338821237808  dE = -5.26e-13  |g| = 4.03e-08",
+"E = -76.338821237808 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"dhf-breit": {
+"seconds": 12.5,
+"date": "2026-12-07",
+"excerpt": [
+"native 4c DHF it   1 E = -151.609939374144 |g| = 9.75e+02",
+"   ... 9 more SCF iterations ...",
+"native 4c DHF it  11 E = -76.031008940869 |g| = 4.60e-08",
+"E = -76.031008940869 Eh  converged=True  -> h2o_dhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"dhf-water": {
+"seconds": 1.0,
+"date": "2026-12-07",
+"excerpt": [
+"native 4c DHF it   1 E = -151.609939374144 |g| = 9.75e+02",
+"   ... 9 more SCF iterations ...",
+"native 4c DHF it  11 E = -76.038533785300 |g| = 5.03e-08",
+"E = -76.038533785300 Eh  converged=True  -> h2o_dhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"dks-water": {
+"seconds": 4.3,
+"date": "2026-12-07",
+"excerpt": [
+"native 4c DKS b3lyp it   1 E = -152.119398322939 |g| = 9.75e+02",
+"   ... 7 more SCF iterations ...",
+"native 4c DKS b3lyp it   9 E = -76.439814839321 |g| = 5.41e-09",
+"E = -76.439814839321 Eh  converged=True  -> h2o_dks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"efg": {
+"seconds": 0.8,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+"EFG O1: Vzz = -1.973357 au, eta = 0.7779",
+"EFG H2: Vzz = 0.504005 au, eta = 0.1327",
+"EFG H3: Vzz = 0.504005 au, eta = 0.1327",
+"E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"electric-field": {
+"seconds": 0.9,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.869168619548  dE = +0.00e+00  |g| = 1.72e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.037548065510  dE = -3.41e-13  |g| = 5.38e-08",
+"E = -76.037548065510 Eh  converged=True  -> h2o_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"elf-basins": {
+"seconds": 219.0,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -76.362557092020  dE = +0.00e+00  |g| = 1.39e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.420356162196  dE = -4.69e-13  |g| = 4.79e-08",
+"ELF basin V(O1)          population 2.267 e   ELF(attractor) 0.928",
+"ELF basin V(O1,H3)       population 1.654 e   ELF(attractor) 0.998",
+"ELF basin C(O1)          population 2.161 e   ELF(attractor) 1.000",
+"ELF basin V(O1,H2)       population 1.651 e   ELF(attractor) 0.998",
+"ELF basin V(O1)          population 2.267 e   ELF(attractor) 0.928",
+"E = -76.420356162196 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"excited-open-shell": {
+"seconds": 11.5,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF uhf/nr it   1  E = -75.139490930329  dE = +0.00e+00  |g| = 5.30e-01",
+"   ... 11 more SCF iterations ...",
+"native SCF uhf/nr it  13  E = -75.403644115570  dE = -8.53e-13  |g| = 2.76e-08",
+"matrix-free RPA: 4 roots, 15 iterations (10.0 s)",
+"1 root(s) below 1e-4 Eh dropped (rotations within a degenerate open-shell ground state, e.g. the pi components of a 2Pi state)",
+"excited state 1: 4.5064 eV (275.1 nm)  f = 0.00195",
+"excited state 2: 8.3841 eV (147.9 nm)  f = 0.01017",
+"excited state 3: 9.7057 eV (127.7 nm)  f = 0.03141",
+"E = -75.403644115570 Eh  converged=True  -> oh_uhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"fde-dimer": {
+"seconds": 8.7,
+"date": "2026-12-07",
+"excerpt": [
+"freeze-and-thaw cycle 1: E = -152.6083569336 Eh",
+"freeze-and-thaw cycle 2: E = -152.6083594690 Eh",
+"freeze-and-thaw cycle 3: E = -152.6083594691 Eh",
+"freeze-and-thaw total energy -152.6083594691 Eh after 3 cycles",
+"wrote water_a_fde.json"
+],
+"shown": {},
+"returncode": 0
+},
+"finite-nucleus-qed": {
+"seconds": 287.9,
+"date": "2026-12-07",
+"excerpt": [
+"nuclear model: Fermi + Uehling vacuum polarization",
+"native SCF rhf/sfx2c1e it   1  E = -19012.277223244691  dE = +0.00e+00  |g| = 1.91e+02",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/sfx2c1e it  11  E = -19013.160617965397  dE = -1.47e-08  |g| = 2.45e-06",
+"E = -19013.160617965401 Eh  converged=True  -> auh_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"from-other-program": {
+"seconds": 0.8,
+"date": "2026-12-08",
+"excerpt": [
+"starting orbitals: PySCF molden file h2o_sto3g.molden (RHF), density projected onto this basis (9.9599 of 10 electrons)",
+"native SCF rhf/nr it   1  E = -75.820319783491  dE = +0.00e+00  |g| = 4.04e-01",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.026759313158  dE = -9.95e-14  |g| = 2.69e-08",
+"E = -76.026759313158 Eh  converged=True  -> h2o_sto3g_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"fukui": {
+"seconds": 9.9,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -114.473539046971  dE = +0.00e+00  |g| = 1.89e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rks/nr it  11  E = -114.366251175089  dE = +1.14e-13  |g| = 1.07e-08",
+"Fukui functions condensed on Hirshfeld atoms:",
+"    atom     f_plus    f_minus     f_zero       dual",
+"      C1     0.4135     0.2413     0.3274     0.1722",
+"      O2     0.3089     0.4389     0.3739    -0.1300",
+"      H3     0.1388     0.1599     0.1494    -0.0211",
+"      H4     0.1388     0.1599     0.1494    -0.0211",
+"E = -114.366251175089 Eh  converged=True  -> h2co_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"gtensor-li": {
+"seconds": 0.7,
+"date": "2026-12-07",
+"excerpt": [
+"native 4c DHF it   1 E = -14.837122352022 |g| = 3.09e+02",
+"   ... 5 more SCF iterations ...",
+"native 4c DHF it   7 E = -7.432038250275 |g| = 8.69e-09",
+"g tensor principal values: 2.0000027, 2.0000027, 2.0000042",
+"E = -7.432038250275 Eh  converged=True  -> li_dhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"hyperfine-li": {
+"seconds": 3.7,
+"date": "2026-12-07",
+"excerpt": [
+"native 4c DHF it   1 E = -14.815282744560 |g| = 3.66e+02",
+"   ... 6 more SCF iterations ...",
+"native 4c DHF it   8 E = -7.433507322414 |g| = 4.27e-09",
+"hyperfine Li1 (g_N = 2.170951): A principal = 284.1114, 284.1114, 403.9726 MHz; along the magnetization axis 403.9726 MHz",
+"E = -7.433507322414 Eh  converged=True  -> li_dhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"ibo": {
+"seconds": 1.4,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -76.362557092020  dE = +0.00e+00  |g| = 1.39e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.420356162196  dE = -4.69e-13  |g| = 4.79e-08",
+"IAO charges: O1 -0.6814, H2 +0.3407, H3 +0.3407",
+"E = -76.420356162196 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"iqa-dft-becke": {
+"seconds": 42.7,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -76.343749488418  dE = +0.00e+00  |g| = 1.87e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.384938449429  dE = -1.56e-13  |g| = 1.46e-08",
+"IQA: classical Coulomb by multicentre Poisson (75500 points, lmax 12) in 9.0 s",
+"IQA (becke, KS (b3lyp), amalgamated xc partition): E_IQA = -76.38496481 Eh, reference -76.38493845 Eh, closure error -2.64e-05 Eh",
+"IQA (becke; KS (b3lyp), amalgamated xc partition)",
+"  atom          N         q              T          L           E_self",
+"    O1    7.25276  +0.74724      73.347692   1.08e+00     -75.15585462",
+"    H2    1.37362  -0.37362       1.363356  -5.39e-01       0.25868475",
+"    H3    1.37362  -0.37362       1.363356  -5.39e-01       0.25868475",
+"    pair          E_int   kcal/mol         V_cl         V_xc       DI",
+"   O1-H2      -0.884223    -554.86     5.435926    -0.523213   1.4192",
+"   O1-H3      -0.884223    -554.86     5.435926    -0.523213   1.4192",
+"   H2-H3       0.021966      13.78     0.721445    -0.046089   0.1915",
+"E_IQA = -76.38496481 Eh; reference -76.38493845 Eh; closure error -2.64e-05 Eh",
+"E = -76.384938449429 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"iqa-fci": {
+"seconds": 95.5,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -7.748126999667  dE = +0.00e+00  |g| = 1.72e-01",
+"   ... 7 more SCF iterations ...",
+"native SCF rhf/nr it   9  E = -7.979274375089  dE = -8.21e-13  |g| = 2.65e-08",
+"IQA/QTAIM: 36871 grid points traced to their attractors in 0.3 s (0 without an attractor -> nearest nucleus)",
+"IQA: classical Coulomb by multicentre Poisson (99820 points, lmax 16) in 15.3 s",
+"IQA (qtaim, FCI (spin-traced RDMs)): E_IQA = -7.99828419 Eh, reference -7.99828450 Eh, closure error +3.16e-07 Eh",
+"IQA (qtaim; FCI (spin-traced RDMs))",
+"  atom          N         q              T          L           E_self",
+"   Li1    2.12656  +0.87344       7.396421   2.86e-04      -7.24917293",
+"    H2    1.87344  -0.87344       0.635601  -2.89e-04      -0.48318916",
+"    pair          E_int   kcal/mol         V_cl         V_xc       DI",
+"  Li1-H2      -0.265922    -166.87     1.244248    -0.041678   0.2539",
+"E_IQA = -7.99828419 Eh; reference -7.99828450 Eh; closure error +3.16e-07 Eh",
+"E = -7.979274375089 Eh  converged=True  -> lih_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"iqa-qtaim": {
+"seconds": 153.0,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.834290539624  dE = +0.00e+00  |g| = 1.98e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -75.983961983684  dE = +7.11e-14  |g| = 8.94e-09",
+"IQA/QTAIM: 57855 grid points traced to their attractors in 0.4 s (0 without an attractor -> nearest nucleus)",
+"IQA: classical Coulomb by multicentre Poisson (143220 points, lmax 16) in 35.0 s",
+"IQA (qtaim, Hartree-Fock determinant): E_IQA = -75.98398548 Eh, reference -75.98396198 Eh, closure error -2.35e-05 Eh",
+"IQA (qtaim; Hartree-Fock determinant)",
+"  atom          N         q              T          L           E_self",
+"    O1    9.00386  -1.00386      75.153622   5.41e-04     -74.62945225",
+"    H2    0.49807  +0.50193       0.420351  -2.61e-04      -0.31368103",
+"    H3    0.49807  +0.50193       0.420351  -2.61e-04      -0.31368103",
+"    pair          E_int   kcal/mol         V_cl         V_xc       DI",
+"   O1-H2      -0.416045    -261.07     1.993495    -0.226589   0.7583",
+"   O1-H3      -0.416045    -261.07     1.993495    -0.226589   0.7583",
+"   H2-H3       0.104919      65.84     0.072285    -0.001425   0.0114",
+"E_IQA = -75.98398548 Eh; reference -75.98396198 Eh; closure error -2.35e-05 Eh",
+"E = -75.983961983684 Eh  converged=True  -> h2o_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"isotopes-d2o": {
+"seconds": 99.1,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -76.343450986060  dE = +0.00e+00  |g| = 1.75e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.406795856660  dE = -3.41e-13  |g| = 4.61e-08",
+"harmonic frequencies (cm-1): 1229.4, 2785.9, 2926.5",
+"E = -76.406795856660 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"md-bussi": {
+"seconds": 204.4,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -76.283074579302  dE = +0.00e+00  |g| = 1.83e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.298093093239  dE = -9.95e-14  |g| = 3.06e-08",
+"BOMD step 1: t = 0.242 fs  Epot = -76.2979096462  Ekin = 0.0016136027  Etot = -76.2962960435",
+"BOMD step 2: t = 0.484 fs  Epot = -76.2978159837  Ekin = 0.0012479902  Etot = -76.2965679935",
+"BOMD step 3: t = 0.726 fs  Epot = -76.2978295738  Ekin = 0.0011780959  Etot = -76.2966514779",
+"BOMD step 4: t = 0.968 fs  Epot = -76.2979388615  Ekin = 0.0013786852  Etot = -76.2965601763",
+"BOMD step 5: t = 1.209 fs  Epot = -76.2981332200  Ekin = 0.0013867916  Etot = -76.2967464285",
+"BOMD step 6: t = 1.451 fs  Epot = -76.2983674953  Ekin = 0.0017985282  Etot = -76.2965689671",
+"BOMD step 7: t = 1.693 fs  Epot = -76.2986364196  Ekin = 0.0018235936  Etot = -76.2968128259",
+"BOMD step 8: t = 1.935 fs  Epot = -76.2988782986  Ekin = 0.0020387985  Etot = -76.2968395001",
+"BOMD step 9: t = 2.177 fs  Epot = -76.2990825957  Ekin = 0.0014137821  Etot = -76.2976688136",
+"BOMD step 10: t = 2.419 fs  Epot = -76.2992064312  Ekin = 0.0014475460  Etot = -76.2977588852",
+"BOMD step 11: t = 2.661 fs  Epot = -76.2992854546  Ekin = 0.0016208230  Etot = -76.2976646316",
+"BOMD step 12: t = 2.903 fs  Epot = -76.2993162605  Ekin = 0.0016676315  Etot = -76.2976486290",
+"BOMD step 13: t = 3.145 fs  Epot = -76.2992928790  Ekin = 0.0018260078  Etot = -76.2974668712",
+"BOMD step 14: t = 3.386 fs  Epot = -76.2992127559  Ekin = 0.0018057398  Etot = -76.2974070160",
+"BOMD step 15: t = 3.628 fs  Epot = -76.2990819114  Ekin = 0.0014990930  Etot = -76.2975828184",
+"BOMD step 16: t = 3.870 fs  Epot = -76.2989259012  Ekin = 0.0013408374  Etot = -76.2975850638",
+"BOMD step 17: t = 4.112 fs  Epot = -76.2987553741  Ekin = 0.0011024428  Etot = -76.2976529313",
+"BOMD step 18: t = 4.354 fs  Epot = -76.2985926816  Ekin = 0.0010127591  Etot = -76.2975799225",
+"BOMD step 19: t = 4.596 fs  Epot = -76.2984425788  Ekin = 0.0008331310  Etot = -76.2976094478",
+"BOMD step 20: t = 4.838 fs  Epot = -76.2983269240  Ekin = 0.0009261620  Etot = -76.2974007620",
+"BOMD step 21: t = 5.080 fs  Epot = -76.2982408160  Ekin = 0.0008121740  Etot = -76.2974286420",
+"BOMD step 22: t = 5.322 fs  Epot = -76.2982058856  Ekin = 0.0006057832  Etot = -76.2976001024",
+"BOMD step 23: t = 5.563 fs  Epot = -76.2982274464  Ekin = 0.0005947382  Etot = -76.2976327082",
+"BOMD step 24: t = 5.805 fs  Epot = -76.2983040760  Ekin = 0.0004576181  Etot = -76.2978464579",
+"BOMD step 25: t = 6.047 fs  Epot = -76.2984158663  Ekin = 0.0005355826  Etot = -76.2978802837",
+"BOMD step 26: t = 6.289 fs  Epot = -76.2985703193  Ekin = 0.0008065402  Etot = -76.2977637791",
+"BOMD step 27: t = 6.531 fs  Epot = -76.2987736174  Ekin = 0.0007384640  Etot = -76.2980351534",
+"BOMD step 28: t = 6.773 fs  Epot = -76.2989676096  Ekin = 0.0011334176  Etot = -76.2978341920",
+"BOMD step 29: t = 7.015 fs  Epot = -76.2991886234  Ekin = 0.0011270707  Etot = -76.2980615527",
+"BOMD step 30: t = 7.257 fs  Epot = -76.2993800163  Ekin = 0.0011832986  Etot = -76.2981967177",
+"BOMD step 31: t = 7.499 fs  Epot = -76.2995401122  Ekin = 0.0015154775  Etot = -76.2980246347",
+"BOMD step 32: t = 7.740 fs  Epot = -76.2996722474  Ekin = 0.0016226124  Etot = -76.2980496350",
+"BOMD step 33: t = 7.982 fs  Epot = -76.2997518476  Ekin = 0.0011371923  Etot = -76.2986146552",
+"BOMD step 34: t = 8.224 fs  Epot = -76.2997730647  Ekin = 0.0008885545  Etot = -76.2988845102",
+"BOMD step 35: t = 8.466 fs  Epot = -76.2997576927  Ekin = 0.0010794329  Etot = -76.2986782598",
+"BOMD step 36: t = 8.708 fs  Epot = -76.2997050635  Ekin = 0.0013486316  Etot = -76.2983564319",
+"BOMD step 37: t = 8.950 fs  Epot = -76.2996042315  Ekin = 0.0010211494  Etot = -76.2985830821",
+"BOMD step 38: t = 9.192 fs  Epot = -76.2994849989  Ekin = 0.0008020061  Etot = -76.2986829928",
+"BOMD step 39: t = 9.434 fs  Epot = -76.2993617317  Ekin = 0.0008735857  Etot = -76.2984881461",
+"BOMD step 40: t = 9.676 fs  Epot = -76.2992232701  Ekin = 0.0006615804  Etot = -76.2985616897",
+"E = -76.298093093239 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"natural-orbitals": {
+"seconds": 1.4,
+"date": "2026-12-11",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+"natural orbitals (mp2): occupations 1.99991, 1.98701, 1.97407, 1.97039, 1.96840, 0.02310, 0.02093, 0.01735, 0.01034, 0.00550, 0.00517, 0.00471; correlation e...",
+"checkpoint (restart file): h2o_rhf.cchk",
+"E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json",
+"  output: h2o_rhf.log  citations: h2o_rhf.bibtex"
+],
+"shown": {},
+"returncode": 0
+},
+"nevpt2": {
+"seconds": 1.9,
+"date": "2026-12-11",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+"correlation NEVPT2: E(ref) = -76.026759313156  E(corr) = -0.200504678634  E(total) = -76.227263991790 Eh",
+"checkpoint (restart file): h2o_rhf.cchk",
+"E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json",
+"  output: h2o_rhf.log  citations: h2o_rhf.bibtex"
+],
+"shown": {},
+"returncode": 0
+},
+"nmr": {
+"seconds": 2.7,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+"NMR shielding O1: 347.649 ppm",
+"NMR shielding H2: 31.360 ppm",
+"NMR shielding H3: 31.360 ppm",
+"E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"opt-freq": {
+"seconds": 142.3,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -76.343450986060  dE = +0.00e+00  |g| = 1.75e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.406795856660  dE = -3.41e-13  |g| = 4.61e-08",
+"optimization step 1: E = -76.4067958567  max|g| = 1.33e-02",
+"optimization step 2: E = -76.4070095107  max|g| = 9.54e-04",
+"optimization step 3: E = -76.4070112670  max|g| = 2.23e-04",
+"optimization step 4: E = -76.4070113877  max|g| = 1.71e-04",
+"optimization step 5: E = -76.4070115590  max|g| = 1.28e-04",
+"optimization step 6: E = -76.4070116031  max|g| = 2.85e-05",
+"optimized: E = -76.4070116031 Eh in 6 steps; converged = True",
+"harmonic frequencies (cm-1): 1710.9, 3720.7, 3844.5",
+"E = -76.406795856660 Eh  converged=True  -> h2o_rks_scf.json  (SCF at the input geometry; the optimized energy is printed above)"
+],
+"shown": {},
+"returncode": 0
+},
+"pauli": {
+"seconds": 1.2,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+"first-order Pauli: {\"mass_velocity\": -0.25042710183424155, \"darwin\": 0.19893238971070365, \"total\": -0.0514947121235379, \"nature\": \"first-order perturbative e...",
+"E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"pcm-water": {
+"seconds": 0.9,
+"date": "2026-12-07",
+"excerpt": [
+"PCM IEF-PCM: eps = 78.3553, 556 surface charges",
+"native SCF rks/nr it   1  E = -76.343599090664  dE = +0.00e+00  |g| = 1.75e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.417016083955  dE = -1.14e-13  |g| = 1.04e-08",
+"PCM polarization energy = -0.0112630456 Eh, total surface charge -0.00335",
+"E = -76.417016083955 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"plot-uvvis": {
+"seconds": 0.8,
+"date": "2026-12-07",
+"excerpt": [
+"h2co_uvvis.pdf"
+],
+"shown": {},
+"returncode": 0
+},
+"point-charges": {
+"seconds": 0.7,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.553281739734  dE = +0.00e+00  |g| = 1.85e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -75.734835977889  dE = -1.42e-13  |g| = 2.86e-08",
+"external field [0.0, 0.0, 0.0] au, 3 point charges: nuclei-charges (and nuclei-field) energy -0.2808940031 Eh, added to the SCF energy below",
+"E = -76.015729981006 Eh  converged=True  -> h2o_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"polarizability": {
+"seconds": 20.2,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -76.378810621899  dE = +0.00e+00  |g| = 1.67e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.444529490683  dE = -1.28e-12  |g| = 4.28e-08",
+"static polarizability (isotropic) = 9.379508 au",
+"E = -76.444529490683 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"qtaim-ccsd": {
+"seconds": 403.8,
+"date": "2026-12-07",
+"excerpt": [
+"[2026-12-07 12:45:49][NATIVE] Native set-up: 3 atoms, charge 0, multiplicity 1, 10 electrons; basis 'cc-pVDZ'",
+"[2026-12-07 12:45:50][NATIVE] Basis: 24 spherical functions; reference SCF (nonrelativistic, in-process) ...",
+"[2026-12-07 12:45:50][NATIVE] Reference RHF E = -76.0267720534 Eh (0.1 s)",
+"[2026-12-07 12:45:50][STATE] 4c production target: DIRAC-COULOMB-BREIT (DCB) [default; Gaunt + Breit gauge + SSSS] before any decoupling",
+"[2026-12-07 12:46:41][OK] 4c RDHF production convergence PASS using guess='transferred', E=-76.074031336428 Ha; constrained-Kramers acceptance=True",
+"[2026-12-07 12:49:31][CORRELATION] CATRINA EOM-CCSD: 3 roots in 18 iterations (16.7 s): 0.27528599, 0.27528714, 0.27528839",
+"[2026-12-07 12:49:31][CORRELATION] CCSD root 0: E = -76.2874594577 Eh, excitation 0.000000 eV",
+"[2026-12-07 12:52:08][QTAIM] QTAIM correlated sharing indices (CCSD, 2rdm): closure max|N - lambda - DI/2| = 4.13e-06, pair sum rule 4.13e-06",
+"[2026-12-07 12:52:28][SUCCESS] FINAL SCIENTIFIC STATUS: PASS_INTERNAL_QC"
+],
+"shown": {
+"h2o_qtaim_properties_x2c_gccsd.csv": [
+"Atom,q(A),DelSqRho_IAS,N(A),LI(A),%Loc(A),\"%Deloc(A,A')\",\"DI(A,A')/2\",|Mu_Intra(A)|,|Mu_Bond(A)|,|Mu(A)|,K(A),T(A)",
+"O1,-1.1758175790,0.0000531096,9.1758175790,8.5850733508,93.5619445010,6.4381004962,0.5907483571,0.3213088559,1.0554158924,0.7341070393,75.6820776796,75.4321083242",
+"H2,0.5878997149,-0.0000051334,0.4121002851,0.1066362804,25.8762937662,74.1240519342,0.3054654294,0.1728027683,0.2092548058,0.0376918757,0.3491952234,0.3492489163",
+"H3,0.5879121921,-0.0000303619,0.4120878079,0.1066303810,25.8756456585,74.1243832637,0.3054575461,0.1727795805,0.2092592469,0.0377190831,0.3491960940,0.3492434752",
+"Total,-0.0000056721,0.0000176144,10.0000056721,8.7983400122,,,1.2016713326,,,,76.3804689970,76.1306007156"
+]
+},
+"returncode": 0
+},
+"qtaim-maps-cubes": {
+"seconds": 125.3,
+"date": "2026-12-07",
+"excerpt": [
+"[2026-12-07 12:52:33][NATIVE] Native set-up: 3 atoms, charge 0, multiplicity 1, 10 electrons; basis 'cc-pVDZ'",
+"[2026-12-07 12:52:34][NATIVE] Basis: 24 spherical functions; reference SCF (nonrelativistic, in-process) ...",
+"[2026-12-07 12:52:34][NATIVE] Reference RHF E = -76.0267720534 Eh (0.1 s)",
+"[2026-12-07 12:52:34][STATE] 4c production target: DIRAC-COULOMB-BREIT (DCB) [default; Gaunt + Breit gauge + SSSS] before any decoupling",
+"[2026-12-07 12:53:24][OK] 4c RDHF production convergence PASS using guess='transferred', E=-76.074031336428 Ha; constrained-Kramers acceptance=True",
+"[2026-12-07 12:53:43][QTAIM] ATOMIC LAPLACIAN CPs (5.0s): O1: 2 CC/3 CD, H2: 0 CC/1 CD, H3: 0 CC/1 CD -> h2o_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf...",
+"[2026-12-07 12:53:43][QTAIM] CUBE rho: h2o_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/cubes/h2o_rho.cube shape=[41, 56, 47] (0.3s)",
+"[2026-12-07 12:53:44][QTAIM] CUBE laplacian: h2o_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/cubes/h2o_laplacian.cube shape=[41, 56, 47] (0.9s)",
+"[2026-12-07 12:54:34][SUCCESS] FINAL SCIENTIFIC STATUS: PASS_INTERNAL_QC"
+],
+"shown": {},
+"returncode": 0
+},
+"qtaim-scf-states": {
+"seconds": 492.5,
+"date": "2026-12-07",
+"excerpt": [
+"[2026-12-07 12:37:38][NATIVE] Native set-up: 3 atoms, charge 0, multiplicity 1, 10 electrons; basis 'cc-pVDZ'",
+"[2026-12-07 12:37:38][NATIVE] Basis: 24 spherical functions; reference SCF (nonrelativistic, in-process) ...",
+"[2026-12-07 12:37:38][NATIVE] Reference RHF E = -76.0267720534 Eh (0.1 s)",
+"[2026-12-07 12:37:38][STATE] 4c production target: DIRAC-COULOMB-BREIT (DCB) [default; Gaunt + Breit gauge + SSSS] before any decoupling",
+"[2026-12-07 12:38:30][OK] 4c RDHF production convergence PASS using guess='transferred', E=-76.074031336428 Ha; constrained-Kramers acceptance=True",
+"[2026-12-07 12:39:32][OK] CATRINA SCF state rhf: E = -76.0267593132 Eh; electrons(4c) = 10.000000000000; picture change: none (no small component)",
+"[2026-12-07 12:42:36][OK] CATRINA SCF state rks/b3lyp: E = -76.4203561622 Eh; electrons(4c) = 10.000000000000; picture change: none (no small component)",
+"[2026-12-07 12:45:45][SUCCESS] FINAL SCIENTIFIC STATUS: PASS_INTERNAL_QC"
+],
+"shown": {
+"h2o_qtaim_properties_scf_rhf_nr.csv": [
+"Atom,q(A),DelSqRho_IAS,N(A),LI(A),%Loc(A),\"%Deloc(A,A')\",\"DI(A,A')/2\",|Mu_Intra(A)|,|Mu_Bond(A)|,|Mu(A)|,K(A),T(A)",
+"O1,-1.2556042421,0.0000427880,9.2556042421,8.6431664853,93.3830602433,6.6169577523,0.6124394224,0.3856664176,1.1384502497,0.7527838339,75.3508549847,0.0000000000",
+"H2,0.6278030212,-0.0000248617,0.3721969788,0.0627309721,16.8542400046,83.1455633747,0.3094652748,0.1573682086,0.2136440319,0.0567558778,0.3179409869,0.0000000000",
+"H3,0.6277992032,-0.0000357972,0.3722007968,0.0627322472,16.8544096960,83.1458816811,0.3094696341,0.1573786063,0.2136427326,0.0567451283,0.3179421983,0.0000000000",
+"Total,-0.0000020177,-0.0000178709,10.0000020177,8.7686297046,,,1.2313743314,,,,75.9867381699,0.0000000000"
+],
+"h2o_qtaim_properties_scf_rks_b3lyp_nr.csv": [
+"Atom,q(A),DelSqRho_IAS,N(A),LI(A),%Loc(A),\"%Deloc(A,A')\",\"DI(A,A')/2\",|Mu_Intra(A)|,|Mu_Bond(A)|,|Mu(A)|,K(A),T(A)",
+"O1,-1.1846473408,0.0000501083,9.1846473408,8.5265963370,92.8353155063,7.1646884122,0.6580513637,0.3387130865,1.0677527025,0.7290396179,75.3870021670,0.0000000000",
+"H2,0.5923216289,-0.0000425439,0.4076783711,0.0746794847,18.3182356504,81.6816752308,0.3329985230,0.1772515676,0.2070795764,0.0310600134,0.3372931531,0.0000000000",
+"H3,0.5923252154,-0.0000101902,0.4076747846,0.0746780723,18.3180503599,81.6820723965,0.3329972127,0.1772416131,0.2070808303,0.0310717327,0.3372874522,0.0000000000",
+"Total,-0.0000004964,-0.0000026259,10.0000004964,8.6759538940,,,1.3240470994,,,,76.0615827723,0.0000000000"
+]
+},
+"returncode": 0
+},
+"qtaim-water": {
+"seconds": 122.7,
+"date": "2026-12-07",
+"excerpt": [
+"[2026-12-07 12:35:35][NATIVE] Native set-up: 3 atoms, charge 0, multiplicity 1, 10 electrons; basis 'cc-pVDZ'",
+"[2026-12-07 12:35:35][NATIVE] Basis: 24 spherical functions; reference SCF (nonrelativistic, in-process) ...",
+"[2026-12-07 12:35:35][NATIVE] Reference RHF E = -76.0267720534 Eh (0.2 s)",
+"[2026-12-07 12:35:36][STATE] 4c production target: DIRAC-COULOMB-BREIT (DCB) [default; Gaunt + Breit gauge + SSSS] before any decoupling",
+"[2026-12-07 12:36:30][OK] 4c RDHF production convergence PASS using guess='transferred', E=-76.074031336428 Ha; constrained-Kramers acceptance=True",
+"[2026-12-07 12:37:33][SUCCESS] FINAL SCIENTIFIC STATUS: PASS_INTERNAL_QC"
+],
+"shown": {
+"h2o_qtaim_properties.csv": [
+"Atom,q(A),DelSqRho_IAS,N(A),LI(A),%Loc(A),\"%Deloc(A,A')\",\"DI(A,A')/2\",|Mu_Intra(A)|,|Mu_Bond(A)|,|Mu(A)|,K(A),T(A)",
+"O1,-1.2553305158,0.0000427729,9.2553305158,8.6427141274,93.3809345067,6.6190785774,0.6126175994,0.3865756096,1.1382621383,0.7516865305,75.5609603670,75.3109690713",
+"H2,0.6276665166,-0.0000252346,0.3723334834,0.0627743765,16.8597183149,83.1400645261,0.3095582983,0.1575431027,0.2135647949,0.0565071174,0.3179406010,0.3179994027",
+"H3,0.6276625287,-0.0000367251,0.3723374713,0.0627757048,16.8598944944,83.1403925240,0.3095628351,0.1575534386,0.2135634380,0.0564963508,0.3179420484,0.3179979781",
+"Total,-0.0000014705,-0.0000191867,10.0000014705,8.7682642087,,,1.2317387329,,,,76.1968430164,75.9469664521"
+]
+},
+"returncode": 0
+},
+"raman": {
+"seconds": 29.4,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.833959916708  dE = +0.00e+00  |g| = 1.84e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.009095550832  dE = -3.41e-13  |g| = 2.96e-08",
+"harmonic frequencies (cm-1): 1860.7, 3919.8, 4026.8",
+"E = -76.009095550832 Eh  converged=True  -> h2o_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"recoil": {
+"seconds": 1.3,
+"date": "2026-12-11",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+"nuclear recoil O1: M = 29148.946 m_e  NMS = 0.0026068433  SMS = -0.0002245383  total = 0.0023823050 Eh",
+"nuclear recoil H2: M = 1836.153 m_e  NMS = 0.0413836697  SMS = -0.0035645488  total = 0.0378191209 Eh",
+"nuclear recoil H3: M = 1836.153 m_e  NMS = 0.0413836697  SMS = -0.0035645488  total = 0.0378191209 Eh",
+"checkpoint (restart file): h2o_rhf.cchk",
+"E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json",
+"  output: h2o_rhf.log  citations: h2o_rhf.bibtex"
+],
+"shown": {},
+"returncode": 0
+},
+"rhf-water": {
+"seconds": 0.8,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+"E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"rks-b3lyp": {
+"seconds": 0.9,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -76.362557092020  dE = +0.00e+00  |g| = 1.39e+00",
+"   ... 7 more SCF iterations ...",
+"native SCF rks/nr it   9  E = -76.420356162196  dE = -4.69e-13  |g| = 4.79e-08",
+"E = -76.420356162196 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"smiles-input": {
+"seconds": 5.6,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -114.437826396732  dE = +0.00e+00  |g| = 1.81e+00",
+"   ... 9 more SCF iterations ...",
+"native SCF rks/nr it  11  E = -114.365518509854  dE = -2.84e-13  |g| = 1.08e-08",
+"E = -114.365518509854 Eh  converged=True  -> smiles_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"tda-triplets": {
+"seconds": 65.8,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -114.491378841395  dE = +0.00e+00  |g| = 1.55e+00",
+"   ... 8 more SCF iterations ...",
+"native SCF rks/nr it  10  E = -114.373486463389  dE = -5.17e-12  |g| = 6.51e-08",
+"excited state 1: 3.3201 eV (373.4 nm)  f = 0.00000",
+"excited state 2: 5.7985 eV (213.8 nm)  f = 0.00000",
+"excited state 3: 6.9400 eV (178.7 nm)  f = 0.00000",
+"excited state 4: 7.7052 eV (160.9 nm)  f = 0.00000",
+"E = -114.373486463389 Eh  converged=True  -> h2co_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"uhf-oh": {
+"seconds": 0.6,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF uhf/nr it   1  E = -75.128101739449  dE = +0.00e+00  |g| = 3.78e-01",
+"   ... 10 more SCF iterations ...",
+"native SCF uhf/nr it  12  E = -75.393833259729  dE = -4.48e-12  |g| = 7.17e-08",
+"E = -75.393833259729 Eh  converged=True  -> oh_uhf_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"uvvis-h2co": {
+"seconds": 43.9,
+"date": "2026-12-07",
+"excerpt": [
+"native SCF rks/nr it   1  E = -114.491378841395  dE = +0.00e+00  |g| = 1.55e+00",
+"   ... 8 more SCF iterations ...",
+"native SCF rks/nr it  10  E = -114.373486463389  dE = -5.17e-12  |g| = 6.51e-08",
+"excited state 1: 4.0108 eV (309.1 nm)  f = 0.00000",
+"excited state 2: 7.1673 eV (173.0 nm)  f = 0.03052",
+"excited state 3: 7.8899 eV (157.1 nm)  f = 0.02867",
+"excited state 4: 8.1537 eV (152.1 nm)  f = 0.05088",
+"excited state 5: 8.6136 eV (143.9 nm)  f = 0.00000",
+"excited state 6: 9.1748 eV (135.1 nm)  f = 0.00070",
+"E = -114.373486463389 Eh  converged=True  -> h2co_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"view-mode": {
+"seconds": 8.1,
+"date": "2026-12-07",
+"excerpt": [
+"h2o_mode3.gif"
+],
+"shown": {},
+"returncode": 0
+}
+}

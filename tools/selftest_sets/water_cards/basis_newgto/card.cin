@@ -1,0 +1,19 @@
+# CATRINA self-test basis_newgto: your own basis functions for H (%basis newgto)
+! RHF cc-pVDZ
+%basis
+  newgto H
+    S 3
+      1 13.0100 0.019685
+      2 1.9620 0.137977
+      3 0.4446 0.478148
+    S 1
+      1 0.1220 1.0
+    P 1
+      1 0.7270 1.0
+  end
+end
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

@@ -1,0 +1,7 @@
+# CATRINA self-test scf_rhf_dkh1: RHF with the DKH1 Hamiltonian (cc-pVDZ-DK)
+! RHF DKH1 cc-pVDZ-DK TightSCF
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

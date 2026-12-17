@@ -1,0 +1,16 @@
+# CATRINA self-test ext_orca_qtaim: ORCA DKH2 optimization, then QTAIM and 4c FCI by CATRINA
+%orca
+  ! HF DKH2 DKH-def2-SVP TightSCF Opt
+  # Miztli: ORCA's modules, as in the ORCA job scripts
+  @load intel/2017_update4 mpi/openmpi-4.1.1-intel orca/6
+end
+! QTAIM
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*
+
+$new_job
+! DHF Gaunt QED FCI STO-3G
+* read

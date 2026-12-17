@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+build/
+dist/
+*.egg-info/
+
+# validation bundles keep their complete outputs
+!validation/bundles/**/*.out
+!validation/bundles/**/*.log
+.~lock.*

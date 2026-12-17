@@ -1,0 +1,84 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "catrina"
+version = "1.0.0"
+description = "CATRINA: Chemical Atoms via Topology - Relativistic Integration and Numerical Analysis. Four-component relativistic QTAIM with a desktop interface."
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md"]
+requires-python = ">=3.10"
+authors = [{ name = "CATRINA developers" }]
+keywords = ["QTAIM", "relativistic quantum chemistry", "Dirac-Coulomb-Breit", "X2C", "electron density", "Laplacian"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows :: Windows 10",
+    "Operating System :: Microsoft :: Windows :: Windows 11",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Chemistry",
+]
+dependencies = [
+    # Ranges: lower bound = oldest version known to provide the APIs used; upper bound = first release not yet
+    # tested. The exact tested set is constraints/tested-versions.txt. PySCF and JAX change internal APIs between
+    # minor releases, so their upper bound is the next minor version.
+    "numpy>=1.24,<3",
+    "scipy>=1.10,<2",
+    "pyscf>=2.5,<2.16; sys_platform != 'win32'",
+    "pyscf>=2.15,<2.16; sys_platform == 'win32'",    # first releases with Windows wheels
+    "zquatev>=0.2,<0.3; sys_platform != 'win32'",   # Windows: installer/windows_wheels
+    "h5py>=3.8,<4",
+    "psutil>=5.9,<8",
+    "threadpoolctl>=3.1,<4",
+    "matplotlib>=3.7,<4",
+    "PySide6-Essentials>=6.5,<7",                # QtCore, QtGui, QtWidgets, QtSvg (no web engine)
+    "scikit-image>=0.20,<0.27",
+    "rdkit>=2023.3",
+    "numba>=0.59,<0.69",                         # compiled GAS-CI kernels (pure-Python fallback if absent)
+    "basis_set_exchange>=0.11,<0.13",            # offline basis library for native calculations (BSD-3-Clause)
+    "jax>=0.4.30,<0.13",                         # exact derivatives for CC Lambda and densities (Apache-2.0)
+    "cclib>=1.8,<2",                             # outputs of Gaussian, GAMESS, ORCA, Psi4, NWChem, ... (BSD-3-Clause)
+]
+
+[project.optional-dependencies]
+gpu = ["cupy-cuda12x"]                          # optional accelerator path (not part of the tested set)
+dmrg = ["block2>=0.5.3,<0.6"]                   # relativistic DMRG; GPL-3.0, installed separately (Linux, Windows)
+viz = ["vtk>=9.2,<10", "Pillow>=9,<13"]          # VTK viewer, GIF export (BSD-3, HPND)
+mpi = ["mpi4py>=3.1,<5"]                        # campaign jobs over MPI ranks (BSD-2; task level only)
+yaml = ["PyYAML>=6,<7"]                         # YAML campaign files
+
+[project.gui-scripts]
+catrina = "catrina.programs:catrina_main"
+catrina-studio = "catrina.launchers:studio"
+
+[project.scripts]
+catrina-engine = "catrina.engine.core:main"
+catrina-scf = "catrina.scf_cli:main"
+catrina-view = "catrina.viewer_vtk:main"
+catrina-plot = "catrina.plot_studio:main"
+catrina-campaign = "catrina.campaign:main"
+catrina-examples = "catrina.examples:main"
+catrina-gbw = "catrina.orca_gbw:main"
+catrina-convert = "catrina.convert_cli:main"
+catrina-geom = "catrina.geom_cli:main"
+catrina-qb = "catrina.launchers:qb"
+catrina-sum = "catrina.launchers:sum_"
+catrina-ext = "catrina.launchers:ext"
+catrina-int = "catrina.launchers:int_"
+catrina-util = "catrina.launchers:util"
+catrina-job = "catrina.inputfile:main"
+catrina-submit = "catrina.cluster:submit_main"
+catrina-run = "catrina.cluster:run_main"
+catrina-pack = "catrina.cluster:pack_main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+catrina = ["resources/*"]

@@ -1,0 +1,3 @@
+# CATRINA self-test wf_xyzfile: geometry from a file (* xyzfile 0 1 water.xyz)
+! RHF cc-pVDZ
+* xyzfile 0 1 water.xyz

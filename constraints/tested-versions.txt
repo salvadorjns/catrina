@@ -1,0 +1,27 @@
+# Versions with which CATRINA 1.0.0 was tested (full test suite, self-test and benchmark bundles).
+# Python 3.13.18 on Linux x86_64.
+# Use as pip constraints:  pip install -c constraints/tested-versions.txt catrina
+# tools/build_wheelhouse.py applies it by default, so an offline wheelhouse reproduces this set.
+
+numpy==2.5.3
+scipy==1.18.1
+pyscf==2.15.0
+zquatev==0.2.2
+h5py==3.16.0
+psutil==7.2.2
+threadpoolctl==3.7.0
+matplotlib==3.11.2
+PySide6-Essentials==6.12.0
+shiboken6==6.12.0
+scikit-image==0.26.0
+rdkit==2026.9.2
+numba==0.68.1
+llvmlite==0.50.0
+basis_set_exchange==0.12
+cclib==1.8.1
+jax==0.12.1
+jaxlib==0.12.1
+vtk==9.7.2
+pillow==12.3.0
+PyYAML==6.0.3
+block2==0.5.4

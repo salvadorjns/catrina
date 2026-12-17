@@ -1,0 +1,7 @@
+# CATRINA self-test qed_dhf_gaunt_uehling_fermi: DHF Gaunt + Uehling + Fermi nuclei (everything on)
+! DHF cc-pVDZ Gaunt QED Fermi
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

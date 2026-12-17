@@ -1,0 +1,9 @@
+# CATRINA self-test pb_qed_sfx2c: RHF SFX2C + Uehling vacuum polarization
+! RHF SFX2C x2c-SVPall QED
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

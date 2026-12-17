@@ -1,0 +1,7 @@
+# CATRINA self-test corr_dhf_qed_ccsdt: 4c DHF Gaunt + QED + Fermi, CCSD(T) (all relativistic terms at once)
+! DHF Gaunt QED Fermi CCSD(T) STO-3G
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

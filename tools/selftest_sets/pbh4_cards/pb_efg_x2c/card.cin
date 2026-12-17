@@ -1,0 +1,9 @@
+# CATRINA self-test pb_efg_x2c: electric field gradient at Pb, X2C
+! GHF X2C x2c-SVPall EFG
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

@@ -1,0 +1,9 @@
+# CATRINA self-test pb_4c_corr_ccsdt_gaunt_qed: CCSD(T) on DHF Gaunt + Fermi + Uehling (PbH4)
+! DHF Gaunt Fermi QED CCSD(T) x2c-SVPall
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

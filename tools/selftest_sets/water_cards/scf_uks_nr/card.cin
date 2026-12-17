@@ -1,0 +1,7 @@
+# CATRINA self-test scf_uks_nr: UKS PBE0 with the NR Hamiltonian (cc-pVDZ)
+! UKS PBE0 NR cc-pVDZ TightSCF
+* xyz 1 2
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

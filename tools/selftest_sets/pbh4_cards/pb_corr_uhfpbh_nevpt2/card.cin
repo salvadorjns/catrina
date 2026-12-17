@@ -1,0 +1,6 @@
+# CATRINA self-test pb_corr_uhfpbh_nevpt2: NEVPT2(5,4) on UHF SFX2C (PbH, valence)
+! UHF SFX2C NEVPT2(5,4) x2c-SVPall
+* xyz 0 2
+  Pb  0.000000  0.000000  0.000000
+  H   0.000000  0.000000  1.839000
+*

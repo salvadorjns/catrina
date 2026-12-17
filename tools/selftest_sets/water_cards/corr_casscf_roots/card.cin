@@ -1,0 +1,10 @@
+# CATRINA self-test corr_casscf_roots: state-averaged CASSCF(4,4), 3 roots (%casscf nroots)
+! RHF CASSCF(4,4) STO-3G
+%casscf
+  nroots 3
+end
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

@@ -1,0 +1,9 @@
+# CATRINA self-test pb_recoil_sfx2c: nuclear recoil on RHF SFX2C
+! RHF SFX2C x2c-SVPall Recoil
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

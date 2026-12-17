@@ -1,0 +1,7 @@
+# CATRINA self-test ana_fukui: Fukui functions (N+1, N-1)
+! PBE0 cc-pVDZ Fukui
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

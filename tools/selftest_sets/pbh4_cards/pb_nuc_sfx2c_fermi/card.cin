@@ -1,0 +1,9 @@
+# CATRINA self-test pb_nuc_sfx2c_fermi: RHF SFX2C, Fermi nucleus
+! RHF SFX2C x2c-SVPall Fermi
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

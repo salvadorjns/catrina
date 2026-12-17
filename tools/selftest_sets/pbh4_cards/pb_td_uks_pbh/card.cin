@@ -1,0 +1,6 @@
+# CATRINA self-test pb_td_uks_pbh: TDDFT of PbH (UKS SFX2C)
+! UKS PBE0 SFX2C x2c-SVPall TD(5)
+* xyz 0 2
+  Pb  0.000000  0.000000  0.000000
+  H   0.000000  0.000000  1.839000
+*

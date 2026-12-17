@@ -1,0 +1,9 @@
+# CATRINA self-test wf_pal_maxcore: %pal and %maxcore inside the card
+! RHF cc-pVDZ
+%pal nprocs 8 end
+%maxcore 4000
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

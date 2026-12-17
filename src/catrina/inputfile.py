@@ -1,0 +1,1158 @@
+"""catrina-job: run a CATRINA input file - short, ORCA/Gaussian style, one or many chained steps.
+
+    catrina-job h2.cin                 # or:  catrina h2.cin
+    catrina-job h2.cin --check         # read and check only: shows the commands each step will run
+    catrina-submit --cluster nibi --account def-me -- catrina-job h2.cin      # on a cluster (cores/RAM from %pal)
+
+An input file::
+
+    # H2: optimize with PBE0, then MP2 natural orbitals and QTAIM at the optimized geometry
+    ! PBE0 cc-pVDZ Opt Freq
+    %pal nprocs 4 end
+    %maxcore 2000                       # MB per core, like ORCA
+    * xyz 0 1
+      H  0.0  0.0  0.00
+      H  0.0  0.0  0.74
+    *
+
+    $new_job                            # (or --Link1--) next step: geometry and orbitals of the previous one
+    ! HF MP2 NatOrbs QTAIM cc-pVTZ
+    * read
+
+Lines: ``!`` keywords (any order, any case), ``%block ... end`` (or one line: ``%maxcore 2000``,
+``%moinp "x.cchk"``), geometry ``* xyz C M`` ... ``*``, ``* xyzfile C M file`` (any structure or file of another
+program), ``* smiles C M CCO``, ``* read [C M]`` (previous step). ``#`` starts a comment. Every step writes a
+checkpoint ``<name>_stepN_<method>.cchk`` (restart file) and the job writes ``<name>.out``.
+"""
+from __future__ import annotations
+
+import argparse
+import difflib
+import json
+import re
+import shlex
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+BOHR = 0.529177210903
+
+
+class InputError(ValueError):
+    pass
+
+
+# ------------------------------------------------------------------------------------------------ keywords
+METHOD_KEYS = {"hf": "hf", "rhf": "rhf", "uhf": "uhf", "ghf": "ghf", "rks": "rks", "uks": "uks", "gks": "gks",
+               "dhf": "dhf", "dks": "dks", "dft": "ks", "ks": "ks"}
+HAMILTONIAN_KEYS = {"nr": "nr", "nonrel": "nr", "sfx2c": "sfx2c1e", "sfx2c1e": "sfx2c1e", "x2c": "x2c1e",
+                    "x2c1e": "x2c1e", "x2c-snso": "x2c1e-snso", "x2c1e-snso": "x2c1e-snso", "dkh": "dkh2",
+                    "dkh2": "dkh2", "dkh1": "dkh1", "zora": "zora", "zora-so": "zora-so", "dc": "dc",
+                    "dirac-coulomb": "dc", "4c": "dc", "dcg": "dc", "dcb": "dc", "dirac-coulomb-gaunt": "dc",
+                    "dirac-coulomb-breit": "dc"}
+ERI_KEYS = {"ri": "df", "rijk": "df", "rijcosx": "df", "df": "df", "cd": "cd", "cholesky": "cd", "nori": "exact",
+            "exact": "exact"}
+SCF_CONV = {"loosescf": 1e-6, "sloppyscf": 1e-5, "normalscf": 1e-8, "strongscf": 1e-9, "tightscf": 1e-10,
+            "verytightscf": 1e-11, "extremescf": 1e-12}
+FLAGS = {"recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--recoil", "qed": "--uehling",
+         "vp": "--uehling", "vacuumpolarization": "--uehling", "opt": "--optimize", "freq": "--frequencies", "numfreq": "--frequencies", "raman": "--raman",
+         "nmr": "--nmr", "polar": "--polarizability", "polarizability": "--polarizability", "efg": "--efg",
+         "gtensor": "--gtensor", "epr": "--gtensor", "ibo": "--ibo", "fukui": "--fukui", "elf": "--elf-basins",
+         "pauli": "--pauli", "tda": "--tda", "uehling": "--uehling", "pointnucleus": "--point-nucleus",
+         "point-nucleus": "--point-nucleus", "freezethaw": "--freeze-thaw"}
+FLAG_VALUES = {"fermi": ("--nucleus", "fermi"), "gaunt": ("--interaction", "gaunt"),
+               "breit": ("--interaction", "breit"), "iqa": ("--iqa", "qtaim"), "sp": None, "energy": None,
+               "moread": None, "noautostart": None, "natorbs": None, "naturalorbitals": None, "uno": None,
+               "qtaim": None, "aim": None, "bohrs": None, "angs": None, "largeprint": None, "miniprint": None, "smallprint": None, "normalprint": None,
+               "printbasis": None, "keepdens": None, "nopop": None}
+CORRELATED = {"mp2": "mp2", "ri-mp2": "mp2", "cisd": "cisd", "qcisd": "qcisd", "qcisd(t)": "qcisd(t)",
+              "ccsd": "ccsd", "ccsd(t)": "ccsd(t)", "fci": "fci"}
+CAS_RE = re.compile(r"^(casci|casscf|nevpt2|sc-nevpt2|mrcisd|mrci|dmrg)\((\d+),(\d+)\)$")
+QED_FLAGS = {"qed": "--uehling", "vp": "--uehling", "uehling": "--uehling", "vacuumpolarization": "--uehling",
+             "recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--recoil"}
+GRID_RE = re.compile(r"^(?:def)?grid(\d)$")
+SOLV_RE = re.compile(r"^(cpcm|cosmo|pcm|iefpcm|ief-pcm|ssvpe)\((.+)\)$")
+SOLV_MODEL = {"cpcm": "C-PCM", "cosmo": "COSMO", "pcm": "IEF-PCM", "iefpcm": "IEF-PCM", "ief-pcm": "IEF-PCM",
+              "ssvpe": "SS(V)PE"}
+TD_RE = re.compile(r"^(td|tddft|cis|tda)\((?:nroots=)?(\d+)\)$")
+KNOWN_BLOCKS = ("orca", "gaussian", "corr", "mdci", "casscf", "nucleus", "rel", "pal", "maxcore", "resources", "cluster", "basis", "scf", "method", "tddft", "freq", "eprnmr", "epr",
+                "elprop", "cpcm", "solvation", "fde", "embedding", "pointcharges", "aromaticity", "iqa", "md", "qtaim",
+                "options", "moinp", "output", "geom", "natorbs")
+
+
+def _is_functional(tok):
+    t = tok.lower()
+    if t in METHOD_KEYS or t in HAMILTONIAN_KEYS or t in FLAGS or t in CORRELATED:
+        return False
+    try:
+        from pyscf.dft import libxc
+        libxc.parse_xc(t)
+        return True
+    except Exception:
+        return False
+
+
+def _is_basis(tok):
+    try:
+        import basis_set_exchange as bse
+        name = tok.split(":")[0]
+        for pre in ("unc-", "decontracted-"):              # decontracted basis: unc-def2-SVP (as cc-pVDZ:unc)
+            if name.lower().startswith(pre):
+                name = name[len(pre):]
+        key = bse.misc.transform_basis_name(name)
+        return key in _bse_names()
+    except Exception:
+        return False
+
+
+_BSE = None
+
+
+def _bse_names():
+    global _BSE
+    if _BSE is None:
+        import basis_set_exchange as bse
+        _BSE = set(bse.get_metadata())
+    return _BSE
+
+
+# ------------------------------------------------------------------------------------------------ data
+@dataclass
+class Step:
+    number: int
+    keywords: list = field(default_factory=list)
+    blocks: dict = field(default_factory=dict)          # name -> list of (key, value-text) or raw lines
+    geometry: dict | None = None                        # kind, charge, mult, atoms/file/smiles
+    line: int = 0
+
+    # resolved
+    method: str = ""
+    xc: str | None = None
+    basis: str = ""
+    scf_args: list = field(default_factory=list)
+    engine_args: list | None = None
+    natorbs: str = ""
+
+
+def _strip(line):
+    out, q = [], None
+    for ch in line:
+        if q:
+            out.append(ch)
+            if ch == q:
+                q = None
+        elif ch in "\"'":
+            q = ch
+            out.append(ch)
+        elif ch == "#":
+            break
+        else:
+            out.append(ch)
+    return "".join(out).rstrip()
+
+
+def _unq(s):
+    s = s.strip()
+    return s[1:-1] if len(s) >= 2 and s[0] == s[-1] and s[0] in "\"'" else s
+
+
+def parse(text, origin="input"):
+    """Text of an input file -> list of Step (keywords, blocks and geometry, not yet resolved)."""
+    raw = text.splitlines()
+    steps, cur = [], Step(1)
+    i = 0
+
+    def err(n, msg):
+        raise InputError(f"{origin}, line {n}: {msg}")
+
+    while i < len(raw):
+        n = i + 1
+        s = _strip(raw[i]).strip()
+        i += 1
+        if not s:
+            continue
+        low = s.lower()
+        if low in ("$new_job", "--link1--", "$new_step", "$step", "%compound step", "new_job"):
+            steps.append(cur)
+            cur = Step(len(steps) + 1, line=n)
+            continue
+        if s.startswith("!"):
+            cur.keywords += [(t, n) for t in s[1:].split()]
+            continue
+        if s.startswith("%"):
+            parts = s[1:].split(None, 1)
+            name = parts[0].lower()
+            rest = parts[1] if len(parts) > 1 else ""
+            if name not in KNOWN_BLOCKS:
+                close = difflib.get_close_matches(name, KNOWN_BLOCKS, 1)
+                err(n, f"unknown block %{name}" + (f" (did you mean %{close[0]}?)" if close else
+                                                    f"; blocks: {', '.join('%' + b for b in KNOWN_BLOCKS)}"))
+            body = []
+            if name in ("maxcore", "moinp", "pointcharges") and rest and not rest.lower().endswith(" end"):
+                body = [rest]                      # one-line blocks
+            else:
+                if rest:
+                    if rest.lower().endswith(" end") or rest.lower() == "end":
+                        r = rest[:-3].strip()
+                        if r:
+                            body.append(r)
+                        cur.blocks.setdefault(name, []).extend(body)
+                        continue
+                    body.append(rest)
+                depth = 0
+                raw_block = name in ("orca", "gaussian")
+                while True:
+                    if i >= len(raw):
+                        err(n, f"%{name} is not closed with 'end'")
+                    t = _strip(raw[i]).strip()
+                    rl = raw[i].strip()
+                    i += 1
+                    # Gaussian's route line starts with '#': it is kept (not a comment) when it reads like one,
+                    # '# HF/6-31G* Opt', '#p B3LYP/def2SVP', '#n ...', '#t ...' (a comment there: '## ...')
+                    if name == "gaussian" and rl.startswith("#") and not rl.startswith("##") and \
+                            re.match(r"#[pnt]?\s+\S", rl, re.I) and ("/" in rl or re.match(r"#[pnt]\s", rl, re.I)):
+                        t = rl
+                    if not t:
+                        continue
+                    tl = t.lower()
+                    if tl.startswith("newgto"):
+                        depth += 1
+                    if raw_block and tl.startswith("%") and not tl.endswith(" end") and \
+                            tl.split()[0] not in ("%maxcore", "%moinp", "%base", "%pointcharges", "%nprocshared",
+                                                  "%mem", "%chk", "%oldchk", "%nproc") and "=" not in tl.split()[0]:
+                        depth += 1
+                    if tl == "end":
+                        if depth:
+                            depth -= 1
+                            body.append(t)
+                            continue
+                        break
+                    body.append(t)
+            cur.blocks.setdefault(name, []).extend(body)
+            continue
+        if s.startswith("*"):
+            t = s[1:].split()
+            if not t:
+                err(n, "geometry line '*' without a type (xyz, xyzfile, smiles, read)")
+            kind = t[0].lower()
+            if kind == "xyz":
+                if len(t) < 3:
+                    err(n, "'* xyz' needs the charge and the multiplicity: * xyz 0 1")
+                atoms = []
+                while True:
+                    if i >= len(raw):
+                        err(n, "the '* xyz' block is not closed with '*'")
+                    a = _strip(raw[i]).strip()
+                    i += 1
+                    if not a:
+                        continue
+                    if a == "*":
+                        break
+                    at = a.split()
+                    if len(at) < 4:
+                        err(i, f"atom line needs a symbol and x y z: '{a}'")
+                    try:
+                        atoms.append((at[0], *(float(x) for x in at[1:4])))
+                    except ValueError:
+                        err(i, f"coordinates are not numbers: '{a}'")
+                cur.geometry = {"kind": "xyz", "charge": int(t[1]), "mult": int(t[2]), "atoms": atoms, "line": n}
+            elif kind in ("xyzfile", "file", "gzmtfile"):
+                if len(t) < 4:
+                    err(n, "'* xyzfile' needs charge, multiplicity and the file: * xyzfile 0 1 h2.xyz")
+                cur.geometry = {"kind": "file", "charge": int(t[1]), "mult": int(t[2]), "file": " ".join(t[3:]),
+                                "line": n}
+            elif kind == "smiles":
+                if len(t) < 4:
+                    err(n, "'* smiles' needs charge, multiplicity and the SMILES: * smiles 0 1 CCO")
+                cur.geometry = {"kind": "smiles", "charge": int(t[1]), "mult": int(t[2]), "smiles": t[3], "line": n}
+            elif kind in ("read", "previous"):
+                g = {"kind": "read", "line": n}
+                if len(t) >= 3:
+                    g.update(charge=int(t[1]), mult=int(t[2]))
+                cur.geometry = g
+            else:
+                err(n, f"unknown geometry type '* {kind}' (xyz, xyzfile, smiles, read)")
+            continue
+        err(n, f"cannot read this line: '{s}' (keywords start with '!', blocks with '%', geometry with '*')")
+    steps.append(cur)
+    steps = [st for st in steps if st.keywords or st.blocks or st.geometry]
+    for k, st in enumerate(steps, 1):
+        st.number = k
+    if not steps:
+        raise InputError(f"{origin}: no keywords, blocks or geometry")
+    return steps
+
+
+def _kv(lines):
+    """'key value' lines of a block -> list of (key, value)."""
+    out = []
+    for l in lines:
+        t = shlex.split(l) if l.count('"') % 2 == 0 and l.count("'") % 2 == 0 else l.split()
+        if len(t) > 2 and len(t) % 2 == 0:                  # one-line form: %tddft nroots 3 tda true end
+            out += [(t[k].lower(), t[k + 1]) for k in range(0, len(t), 2)]
+            continue
+        p = l.split(None, 1)
+        out.append((p[0].lower(), _unq(p[1]) if len(p) > 1 else ""))
+    return out
+
+
+def _truthy(v):
+    return str(v).strip().lower() in ("", "true", "yes", "on", "1")
+
+
+ENGINE_ALIASES = {"integration": "--qtaim-integration", "correlated": "--post-hf", "posthf": "--post-hf",
+                  "post-hf": "--post-hf", "cas": "--post-hf-cas", "roots": "--post-hf-roots", "frozen": "--post-hf-frozen",
+                  "interaction": "--dhf-interaction", "quality": "--qtaim-quality", "cubes": "--cube-properties",
+                  "states": "--scf-states", "laplacian": "--laplacian-cps-atoms"}
+
+
+def resolve(steps, base: Path, name: str):
+    """Turn keywords and blocks into the catrina-scf / catrina-engine options of every step."""
+    res = {"cores": None, "memory_mb": None, "cluster": {}}
+    prev = None
+    for st in steps:
+        st.kind = "catrina"
+        ext = [k for k in ("orca", "gaussian") if k in st.blocks]
+        if ext:
+            if len(ext) > 1:
+                raise InputError(f"step {st.number}: one external program per step (%orca or %gaussian)")
+            st.kind = ext[0]
+            extra = [t for t, _ in st.keywords if t.lower() not in ("qtaim", "aim")]
+            if extra:
+                raise InputError(f"step {st.number}: the keywords of an %{ext[0]} step go inside its block "
+                                 f"(outside only QTAIM is allowed): {' '.join(extra)}")
+            for k, v in _kv(st.blocks.get("pal", [])):
+                if k in ("nprocs", "cores", "nproc"):
+                    res["cores"] = int(v)
+            if st.blocks.get("maxcore"):
+                res["maxcore_mb"] = float(st.blocks["maxcore"][0].split()[0])
+            if st.geometry is None:
+                if prev is None:
+                    raise InputError(f"step {st.number}: no geometry")
+                st.geometry = {"kind": "read"}
+            if st.geometry["kind"] == "read" and "mult" not in st.geometry and prev is not None:
+                st.geometry.update({k: prev.geometry[k] for k in ("charge", "mult") if k in prev.geometry})
+            st.method, st.xc, st.basis, st.natorbs = ext[0], None, "(" + ext[0] + ")", ""
+            blk = base / f"{name}_step{st.number}_{ext[0]}.block"
+            blk.write_text("\n".join(st.blocks[ext[0]]) + "\n")
+            st.scf_args = [ext[0], blk.name]
+            qt = any(t.lower() in ("qtaim", "aim") for t, _ in st.keywords) or bool(st.blocks.get("qtaim"))
+            st.engine_args = None
+            if qt:
+                e = []
+                for l in st.blocks.get("qtaim", []):
+                    p_ = l.split(None, 1)
+                    opt = ENGINE_ALIASES.get(p_[0].lower(), p_[0] if p_[0].startswith("--") else "--" + p_[0])
+                    e += [opt] + ([_unq(p_[1])] if len(p_) > 1 else [])
+                st.engine_args = e
+            prev = st
+            continue
+        kw = [(t, n) for t, n in st.keywords]
+        method = xc = ham = eri = None
+        basis = None
+        args = []
+        conv = grid = None
+        qtaim = False
+        natorbs = ""
+        corr, cas, natflag, decontract, frozen = None, None, False, False, None
+        for tok, n in kw:
+            t = tok.lower()
+            if t in METHOD_KEYS:
+                method = METHOD_KEYS[t]
+            elif t in CORRELATED:
+                corr = CORRELATED[t]
+            elif CAS_RE.match(t):
+                m_ = CAS_RE.match(t)
+                corr = {"sc-nevpt2": "nevpt2", "mrci": "mrcisd"}.get(m_.group(1), m_.group(1))
+                cas = (int(m_.group(2)), int(m_.group(3)))
+            elif t in ("decontract", "decontracted", "uncontracted"):
+                decontract = True
+            elif t in ("frozencore", "fc"):
+                frozen = "auto"
+            elif t in ("nofrozencore", "nofc", "allelectron"):
+                frozen = "0"
+            elif t in HAMILTONIAN_KEYS:
+                ham = HAMILTONIAN_KEYS[t]
+                if t in ("dcg", "dirac-coulomb-gaunt"):
+                    args += ["--interaction", "gaunt"]
+                elif t in ("dcb", "dirac-coulomb-breit"):
+                    args += ["--interaction", "breit"]
+            elif t in ERI_KEYS:
+                eri = ERI_KEYS[t]
+            elif t in SCF_CONV:
+                conv = SCF_CONV[t]
+            elif GRID_RE.match(t):
+                g = int(GRID_RE.match(t).group(1))
+                grid = {1: 3, 2: 4, 3: 6}.get(g, g) if t.startswith("defgrid") else g
+            elif t in FLAGS:
+                args.append(FLAGS[t])
+            elif t in FLAG_VALUES:
+                if FLAG_VALUES[t]:
+                    args += list(FLAG_VALUES[t])
+                if t in ("qtaim", "aim"):
+                    qtaim = True
+                if t == "uno":
+                    natorbs = "uno"
+                if t in ("natorbs", "naturalorbitals"):
+                    natflag = True
+            elif SOLV_RE.match(t):
+                m = SOLV_RE.match(t)
+                args += ["--pcm", SOLV_MODEL[m.group(1)], "--solvent", m.group(2)]
+            elif TD_RE.match(t):
+                m = TD_RE.match(t)
+                args += ["--excited", m.group(2)] + (["--tda"] if m.group(1) in ("cis", "tda") else [])
+            elif _is_functional(t):
+                xc = t
+            elif _is_basis(tok):
+                basis = tok
+            else:
+                vocab = (list(METHOD_KEYS) + list(HAMILTONIAN_KEYS) + list(ERI_KEYS) + list(SCF_CONV) + list(FLAGS)
+                         + list(FLAG_VALUES) + list(CORRELATED) + ["b3lyp", "pbe0", "cc-pvdz", "def2-svp"])
+                close = difflib.get_close_matches(t, vocab, 3)
+                raise InputError(f"line {n}: unknown keyword '{tok}'" +
+                                 (f" (did you mean {', '.join(close)}?)" if close else
+                                  " (not a method, functional, basis set in the Basis Set Exchange, or job keyword)"))
+        B = {k: v for k, v in st.blocks.items()}
+        if st.geometry is None and prev is not None:
+            st.geometry = {"kind": "read"}
+        # ---- resources
+        for k, v in _kv(B.get("pal", [])):
+            if k in ("nprocs", "cores", "nproc"):
+                res["cores"] = int(v)
+        if B.get("maxcore"):
+            res["maxcore_mb"] = float(B["maxcore"][0].split()[0])
+        for blk in ("resources", "cluster"):
+            for k, v in _kv(B.get(blk, [])):
+                if k in ("cores", "nprocs"):
+                    res["cores"] = int(v)
+                elif k in ("memory", "ram"):
+                    from catrina.resources import parse_memory
+                    res["memory_mb"] = parse_memory(v, "MB")
+                else:
+                    res["cluster"][k] = v
+        # ---- basis
+        bblock = B.get("basis", [])
+        per, aux = {}, None
+        if bblock:
+            from catrina import userbasis
+            text = "\n".join(bblock)
+            gto_blocks = userbasis.newgto_blocks(text)
+            if gto_blocks:
+                f = base / f"{name}_step{st.number}_basis.nw"
+                f.write_text("".join(f"newgto {el}\n" + _nw_to_newgto(t) + "end\n" for el, t in gto_blocks.items()))
+                for el in gto_blocks:
+                    per[el] = f"file:{f}"
+            skip = 0
+            for l in bblock:
+                ll = l.lower().split()
+                if ll and ll[0] == "newgto":
+                    skip = 1
+                    continue
+                if skip:
+                    if ll == ["end"]:
+                        skip = 0
+                    continue
+                p = l.split(None, 1)
+                if len(p) < 2:
+                    continue
+                k, v = p[0], _unq(p[1])
+                if k.lower() == "decontract":
+                    continue
+                if k.lower() == "basis":
+                    basis = v
+                elif k.lower() in ("auxjk", "auxj", "auxc", "aux"):
+                    aux = v
+                else:
+                    from catrina.molecule import normalize_symbol
+                    try:
+                        per[normalize_symbol(k)] = v if not Path(v).suffix else f"file:{(base / v)}"
+                    except Exception:
+                        raise InputError(f"%basis: '{k}' is not an element or a keyword (basis, auxjk, newgto)")
+        if basis is None:
+            basis = prev.basis.split(";")[0] if prev is not None else None
+        if basis is None and not per:
+            raise InputError(f"step {st.number}: no basis set (write one in the '!' line, e.g. ! PBE0 cc-pVDZ)")
+        for k, v in _kv([l for l in bblock if l.split()[0].lower() == "decontract"]):
+            decontract = decontract or _truthy(v)
+        if decontract:
+            unc = lambda b: b if b.lower().endswith((":unc", ":uncontracted", ":decontracted")) else b + ":unc"
+            basis = unc(basis) if basis else basis
+            per = {el: unc(b) for el, b in per.items()}
+        spec = "; ".join(([basis] if basis else []) + [f"{el}={b}" for el, b in per.items()])
+        # ---- method
+        if st.geometry is not None and st.geometry["kind"] == "read" and "mult" not in st.geometry and prev is not None:
+            st.geometry.update({k: prev.geometry[k] for k in ("charge", "mult") if k in prev.geometry})
+        mult = (st.geometry or {}).get("mult")
+        if mult is None and prev is not None:
+            mult = prev.geometry.get("mult")
+        open_shell = (mult or 1) > 1
+        for k, v in _kv(B.get("method", [])):
+            if k in ("method",):
+                method = METHOD_KEYS.get(v.lower(), v.lower())
+            elif k in ("functional", "xc"):
+                xc = v
+        if method is None:
+            method = "ks" if xc else "hf"
+        if method == "hf":
+            method = "uhf" if open_shell else "rhf"
+        if method == "ks":
+            method = "uks" if open_shell else "rks"
+        if method in ("rks", "uks", "gks", "dks") and not xc:
+            raise InputError(f"step {st.number}: {method.upper()} needs a functional (e.g. ! {method.upper()} PBE0)")
+        if xc and method in ("rhf", "uhf", "ghf", "dhf"):
+            method = {"rhf": "rks", "uhf": "uks", "ghf": "gks", "dhf": "dks"}[method]
+        if ham in ("x2c1e", "x2c1e-snso", "zora-so") and method in ("rhf", "uhf", "rks", "uks"):
+            method = "g" + method[1:]                      # spin-orbit Hamiltonians need spinors
+        if ham == "dc" and method not in ("dhf", "dks"):
+            method = "dks" if xc else "dhf"
+        for k, v in _kv(B.get("corr", []) + B.get("mdci", []) + B.get("casscf", [])):
+            if k == "method":
+                corr = CORRELATED.get(v.lower(), v.lower())
+            elif k in ("cas", "active"):
+                cas = tuple(int(x) for x in v.replace("(", "").replace(")", "").split(","))
+            elif k in ("nel", "nelec"):
+                cas = (int(v), cas[1] if cas else 0)
+            elif k in ("norb", "norbs"):
+                cas = (cas[0] if cas else 0, int(v))
+            elif k in ("frozencore", "frozen", "fc"):
+                frozen = "auto" if _truthy(v) and not v.strip().isdigit() else v
+            elif k in ("nroots", "roots"):
+                args += ["--corr-roots", v]
+            elif k in ("bonddim", "maxm", "bond_dim"):
+                args += ["--dmrg-bond-dim", v]
+            elif k == "natorbs" and _truthy(v):
+                natflag = True
+            else:
+                raise InputError(f"%corr: unknown key '{k}' (method, cas, frozencore, nroots, bonddim, natorbs)")
+        if natflag and natorbs != "uno":
+            natorbs = corr if corr in ("mp2", "cisd", "ccsd") else ("uno" if method in ("uhf", "uks") and not corr
+                                                                   else "mp2" if not corr else "ccsd")
+        if corr and corr != natorbs:
+            if method in ("rks", "uks", "gks", "dks"):
+                raise InputError(f"step {st.number}: {corr.upper()} needs a Hartree-Fock reference (write HF, not a "
+                                 f"functional)")
+            if corr in ("casci", "casscf", "nevpt2", "mrcisd", "dmrg") and not cas:
+                raise InputError(f"step {st.number}: {corr.upper()} needs an active space: {corr.upper()}(2,2)")
+            args += ["--correlation", corr]
+            if cas:
+                args += ["--cas", f"{cas[0]},{cas[1]}"]
+        if frozen is not None and (corr or natorbs):
+            args += ["--frozen-core", frozen]
+        if natorbs and natorbs != "uno" and method not in ("rhf", "uhf"):
+            raise InputError(f"step {st.number}: {natorbs.upper()} natural orbitals are computed on HF orbitals "
+                             f"(! HF {natorbs.upper()} ...)")
+        a = ["--method", method, "--basis", spec]
+        if xc:
+            a += ["--xc", xc]
+        if ham and ham != "dc":
+            a += ["--hamiltonian", ham]
+        if eri:
+            a += ["--eri", eri]
+        if aux:
+            a += ["--auxbasis", aux]
+        if conv:
+            a += ["--conv", f"{conv:g}"]
+        if grid is not None:
+            a += ["--grid-level", str(grid)]
+        if natorbs:
+            a += ["--natural-orbitals", natorbs]
+        a += args
+        # ---- other blocks
+        for k, v in _kv(B.get("scf", [])):
+            opt = {"maxiter": "--max-iter", "conv": "--conv", "tole": "--conv", "hamiltonian": "--hamiltonian",
+                   "guess": "--guess-from", "interaction": "--interaction", "nucleus": "--nucleus", "eri": "--eri",
+                   "cdtau": "--cd-tau", "grid": "--grid-level"}.get(k)
+            if not opt:
+                raise InputError(f"%scf: unknown key '{k}' (maxiter, conv, hamiltonian, guess, interaction, nucleus, "
+                                 f"eri, cdtau, grid)")
+            a += [opt, v]
+        for k, v in _kv(B.get("tddft", [])):
+            if k == "nroots":
+                a += ["--excited", v]
+            elif k == "tda" and _truthy(v):
+                a.append("--tda")
+            elif k == "triplets" and _truthy(v):
+                a.append("--triplets")
+            elif k == "fwhm":
+                a += ["--fwhm", v]
+            else:
+                raise InputError(f"%tddft: unknown key '{k}' (nroots, tda, triplets, fwhm)")
+        for k, v in _kv(B.get("freq", [])):
+            if k == "isotopes":
+                a += ["--isotopes", v]
+            elif k == "raman" and _truthy(v):
+                a.append("--raman")
+            elif k in ("temp", "temperature"):
+                a += ["--thermo-temperature", v]
+            elif k == "pressure":
+                a += ["--pressure", v]
+            elif k in ("symmetrynumber", "sn", "sigma"):
+                a += ["--symmetry-number", v]
+        for blk in ("eprnmr", "epr"):
+            for k, v in _kv(B.get(blk, [])):
+                if k in ("hyperfine", "nuclei"):
+                    a += ["--hyperfine", v]
+                elif k in ("gnuclear", "g_nuclear"):
+                    a += ["--g-nuclear", v]
+                elif k == "gtensor" and _truthy(v):
+                    a.append("--gtensor")
+        for k, v in _kv(B.get("elprop", [])):
+            if k in ("field", "efield"):
+                a += ["--field", v]
+            elif k in ("polar", "polarizability") and _truthy(v):
+                a.append("--polarizability")
+            elif k == "efg" and _truthy(v):
+                a.append("--efg")
+        for blk in ("cpcm", "solvation"):
+            for k, v in _kv(B.get(blk, [])):
+                opt = {"model": "--pcm", "solvent": "--solvent", "epsilon": "--eps", "eps": "--eps"}.get(k)
+                if opt:
+                    a += [opt, SOLV_MODEL.get(v.lower(), v) if k == "model" else v]
+            if B.get(blk) and "--pcm" not in a:
+                a += ["--pcm", "C-PCM"]
+        for blk in ("fde", "embedding"):
+            for k, v in _kv(B.get(blk, [])):
+                opt = {"environment": "--fde", "env": "--fde", "charge": "--fde-charge", "kinetic": "--fde-kinetic",
+                       "xc": "--fde-xc"}.get(k)
+                if k == "freezethaw" and _truthy(v):
+                    a.append("--freeze-thaw")
+                elif opt:
+                    a += [opt, v]
+        if B.get("pointcharges"):
+            a += ["--point-charges", _unq(B["pointcharges"][0])]
+        for k, v in _kv(B.get("aromaticity", [])):
+            a += {"ring": ["--aromaticity", v], "partition": ["--partition", v]}.get(k, [])
+        for k, v in _kv(B.get("iqa", [])):
+            opt = {"partition": "--iqa", "grid": "--iqa-grid", "wavefunction": "--iqa-wavefunction",
+                   "cas": "--iqa-cas"}.get(k)
+            if opt:
+                if opt == "--iqa" and "--iqa" in a:
+                    j = a.index("--iqa"); a[j + 1] = v
+                else:
+                    a += [opt, v]
+        if B.get("iqa") and "--iqa" not in a:
+            a += ["--iqa", "qtaim"]
+        for k, v in _kv(B.get("md", [])):
+            opt = {"steps": "--md", "dt": "--dt", "temperature": "--temperature", "tau": "--tau"}.get(k)
+            if k == "thermostat":
+                a += ["--thermostat", v]
+            elif opt:
+                a += [opt, v]
+        for blk in ("natorbs",):
+            for k, v in _kv(B.get(blk, [])):
+                if k in ("kind", "method"):
+                    a += ["--natural-orbitals", v.lower()]
+        for blk in ("nucleus", "rel"):
+            for k, v in _kv(B.get(blk, [])):
+                if k in ("model", "nucleus"):
+                    a += ["--point-nucleus"] if v.lower() == "point" else ["--nucleus", v.lower()]
+                elif k in ("uehling", "vp", "qed") and _truthy(v):
+                    a.append("--uehling")
+                elif k in ("recoil", "massshift") and _truthy(v):
+                    a.append("--recoil")
+                elif k in ("masses", "massnumbers", "isotopes"):
+                    a += ["--nuclear-mass-numbers", v]
+                elif k == "interaction":
+                    a += ["--interaction", v.lower()]
+                elif k == "hamiltonian":
+                    a += ["--hamiltonian", v.lower()]
+                else:
+                    raise InputError(f"%{blk}: unknown key '{k}' (model, uehling, recoil, masses, interaction, "
+                                     f"hamiltonian)")
+        mo = B.get("moinp")
+        if mo:
+            a += ["--guess-from", _unq(mo[0])]
+        for l in B.get("options", []):              # any catrina-scf option, written as on the command line
+            a += shlex.split(l)
+        st.method, st.xc, st.basis, st.scf_args, st.natorbs = method, xc, spec, a, natorbs
+        # ---- QTAIM step
+        if qtaim or B.get("qtaim"):
+            e = ["--basis", spec]
+            for l in B.get("qtaim", []):
+                p = l.split(None, 1)
+                k = p[0]
+                v = _unq(p[1]) if len(p) > 1 else ""
+                opt = ENGINE_ALIASES.get(k.lower(), k if k.startswith("--") else "--" + k)
+                e += [opt] + ([v] if v != "" else [])
+            st.engine_args = e
+        # ---- geometry
+        if st.geometry is None:
+            if prev is None:
+                raise InputError(f"step {st.number}: no geometry (* xyz 0 1 ... *, * xyzfile 0 1 file, * smiles ...)")
+            st.geometry = {"kind": "read"}
+        if st.geometry["kind"] == "read" and prev is None:
+            raise InputError("'* read' in the first step: there is no previous step to read from")
+        if st.geometry["kind"] == "file":
+            f = Path(st.geometry["file"])
+            if not f.is_absolute():
+                f = base / f
+            if not f.exists():
+                raise InputError(f"step {st.number}: geometry file {st.geometry['file']} not found")
+        prev = st
+    if res.get("maxcore_mb") and res.get("memory_mb") is None:
+        res["memory_mb"] = res["maxcore_mb"] * (res["cores"] or 1)
+    return res
+
+
+def _nw_to_newgto(nw):
+    """NWChem shells -> the inside of a newgto block (to keep a readable copy of the user's functions)."""
+    out, cur = [], []
+
+    def flush():
+        if cur:
+            L, prims = cur[0], cur[1:]
+            out.append(f" {L} {len(prims)}")
+            out.extend(f"  {i} {'  '.join(p)}" for i, p in enumerate(prims, 1))
+    for l in nw.splitlines():
+        t = l.split()
+        if not t:
+            continue
+        if t[0].isalpha() and len(t) == 2 and t[1].isalpha():
+            flush()
+            cur = [t[1]]
+        else:
+            cur.append(t)
+    flush()
+    return "\n".join(out) + "\n"
+
+
+# ------------------------------------------------------------------------------------------------ run
+def _write_xyz(path, symbols, coords_A, title):
+    path.write_text(f"{len(symbols)}\n{title}\n" + "".join(
+        f"{s:<3s} {x:16.10f} {y:16.10f} {z:16.10f}\n" for s, (x, y, z) in zip(symbols, coords_A)))
+
+
+def geometry_file(st, prev_ck, base, name):
+    """Write the geometry of a step as <name>_stepN.xyz; returns (path, charge, multiplicity)."""
+    from catrina import molecule as M
+    g = st.geometry
+    xyz = base / f"{name}_step{st.number}.xyz"
+    if g["kind"] == "xyz":
+        _write_xyz(xyz, [a[0] for a in g["atoms"]], [a[1:] for a in g["atoms"]], f"{name} step {st.number}")
+        return xyz, g["charge"], g["mult"]
+    if g["kind"] == "smiles":
+        m = M.load("smiles:" + g["smiles"], charge=g["charge"], multiplicity=g["mult"])
+    elif g["kind"] == "file":
+        f = Path(g["file"]) if Path(g["file"]).is_absolute() else base / g["file"]
+        m = M.load(str(f), charge=g["charge"], multiplicity=g["mult"])
+    else:
+        m = M.load(str(prev_ck), charge=g.get("charge"), multiplicity=g.get("mult"))
+    import numpy as np
+    _write_xyz(xyz, list(m.symbols), np.asarray(m.coords_bohr) * BOHR, f"{name} step {st.number} (from {g['kind']})")
+    return xyz, m.charge, m.multiplicity
+
+
+def commands(steps, base, name, nprocs=None, memory_mb=None, prev_ck_of=None):
+    """The commands of every step (with placeholders for the previous checkpoint when not yet known)."""
+    out = []
+    methods = {st.number: st.method for st in steps}
+    for st in steps:
+        xyz = f"{name}_step{st.number}.xyz"
+        g = st.geometry
+        cm = ["--charge", str(g.get("charge", "<prev>")), "--multiplicity", str(g.get("mult", "<prev>"))]
+        res = []
+        if nprocs:
+            res += ["--nprocs", str(nprocs)]
+        if memory_mb:
+            res += ["--memory", f"{int(memory_mb)}MB"]
+        if getattr(st, "kind", "catrina") != "catrina":
+            stem = f"{name}_step{st.number}_{st.kind}"
+            cmds = [["catrina-external", st.scf_args[0], st.scf_args[1], xyz, *cm, *res, "--name", stem]]
+            if st.engine_args is not None:
+                wf = f"{stem}.gbw" if st.kind == "orca" else f"{stem}.fchk"
+                cmds.append(["catrina-engine", wf, *st.engine_args, *res])
+            out.append(cmds)
+            continue
+        scf = ["catrina-scf", xyz, *st.scf_args, *cm, *res]
+        prev_kind = getattr(steps[st.number - 2], "kind", "catrina") if st.number > 1 else None
+        if st.number > 1 and "--guess-from" not in st.scf_args and prev_kind == "catrina":
+            scf += ["--guess-from", f"{name}_step{st.number - 1}_{methods[st.number - 1]}.cchk"]
+        cmds = [scf]
+        if st.engine_args is not None:
+            cmds.append(["catrina-engine", xyz, *st.engine_args, *cm, *res])
+        out.append(cmds)
+    return out
+
+
+def run(path, *, check=False, nprocs=None, memory=None, log_path=None, fresh=False):
+    from catrina import log_art, resources
+    p = Path(path).resolve()
+    base, name = p.parent, p.stem
+    text = p.read_text(errors="replace")
+    steps = parse(text, p.name)
+    res = resolve(steps, base, name)
+    from catrina.resources import parse_memory
+    nprocs = nprocs or res.get("cores")
+    mem_mb = parse_memory(memory, "MB") if memory else res.get("memory_mb")
+    import os
+    cap = os.environ.get("CATRINA_MEMORY_MB") or (parse_memory(os.environ["CATRINA_MEMORY"], "MB")
+                                                   if os.environ.get("CATRINA_MEMORY") else None)
+    if cap and mem_mb and float(mem_mb) > float(cap):
+        mem_mb = float(cap)                                  # inside a batch job: never more than the job has
+    r = resources.resolve(nprocs, f"{int(mem_mb)}MB" if mem_mb else None)
+    cmds = commands(steps, base, name, nprocs=r["cores"], memory_mb=r["memory_mb"] if mem_mb else None)
+    if check:
+        print(f"{p.name}: {len(steps)} step(s); cores {r['cores']}, memory "
+              f"{(str(int(r['memory_mb'])) + ' MB') if mem_mb else 'automatic'}")
+        for st, cs in zip(steps, cmds):
+            print(f"step {st.number}: {st.method}{'/' + st.xc if st.xc else ''}  basis {st.basis}")
+            for c in cs:
+                print("   " + " ".join(shlex.quote(x) for x in c))
+        _validate(cmds)
+        print("input OK")
+        return 0
+    _validate(cmds)
+    out = Path(log_path) if log_path else base / f"{name}.out"
+    # print level: by default the log carries everything (the full report of every step); '! MiniPrint',
+    # '%output printlevel mini end' or CATRINA_PRINT=mini keep it to the live progress and the summary lines
+    import os as _osv
+    import re as _rev
+    low_text = text.lower()
+    verbose = not (_rev.search(r"^\s*!.*\b(miniprint|smallprint|normalprint)\b", low_text, _rev.M)
+                   or _rev.search(r"%output[^%]*printlevel\s+(mini|small|normal)", low_text)
+                   or _osv.environ.get("CATRINA_PRINT", "").lower() in ("mini", "small", "normal", "brief"))
+    t0 = time.time()
+    L = []
+
+    # 'catrina h2.cin > h2.log' (as with ORCA): the redirected file is the output, no second copy in h2.out
+    import os as _os
+    import stat as _stat
+    try:
+        to_file = (_stat.S_ISREG(_os.fstat(sys.stdout.fileno()).st_mode) and not log_path
+                   and Path(_os.readlink(f"/proc/self/fd/{sys.stdout.fileno()}")).stem == name)
+    except (OSError, ValueError, AttributeError):
+        to_file = False
+
+    outfh = None if to_file else open(out, "w", encoding="utf-8")
+
+    def w(s=""):
+        # every line reaches the output at once (tail -f h2.log while the job runs, as with ORCA or Gaussian)
+        L.append(s)
+        if outfh is not None:
+            outfh.write(s + "\n")
+            outfh.flush()
+        print(s, flush=True)
+
+    import catrina
+    try:
+        from catrina._build import build as _b
+        bid = _b()
+    except Exception:
+        bid = "source"
+    for line in log_art.banner("catrina-job", f"{p.name} - {len(steps)} step(s)", catrina.__version__, bid):
+        w(line)
+    for line in log_art.section("INPUT FILE"):
+        w(line)
+    for k, l in enumerate(text.splitlines(), 1):
+        w(f"| {k:3d}> {l}")
+    w(f"| {len(text.splitlines()) + 1:3d}> ****END OF INPUT****")
+    w("")
+    w(f"Resources: {r['cores']} cores, " + (f"{r['memory_mb'] / 1024:.3g} GB" if r["memory_mb"] else "automatic memory")
+      + f" ({r['source']})")
+    prev_ck, summary, ok = None, [], True
+    import hashlib
+    state_path = base / f"{name}.job.json"
+    try:
+        old_state = {d["step"]: d for d in json.loads(state_path.read_text()).get("steps", [])} if not fresh else {}
+    except Exception:
+        old_state = {}
+    prev_sig = ""
+
+    def save_state(extra_ok=None):
+        state_path.write_text(json.dumps({"input": str(p), "steps": summary, "ok": ok if extra_ok is None else extra_ok},
+                                         indent=1))
+    running = {"child": None}
+    import signal as _sig
+
+    def interrupted(signum, _frame):
+        ch = running["child"]
+        if ch is not None and ch.poll() is None:
+            ch.terminate()
+            try:
+                ch.wait(timeout=30)
+            except Exception:
+                ch.kill()
+        w("")
+        w(f"INTERRUPTED by {_sig.Signals(signum).name} (time limit or cancel). Run the same input again to continue: "
+          f"finished steps are reused and an optimization continues from its last geometry.")
+        dt_ = time.time() - t0
+        for line in log_art.closing(False, f"{int(dt_ // 3600)} hours {int(dt_ % 3600 // 60)} minutes {dt_ % 60:.1f} seconds"):
+            w(line)
+        save_state(False)
+        sys.stdout.flush()
+        import os as _os
+        _os._exit(143)
+    for sg in (_sig.SIGTERM, _sig.SIGUSR1, _sig.SIGINT):
+        try:
+            _sig.signal(sg, interrupted)
+        except (ValueError, OSError):
+            pass
+    for st, cs in zip(steps, cmds):
+        for line in log_art.section(f"STEP {st.number} OF {len(steps)}: {st.method.upper()}"
+                                    f"{'/' + st.xc.upper() if st.xc else ''} / {st.basis}"):
+            w(line)
+        try:
+            xyz, ch, mu = geometry_file(st, prev_ck, base, name)
+        except Exception as exc:
+            w(f"ERROR: geometry of step {st.number}: {exc}")
+            ok = False
+            break
+        for c in cs:
+            if "--charge" in c:
+                c[c.index("--charge") + 1] = str(ch)
+                c[c.index("--multiplicity") + 1] = str(mu)
+        stem = f"{name}_step{st.number}_{st.method}"
+        external = getattr(st, "kind", "catrina") != "catrina"
+        sig = hashlib.sha256((prev_sig + json.dumps(cs) + xyz.read_text()).encode()).hexdigest()[:20]
+        prev_sig = sig
+        done = old_state.get(st.number, {})
+        js0, ck0 = base / f"{stem}_scf.json", base / f"{stem}.cchk"
+        if external and js0.exists():
+            try:
+                ck0 = base / json.loads(js0.read_text())["geometry"]["optimized_xyz"]
+            except Exception:
+                pass
+        if done.get("signature") == sig and done.get("ok") and js0.exists() and ck0.exists():
+            # AutoStart: this step already finished with exactly these commands - reuse it
+            w(f"  step already finished with the same input ({done.get('finished')}): results reused "
+              f"(catrina-job --fresh computes it again)")
+            prev_ck = ck0
+            summary.append(done)
+            continue
+        if "--optimize" in cs[0] and ck0.exists():
+            from catrina import checkpoint as CK
+            try:
+                c0 = CK.load(ck0)
+                if str(c0.header.get("geometry_kind", "")).startswith("optimization step"):
+                    m0 = CK.molecule(ck0, ch, mu)
+                    import numpy as np
+                    _write_xyz(xyz, list(m0.symbols), np.asarray(m0.coords_bohr) * BOHR,
+                               f"{name} step {st.number} (restart: {c0.header['geometry_kind']})")
+                    w(f"  the optimization of this step was interrupted at {c0.header['geometry_kind']}: it "
+                      f"continues from that geometry (E = {c0.header['e_tot']:.10f} Eh)")
+            except Exception as exc:
+                w(f"  restart checkpoint {ck0.name} not usable ({exc}); the optimization starts again")
+        for c in cs:
+            from catrina import programs
+            tag = c[0].replace("catrina-", "")
+            so = base / f"{name}_step{st.number}.{tag}.out"
+            w(f"$ {' '.join(shlex.quote(x) for x in c)}")
+            ts = time.time()
+            import os as _os2
+            env = dict(_os2.environ, PYTHONUNBUFFERED="1")
+            with open(so, "w") as fh:
+                # the program's output is copied line by line, as it is produced, to its own file and to this log
+                child = subprocess.Popen(programs.command(c[0], c[1:]), cwd=str(base), stdout=subprocess.PIPE,
+                                         stderr=subprocess.STDOUT, env=env, text=True, errors="replace", bufsize=1)
+                running["child"] = child
+                for line in child.stdout:
+                    fh.write(line)
+                    fh.flush()
+                    w("  " + line.rstrip("\n"))
+                rc = child.wait()
+                running["child"] = None
+            w(f"  -> return code {rc} in {time.time() - ts:.1f} s; output {so.name}")
+            if rc == 0 and verbose and c[0] == "catrina-scf":
+                _embed_detailed(w, base / f"{stem}.log", f"DETAILED OUTPUT OF STEP {st.number} ({stem}.log)")
+            if rc != 0:
+                tail = so.read_text(errors="replace").strip().splitlines()[-6:]
+                for t in tail:
+                    w("  | " + t)
+                ok = False
+                break
+        if not ok:
+            break
+        js = base / f"{stem}_scf.json"
+        prev_ck = base / f"{stem}.cchk"
+        if external and js.exists():
+            ex = json.loads(js.read_text()).get("external", {})
+            prev_ck = base / (ex.get("geometry_file") or xyz.name)
+            w(f"  {ex.get('program', '').upper()} ({' '.join(ex.get('modules') or []) or 'from PATH'}): "
+              f"{'terminated normally' if ex.get('normal_termination') else 'did NOT terminate normally'}; "
+              f"output {ex.get('output')}; wave function {ex.get('wavefunction')}")
+        info = {"step": st.number, "method": st.method, "xc": st.xc, "basis": st.basis, "signature": sig,
+                "ok": True, "finished": time.strftime("%Y-%m-%d %H:%M:%S"), "checkpoint": prev_ck.name}
+        if js.exists():
+            d = json.loads(js.read_text())
+            info["e_tot"] = d.get("e_tot")
+            geo = d.get("geometry") or {}
+            if geo.get("optimization"):
+                info["e_opt"] = geo["optimization"].get("energy")
+            if d.get("e_tot") is not None:
+                w(f"  {'FINAL ENERGY (' + st.method.upper() + ')' if external else 'SCF ENERGY'}"
+                  f"{' (input geometry)' if geo.get('optimization') else ''}".ljust(34)
+                  + f"{d.get('e_tot'):20.12f} Eh   (converged: {d.get('converged')})")
+            if info.get("e_opt") is not None:
+                w(f"  OPTIMIZED ENERGY            {info['e_opt']:20.12f} Eh   -> {geo.get('optimized_xyz')}")
+            if geo.get("frequencies_cm1"):
+                w("  FREQUENCIES (cm-1)          " + ", ".join(f"{f:.1f}" for f in geo["frequencies_cm1"]))
+            fo = (geo.get("frontier_orbitals") or d.get("frontier_orbitals"))
+            if fo:
+                from catrina import thermo as _TH
+                w(f"  FRONTIER ORBITALS{' (final geometry)' if geo.get('frontier_orbitals') else ''}")
+                for ln in _TH.frontier_lines(fo):
+                    w("  " + ln)
+                info["homo"], info["lumo"] = fo.get("homo"), fo.get("lumo")
+            th = geo.get("thermochemistry")
+            if th:
+                w(f"  THERMOCHEMISTRY ({th['temperature_K']:.2f} K, {th['pressure_atm']:g} atm)   ZPE {th['zpe']:.10f} Eh"
+                  f"   H {th['enthalpy']:.10f} Eh   G {th['gibbs_free_energy']:.10f} Eh")
+                info["zpe"], info["enthalpy"], info["gibbs"] = th["zpe"], th["enthalpy"], th["gibbs_free_energy"]
+            no = d.get("natural_orbitals")
+            if no:
+                if "e_tot_correlated" in no:
+                    info["e_correlated"] = no["e_tot_correlated"]
+                w(f"  NATURAL ORBITALS ({no['kind']})      occupations " + ", ".join(f"{x:.5f}" for x in no["occupations"][:8])
+                  + (f"; E(corr) = {no['e_corr']:.10f} Eh" if "e_corr" in no else ""))
+            co = d.get("correlation")
+            if co:
+                w(f"  {co['method'].upper():<12s} ({co['route'].split(' ')[0]}, {co['hamiltonian']})")
+                w(f"    E(reference) {co['e_reference']:20.12f} Eh   E(corr) {co['e_corr']:18.12f} Eh"
+                  + (f"   (T) {co['e_triples']:.10f}" if "e_triples" in co else ""))
+                w(f"    FINAL CORRELATED ENERGY     {co['e_total']:20.12f} Eh")
+                info["e_correlated"] = co["e_total"]
+            rc_ = d.get("nuclear_recoil")
+            if rc_:
+                for nu in rc_["nuclei"]:
+                    w(f"  NUCLEAR RECOIL {nu['symbol']}{nu['atom']}: NMS {nu['NMS']:.10f}  SMS {nu['SMS']:.10f}  "
+                      f"total {nu['total']:.10f} Eh")
+            nq = d.get("nuclear_model_qed")
+            if nq:
+                txt = json.dumps(nq, default=str)
+                w(f"  NUCLEI / QED: {txt[:200]}{' ...' if len(txt) > 200 else ''}")
+            for key, lab in (("nmr_shielding_ppm", "NMR isotropic shieldings (ppm)"),):
+                if key in d:
+                    w(f"  {lab}  " + ", ".join(f"{x:.3f}" for x in d[key]["isotropic"]))
+            if d.get("excited_states"):
+                w("  EXCITED STATES (eV)         " + ", ".join(f"{x:.4f}" for x in d["excited_states"]["energies_ev"]))
+            eo = base / f"{name}_step{st.number}.engine.out"
+            if eo.exists():
+                stat = [l for l in eo.read_text(errors="replace").splitlines() if "FINAL SCIENTIFIC STATUS" in l]
+                if stat:
+                    w("  QTAIM: " + stat[-1].split("FINAL SCIENTIFIC STATUS:")[-1].strip()
+                      + f"   results: {name}_step{st.number}_catrina_v*_artifacts, {name}_step{st.number}_qtaim.log")
+            if external:
+                w(f"  geometry for the next step: {prev_ck.name}   results: {js.name}")
+            else:
+                w(f"  checkpoint: {prev_ck.name}   log: {stem}.log   results: {js.name}")
+        summary.append(info)
+        save_state()
+    for line in log_art.section("SUMMARY OF THE STEPS"):
+        w(line)
+    for s in summary:
+        e = s.get("e_correlated", s.get("e_opt", s.get("e_tot")))
+        w(f"  step {s['step']:2d}  {s['method']:>4s}{('/' + s['xc']) if s['xc'] else '':<10s} {s['basis'][:30]:<30s} "
+          f"E = {e:.12f} Eh" if e is not None else f"  step {s['step']}")
+        extra = []
+        if s.get("homo") is not None:
+            extra.append(f"HOMO {s['homo']:.6f}" + (f"  LUMO {s['lumo']:.6f}" if s.get("lumo") is not None else ""))
+        if s.get("gibbs") is not None:
+            extra.append(f"ZPE {s['zpe']:.6f}  H {s['enthalpy']:.10f}  G {s['gibbs']:.10f}")
+        for x_ in extra:
+            w(" " * 22 + x_ + " Eh")
+    save_state()
+    dt = time.time() - t0
+    for line in log_art.closing(ok, f"{int(dt // 3600)} hours {int(dt % 3600 // 60)} minutes {dt % 60:.1f} seconds"):
+        w(line)
+    return 0 if ok else 1
+
+
+def _embed_detailed(w, path, title):
+    """Copy the full report of a step (everything after its live progress: input, basis, SCF settings and cycles,
+    energy components, orbital energies, populations, dipole, properties, timings) into the job's log."""
+    from catrina import log_art
+    if not path.exists():
+        return
+    lines = path.read_text(errors="replace").splitlines()
+    start = 0
+    for k, l in enumerate(lines):
+        if "PROGRESS OF THE CALCULATION" in l:
+            start = k
+    # the report proper starts at the first section header after the live progress
+    for k in range(start + 2, len(lines)):
+        if lines[k].startswith("||") and "PROGRESS" not in lines[k]:
+            start = k - 1
+            break
+    end = len(lines)
+    for k in range(len(lines) - 1, start, -1):          # the step's own closing box would look like the end of the job
+        if "TERMINATED NORMALLY" in lines[k] or "TERMINATED WITH ERRORS" in lines[k]:
+            end = k - 1
+            while end > start and not lines[end - 1].strip():
+                end -= 1
+            break
+    for line in log_art.section(title):
+        w(line)
+    for l in lines[start:end]:
+        w(l)
+    w(f"  (end of the detailed output of {path.name})")
+
+
+def _validate(cmds):
+    """Every option of every step is accepted by its program (fails before anything runs)."""
+    import contextlib
+    import io
+    from catrina import cluster
+    for k, cs in enumerate(cmds, 1):
+        for c in cs:
+            p = cluster._parser_for(c[0])
+            if p is None:
+                continue
+            args = [("x.cchk" if "<method>" in a else a) for a in c[1:]]
+            args = [("0" if a == "<prev>" else a) for a in args]
+            err = io.StringIO()
+            try:
+                with contextlib.redirect_stderr(err):
+                    p.parse_args(args)
+            except SystemExit:
+                msg = err.getvalue().strip().splitlines()
+                raise InputError(f"step {k} ({c[0]}): {msg[-1] if msg else 'invalid options'}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="catrina-job", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("input", nargs="?", help="CATRINA input file (.cin or any name)")
+    ap.add_argument("--check", action="store_true", help="read and check only; print the commands of every step")
+    ap.add_argument("--nprocs", "--cores", type=int, default=None, help="cores (default: %%pal, else the job/machine)")
+    ap.add_argument("--memory", "--ram", default=None, help="memory, e.g. 8GB (default: %%maxcore x cores)")
+    ap.add_argument("--fresh", action="store_true",
+                    help="compute every step again (by default steps that already finished with the same input are "
+                         "reused and an interrupted optimization continues from its last geometry)")
+    ap.add_argument("--example", action="store_true", help="print an example input and exit")
+    a = ap.parse_args(argv)
+    if a.example:
+        print(EXAMPLE)
+        return 0
+    if not a.input:
+        ap.error("give an input file (catrina-job --example prints one)")
+    try:
+        return run(a.input, check=a.check, nprocs=a.nprocs, memory=a.memory, fresh=a.fresh)
+    except InputError as exc:
+        print(f"catrina-job: {exc}", file=sys.stderr)
+        return 2
+    except FileNotFoundError as exc:
+        print(f"catrina-job: {exc}", file=sys.stderr)
+        return 2
+
+
+EXAMPLE = """# H2: optimize with PBE0, then MP2 natural orbitals and QTAIM at the optimized geometry
+! PBE0 cc-pVDZ Opt Freq TightSCF
+%pal nprocs 2 end
+%maxcore 1000
+* xyz 0 1
+  H  0.0  0.0  0.00
+  H  0.0  0.0  0.74
+*
+
+$new_job
+! HF MP2 NatOrbs QTAIM cc-pVTZ
+%qtaim
+  integration promega1
+end
+* read
+"""
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,7 @@
+# CATRINA self-test corr_ghfx2c_dmrg44: DMRG(4,8) on GHF X2C (STO-3G)
+! GHF X2C DMRG(4,8) STO-3G
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

@@ -1,0 +1,7 @@
+# CATRINA self-test scf_rhf_x2csnso: RHF with the X2C-SNSO Hamiltonian (cc-pVDZ-DK)
+! RHF X2C-SNSO cc-pVDZ-DK TightSCF
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*

@@ -1,0 +1,9 @@
+# CATRINA self-test pb_qtaim_x2c: QTAIM of GHF X2C (spin-orbit density)
+! GHF X2C x2c-SVPall QTAIM
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

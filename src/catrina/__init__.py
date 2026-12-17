@@ -1,0 +1,43 @@
+"""CATRINA: Chemical Atoms via Topology: Relativistic Integration and Numerical Analysis.
+
+Relativistic (four-component Dirac-Coulomb-Breit) Quantum Theory of Atoms in Molecules,
+with a graphical interface for running calculations, following their progress and
+exploring the results (molecular graphs, atomic Laplacian critical points, property maps
+on planes and isosurfaces).
+"""
+
+import os as _os
+import sys as _sys
+
+# Numba's compiled-kernel cache goes to a per-user cache folder, not into the installed package: site-packages may
+# be read-only, and files written there would survive "pip uninstall catrina". Respect a user setting.
+if "NUMBA_CACHE_DIR" not in _os.environ:
+    if _sys.platform == "win32":
+        _base = _os.environ.get("LOCALAPPDATA") or _os.path.expanduser("~")
+    else:
+        _base = _os.environ.get("XDG_CACHE_HOME") or _os.path.join(_os.path.expanduser("~"), ".cache")
+    _os.environ["NUMBA_CACHE_DIR"] = _os.path.join(_base, "catrina", "numba")
+
+__version__ = "1.0.0"
+NAME = "CATRINA"
+MEANING = "Chemical Atoms via Topology: Relativistic Integration and Numerical Analysis"
+TAGLINE = "Relativistic quantum chemistry, elegantly drawn"
+ENGINE_REVISION = "118.2.2"
+
+DESCRIPTION = (
+    "CATRINA computes the electron density of a molecule with the four-component "
+    "Dirac-Hartree-Fock method (Dirac-Coulomb-Breit Hamiltonian, spin-orbit coupling "
+    "included), isolates its electronic part by an exact two-component decoupling, and "
+    "analyses it with the Quantum Theory of Atoms in Molecules: critical points, bond "
+    "paths and the molecular graph, atomic basins and their charges, localization and "
+    "delocalization indices, and the Laplacian of the density, which shows where "
+    "electronic charge concentrates and where it is depleted. It is built for heavy, "
+    "superheavy and unusual molecules, where relativity changes the chemistry."
+)
+
+NAME_STORY = (
+    "La Calavera Catrina, the elegant skeleton etched by José Guadalupe Posada and named "
+    "by Diego Rivera, is one of the best-known images of Mexico. A molecular graph is the "
+    "skeleton of a molecule: its atoms joined by bond paths. CATRINA dresses that skeleton "
+    "with the full relativistic electron density."
+)

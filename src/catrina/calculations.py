@@ -1,0 +1,584 @@
+"""Catalog of every calculation CATRINA can run, as forms for the interface (Calculate menu and Calculations hub).
+
+Each ``Calc`` lists the files and options the user has to give, with the file formats accepted; ``build_argv``
+turns the filled form into the command of the program (catrina-scf, catrina-plot, catrina-view,
+catrina-campaign, catrina-engine), and ``validate`` checks it before running. Calculations of the QTAIM
+analysis engine open the full Run QTAIM dialog with the right options preset (``dialog`` presets), so that
+they go through the calculation queue and the progress window like any other QTAIM run.
+
+The catalog is pure Python (no Qt) so that it is tested without a display.
+"""
+from __future__ import annotations
+
+import os
+import shlex
+from dataclasses import dataclass, field
+from pathlib import Path
+
+STRUCTURES = ("Molecule: structures or files of other programs (*.xyz *.mol *.sdf *.pdb *.mol2 *.cube *.gbw *.fchk "
+              "*.fch *.chk *.molden *.molden.input *.wfx *.wfn *.log *.out *.dat *.gjf *.com *.inp *.nw)")
+STRUCT_EXT = (".xyz", ".mol", ".sdf", ".pdb")
+ANY_FILE = STRUCTURES
+JSON = "CATRINA results (*_scf.json *.json)"
+CUBE = "Gaussian cube files (*.cube *.cub)"
+CHARGES = "Point charges (*.pc *.txt *.dat)"
+CAMPAIGN = "Campaign files (*.json *.yaml *.yml)"
+QTAIM_INPUTS = STRUCTURES
+FIGURES = "Figures (*.pdf *.png *.svg)"
+
+METHODS = ("rhf", "uhf", "ghf", "rks", "uks", "gks", "dhf", "dks")
+HAMILTONIANS = ("nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "zora", "zora-so")
+
+
+@dataclass(frozen=True)
+class Field:
+    """One entry of a form.
+
+    key: the option ("--basis") or, for positional arguments, a name without dashes.
+    kind: file | files | save | choice | int | float | bool | text | smiles
+    """
+    key: str
+    kind: str
+    label: str
+    default: object = None
+    required: bool = False
+    choices: tuple = ()
+    filter: str = ""
+    help: str = ""
+    copy: bool = True           # input files are copied into the run folder (self-contained runs)
+    omit_if: object = None      # value that means "leave the option out" (e.g. multiplicity 0 = from the file)
+
+    @property
+    def positional(self) -> bool:
+        return not self.key.startswith("-")
+
+
+@dataclass(frozen=True)
+class Calc:
+    id: str
+    category: str
+    title: str
+    summary: str
+    program: str                      # catrina-scf, catrina-plot, catrina-view, catrina-campaign, catrina-engine
+    fields: tuple = ()
+    fixed: tuple = ()                 # options always passed
+    start: str = ""                   # where the calculation starts (from scratch / from a file), in words
+    example: str = ""                 # id in catrina.examples
+    outputs: str = ""
+    dialog: dict = field(default_factory=dict)   # catrina-engine: RunOptions preset for the Run QTAIM dialog
+    action: str = ""                  # opens a window of the interface instead of a form
+    slow: bool = False
+
+
+CATEGORIES = [
+    ("scf", "Ground state", "Hartree–Fock and Kohn–Sham energies and densities", "#5B5BD6"),
+    ("rel", "Relativity", "Scalar and spin–orbit Hamiltonians, finite nuclei, QED", "#E4007C"),
+    ("dirac", "Four-component", "Dirac–Hartree–Fock, Dirac–Kohn–Sham, EPR", "#7B1FA2"),
+    ("geom", "Structure", "Geometry optimization, vibrations, IR and Raman", "#00A6A6"),
+    ("spectra", "Spectra", "Excited states and UV-Vis spectra", "#FF6F00"),
+    ("props", "Properties", "Electric and magnetic response properties", "#1E88E5"),
+    ("analysis", "Bonding analysis", "Fukui, intrinsic bonds, aromaticity, ELF", "#43A047"),
+    ("iqa", "IQA", "Interacting quantum atoms energy partition", "#D81B60"),
+    ("env", "Environment", "Solvent, fields, point charges, embedding", "#6D4C41"),
+    ("md", "Dynamics", "Born–Oppenheimer molecular dynamics", "#F4511E"),
+    ("qtaim", "Relativistic QTAIM", "The topological analysis engine", "#2FB344"),
+    ("tools", "Figures and tools", "Plots, 3D rendering, campaigns, checks", "#546E7A"),
+]
+CATEGORY = {c[0]: c for c in CATEGORIES}
+
+# ---------------------------------------------------------------------------------------------- field kits
+STRUCT = Field("structure", "file", "Molecule", required=True, filter=STRUCTURES,
+               help="From scratch: a structure (.xyz, .mol, .sdf, .pdb, .mol2); charge and multiplicity can be "
+                    "written on the comment line of an .xyz file (e.g. 'charge=1 mult=2'). From a calculation of "
+                    "another program: Gaussian .fchk/.chk/.log/.gjf, GAMESS .log/.dat/.inp, ORCA .gbw/.out/.inp, "
+                    "Molden files, AIM .wfx/.wfn, Psi4/NWChem/Molpro/Q-Chem/Dalton/Molcas outputs: its geometry, "
+                    "charge and multiplicity are used, and its orbitals (projected onto the basis chosen here) as "
+                    "the starting guess.")
+GUESS = Field("--guess-from", "choice", "Starting orbitals", "auto", choices=("auto", "none"),
+              help="auto: when the molecule file is a calculation of another program, its orbitals are the "
+                   "starting guess (fewer iterations, same state); none: CATRINA's standard guess")
+BASIS = Field("--basis", "text", "Basis set", "cc-pVDZ", required=True,
+              help="Basis Set Exchange name; per element with ';', e.g. 'cc-pVDZ; Au=dyall-v2z'.")
+CHARGE = Field("--charge", "text", "Charge", "", 
+               help="Total molecular charge; empty = from the file (comment line of an .xyz, or the calculation of "
+                    "another program), else neutral.")
+MULT = Field("--multiplicity", "int", "Multiplicity 2S+1", 0, omit_if=0,
+             help="0 = from the comment line of the file, else the lowest compatible value.")
+XC = Field("--xc", "text", "Functional (KS methods)", "b3lyp",
+           help="libxc name, e.g. b3lyp, pbe0, pbe, tpss, wb97x. Ignored by Hartree–Fock methods.")
+CONV = Field("--conv", "float", "SCF convergence (Eh)", 1e-8, omit_if=1e-8,
+             help="Energy change and orbital-gradient threshold.")
+
+
+def method(default="rks", choices=METHODS):
+    return Field("--method", "choice", "Method", default, choices=tuple(choices),
+                 help="r = restricted, u = unrestricted, g = generalized (two-component); hf = Hartree–Fock, "
+                      "ks = Kohn–Sham DFT; dhf/dks = four-component Dirac.")
+
+
+def scf_kit(m="rks", basis="cc-pVDZ", methods=METHODS, mult=None):
+    b = Field("--basis", "text", "Basis set", basis, required=True, help=BASIS.help)
+    mu = MULT if mult is None else Field("--multiplicity", "int", "Multiplicity 2S+1", mult, help=MULT.help)
+    return (STRUCT, method(m, methods), XC, b, CHARGE, mu, GUESS)
+
+
+CALCS: list[Calc] = [
+    # ------------------------------------------------------------------ ground state
+    Calc("scf-energy", "scf", "Energy and density (HF / DFT)",
+         "Self-consistent field energy, orbitals, Mulliken charges and dipole of a molecule.",
+         "catrina-scf", scf_kit() + (
+             Field("--eri", "choice", "Two-electron integrals", "exact", choices=("exact", "cd", "df"),
+                   help="exact four-index, cd = Cholesky decomposition, df = density fitting"),
+             Field("--grid-level", "int", "DFT grid level (0–9)", 3, omit_if=3), CONV,
+             Field("--max-iter", "int", "Maximum SCF iterations", 100, omit_if=100)),
+         example="rks-b3lyp", outputs="<name>_<method>_scf.json and .log, molden file of the orbitals"),
+    Calc("scf-smiles", "scf", "From a SMILES string",
+         "Builds a 3D structure from SMILES (RDKit) and runs the SCF on it — no file needed.",
+         "catrina-scf", (Field("smiles", "smiles", "SMILES", "C=O", required=True,
+                               help="e.g. C=O (formaldehyde), c1ccccc1 (benzene), CC(=O)O (acetic acid)"),
+                         method("rks"), XC, Field("--basis", "text", "Basis set", "6-31G*", required=True),
+                         CHARGE, MULT),
+         example="smiles-input", outputs="the generated .xyz plus the usual SCF files"),
+    Calc("scf-open-shell", "scf", "Open-shell radical (UHF / UKS)",
+         "Unrestricted calculation of a radical or high-spin state: spin densities and <S²>.",
+         "catrina-scf", scf_kit("uhf", methods=("uhf", "uks", "ghf", "gks")),
+         example="uhf-oh", outputs="SCF JSON with <S²> and spin populations"),
+    # ------------------------------------------------------------------ relativity
+    Calc("rel-scalar", "rel", "Scalar-relativistic SCF",
+         "sfX2C-1e, DKH1/DKH2 or ZORA one-electron Hamiltonians for molecules with heavy elements.",
+         "catrina-scf", scf_kit("rhf", "dyall-v2z") + (
+             Field("--hamiltonian", "choice", "Hamiltonian", "sfx2c1e",
+                   choices=("nr", "sfx2c1e", "dkh1", "dkh2", "zora")), CONV),
+         example="auh-sfx2c1e", outputs="SCF JSON and log"),
+    Calc("rel-so", "rel", "Spin–orbit two-component SCF",
+         "X2C-1e (with screened nuclear spin–orbit) or ZORA-SO on generalized (two-component) spinors.",
+         "catrina-scf", scf_kit("gks", "dyall-v2z", ("ghf", "gks")) + (
+             Field("--hamiltonian", "choice", "Hamiltonian", "x2c1e", choices=("x2c1e", "x2c1e-snso", "zora-so")),
+             CONV),
+         example="auh-x2c1e", outputs="SCF JSON with spinor energies"),
+    Calc("rel-nucleus", "rel", "Finite nucleus and QED",
+         "Gaussian or Fermi nuclear charge distributions and the Uehling vacuum-polarization potential.",
+         "catrina-scf", scf_kit("rhf", "dyall-v2z") + (
+             Field("--hamiltonian", "choice", "Hamiltonian", "sfx2c1e", choices=HAMILTONIANS),
+             Field("--nucleus", "choice", "Nuclear model", "fermi", choices=("gaussian", "fermi")),
+             Field("--uehling", "bool", "Uehling vacuum polarization (QED)", True),
+             Field("--nuclear-mass-numbers", "text", "Mass numbers (comma list)", "",
+                   help="Isotopes for the nuclear radii, e.g. 197,1; empty = most abundant."), CONV),
+         example="finite-nucleus-qed", outputs="SCF JSON and log"),
+    # ------------------------------------------------------------------ Dirac
+    Calc("dirac-scf", "dirac", "Dirac–Hartree–Fock / Dirac–Kohn–Sham",
+         "Four-component SCF with Coulomb, Gaunt or full Breit electron–electron interaction.",
+         "catrina-scf", scf_kit("dhf", "6-31G", ("dhf", "dks")) + (
+             Field("--interaction", "choice", "Electron interaction", "coulomb", choices=("coulomb", "gaunt", "breit")),
+             CONV),
+         example="dhf-water", outputs="SCF JSON with positive- and negative-energy spinors"),
+    Calc("dirac-gtensor", "dirac", "EPR g tensor",
+         "g tensor of a Kramers doublet from a four-component open-shell state.",
+         "catrina-scf", scf_kit("dhf", "6-31G", ("dhf", "dks"), mult=2), fixed=("--gtensor",),
+         example="gtensor-li", outputs="g tensor and Δg (ppt) in the log and JSON"),
+    Calc("dirac-hyperfine", "dirac", "Hyperfine coupling tensors",
+         "Hyperfine A tensors of a Kramers doublet at the chosen nuclei.",
+         "catrina-scf", scf_kit("dhf", "cc-pVTZ", ("dhf", "dks"), mult=2) + (
+             Field("--hyperfine", "text", "Atoms (1-based, comma list)", "1", required=True),
+             Field("--g-nuclear", "text", "Nuclear g factors (same order)", "",
+                   help="e.g. 2.170951 for 7Li; empty = 1 for each atom")),
+         example="hyperfine-li", outputs="A tensors (MHz) in the log and JSON"),
+    # ------------------------------------------------------------------ structure
+    Calc("geom-opt", "geom", "Geometry optimization",
+         "Minimum-energy structure (BFGS) with the chosen method — a CATRINA calculation by itself, no QTAIM — "
+         "optionally followed by frequencies.",
+         "catrina-scf", scf_kit("rks", "6-31G*") + (
+             Field("--frequencies", "bool", "Then compute frequencies", False),),
+         fixed=("--optimize",), example="opt-freq", outputs="optimized .xyz, SCF JSON with the trajectory"),
+    Calc("geom-freq", "geom", "Vibrational frequencies and IR",
+         "Harmonic frequencies, normal modes, IR intensities and thermochemistry.",
+         "catrina-scf", scf_kit("rks", "6-31G*") + (
+             Field("--optimize", "bool", "Optimize the geometry first", True),
+             Field("--isotopes", "text", "Isotopes (atom=mass, comma list)", "",
+                   help="e.g. 2=2,3=2 for D2O; empty = most abundant isotopes")),
+         fixed=("--frequencies",), example="opt-freq", outputs="frequencies and modes in the JSON (Plot Studio: IR)"),
+    Calc("geom-analysis", "geom", "Geometry analysis (no calculation)",
+         "Bond lengths, angles, dihedrals, centre of mass, moments of inertia, rotational constants, point group "
+         "and nuclear repulsion of any structure or calculation file.",
+         "catrina-geom", (Field("file", "file", "Molecule", required=True, filter=ANY_FILE, copy=False),
+                          Field("--bond-scale", "float", "Bond criterion (x covalent radii)", 1.2),
+                          Field("--json", "save", "Also as JSON (optional)", "", filter="JSON (*.json)"),
+                          Field("--xyz", "save", "Also the geometry as .xyz (optional)", "", filter="XYZ (*.xyz)")),
+         outputs="report in the log; JSON and .xyz if chosen",
+         start="any structure or calculation file (the last geometry of an optimization is used)"),
+    Calc("geom-raman", "geom", "Raman spectrum",
+         "Raman activities from polarizability derivatives (rhf/rks).",
+         "catrina-scf", scf_kit("rhf", "6-31G*", ("rhf", "rks")),
+         fixed=("--frequencies", "--raman"), example="raman", outputs="Raman activities in the JSON"),
+    # ------------------------------------------------------------------ spectra
+    Calc("spectra-uvvis", "spectra", "Excited states and UV-Vis",
+         "Linear-response TDHF/TDDFT (or TDA) excitation energies, oscillator strengths and spectrum.",
+         "catrina-scf", scf_kit("rks", "6-31+G*") + (
+             Field("--excited", "int", "Number of states", 6, required=True),
+             Field("--tda", "bool", "Tamm–Dancoff approximation", False),
+             Field("--triplets", "bool", "Triplet excitations", False),
+             Field("--fwhm", "float", "Broadening FWHM (eV)", 0.3)),
+         example="uvvis-h2co", outputs="excitations in the JSON, spectrum PNG (Plot Studio: UV-Vis)"),
+    # ------------------------------------------------------------------ properties
+    Calc("props-pol", "props", "Dipole polarizability",
+         "Static polarizability tensor (analytic response for rhf/rks).",
+         "catrina-scf", scf_kit("rks", "aug-cc-pVDZ"), fixed=("--polarizability",), example="polarizability",
+         outputs="α tensor, isotropic and anisotropic values"),
+    Calc("props-efg", "props", "Electric field gradients",
+         "Field gradients and nuclear quadrupole couplings at every nucleus.",
+         "catrina-scf", scf_kit("rhf"), fixed=("--efg",), example="efg", outputs="EFG tensors, η and couplings"),
+    Calc("props-nmr", "props", "NMR shielding (GIAO)",
+         "Gauge-including NMR shielding tensors (nonrelativistic rhf/rks).",
+         "catrina-scf", scf_kit("rhf", methods=("rhf", "rks")), fixed=("--nmr",), example="nmr",
+         outputs="isotropic shieldings and anisotropies (ppm)"),
+    Calc("props-pauli", "props", "Pauli relativistic corrections",
+         "First-order mass–velocity and Darwin corrections of a nonrelativistic SCF.",
+         "catrina-scf", scf_kit("rhf"), fixed=("--pauli",), example="pauli", outputs="corrections in Eh"),
+    Calc("props-field", "props", "Molecule in an electric field",
+         "Uniform electric field added to the Hamiltonian (finite-field properties, Stark effect).",
+         "catrina-scf", scf_kit("rhf", "aug-cc-pVDZ") + (
+             Field("--field", "text", "Field Fx,Fy,Fz (au)", "0,0,0.005", required=True),),
+         example="electric-field", outputs="energy and dipole in the field"),
+    # ------------------------------------------------------------------ analysis
+    Calc("analysis-fukui", "analysis", "Fukui functions",
+         "N±1 calculations and condensed Fukui indices (electrophilic, nucleophilic, radical attack).",
+         "catrina-scf", scf_kit("rks", "6-31G*"), fixed=("--fukui",), example="fukui",
+         outputs="Fukui table in the log, cube files of f⁺, f⁻, f⁰"),
+    Calc("analysis-ibo", "analysis", "Intrinsic bond orbitals",
+         "IAO charges and intrinsic bond orbitals (Knizia) — a chemist's picture of the bonds.",
+         "catrina-scf", scf_kit("rks"), fixed=("--ibo",), example="ibo", outputs="IAO charges, IBO populations"),
+    Calc("analysis-arom", "analysis", "Aromaticity indices",
+         "Iring, MCI, PDI and HOMA of a ring from fuzzy-atom delocalization indices.",
+         "catrina-scf", scf_kit("rhf", "6-31G") + (
+             Field("--aromaticity", "text", "Ring atoms in order (1-based)", "1,2,3,4,5,6", required=True),
+             Field("--partition", "choice", "Atom partition", "becke", choices=("becke", "hirshfeld"))),
+         example="aromaticity", outputs="aromaticity indices in the log and JSON"),
+    Calc("analysis-elf", "analysis", "ELF basins",
+         "Topological analysis of the electron localization function: attractors, core and valence basins.",
+         "catrina-scf", scf_kit("rks"), fixed=("--elf-basins",), example="elf-basins",
+         outputs="basin populations, ELF cube"),
+    # ------------------------------------------------------------------ IQA
+    Calc("iqa-scf", "iqa", "IQA of a HF / DFT density",
+         "Interacting quantum atoms: atomic self-energies and pairwise classical and exchange-correlation "
+         "interaction energies that add up to the total energy.",
+         "catrina-scf", scf_kit("rhf", "6-31G", ("rhf", "uhf", "rks", "uks")) + (
+             Field("--iqa", "choice", "Atoms defined by", "qtaim", choices=("qtaim", "becke"),
+                   help="qtaim = zero-flux basins (Bader); becke = fuzzy Becke atoms (faster)"),
+             Field("--iqa-grid", "choice", "Grid", "normal", choices=("coarse", "normal", "fine"))),
+         example="iqa-qtaim", outputs="IQA tables (self, interaction, Vcl, Vxc) in the log and JSON", slow=True),
+    Calc("iqa-correlated", "iqa", "IQA of a correlated wave function",
+         "IQA from the MP2, CCSD, FCI or CASSCF one- and two-particle density matrices.",
+         "catrina-scf", (STRUCT, Field("--basis", "text", "Basis set", "6-31G", required=True), CHARGE, MULT,
+                         Field("--iqa", "choice", "Atoms defined by", "qtaim", choices=("qtaim", "becke")),
+                         Field("--iqa-wavefunction", "choice", "Wave function", "fci",
+                               choices=("mp2", "ccsd", "fci", "casscf")),
+                         Field("--iqa-cas", "text", "CASSCF active space (electrons,orbitals)", "",
+                               help="only for casscf, e.g. 4,4"),
+                         Field("--iqa-grid", "choice", "Grid", "normal", choices=("coarse", "normal", "fine"))),
+         fixed=("--method", "rhf"), example="iqa-fci", outputs="correlated IQA tables", slow=True),
+    # ------------------------------------------------------------------ environment
+    Calc("env-pcm", "env", "Implicit solvent (PCM)",
+         "Polarizable continuum: C-PCM, COSMO, IEF-PCM or SS(V)PE in any solvent.",
+         "catrina-scf", scf_kit("rks", "6-31G*") + (
+             Field("--pcm", "choice", "Model", "IEF-PCM", choices=("C-PCM", "COSMO", "IEF-PCM", "SS(V)PE")),
+             Field("--solvent", "text", "Solvent", "water", help="water, acetonitrile, dmso, methanol, …")),
+         example="pcm-water", outputs="solvated energy and solvation free energy"),
+    Calc("env-charges", "env", "Point-charge embedding (QM/MM)",
+         "Electrostatic embedding in external point charges read from a file.",
+         "catrina-scf", scf_kit("rhf", "6-31G*") + (
+             Field("--point-charges", "file", "Point charges", required=True, filter=CHARGES,
+                   help="Text file with one charge per line: q x y z (Å); '#' starts a comment."),),
+         example="point-charges", outputs="embedded energy and the charge–charge term"),
+    Calc("env-fde", "env", "Frozen-density embedding",
+         "Subsystem DFT: the molecule in the frozen (or relaxed, freeze-and-thaw) density of an environment.",
+         "catrina-scf", scf_kit("rks", "6-31G", ("rks", "rhf")) + (
+             Field("--fde", "file", "Environment structure", required=True, filter=STRUCTURES),
+             Field("--fde-charge", "int", "Environment charge", 0, omit_if=0),
+             Field("--fde-kinetic", "text", "Nonadditive kinetic functional", "gga_k_lc94"),
+             Field("--freeze-thaw", "bool", "Freeze-and-thaw (relax the environment too)", True)),
+         example="fde-dimer", outputs="embedded energy, interaction energy"),
+    # ------------------------------------------------------------------ dynamics
+    Calc("md-bomd", "md", "Born–Oppenheimer molecular dynamics",
+         "Velocity-Verlet trajectory on the SCF surface, with Bussi or Berendsen thermostat.",
+         "catrina-scf", scf_kit("rks", "6-31G") + (
+             Field("--md", "int", "Steps", 40, required=True),
+             Field("--dt", "float", "Time step (au; 10 au = 0.24 fs)", 10.0),
+             Field("--temperature", "float", "Temperature (K)", 300.0),
+             Field("--thermostat", "choice", "Thermostat", "bussi", choices=("bussi", "berendsen")),
+             Field("--tau", "float", "Coupling time (au)", 400.0)),
+         example="md-bussi", outputs="trajectory .xyz, energies in the JSON (Plot Studio: MD)", slow=True),
+    # ------------------------------------------------------------------ QTAIM engine (Run QTAIM dialog)
+    Calc("qtaim-run", "qtaim", "Relativistic QTAIM analysis",
+         "Critical points, bond paths, basins and atomic properties of the four-component density.",
+         "catrina-engine", dialog={}, example="qtaim-water",
+         outputs="results folder: open it in the 3D viewer, tables and maps"),
+    Calc("qtaim-states", "qtaim", "QTAIM of several SCF states",
+         "Compare the topology of DHF with HF/DFT densities of the same molecule.",
+         "catrina-engine", dialog={"scf_states": "rhf,rks/b3lyp"}, example="qtaim-scf-states"),
+    Calc("qtaim-correlated", "qtaim", "Correlated QTAIM (post-HF)",
+         "QTAIM of relativistic MP2, CCSD, CI or CASSCF densities, with delocalization indices from the "
+         "pair density.", "catrina-engine", dialog={"density": "gccsd"}, example="qtaim-ccsd", slow=True),
+    Calc("qtaim-maps", "qtaim", "Laplacian, maps and cube files",
+         "Laplacian critical points of every atom, contour maps on molecular planes and cube files.",
+         "catrina-engine", dialog={"laplacian_cps_atoms": "all", "laplacian_maps": True,
+                                   "cubes": ["rho", "laplacian"]}, example="qtaim-maps-cubes"),
+    Calc("qtaim-gbw", "qtaim", "QTAIM of an ORCA calculation",
+         "Analyse ORCA .gbw wave functions (X2C, DKH, ZORA or nonrelativistic) with the same engine.",
+         "catrina-engine", dialog={}),
+    # ------------------------------------------------------------------ tools
+    Calc("tool-plot", "tools", "Publication figure of a spectrum",
+         "UV-Vis, IR, Raman, SCF convergence or MD figures from one or more result files.",
+         "catrina-plot", (Field("results", "files", "Result files", required=True, filter=JSON, copy=False),
+                          Field("--kind", "choice", "Figure", "uvvis",
+                                choices=("uvvis", "ir", "raman", "convergence", "md")),
+                          Field("--style", "choice", "Style", "journal-1col",
+                                choices=("journal-1col", "journal-2col", "presentation")),
+                          Field("--overlay", "bool", "Overlay several files in one axis", False),
+                          Field("--labels", "text", "Series labels (comma list)", ""),
+                          Field("--fwhm", "float", "Broadening FWHM", 0.3),
+                          Field("--shape", "choice", "Line shape", "gaussian", choices=("gaussian", "lorentzian")),
+                          Field("--out", "save", "Figure file", "figure.pdf", required=True, filter=FIGURES)),
+         example="plot-uvvis", outputs="PDF/PNG/SVG figure with provenance metadata"),
+    Calc("tool-cube", "tools", "Render a cube file (VTK)",
+         "Isosurfaces, volume rendering or a cut plane of a cube file, as a high-resolution picture.",
+         "catrina-view", (Field("--cube", "file", "Cube file", required=True, filter=CUBE, copy=False),
+                          Field("--iso", "text", "Isovalues (au, space separated)", "0.05"),
+                          Field("--both-signs", "bool", "Also the negative isovalue", True),
+                          Field("--volume", "bool", "Volume rendering", False),
+                          Field("--plane", "text", "Cut plane normal nx,ny,nz", ""),
+                          Field("--size", "int", "Picture size (px)", 1600),
+                          Field("--png", "save", "Picture", "render.png", required=True, filter="PNG (*.png)")),
+         outputs="PNG picture"),
+    Calc("tool-mode", "tools", "Animate a vibrational mode",
+         "Off-screen animation (GIF) and picture of a normal mode from a frequencies calculation.",
+         "catrina-view", (Field("--frequencies-json", "file", "Frequencies result", required=True, filter=JSON,
+                                copy=False),
+                          Field("--mode", "int", "Mode index (0-based)", 0),
+                          Field("--gif", "save", "Animation", "mode.gif", filter="GIF (*.gif)"),
+                          Field("--png", "save", "Picture", "mode.png", filter="PNG (*.png)")),
+         example="view-mode", outputs="GIF animation and PNG"),
+    Calc("tool-campaign", "tools", "Run a campaign of jobs",
+         "A dependency graph of CATRINA jobs, cached and run in parallel, locally, with MPI or on a cluster.",
+         "catrina-campaign", (Field("campaign", "file", "Campaign file", required=True, filter=CAMPAIGN),
+                              Field("--workers", "int", "Parallel workers", 2),
+                              Field("--dry-run", "bool", "Only show the order and cache keys", False),
+                              Field("--force", "bool", "Ignore the cache", False),
+                              Field("--mpi", "bool", "Distribute over MPI ranks", False),
+                              Field("--scheduler", "choice", "Write batch scripts for", "",
+                                    choices=("", "slurm", "pbs"))),
+         example="campaign-ladder", outputs="one folder per job and a manifest.json"),
+    Calc("tool-inspect", "tools", "Read a file of another program",
+         "What a file of Gaussian, GAMESS, ORCA, Molden, AIM (.wfx/.wfn), Psi4, NWChem, Molpro, Q-Chem, ... holds "
+         "(geometry, basis, orbitals, check), and its conversion to .xyz, Molden or the CATRINA source container.",
+         "catrina-convert", (Field("file", "file", "File", required=True, filter=ANY_FILE, copy=False),
+                             Field("--xyz", "save", "Geometry as .xyz (optional)", "", filter="XYZ (*.xyz)"),
+                             Field("--molden", "save", "Wave function as Molden (optional)", "",
+                                   filter="Molden (*.molden)"),
+                             Field("--container", "save", "CATRINA source container (optional)", "",
+                                   filter="JSON (*.json)")),
+         outputs="a description in the log; the files chosen",
+         start="a file of another program (nothing is calculated)"),
+    Calc("tool-selftest", "tools", "Self-test of the engine",
+         "Quick check that the analysis engine and its numerical libraries work on this computer.",
+         "catrina-engine", fixed=("--self-test",), outputs="PASS/FAIL report in the console"),
+    # ------------------------------------------------------------------ windows of the interface
+    Calc("win-generate", "tools", "Build or draw a molecule",
+         "Draw a molecule, paste XYZ or SMILES, and write CATRINA or ORCA inputs.", "", action="generate"),
+    Calc("win-plotstudio", "tools", "Plot Studio (interactive)",
+         "Interactive spectra, convergence and MD plots with styles and export.", "", action="plot_studio"),
+    Calc("win-vtk", "tools", "VTK viewer (interactive)",
+         "Volumes, isosurfaces and normal-mode animation in an interactive window.", "", action="vtk"),
+    Calc("win-examples", "tools", "Examples gallery",
+         "Every calculation as a ready-to-run example with the output recorded for the manual.", "",
+         action="examples"),
+]
+BY_ID = {c.id: c for c in CALCS}
+
+
+def start_text(calc: Calc) -> str:
+    """Where a calculation starts, for the form."""
+    if calc.start:
+        return calc.start
+    if calc.program == "catrina-scf":
+        return ("from scratch with a structure or SMILES, or from a calculation of another program (its geometry, "
+                "charge and multiplicity; its orbitals as the starting guess)")
+    if calc.program == "catrina-engine" and not calc.fixed:
+        return ("from scratch with a structure (CATRINA computes the reference orbitals in the basis you choose), "
+                "or from a calculation of another program: its orbitals (checked) or only its geometry")
+    return ""
+
+
+def gives_text(calc: Calc) -> str:
+    """What the user gives, for the form."""
+    out = []
+    for f in calc.fields:
+        if f.kind in ("file", "files", "smiles"):
+            fmt = f.filter.split("(", 1)[1].rstrip(")") if "(" in f.filter else ""
+            if f.filter == STRUCTURES:
+                out.append(f"{f.label}: a structure (.xyz .mol .sdf .pdb .mol2) or a file of another program "
+                           "(Gaussian .fchk/.chk/.log, GAMESS .log/.dat, ORCA .gbw/.out, Molden, .wfx/.wfn, inputs)")
+            else:
+                out.append(f"{f.label}{' (' + fmt + ')' if fmt else ''}")
+    if calc.program == "catrina-engine" and not calc.fixed:
+        out.append("structures or calculation files of other programs")
+    return "; ".join(out) or "nothing"
+
+
+def by_category():
+    """[(key, title, description, colour, [Calc...]), ...] in the order of CATEGORIES."""
+    return [(k, t, d, col, [c for c in CALCS if c.category == k]) for k, t, d, col in CATEGORIES]
+
+
+def defaults(calc: Calc) -> dict:
+    return {f.key: f.default for f in calc.fields}
+
+
+def _is_empty(v) -> bool:
+    return v is None or (isinstance(v, str) and not v.strip()) or (isinstance(v, (list, tuple)) and not v)
+
+
+def validate(calc: Calc, values: dict) -> list[str]:
+    """Problems that prevent running, in words for the user (empty list = ready)."""
+    errs = []
+    for f in calc.fields:
+        v = values.get(f.key, f.default)
+        if f.required and _is_empty(v):
+            errs.append(f"{f.label}: required")
+            continue
+        if _is_empty(v):
+            continue
+        if f.kind == "file":
+            p = Path(str(v)).expanduser()
+            if not p.is_file():
+                errs.append(f"{f.label}: file not found ({v})")
+            elif f.filter and "*" in f.filter:
+                exts = [e.strip("*)( ") for e in f.filter.split("(")[1].split() if e.startswith("*")]
+                if exts and not any(p.name.lower().endswith(e.lstrip("*").lower()) for e in exts):
+                    errs.append(f"{f.label}: expected {f.filter}")
+        elif f.kind == "files":
+            for x in v:
+                if not Path(str(x)).expanduser().is_file():
+                    errs.append(f"{f.label}: file not found ({x})")
+        elif f.kind == "int":
+            try:
+                int(v)
+            except (TypeError, ValueError):
+                errs.append(f"{f.label}: an integer is needed")
+        elif f.kind == "float":
+            try:
+                float(v)
+            except (TypeError, ValueError):
+                errs.append(f"{f.label}: a number is needed")
+        elif f.kind == "choice" and f.choices and v not in f.choices:
+            errs.append(f"{f.label}: one of {', '.join(c or '(none)' for c in f.choices)}")
+    return errs
+
+
+def build_argv(calc: Calc, values: dict, extra: str = "", folder=None) -> list[str]:
+    """Program arguments (without the program name). Files to be copied into ``folder`` are referred to by
+    name when ``folder`` is given (the caller copies them, see ``inputs_to_copy``)."""
+    pos, opt = [], []
+    meth = str(values.get("--method", dict(zip(calc.fixed[::2], calc.fixed[1::2])).get("--method", "")))
+    for f in calc.fields:
+        v = values.get(f.key, f.default)
+        if f.key == "--xc" and not meth.endswith("ks"):
+            continue                                     # Hartree-Fock: no functional
+        if f.kind == "bool":
+            if v:
+                opt.append(f.key)
+            continue
+        if f.key == "--guess-from" and v == "auto":
+            continue
+        if _is_empty(v) or (f.omit_if is not None and _same(v, f.omit_if)):
+            continue
+        if f.kind == "smiles":
+            vals = [f"smiles:{str(v).strip()}"]
+        elif f.kind == "file":
+            vals = [Path(str(v)).name if (folder is not None and f.copy) else str(Path(str(v)).expanduser())]
+        elif f.kind == "files":
+            vals = [str(Path(str(x)).expanduser()) for x in v]
+        elif f.key == "--iso":
+            vals = str(v).replace(",", " ").split()
+        else:
+            vals = [_fmt(v)]
+        if f.positional:
+            pos += vals
+        else:
+            opt += [f.key] + vals
+    args = pos + list(calc.fixed) + opt
+    if calc.program == "catrina-scf" and folder is not None:
+        args += ["--outdir", "."]
+    if extra.strip():
+        args += shlex.split(extra)
+    return args
+
+
+COMPANIONS = (".dat", ".log", ".out", ".inp", ".gjf", ".com", ".fchk")
+
+
+def _campaign_inputs(path: Path) -> list[Path]:
+    """Relative input files named by the jobs of a campaign file that live next to it."""
+    try:
+        if path.suffix.lower() == ".json":
+            import json as _j
+            data = _j.loads(path.read_text())
+        else:
+            import yaml as _y
+            data = _y.safe_load(path.read_text())
+    except Exception:
+        return []
+    found = []
+    for job in (data or {}).get("jobs", []) or []:
+        cmd = job.get("command", []) if isinstance(job, dict) else []
+        if isinstance(cmd, str):
+            cmd = shlex.split(cmd)
+        for tok in cmd:
+            t = str(tok)
+            if t and not t.startswith("-") and not os.path.isabs(t) and (path.parent / t).is_file():
+                found.append(path.parent / t)
+    return list(dict.fromkeys(found))
+
+
+def inputs_to_copy(calc: Calc, values: dict) -> list[Path]:
+    """Input files to copy into the run folder, with the companion files of another program's run that
+    hold part of its data (a GAMESS .log needs its .dat for full-precision orbitals, a .dat needs the .log
+    for the basis set, an ORCA .gbw is accompanied by its .inp)."""
+    out = []
+    for f in calc.fields:
+        v = values.get(f.key, f.default)
+        if f.kind == "file" and f.copy and not _is_empty(v):
+            p = Path(str(v)).expanduser()
+            out.append(p)
+            if calc.program == "catrina-campaign" and p.suffix.lower() in (".json", ".yaml", ".yml"):
+                out += _campaign_inputs(p)            # the files its jobs read, kept next to the campaign
+            if p.suffix.lower() not in (".xyz", ".mol", ".sdf", ".pdb", ".mol2"):
+                out += [p.with_suffix(e) for e in COMPANIONS if p.with_suffix(e) != p and p.with_suffix(e).is_file()]
+    return out
+
+
+def command_line(calc: Calc, values: dict, extra: str = "", folder=None) -> str:
+    return " ".join(shlex.quote(x) for x in [calc.program] + build_argv(calc, values, extra, folder))
+
+
+def _same(a, b) -> bool:
+    try:
+        return float(a) == float(b)
+    except (TypeError, ValueError):
+        return str(a) == str(b)
+
+
+def _fmt(v) -> str:
+    if isinstance(v, float):
+        return f"{v:g}"
+    return str(v).strip()
+
+
+def scf_option_help() -> dict:
+    """Every catrina-scf option with its help text, for the "All options" part of the forms."""
+    from catrina.scf_cli import build_parser
+    out = {}
+    for a in build_parser()._actions:
+        if a.option_strings and a.option_strings[0] != "-h":
+            out[a.option_strings[0]] = {"help": a.help or "", "choices": tuple(a.choices or ()),
+                                        "flag": a.nargs == 0, "default": a.default}
+    return out

@@ -1,0 +1,9 @@
+# CATRINA self-test pb_4c_dks_gaunt: DKS PBE0 Dirac-Gaunt (PbH4)
+! DKS PBE0 x2c-SVPall Gaunt
+* xyz 0 1
+  Pb  0.000000  0.000000  0.000000
+  H   1.010363  1.010363  1.010363
+  H  -1.010363 -1.010363  1.010363
+  H  -1.010363  1.010363 -1.010363
+  H   1.010363 -1.010363 -1.010363
+*

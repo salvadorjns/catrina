@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use CATRINA, please cite the software release. No journal article about CATRINA has been published yet; the author list must be confirmed by the authors before a public release."
+type: software
+title: "CATRINA: Chemical Atoms via Topology—Relativistic Integration and Numerical Analysis"
+version: "1.0.0"
+date-released: "2026-12-02"
+license: BSD-3-Clause
+authors:
+  - family-names: Rosas
+    given-names: S.
+  - family-names: Anderson
+    given-names: J. S.
+keywords:
+  - relativistic quantum chemistry
+  - QTAIM
+  - four-component
+  - X2C
+  - electron density analysis

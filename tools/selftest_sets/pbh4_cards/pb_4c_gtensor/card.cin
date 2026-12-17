@@ -1,0 +1,6 @@
+# CATRINA self-test pb_4c_gtensor: EPR g tensor of PbH, DHF
+! DHF x2c-SVPall GTensor
+* xyz 0 2
+  Pb  0.000000  0.000000  0.000000
+  H   0.000000  0.000000  1.839000
+*

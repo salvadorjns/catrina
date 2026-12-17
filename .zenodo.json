@@ -1,0 +1,16 @@
+{
+ "title": "CATRINA: Chemical Atoms via Topology—Relativistic Integration and Numerical Analysis",
+ "version": "1.0.0",
+ "upload_type": "software",
+ "license": "BSD-3-Clause",
+ "creators": [
+  {
+   "name": "Rosas, S."
+  },
+  {
+   "name": "Anderson, J. S."
+  }
+ ],
+ "description": "CATRINA: relativistic (NR, 2c, 4c) electronic structure with QTAIM and real-space analysis.",
+ "notes": "Author list to be confirmed by the authors before the archive is published."
+}

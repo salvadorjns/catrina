@@ -654,6 +654,11 @@ def resolve(steps, base: Path, name: str):
                 if re.search(r"\{\s*[BAD]\s+\d", l, re.I):
                     raise InputError("%geom: bond/angle/dihedral constraints ({B ...}, {A ...}, {D ...}) are not available"
                                      " yet; freeze atoms with {C i C} or 'freeze 1,2', or use a %scan block")
+                m_ = re.search(r"scan\s+b\s+(\d+)\s+(\d+)\s*=\s*([-+.\deE]+)\s*,\s*([-+.\deE]+)\s*,\s*(\d+)", l, re.I)
+                if m_:
+                    a += ["--scan", f"{int(m_.group(1)) + 1},{int(m_.group(2)) + 1},{m_.group(3)},{m_.group(4)},"
+                                    f"{m_.group(5)}"]
+                    continue
                 t = l.split(None, 1)
                 if t and t[0].lower() in ("freeze", "frozen", "fix", "fixatoms") and len(t) > 1:
                     frozen += [x.strip() for x in t[1].replace(" ", ",").split(",") if x.strip()]

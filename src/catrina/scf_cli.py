@@ -616,6 +616,13 @@ def build_parser():
                    help="optimize the geometry (BFGS on finite-difference gradients of this method); writes <name>_opt.xyz")
     p.add_argument("--frequencies", action="store_true",
                    help="harmonic frequencies and IR intensities at the (optimized) geometry")
+    p.add_argument("--bond-analysis", default=None, nargs="?", const="1,2", metavar="I,J",
+                   help="chemical-bond analysis of the pair I,J (1-based; default 1,2): BCP descriptors, orbital "
+                        "(sigma/pi/delta/phi) decomposition, exact QTAIM N/LI/DI for homonuclear dimers, formal/effective "
+                        "bond order, maps of rho, Laplacian, ELF, H in the bond plane")
+    p.add_argument("--scan", default=None, metavar="I,J,R0,R1,N",
+                   help="scan the I-J distance (atoms 1-based) from R0 to R1 Angstrom in N points; every point is the "
+                        "complete step (with --bond-analysis, correlation, QED, ...), started from the previous point")
     p.add_argument("--freeze", default="",
                    help="frozen atoms or Cartesian components during --optimize/--frequencies: '1,3' (atoms, 1-based), "
                         "'2x,2z', '1-4' or 'all' (single point); the electronic structure is always relaxed")
@@ -726,6 +733,9 @@ def main(argv=None):
         args._resources = resources.apply(args.nprocs, args.memory)
     except ValueError as exc:
         p.error(str(exc))
+    if getattr(args, "scan", None):
+        from catrina import scan
+        return scan.run_scan(args, p, log=print)
     return _run_with_report(args, p, argv)
 
 
@@ -1088,6 +1098,13 @@ def _run(args, p, ctx):
     if args.correlation:
         from catrina import correlation
         out["correlation"] = correlation.run(args, mol, ctx, log)
+    if getattr(args, "bond_analysis", None):
+        from catrina import bonding
+        ij = [int(t) - 1 for t in args.bond_analysis.split(",")]
+        od, nm_ = _outdir_name(args)
+        res_b = bonding.analyse_dimer(mol, ctx, args, ij[0], ij[1], maps=True,
+                                      outstem=str(od / f"{nm_}_{args.method}"), log=log)
+        out["bond_analysis"] = res_b
     if args.recoil:
         out["nuclear_recoil"] = _recoil(args, mol, ctx, log)
     out["seconds"] = time.perf_counter() - t0

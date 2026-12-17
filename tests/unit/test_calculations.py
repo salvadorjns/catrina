@@ -105,3 +105,19 @@ def test_hub_opens_every_form_and_fills_examples(tmp_path):
             h.fill_example()
             assert K.validate(c, h.values()) == [], c.id
             assert h.b_run.isEnabled(), c.id
+
+
+@pytest.mark.parametrize("cid", ["corr-benchmark", "corr-report"])
+def test_benchmark_forms_build_valid_commands(cid, tmp_path):
+    from catrina import benchmark
+    c = K.BY_ID[cid]
+    vals = K.defaults(c)
+    assert K.validate(c, vals) == []
+    args = K.build_argv(c, vals, folder=tmp_path)
+    if cid == "corr-benchmark":
+        args = [a for a in args] + ["--dry-run"] if "--dry-run" not in args else args
+        args[args.index("--workdir") + 1] = str(tmp_path / "bench")
+        assert benchmark.main(args) == 0
+        assert (tmp_path / "bench" / "campaign.json").exists()
+    else:
+        assert args[0] == "--report"

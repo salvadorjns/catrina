@@ -252,9 +252,12 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             out["e_nevpt2_correction"] = ept
             out["e_corr"] += ept
         try:
-            no_occ = mcscf.addons.make_natural_orbitals(mc)[0] if method != "casci" else None
-            if no_occ is not None:
-                out["active_natural_occupations"] = [float(x) for x in np.asarray(no_occ)[mc.ncore:mc.ncore + no]]
+            no_occ, no_coeff = mcscf.addons.make_natural_orbitals(mc)
+            out["active_natural_occupations"] = [float(x) for x in np.asarray(no_occ)[mc.ncore:mc.ncore + no]]
+            # every natural orbital of the (first or state-averaged) correlated density, for the bond analysis
+            ctx["correlated_natural_orbitals"] = {"coeff": np.asarray(no_coeff), "occ": np.asarray(no_occ, float),
+                                                  "kind": "spatial", "method": method.upper(),
+                                                  "unrestricted": bool(unr)}
         except Exception:
             pass
     out["e_total"] = out["e_reference"] + out["e_corr"]

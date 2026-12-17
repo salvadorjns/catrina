@@ -271,25 +271,59 @@ def prolate_grid(RA, RB, nxi=110, neta=96, nphi=24, xi_inner=1e-7):
 
 
 def homonuclear_partition(mol, C4, occ, RA, RB, block=4096, **grid):
-    """N, LI, DI of a homonuclear dimer (exact zero-flux surface: the mid-plane) and the spinor overlap matrices."""
+    """N, LI, DI of a homonuclear dimer (exact zero-flux surface: the mid-plane), the spinor overlap matrices of
+    both half spaces and the matrix of the inversion operator beta P (large components even, small odd) in the
+    orbital space, all on the prolate-spheroidal grid (each point of one half and its inversion image)."""
     P, W, sgn = prolate_grid(RA, RB, **grid)
+    keep = sgn > 0
+    Pp, Wp = P[keep], W[keep]
+    c = 0.5 * (np.asarray(RA, float) + np.asarray(RB, float))
     k = C4.shape[1]
-    SA = np.zeros((k, k), complex); SB = np.zeros((k, k), complex)
-    for i0 in range(0, len(P), block):
-        v = orbital_values(mol, C4, P[i0:i0 + block])[0]                # (p, 4, k)
-        w = W[i0:i0 + block]
-        s = sgn[i0:i0 + block]
-        for mask, S in ((s < 0, SA), (s > 0, SB)):
-            if np.any(mask):
-                vv = v[mask]
-                S += np.einsum("p,prk,prl->kl", w[mask], vv.conj(), vv)
+    SA = np.zeros((k, k), complex); SB = np.zeros((k, k), complex); PI = np.zeros((k, k), complex)
+    beta = np.array([1.0, 1.0, -1.0, -1.0])
+    for i0 in range(0, len(Pp), block):
+        x = Pp[i0:i0 + block]
+        w = Wp[i0:i0 + block]
+        vp = orbital_values(mol, C4, x)[0]                                # half B (eta > 0)
+        vm = orbital_values(mol, C4, 2 * c[None, :] - x)[0]               # its image in half A
+        SB += np.einsum("p,prk,prl->kl", w, vp.conj(), vp)
+        SA += np.einsum("p,prk,prl->kl", w, vm.conj(), vm)
+        PI += np.einsum("p,prk,r,prl->kl", w, vp.conj(), beta, vm) + np.einsum("p,prk,r,prl->kl", w, vm.conj(), beta, vp)
+    return {"S_A": SA, "S_B": SB, "inversion": 0.5 * (PI + PI.conj().T), "grid_points": int(2 * len(Pp))}
+
+
+def partition_indices(SA, SB, occ):
     nk = np.sqrt(np.asarray(occ, float))
     Wn = np.outer(nk, nk)
     NA, NB = float(np.real(np.sum(np.diag(SA) * occ))), float(np.real(np.sum(np.diag(SB) * occ)))
     LIA = float(np.sum(Wn * np.abs(SA) ** 2)); LIB = float(np.sum(Wn * np.abs(SB) ** 2))
     DIk = 2 * np.real(np.einsum("kl,kl,lk->k", Wn, SA, SB))
     return {"N_A": NA, "N_B": NB, "N_total_grid": NA + NB, "LI_A": LIA, "LI_B": LIB, "DI": float(np.sum(DIk)),
-            "DI_per_orbital": DIk, "S_A": SA, "S_B": SB, "grid_points": int(len(P))}
+            "DI_per_orbital": DIk}
+
+
+def symmetry_adapt(occ, PI, tol=1e-6):
+    """Unitary U that makes the orbitals eigenfunctions of the inversion inside every group of equal occupation
+    (a rotation inside such a group leaves the density and every QTAIM index unchanged; degenerate core pairs
+    sigma_g/sigma_u otherwise come out localized on one atom). Returns U and the parities."""
+    occ = np.asarray(occ, float)
+    k = len(occ)
+    U = np.zeros((k, k), complex)
+    order = np.argsort(-occ, kind="stable")
+    groups, cur = [], [order[0]]
+    for a, b in zip(order[:-1], order[1:]):
+        if abs(occ[a] - occ[b]) < tol:
+            cur.append(b)
+        else:
+            groups.append(cur); cur = [b]
+    groups.append(cur)
+    par = np.zeros(k)
+    for g in groups:
+        g = np.array(g)
+        w, V = np.linalg.eigh(PI[np.ix_(g, g)])
+        U[np.ix_(g, g)] = V
+        par[g] = w
+    return U, par
 
 
 # ------------------------------------------------------------------------------------------------ maps
@@ -342,27 +376,77 @@ def draw_maps(maps, path, title=""):
 
 
 # ------------------------------------------------------------------------------------------------ driver
+def natural_orbitals_4c(mol, ctx, args):
+    """Correlated natural orbitals (ctx['correlated_natural_orbitals'], spatial NOs of a spin-adapted solver) as
+    spin-orbital columns of the common 4c layout with occupations n/2 each (picture change of the reference
+    Hamiltonian); None if the step has none."""
+    nos = ctx.get("correlated_natural_orbitals")
+    if not nos or nos.get("kind") != "spatial":
+        return None
+    from catrina.scf_native import decoupling_spin_orbital
+    from catrina.electronic_state import overlap4
+    C = np.asarray(nos["coeff"]); n_occ = np.asarray(nos["occ"], float)
+    keep = n_occ > 1e-6
+    C, n_occ = C[:, keep], n_occ[keep]
+    Z = np.zeros_like(C)
+    Cso = np.hstack([np.vstack([C, Z]), np.vstack([Z, C])]).astype(complex)
+    occ = np.concatenate([n_occ / 2, n_occ / 2])
+    W = decoupling_spin_orbital(mol, args.hamiltonian, ctx.get("nuclear_model"))
+    if W is None:
+        C4 = np.vstack([Cso, np.zeros_like(Cso)])
+    else:
+        X, R = W
+        C4 = np.vstack([R @ Cso, X @ R @ Cso])
+    S4 = overlap4(mol)
+    nrm = np.real(np.einsum("pk,pq,qk->k", C4.conj(), S4, C4))
+    return C4 / np.sqrt(nrm), occ, np.full(len(occ), np.nan), nos.get("method", "correlated")
+
+
 def analyse_dimer(mol, ctx, args, i=0, j=1, maps=True, outstem=None, log=None):
+    """Bond analysis of the pair (i, j); with correlated natural orbitals in ctx (CASSCF, NEVPT2's CASSCF) the
+    analysis uses the correlated density and gives the effective bond order, otherwise the SCF density."""
     log = log or (lambda s: None)
-    C4, occ, eps = occupied_orbitals_4c(mol, ctx, args)
+    corr = natural_orbitals_4c(mol, ctx, args)
+    if corr is not None:
+        C4, occ, eps, label = corr
+        log(f"bond analysis of the {label} density (natural orbitals, fractional occupations)")
+    else:
+        C4, occ, eps = occupied_orbitals_4c(mol, ctx, args)
+        label = None
     RA, RB = mol.atom_coord(i), mol.atom_coord(j)
     homo = mol.atom_charge(i) == mol.atom_charge(j)
     F = Fields(mol, C4, occ)
     x, w, sig = find_bcp(F, RA, RB)
     res = {"atoms": [mol.atom_pure_symbol(i) + str(i + 1), mol.atom_pure_symbol(j) + str(j + 1)],
+           "density": label or "SCF",
            "R_angstrom": float(np.linalg.norm(RB - RA) * BOHR_A), "bcp_found": sig == -1,
            "bcp_signature": sig, "bcp_bohr": x.tolist()}
     if sig == -1:
         res["bcp"] = bcp_descriptors(F, x, w)
+    part = None
+    if homo:
+        raw = homonuclear_partition(mol, C4, occ, RA, RB)
+        U, parity = symmetry_adapt(occ, raw["inversion"])
+        C4 = C4 @ U
+        if eps is not None and not np.all(np.isnan(np.asarray(eps, float))):
+            eps = np.real(np.einsum("kl,k,kl->l", U.conj(), np.asarray(eps, complex), U))   # <e> of the new orbitals
+        SA, SB = U.conj().T @ raw["S_A"] @ U, U.conj().T @ raw["S_B"] @ U
+        part = partition_indices(SA, SB, occ)
+        part["grid_points"] = raw["grid_points"]
     cls = classify(mol, C4, RA, RB, homo)
+    if homo:
+        for kk, cl in enumerate(cls):                 # parity from the exact inversion matrix (not the sample grid)
+            p_ = parity[kk]
+            pp = 1 if p_ > 0.5 else (-1 if p_ < -0.5 else 0)
+            cl["parity"] = {1: "g", -1: "u", 0: "?"}[pp]
+            cl["bonding"] = None if pp == 0 else int(pp * (-1) ** cl["lambda"])
     v = orbital_values(mol, C4, x[None])[0, 0]
     rho_k = (np.abs(v) ** 2).sum(axis=0) * occ
     per = []
     for kk in range(C4.shape[1]):
-        per.append({"k": kk, "energy": float(np.real(eps[kk])) if kk < len(eps) else None, "occupation": float(occ[kk]),
-                    "rho_bcp": float(rho_k[kk]), **cls[kk]})
+        e_k = None if eps is None or kk >= len(eps) or np.isnan(float(np.real(eps[kk]))) else float(np.real(eps[kk]))
+        per.append({"k": kk, "energy": e_k, "occupation": float(occ[kk]), "rho_bcp": float(rho_k[kk]), **cls[kk]})
     if homo:
-        part = homonuclear_partition(mol, C4, occ, RA, RB)
         for kk, row in enumerate(per):
             row["DI"] = float(part["DI_per_orbital"][kk])
         res["partition"] = {k: v for k, v in part.items() if k in ("N_A", "N_B", "N_total_grid", "LI_A", "LI_B", "DI",
@@ -370,7 +454,13 @@ def analyse_dimer(mol, ctx, args, i=0, j=1, maps=True, outstem=None, log=None):
         res["partition"]["exact_zero_flux_surface"] = "mid-plane (homonuclear dimer)"
         b = [r["bonding"] for r in per]
         if all(x_ is not None for x_ in b):
-            res["formal_bond_order"] = 0.5 * float(sum(o * bb for o, bb in zip(occ, b)))
+            bo = 0.5 * float(sum(o * bb for o, bb in zip(occ, b)))
+            res["formal_bond_order"] = bo if label is None else round(bo)
+            if label is not None:
+                res["effective_bond_order"] = bo
+                res["effective_bond_order_definition"] = ("Roos-Borin-Gagliardi: 1/2 sum_k n_k b_k over the natural "
+                                                          "orbitals (b = +1 bonding sigma_g/pi_u/delta_g/phi_u, -1 "
+                                                          "antibonding)")
         else:
             res["formal_bond_order"] = None
             res["formal_bond_order_note"] = "some orbitals without a clear inversion parity"
@@ -396,7 +486,8 @@ def analyse_dimer(mol, ctx, args, i=0, j=1, maps=True, outstem=None, log=None):
     if "partition" in res:
         p_ = res["partition"]
         log(f"QTAIM (mid-plane): N(A) = {p_['N_A']:.6f}  N(B) = {p_['N_B']:.6f}  LI(A) = {p_['LI_A']:.5f}  "
-            f"DI(A,B) = {p_['DI']:.5f}   formal bond order (MOs/NOs) = {res.get('formal_bond_order')}")
+            f"DI(A,B) = {p_['DI']:.5f}   formal bond order = {res.get('formal_bond_order')}"
+            + (f"   effective bond order (EBO) = {res['effective_bond_order']:.4f}" if 'effective_bond_order' in res else ""))
         for k_, g in sorted(groups.items()):
             log(f"   {k_:10s} {g['count']:3d} spinors  {g['n_electrons']:7.3f} e   rho_BCP {g['rho_bcp']:.6f}   DI {g['DI']:+.5f}")
     return res

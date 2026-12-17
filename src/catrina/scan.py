@@ -104,9 +104,8 @@ def run_scan(args, parser, log=print):
                 row[f"rhoBCP_{key}"] = g.get("rho_bcp")
             if ba.get("maps"):
                 row["maps_png"] = ba["maps"]["png"]
-        nat = out.get("natural_orbitals") or {}
-        if nat.get("effective_bond_order") is not None:
-            row["effective_bond_order"] = nat["effective_bond_order"]
+        if ba.get("effective_bond_order") is not None:
+            row["effective_bond_order"] = ba["effective_bond_order"]
         rows.append(row)
         log(f"  point {k:3d}: R = {R:.4f} A  E = {e:.10f} Eh" + (f"  rho_BCP = {row.get('bcp_rho'):.5f}  DI = "
                                                                 f"{row.get('DI')}" if row.get("bcp_rho") else ""))

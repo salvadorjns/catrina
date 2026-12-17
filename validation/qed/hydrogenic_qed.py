@@ -37,54 +37,72 @@ LABELS = ["1s", "2s", "2p1/2", "2p3/2"]
 NS = [1, 2, 2, 2]
 
 
-def ion(z):
+def ion(z, nmax=2):
     from pyscf.data import elements
     sym = elements.ELEMENTS[z]
-    es = np.geomspace(0.02 * z * z / 100, 5e9, 44)
-    ep = np.geomspace(0.02 * z * z / 100, 5e7, 32)
+    lo = 0.02 * z * z / 100 / (nmax / 2) ** 2
+    es = np.geomspace(lo, 5e9, 44 + 6 * (nmax - 2))
+    ep = np.geomspace(lo, 5e7, 32 + 6 * (nmax - 2))
     bas = [[0, [float(e), 1.0]] for e in es] + [[1, [float(e), 1.0]] for e in ep]
     return gto.M(atom=f"{sym} 0 0 0", basis={sym: bas}, charge=z - 1, spin=1, verbose=0, nucmod={sym: "G"})
 
 
-def states(mol, h, S, n2c):
+def states(mol, h, S, n2c, nmax=2):
+    """Bound states by symmetry: {'s': [1s, 2s, ...], 'p1/2': [2p1/2, ...], 'p3/2': [...]}, one of each Kramers set."""
     from scipy.linalg import eigh
     e, C = eigh(h, S)
-    pos = np.where(e > -lib.param.LIGHT_SPEED ** 2)[0][:8]
-    # large-component s/p character in the spinor basis
+    pos = np.where(e > -lib.param.LIGHT_SPEED ** 2)[0][:8 * nmax * nmax]
     lab = mol.spinor_labels()
-    isp = np.array(["p" in l.split()[-1] for l in lab])
-    out = []
+    kinds = {"s": np.array(["s1/2" in l for l in lab]), "p1/2": np.array(["p1/2" in l for l in lab]),
+             "p3/2": np.array(["p3/2" in l for l in lab])}
+    out = {"s": [], "p1/2": [], "p3/2": []}
     for k in pos:
         cl = C[:n2c, k]
-        wp = float(np.real(np.sum(np.abs(cl[isp]) ** 2)) / np.real(np.sum(np.abs(cl) ** 2)))
-        out.append((e[k], C[:, k], wp))
+        w = {kk: float(np.sum(np.abs(cl[m]) ** 2)) for kk, m in kinds.items()}
+        kind = max(w, key=w.get)
+        if out[kind] and abs(e[k] - out[kind][-1][0]) < 1e-7 * abs(e[k]):
+            continue                                           # Kramers / m_j partner
+        out[kind].append((e[k], C[:, k]))
     return out
 
 
-def shifts(z, which):
+def shifts(z, which, n=2, r_rms_fm=None):
     from catrina.nuclear_qed import NuclearModel
     from catrina.scf_dirac import DiracSCF
-    mol = ion(z)
-    base = NuclearModel(mol, fermi=False)
+    mol = ion(z, n)
+    rr = {mol.atom_pure_symbol(0): r_rms_fm} if r_rms_fm else None
+    base = NuclearModel(mol, fermi=False, r_rms_fm=rr)
     kw = {"uehling": {"uehling": True}, "se": {"self_energy": "fg"}, "se_el": {"self_energy": "fg", "magnetic": False},
           "wk": {"wichmann_kroll": True}, "pz": {"self_energy": "pz"}}[which]
-    model = NuclearModel(mol, fermi=False, **kw)
+    model = NuclearModel(mol, fermi=False, r_rms_fm=rr, **kw)
     h0, S, n2c = DiracSCF(mol, nuclear_model=base).matrices()
     h1, _, _ = DiracSCF(mol, nuclear_model=model).matrices()
-    st = states(mol, h0, S, n2c)
+    st = states(mol, h0, S, n2c, n)
     c = lib.param.LIGHT_SPEED
     alpha = 1 / c
-    res = []
-    for e, v, wp in st:
+    def F(e_v, nn):
+        e, v = e_v
         d = float(np.real(v.conj() @ (h1 - h0) @ v) / np.real(v.conj() @ S @ v))
-        res.append((e, wp, d))
-    # group: 1s (s), then 2s (s), 2p1/2 (p, lower), 2p3/2 (p, higher)
-    ss = [r for r in res if r[1] < 0.5]
-    pp = sorted([r for r in res if r[1] >= 0.5])
-    picked = [ss[0], ss[2], pp[0], pp[2]]               # Kramers pairs: take one of each
-    f = [p[2] / ((alpha / math.pi) * (z * alpha) ** 4 * c * c / n ** 3) for p, n in zip(picked, NS)]
+        return d / ((alpha / math.pi) * (z * alpha) ** 4 * c * c / nn ** 3)
+    if n == 2:
+        f = [F(st["s"][0], 1), F(st["s"][1], 2), F(st["p1/2"][0], 2), F(st["p3/2"][0], 2)]
+    else:                                                 # ns, np1/2, np3/2 for this n
+        f = [F(st["s"][n - 1], n), F(st["p1/2"][n - 2], n), F(st["p3/2"][n - 2], n)]
     return f, model.report[0]
 
+
+# Ginges & Berengut, J. Phys. B 49, 095001 (2016), Table I: FG radiative potential (point nucleus) for n = 5
+GB_FGRP_N5 = {55: (2.2027, 0.0891, 0.2540), 87: (2.0939, 0.3429, 0.3438), 119: (3.0499, 1.1687, 0.4750)}
+GB_EXACT_N5 = {55: (2.2012, 0.0867, 0.2475), 87: (2.0965, 0.3465, 0.3469), 119: (3.0642, 1.257, 0.4686)}
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["n5"]:
+    for z in [int(a) for a in sys.argv[2:]] or [55, 87]:
+        f, _ = shifts(z, "se", n=5, r_rms_fm=0.05)
+        print(f"Z = {z}  n = 5  FG self-energy (point-like nucleus): 5s {f[0]:+.4f} 5p1/2 {f[1]:+.4f} 5p3/2 {f[2]:+.4f}")
+        print(f"          Ginges-Berengut FGRP:               5s {GB_FGRP_N5[z][0]:+.4f} 5p1/2 {GB_FGRP_N5[z][1]:+.4f} "
+              f"5p3/2 {GB_FGRP_N5[z][2]:+.4f}   exact: {GB_EXACT_N5[z]}")
+    sys.exit(0)
 
 if __name__ == "__main__":
     zs = [int(a) for a in sys.argv[1:]] or [60, 80, 90, 110]

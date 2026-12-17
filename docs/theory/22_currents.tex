@@ -1,0 +1,54 @@
+% ==========================================================================================
+\chapter{Magnetically induced current density}\label{ch:currents}
+
+A magnetic field $\ve B$ induces a current in the electrons of a molecule. In aromatic rings it circulates around the
+ring and opposes the field (diatropic; the origin of the large ring-current shifts of NMR), in antiaromatic rings it
+runs the other way (paratropic). CATRINA computes the induced current density as GIMIC does
+\cite{juselius2004,fliegl2011,sundholm2016}, draws it, animates its flow and integrates the ring-current strength.
+
+\section{Theory}
+With London (gauge-including) atomic orbitals $\chi_\mu(\ve B)=e^{-\frac i2(\ve B\times\ve R_\mu)\cdot\ve r}\chi_\mu$
+\cite{london1937,ditchfield1974,wolinski1990} the first-order current density is linear in the field,
+$\ve j(\ve r)=\mathcal{J}(\ve r)\ve B$, and gauge-origin independent. For each field direction $\tau$ the coupled-perturbed
+SCF (the same as for the NMR shieldings, solved here by preconditioned conjugate gradients, one Fock-like build per
+iteration) gives the imaginary first-order density $D^{(1)}_\tau$, and
+\[
+\ve j = \underbrace{\sum_{\mu\nu}D^{(1)}_{\mu\nu}\chi_\mu\nabla\chi_\nu}_{\text{paramagnetic}}
+\;+\;\underbrace{\tfrac14\sum_{\mu\nu}D_{\mu\nu}\big[(\ve e_\tau\times(\ve R_\mu-\ve R_\nu))\cdot\ve r\big]
+(\chi_\mu\nabla\chi_\nu-\chi_\nu\nabla\chi_\mu)}_{\text{London phases}}
+\;+\;\underbrace{\tfrac12\sum_{\mu\nu}D_{\mu\nu}\chi_\mu\chi_\nu\,\ve e_\tau\times\big(\ve r-\tfrac12(\ve R_\mu+\ve R_\nu)\big)}_{\text{diamagnetic}} .
+\]
+The test suite checks the gauge-origin independence by translating the molecule (the current changes by
+$7\times10^{-9}$\,au). The \emph{ring-current strength} is the flux of $\mathcal J$ through a half plane that starts at
+the ring centre and cuts a bond, in nA/T (1\,au = 28.179\,nA/T), split into its diatropic (positive, aromatic) and
+paratropic parts.
+
+\section{Usage}
+\begin{lstlisting}
+! RHF 6-31G* CurrentDensity
+%current
+  ring 1,2              # bond C1-C2 (several lines: several bonds)
+  height 1.0            # map plane 1 bohr above the molecular plane
+end
+* xyzfile 0 1 benzene.xyz
+\end{lstlisting}
+(\cli{-{}-current-density -{}-ring-current 1,2 -{}-current-height 1.0}; \cli{-{}-current-field x,y,z} sets the field,
+by default the normal of the best plane of the molecule). It writes \cli{\_current.png} (streamlines over $\log|\mathcal J|$),
+\cli{\_current\_flow.gif} and \cli{.mp4} (tracer particles carried by the current, with fading trails),
+\cli{\_current\_plane.npz} (the vector field) and the ring currents in the JSON.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{figures/benzene_current.png}\hfill
+\includegraphics[width=0.46\linewidth]{figures/benzene_current_flow_frame.png}
+\caption{Benzene, RHF/6-31G*, field toward the viewer, 1 bohr above the ring: streamlines (left) and one frame of the
+flow animation (right). Ring current through the C1--C2 bond: $+12.95$\,nA/T (diatropic 17.93, paratropic $-4.98$);
+the literature value at this level is about 12\,nA/T. The paratropic current runs inside the ring.}
+\end{figure}
+
+\begin{warn}[Relativistic currents: not yet]
+The current density is computed for closed-shell nonrelativistic RHF/RKS states. A relativistic current density
+(four-component, with the magnetic balance of the small component, as in DIRAC \cite{bast2009}) is not implemented;
+CATRINA refuses \cli{CurrentDensity} with a relativistic Hamiltonian rather than mixing relativistic orbitals with
+nonrelativistic magnetic operators.
+\end{warn}

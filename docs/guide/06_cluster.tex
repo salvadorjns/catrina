@@ -1,0 +1,150 @@
+\chapter{Running on a cluster}\label{ch:g-cluster}
+
+\section{Where things run}
+A cluster has two kinds of computers. You log in to a \emph{login node}: there you install, write cards and
+submit. The calculations run on \emph{compute nodes} that the scheduler (LSF on Miztli, Slurm on Nibi) assigns.
+The two do not see the same disks, and that is the source of the most common errors (Figure~\ref{fig:g-nodes}).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\node[you,text width=2.4cm] (pc) at (0,0) {your computer\\\texttt{ssh}, \texttt{scp}};
+\node[comp,text width=3cm] (ln) at (4.2,0) {\textbf{login node}\\(\texttt{mn325})\\install $\cdot$ cards $\cdot$ \texttt{bsub}\\\texttt{tail -f}};
+\node[grey,text width=2cm] (q) at (8,0) {LSF / Slurm\\queue};
+\node[ana] (c1) at (11.4,1.2) {compute \texttt{mn202}};
+\node[ana] (c2) at (11.4,0) {compute \texttt{mn209}};
+\node[ana] (c3) at (11.4,-1.2) {compute \texttt{mn...}};
+\draw[arr] (pc) -- (ln); \draw[arr] (ln) -- node[above,font=\ttfamily\tiny]{bsub <} (q);
+\draw[arr] (q) -- (c1.west); \draw[arr] (q) -- (c2); \draw[arr] (q) -- (c3.west);
+\node[font=\sffamily\tiny,text=rosa] at (11.4,-1.8) {no \texttt{/baul1} here};
+\node[ana,text width=8cm] (tm) at (7.2,-2.5) {\texttt{/tmpu/<grupo>/<usuario>}: both see it $\to$ install and run \textbf{here}};
+\node[bad] (b) at (2.6,-3.6) {\texttt{/baul1}: login node only};
+\node[you] (h) at (7,-3.6) {\texttt{\$HOME}: small quota};
+\draw[black!60] (3.4,-0.9) -- (3.4,-3.3); \draw[black!60] (5.0,-0.9) -- (5.0,-2.2); \draw[black!60] (11.4,-1.55) -- (11.4,-2.2);
+\end{tikzpicture}
+\caption{Login node, scheduler and compute nodes on Miztli. A job started in a folder under \texttt{/baul1} fails
+on the compute node with \emph{No such file or directory}; under \texttt{/tmpu} it runs. On Nibi \texttt{\$HOME},
+\texttt{\$PROJECT} and \texttt{\$SCRATCH} are seen everywhere.}
+\label{fig:g-nodes}
+\end{figure}
+
+\section{Anatomy of a job script}
+CATRINA runs inside the job like ORCA does: the script asks for resources and runs one command.
+Figure~\ref{fig:g-script} is the Miztli script that comes in \texttt{catrina-cluster/examples}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\node[dark,text width=7.2cm,anchor=north west,font=\ttfamily\footnotesize] (s) at (0,0) {%
+\#!/bin/bash\\[2pt]
+{\color{marigold!70}\#BSUB -J h2}\\[2pt]
+{\color{marigold!70}\#BSUB -o h2.\%J.out}\\[2pt]
+{\color{marigold!70}\#BSUB -e h2.\%J.err}\\[2pt]
+{\color{marigold!70}\#BSUB -q q\_residual}\\[2pt]
+{\color{marigold!70}\#BSUB -n 8}\\[2pt]
+{\color{marigold!70}\#BSUB -R "span[ptile=8]"}\\[2pt]
+{\color{marigold!70}\#BSUB -M 59186176}\\[2pt]
+{\color{marigold!70}\#BSUB -wa USR1}\\[2pt]
+{\color{marigold!70}\#BSUB -wt 5}\\[2pt]
+{\color{cdcyan!80}cd \$LS\_SUBCWD}\\[2pt]
+{\color{cdcyan!80}source .../catrina-cluster/catrina-env.sh}\\[2pt]
+{\color{cdcyan!80}export CATRINA\_NPROCS=8}\\[2pt]
+{\color{cdcyan!80}export CATRINA\_MEMORY=52GB}\\[2pt]
+{\color{bcpgreen!80}exec catrina h2.cin > h2.log}};
+\begin{scope}[every node/.style={g,anchor=west,font=\sffamily\scriptsize,inner sep=2pt}]
+\node[you] (n1) at (8.2,-0.6) {name of the job (\texttt{bjobs} shows it)};
+\node[you] (n2) at (8.2,-1.3) {what the job prints; \texttt{\%J} = job number};
+\node[you] (n3) at (8.2,-2.0) {queue: \texttt{q\_residual} may be preempted};
+\node[you] (n4) at (8.2,-2.7) {8 cores, all on one node};
+\node[you] (n5) at (8.2,-3.4) {memory in KB on Miztli (57.8\,GB)};
+\node[you] (n6) at (8.2,-4.1) {USR1 5\,min before the limit};
+\node[comp] (n7) at (8.2,-4.9) {the folder you submitted from (\texttt{/tmpu})};
+\node[comp] (n8) at (8.2,-5.7) {CATRINA's cores and memory (90\,\% of \texttt{-M})};
+\node[ana] (n9) at (8.2,-6.4) {run the card; the log is written live};
+\end{scope}
+\foreach \n in {1,...,9} \draw[densely dashed,black!40] (7.3,0|-n\n.west) -- (n\n.west);
+\end{tikzpicture}
+\caption{The Miztli job script, line by line. Orange: requests to LSF; blue: environment for CATRINA; green: the
+calculation. The Nibi (Slurm) script is the same with \texttt{\#SBATCH} lines.}
+\label{fig:g-script}
+\end{figure}
+
+\begin{gok}{Run a card on Miztli}
+\begin{terminal}[Miztli login node]
+cd /tmpu/jsma_g/<user>/calcs/pbh4          # under /tmpu
+cp /tmpu/jsma_g/<user>/catrina-cluster/examples/h2_miztli.sh pbh4.sh
+sed -i 's/h2/pbh4/g' pbh4.sh               # card name in the script
+bsub < pbh4.sh                             # Job <123456> is submitted to queue <q_residual>.
+bjobs                                      # PEND -> RUN
+tail -f pbh4.log                           # follow it live; Ctrl+C stops tail, not the job
+\end{terminal}
+\end{gok}
+\begin{gok}{Or let CATRINA write the script}
+\begin{terminal}
+catrina-submit pbh4.cin --cluster miztli --queue q_residual --cores 8 --memory 56GB --time 24:00:00 --dry-run
+catrina-submit pbh4.cin --cluster miztli --queue q_residual --cores 8 --memory 56GB --time 24:00:00
+\end{terminal}
+\texttt{--dry-run} writes \texttt{pbh4.job.sh} and checks it without submitting. The \texttt{-M} line is written in the
+unit of the cluster's \texttt{lsf.conf}:
+\begin{logfile}{pbh4.job.sh (head)}
+#BSUB -q q_residual
+#BSUB -n 8
+#BSUB -R "span[ptile=8]"
+#BSUB -M 58720256        # 57344 MB for the whole job, in the unit of lsf.conf (KB)
+#BSUB -W 24:00
+\end{logfile}
+\end{gok}
+
+\section{The time limit and the restart}
+\begin{center}
+\begin{tikzpicture}
+\fill[anafill] (0,0) rectangle (9.5,0.4); \fill[youfill!70!marigold!40] (9.5,0) rectangle (12,0.4); \fill[rosa!30] (12,0) rectangle (13,0.4);
+\draw[arr] (13,0.2) -- (13.8,0.2) node[right,small]{time};
+\node[small] at (4.8,0.7) {steps run, every step writes its checkpoint \texttt{.cchk}};
+\node[small] at (10.6,1.1) {\texttt{USR1} (limit $-$ 5 min)}; \draw[black!50] (9.5,0.4) -- (9.5,0.95);
+\node[small] at (12.6,1.1) {limit}; \draw[black!50] (13,0.4) -- (13,0.95);
+\node[small] at (10.6,-0.6) {stop the program,\\copy files back,\\write \emph{INTERRUPTED}};
+\node[ana,text width=6cm,align=left,font=\sffamily\scriptsize] at (3.2,-1.2) {\textbf{submit the same card again}: finished steps are
+reused (same input $\to$ same result), an interrupted optimization continues from its last geometry; \texttt{--fresh}
+recomputes everything};
+\end{tikzpicture}
+\end{center}
+\begin{logfile}{the end of an interrupted log}
+INTERRUPTED by SIGUSR1 (time limit or cancel). Run the same input again to continue: finished steps are
+reused and an optimization continues from its last geometry.
+\end{logfile}
+
+\section{Watching jobs}
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{Miztli (LSF)} & \textbf{Nibi (Slurm)}\\\midrule
+my jobs & \texttt{bjobs} & \texttt{squeue -u \$USER}\\
+finished ones too & \texttt{bjobs -a} & \texttt{sacct}\\
+why is it pending/killed & \texttt{bjobs -l <id>} & \texttt{scontrol show job <id>}\\
+cancel & \texttt{bkill <id>} & \texttt{scancel <id>}\\
+follow the output & \texttt{tail -f name.log} & \texttt{tail -f name.log}\\
+did it finish well & \multicolumn{2}{l}{\texttt{grep "TERMINATED NORMALLY" *.log}}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{gwarn}{Precautions on the cluster}
+\begin{itemize}[nosep]
+\item Never run calculations on the login node: submit them. \texttt{catrina-job --check} is fine there.
+\item \texttt{q\_residual} uses idle nodes and can take them back at any moment (\emph{preemption}): the job is
+killed and has to be submitted again. For long calculations use a queue without preemption.
+\item The memory you give CATRINA (\texttt{CATRINA\_MEMORY}) must be below what you asked from LSF (\texttt{-M}):
+CATRINA keeps 10\,\% for the operating system; when it is exceeded LSF kills the job (signal 9).
+\item The clocks of compute nodes and login node differ by minutes on Miztli: do not compare file times between them.
+\end{itemize}
+\end{gwarn}
+\begin{gwarn}{Errors on a cluster}
+\begin{errtable}
+catrina-env.sh: No such file or directory & CATRINA or the folder of the job is in \texttt{/baul1} & everything under \texttt{/tmpu}\\\midrule
+TERM\_MEMLIMIT: job killed after reaching LSF memory usage limit & \texttt{-M} too small (written in MB where LSF counts KB) & \texttt{-M} in KB on Miztli, or \texttt{catrina-submit}\\\midrule
+TERM\_PREEMPT & \texttt{q\_residual} took the node back & submit again (finished steps are reused)\\\midrule
+TERM\_RUNLIMIT & time limit reached & submit again; with \texttt{-wa USR1 -wt 5} nothing is lost\\\midrule
+CATRINA: neither g16 nor g09 is on PATH after loading [...] & no Gaussian module on the node & \texttt{@load gaussian/...} in the \texttt{\%gaussian} block, or ask for access\\\midrule
+Disk quota exceeded & output or scratch in \texttt{\$HOME} & run from \texttt{/tmpu}\\
+\end{errtable}
+\end{gwarn}

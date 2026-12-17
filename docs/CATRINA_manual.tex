@@ -75,6 +75,7 @@
 \hypersetup{pdftitle={CATRINA 1.0 user manual},pdfauthor={CATRINA developers},pdfsubject={Relativistic QTAIM}}
 
 \input{generated/counts}
+\input{guide/style}
 \begin{document}
 
 % ------------------------------------------------------------------------------------------
@@ -88,11 +89,23 @@
 {\sffamily\LARGE User manual --- version 1.0}\\[0.3cm]
 {\sffamily\large Four-component Dirac--Coulomb--Breit QTAIM with a desktop interface}\\
 \vfill
-{\sffamily\small Part I: the CATRINA program and its interface. \quad Part II: theory and implementation of the engine.}\\[0.2cm]
-{\sffamily\small November 2026}
+{\sffamily\small Part I: visual guide. \quad Part II: the CATRINA program and its interface. \quad Part III: theory. \quad Part IV: reference.}\\[0.2cm]
+{\sffamily\small December 2026}
 \end{titlepage}
 
 \tableofcontents
+
+% ==========================================================================================
+\part{Visual guide}\label{part:guide}
+\input{guide/01_onepage}
+\input{guide/02_install}
+\input{guide/03_card}
+\input{guide/04_ladder}
+\input{guide/05_correlation}
+\input{guide/06_cluster}
+\input{guide/07_selftest}
+\input{guide/08_files}
+\input{guide/09_wrong}
 
 % ==========================================================================================
 \part{The CATRINA program}
@@ -153,6 +166,12 @@ of the interface.
 
 \section{What is new in version 1.0}
 \begin{itemize}[nosep]
+\item \textbf{December 2026.} Effective QED for every Hamiltonian (Uehling vacuum polarization, Flambaum--Ginges
+self-energy with its magnetic term, Wichmann--Kroll, Pyykk\"o--Zhao; Chapter~\ref{ch:qed}); elements up to $Z=172$
+with generated basis sets (Chapter~\ref{ch:superheavy}); optimization and frequencies at every level with frozen
+atoms, partial Hessians and diatomic spectroscopic constants (Chapter~\ref{ch:geomfull}); the bond analysis of
+dimers, dissociation curves and the complete AIMAll property set (Chapter~\ref{ch:bonds}); the GIAO induced current
+density with ring currents and flow animations (Chapter~\ref{ch:currents}); and the visual guide (Part~\ref{part:guide}).
 \item The desktop interface: wavefunction generator, run dialog for many files, progress window,
 3D viewer, Laplacian critical points, contour maps, vector maps, isosurfaces, image export.
 \item Engine additions: the \emph{analysis server} (one density kept in memory and queried by the
@@ -1330,6 +1349,11 @@ whole package is checked to compile with Python 3.10.
 \input{theory/15_cubes}
 \input{theory/16_numerics}
 \input{theory/17_interpretation}
+\input{theory/18_qed}
+\input{theory/19_superheavy}
+\input{theory/20_geometry}
+\input{theory/21_bonds}
+\input{theory/22_currents}
 
 % ==========================================================================================
 \part{Reference}\label{part:reference}

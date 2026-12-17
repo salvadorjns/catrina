@@ -62,21 +62,36 @@ atoms, so a nonrelativistic calculation in it lies 2809\,$\Eh$ above the decontr
 correction is therefore taken from the decontracted pair.
 
 \begin{center}
-\begin{tikzpicture}[x=0.0135cm]
-\draw[-{Latex[length=2mm]},black!60] (-21720,0) -- (-20680,0) node[right,small] {$E$ ($\Eh$)};
-\foreach \e in {-21700,-21600,...,-20700} {\draw[black!60] (\e,0.07) -- (\e,-0.07); \node[font=\sffamily\tiny,below] at (\e,-0.05) {\e};}
-\fill[cdcyan] (-21560.68,0) circle (2.2pt) node[above=2pt,small] {ZORA};
-\draw[rosa!80!black] (-20915,-0.15) rectangle (-20855,0.15);
-\begin{scope}[shift={(-20890,-1.6)},x=0.42cm]
-\draw[-{Latex[length=2mm]},black!60] (-20905,0) -- (-20855,0);
-\foreach \e in {-20900,-20890,...,-20860} {\draw[black!60] (\e,0.07) -- (\e,-0.07); \node[font=\sffamily\tiny,below] at (\e,-0.05) {\e};}
-\fill[rosa] (-20906.6,0) circle (2.2pt) node[above=7pt,small,xshift=4mm] {X2C (-2c basis)};
-\fill[compline] (-20880.94,0) circle (2.2pt) node[above=7pt,small] {SFX2C};
-\fill[marigold] (-20867.11,0) circle (2.2pt); \fill[marigold!60] (-20867.82,0) circle (2.2pt);
-\node[small,above=9pt] at (-20867.4,0) {X2C\\X2C-SNSO};
-\fill[cdcyan] (-20857.69,0) circle (2.2pt) node[above=7pt,small] {DKH2};
+\begin{tikzpicture}
+\draw[-{Latex[length=2mm]},black!60] (-6.9333,0) -- (6.9333,0) node[right,small] {$E$ ($\Eh$)};
+\draw[black!60] (-6.6667,0.07) -- (-6.6667,-0.07); \node[font=\sffamily\tiny,below] at (-6.6667,-0.05) {-21700};
+\draw[black!60] (-5.3333,0.07) -- (-5.3333,-0.07); \node[font=\sffamily\tiny,below] at (-5.3333,-0.05) {-21600};
+\draw[black!60] (-4.0000,0.07) -- (-4.0000,-0.07); \node[font=\sffamily\tiny,below] at (-4.0000,-0.05) {-21500};
+\draw[black!60] (-2.6667,0.07) -- (-2.6667,-0.07); \node[font=\sffamily\tiny,below] at (-2.6667,-0.05) {-21400};
+\draw[black!60] (-1.3333,0.07) -- (-1.3333,-0.07); \node[font=\sffamily\tiny,below] at (-1.3333,-0.05) {-21300};
+\draw[black!60] (0.0000,0.07) -- (0.0000,-0.07); \node[font=\sffamily\tiny,below] at (0.0000,-0.05) {-21200};
+\draw[black!60] (1.3333,0.07) -- (1.3333,-0.07); \node[font=\sffamily\tiny,below] at (1.3333,-0.05) {-21100};
+\draw[black!60] (2.6667,0.07) -- (2.6667,-0.07); \node[font=\sffamily\tiny,below] at (2.6667,-0.05) {-21000};
+\draw[black!60] (4.0000,0.07) -- (4.0000,-0.07); \node[font=\sffamily\tiny,below] at (4.0000,-0.05) {-20900};
+\draw[black!60] (5.3333,0.07) -- (5.3333,-0.07); \node[font=\sffamily\tiny,below] at (5.3333,-0.05) {-20800};
+\draw[black!60] (6.6667,0.07) -- (6.6667,-0.07); \node[font=\sffamily\tiny,below] at (6.6667,-0.05) {-20700};
+\fill[cdcyan] (-4.8091,0) circle (2.2pt) node[above=2pt,small] {ZORA};
+\draw[rosa!80!black] (3.8400,-0.15) rectangle (4.6400,0.15);
+\begin{scope}[yshift=-1.7cm,xshift=4.6cm]
+\draw[-{Latex[length=2mm]},black!60] (-6.0000,0) -- (5.6000,0);
+\draw[black!60] (-4.0000,0.07) -- (-4.0000,-0.07); \node[font=\sffamily\tiny,below] at (-4.0000,-0.05) {-20900};
+\draw[black!60] (-2.0000,0.07) -- (-2.0000,-0.07); \node[font=\sffamily\tiny,below] at (-2.0000,-0.05) {-20890};
+\draw[black!60] (0.0000,0.07) -- (0.0000,-0.07); \node[font=\sffamily\tiny,below] at (0.0000,-0.05) {-20880};
+\draw[black!60] (2.0000,0.07) -- (2.0000,-0.07); \node[font=\sffamily\tiny,below] at (2.0000,-0.05) {-20870};
+\draw[black!60] (4.0000,0.07) -- (4.0000,-0.07); \node[font=\sffamily\tiny,below] at (4.0000,-0.05) {-20860};
+\fill[rosa] (-5.3200,0) circle (2.2pt) node[above=6pt,small] {X2C (-2c basis)};
+\fill[compline] (-0.1880,0) circle (2.2pt) node[above=6pt,small] {SFX2C};
+\fill[marigold] (2.5780,0) circle (2.2pt); \fill[marigold!60] (2.4360,0) circle (2.2pt);
+\node[small,above=8pt] at (2.5200,0) {X2C\\X2C-SNSO};
+\fill[cdcyan] (4.4620,0) circle (2.2pt) node[above=6pt,small,xshift=3mm] {DKH2};
 \end{scope}
-
+\draw[densely dashed,rosa!80!black] (3.8400,-0.15) -- (-1.4000,-1.6);
+\draw[densely dashed,rosa!80!black] (4.6400,-0.15) -- (10.2000,-1.6);
 \end{tikzpicture}
 \end{center}
 

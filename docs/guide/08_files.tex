@@ -1,0 +1,69 @@
+\chapter{What a calculation leaves, and the programs}\label{ch:g-files}
+
+\section{The files of one card}\label{sec:g-files}
+Running \texttt{catrina h2o.cin > h2o.log} (the PBE0 optimization and frequencies of Chapter~\ref{ch:g-onepage}) left
+these files next to the card. All of them are written \emph{while} the job runs.
+
+\begin{center}
+\begin{tikzpicture}
+\node[lab] at (0,0.45) {you wrote};
+\node[doc] (c) at (0,0) {\ h2o.cin\ \ };
+\foreach \f/\d/\col [count=\i] in {h2o.log/{the main output: echo of the card, every SCF cycle, orbitals, HOMO/LUMO, frequencies, thermochemistry, summary}/marigold,
+  h2o.job.json/{the steps and their status (what is reused on a restart)}/black,
+  h2o\_step1\_rks.log/{the complete log of step 1 (with full reports)}/compline,
+  h2o\_step1\_rks\_scf.json/{every number of step 1: energies, orbitals, dipole, frequencies \dots}/analine,
+  h2o\_step1\_rks.cchk/{checkpoint: geometry, basis, orbitals, density (restarts, next steps)}/teal,
+  h2o\_step1\_opt.xyz/{the optimized geometry}/teal,
+  h2o\_step1\_scf.molden/{orbitals for Molden, Avogadro, Jmol, \dots}/teal,
+  h2o\_step1\_rks.bibtex/{the references to cite for what ran}/black}{
+  \node[doc,minimum width=4cm,align=center] (f\i) at (5,{2.6-0.75*\i}) {\f};
+  \node[font=\sffamily\scriptsize,text width=5.2cm,align=left,anchor=west,text=black!70] at (7.3,{2.6-0.75*\i}) {\d};
+  \draw[-{Latex[length=2mm]},\col] (c.east) -- (f\i.west);}
+\end{tikzpicture}
+\end{center}
+\begin{gok}{Read the results}
+\begin{terminal}
+grep "TERMINATED" h2o.log                     # did it finish well
+sed -n '/SUMMARY OF THE STEPS/,$p' h2o.log    # the energies of every step
+python3 -c "import json; d=json.load(open('h2o_step1_rks_scf.json')); print(d['e_final'])"
+\end{terminal}
+\begin{logfile}{h2o.log, summary}
+  step  1   rks/pbe0      cc-pVDZ                    E = -76.338965867937 Eh
+                   HOMO -0.301497  LUMO 0.068387 Eh
+                   ZPE 0.021463  H -76.3137238503  G -76.3351616601 Eh
+               *      CATRINA TERMINATED NORMALLY       *
+             TOTAL RUN TIME: 0 hours 4 minutes 21.0 seconds
+\end{logfile}
+In \texttt{\_scf.json}, \texttt{e\_final} is the number to use (the optimized energy after \texttt{Opt}); \texttt{e\_tot}
+is the SCF energy at the \emph{input} geometry ($-76.338820768768\,\Eh$ here), and every optimization step is in
+\texttt{geometry.optimization}.
+\end{gok}
+
+\section{The programs}
+\texttt{catrina} runs cards; everything it does is also a program of its own, for scripts and for the cards'
+\texttt{\%options} lines. Every program answers \texttt{--help}.
+\begin{center}
+\begin{tikzpicture}[p/.style={g,align=left,text width=3.3cm,minimum height=1.5cm,font=\sffamily\scriptsize}]
+\node[you,p] at (0,0) {\textbf{run}\\\texttt{catrina}, \texttt{catrina-job}\\cards, chains, \texttt{--check}};
+\node[you,p] at (3.7,0) {\textbf{cluster}\\\texttt{catrina-submit}, \texttt{-run}\\\texttt{catrina-pack}};
+\node[comp,p] at (7.4,0) {\textbf{compute}\\\texttt{catrina-scf} (SCF, props, bonds, currents)\\\texttt{catrina-external} (ORCA, G16)};
+\node[comp,p] at (11.1,0) {\textbf{QTAIM}\\\texttt{catrina-engine}\\\texttt{catrina-qb} (AIMQB-like)};
+\node[ana,p] at (0,-1.9) {\textbf{read results}\\\texttt{catrina-sum} (.sum)\\\texttt{catrina-ext}, \texttt{-int}};
+\node[ana,p] at (3.7,-1.9) {\textbf{pictures}\\\texttt{catrina-view}, \texttt{-plot}};
+\node[g,fill=cdcyan!8,draw=cdcyan!70!black,p] at (7.4,-1.9) {\textbf{files}\\\texttt{catrina-gbw}, \texttt{-convert}\\\texttt{catrina-geom}, \texttt{-util}};
+\node[g,fill=cdcyan!8,draw=cdcyan!70!black,p] at (11.1,-1.9) {\textbf{more}\\\texttt{catrina-studio} (window)\\\texttt{-campaign}, \texttt{-examples}};
+\end{tikzpicture}
+\end{center}
+\begin{example}[the same calculation as a card and as a command]
+\begin{cardfile}{h2o\_x2c.cin}
+! HF SFX2C cc-pVDZ-DK
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*
+\end{cardfile}
+\begin{terminal}
+catrina-scf h2o.xyz --method rhf --hamiltonian sfx2c1e --basis cc-pVDZ-DK      # the same step
+\end{terminal}
+\end{example}

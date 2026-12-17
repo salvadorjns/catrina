@@ -1,0 +1,131 @@
+% ==========================================================================================
+\chapter[Chemical bonds of dimers]{Chemical bonds of dimers: analysis, dissociation curves and every AIMAll property}\label{ch:bonds}
+
+Bonds between heavy atoms -- the multiple bonds of transition-metal, lanthanide and actinide dimers, the bonds of
+order higher than three, the weak closed-shell bonds of gold -- are where relativity changes chemistry most.
+\cli{BondAnalysis} (\cli{-{}-bond-analysis I,J}) analyses the bond between two atoms of any CATRINA state,
+nonrelativistic, scalar or spin--orbit X2C/DKH/ZORA (with picture change), or four-component Dirac with Gaunt/Breit,
+finite nuclei and QED; with a correlated step (CASSCF, NEVPT2's CASSCF) it analyses the correlated density through its
+natural orbitals. Everything is done in the common four-component layout of the spinors, so the large and small
+components are always included.
+
+\section{What is computed}
+\paragraph{The bond critical point.} The minimum of $\rho$ on the internuclear segment (golden section) is refined by
+Newton steps on $\nabla\rho=0$ with the analytic gradient. At the BCP: $\rho$, $\nabla^2\rho$, the eigenvalues
+$\lambda_1\le\lambda_2<0<\lambda_3$, the ellipticity $\lambda_1/\lambda_2-1$, the kinetic energy densities $G$ and
+$K = G-\nabla^2\rho/4$, the virial field $V=\nabla^2\rho/4-2G$, $H=G+V$, $|V|/G$, $G/\rho$, $H/\rho$ (Cremer and Kraka
+\cite{cremer1984}; Espinosa \cite{espinosa2002}), the ELF and the densities of the large and small components.
+
+\paragraph{The orbital picture.} Every (natural) spinor is classified by its angular momentum about the axis
+($\sigma,\pi,\delta,\phi$: the Fourier components of the spinor in the azimuthal angle) and, for homonuclear dimers,
+by its parity under inversion ($g/u$, from the exact matrix of $\beta P$ on the integration grid; spinors of equal
+occupation are first rotated into eigenfunctions of the inversion, so degenerate core pairs come out as
+$\sigma_g/\sigma_u$ rather than localized on one atom). Each spinor's share of $\rho_{\mathrm{BCP}}$ and of the
+delocalization index is printed.
+
+\paragraph{Exact QTAIM partition of homonuclear dimers.} By symmetry the zero-flux surface is the mid-plane. CATRINA
+integrates on a prolate-spheroidal grid whose coordinate surface $\eta=0$ is that plane, so the two atomic basins are
+integrated without any step error:
+\[
+N(A)=\sum_k n_k S_{kk}(A),\qquad LI(A)=\sum_{kl}\sqrt{n_kn_l}\,|S_{kl}(A)|^2,\qquad
+DI(A,B)=2\sum_{kl}\sqrt{n_kn_l}\,\re\big[S_{kl}(A)S_{lk}(B)\big],
+\]
+exact for a determinant and the Fulton/M\"uller form for natural spinors with fractional occupations.
+
+\paragraph{Bond orders.} The formal (MO) bond order and, for correlated densities, the effective bond order of Roos,
+Borin and Gagliardi \cite{roos2007}, $\mathrm{EBO}=\frac12\sum_k n_kb_k$ with $b_k=+1$ for bonding
+($\sigma_g,\pi_u,\delta_g,\phi_u$) and $-1$ for antibonding natural orbitals: the quantity used to discuss the
+quintuple bond of Cr$_2$ and the bonds of U$_2$.
+
+\paragraph{Maps.} $\rho$, $\nabla^2\rho$ (red solid: concentration, blue dashed: depletion), ELF and $H$ in a plane that
+contains the bond, saved as NPZ (numbers) and PNG (Figure~\ref{fig:au2maps}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/au2_bond_maps.png}
+\caption{Au$_2$ (SFX2C RHF, x2c-SVPall, $R=2.472$\,\AA): $\rho$, the Laplacian, ELF and $H$ in a plane of the bond.
+BCP: $\rho=0.0772$, $\nabla^2\rho=+0.300$, $H=-0.0121$, $|V|/G=1.14$: a shared bond between heavy atoms with a positive
+Laplacian, as typical of metal--metal bonds; $DI=1.356$, formal bond order 1.}
+\label{fig:au2maps}
+\end{figure}
+
+\section{Results}
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& $\rho_{\mathrm{BCP}}$ & $\nabla^2\rho_{\mathrm{BCP}}$ & $DI$ & bond order & $N(A)$\\\midrule
+N$_2$ RHF/cc-pVTZ & 0.7238 & $-3.532$ & 3.038 & 3 (formal) & 6.999996\\
+C$_2$ CASSCF(8,8)/cc-pVDZ & 0.3154 & & 2.103 & 2.166 (EBO) &\\
+Au$_2$ GHF/X2C x2c-SVPall & 0.0773 & 0.299 & 1.360 & 1 (formal) & 78.99967\\
+Au$_2$ SFX2C RHF x2c-SVPall & 0.0772 & 0.300 & 1.356 & 1 (formal) & 78.99967\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Dissociation curves}
+\begin{lstlisting}
+! CASSCF(12,12) SFX2C ANO-RCC QED
+%bond
+  scan 1,2,1.6,4.6,16             # Cr-Cr from 1.6 to 4.6 A in 16 points
+end
+* xyz 0 1
+  Cr 0 0 0
+  Cr 0 0 1.68
+*
+\end{lstlisting}
+Every point of the scan is analysed; the scan folder keeps a CSV and a JSON (energy, $\Delta E$, all BCP descriptors,
+$N$, $LI$, $DI$, $DI$ by symmetry class, formal and effective bond orders), the curves as PNG and an animation of the
+maps as the bond breaks (Figure~\ref{fig:n2scan}).
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/n2_scan.png}
+\caption{N$_2$, RHF/cc-pVDZ, scanned from 0.9 to 2.1\,\AA: energy, $\rho$, $\nabla^2\rho$ and $H$ at the BCP, the
+delocalization index and the formal bond order. $\rho_{\mathrm{BCP}}$ falls from 1.06 to 0.074 and the Laplacian
+changes sign near 1.8\,\AA, but a single determinant cannot dissociate a triple bond: the energy keeps rising far above
+the dissociation limit and $DI$ stays at 3.03 even at 2.1\,\AA. For curves that dissociate, use a multireference step
+(\cli{CASSCF(n,m)}, \cli{NEVPT2(n,m)}); the analysis then reports the effective bond order of the natural orbitals at
+every point.}
+\label{fig:n2scan}
+\end{figure}
+
+\section{Every AIMAll property: \texttt{AIMProperties}}
+\cli{AIMProperties} (\cli{-{}-aim-properties}, \cli{\%bond aim true}) adds, for homonuclear dimers, everything that
+AIMAll's \cli{.sum} file contains, with AIMAll's names and definitions, and writes it as \cli{<name>\_aim.sum} (the
+AIMAll layout) and in the JSON:
+\begin{itemize}[nosep]
+\item at every critical point (the NACPs are located by Newton steps; with Gaussian functions they are displaced
+from the nuclei by $\sim10^{-5}$\,bohr): $V$, $G$, $K$, $L$, $V_{\mathrm{nuc}}$, $V_{en}=-\rho V_{\mathrm{nuc}}$,
+$V_{rep}=V-V_{en}$, $\nabla^2V$, $\nabla^2V_{en}$, $\nabla^2V_{rep}$, $\nabla^2G$, $\nabla^2K$, the eigenvalues and
+eigenvectors of the stress tensor $\sigma=\frac14\nabla\nabla\rho-\sum_kn_k\re\nabla\psi_k^\dagger\nabla\psi_k$,
+the Ehrenfest force density $-\nabla\cdot\sigma$ and the electrostatic potentials ESP, ESPe, ESPn;
+\item per atom: $q$, $L$, $K$, $K_{\mathrm{Scaled}}=K\,E/K(\mathrm{Mol})$, the intra-atomic and bond dipoles
+($\mu_{\mathrm{Bond}}(A|B)=q(A|B)(\ve R_A-\ve R_{\mathrm{BCP}})$, the definition AIMAll uses), the traceless quadrupole
+tensor and its eigensystem, the radial moments $R^{-2}\dots R^{+2}$ and the radial distortion moments
+$GR^{-2}\dots GR^{+2}$; the virial-based $T(A)$, $V_{en}(A)$, $V_{en}(A,A)$; the Feynman forces $F_n$, $F_{en}$,
+$F_{nn}$ and energies $V_n$, $V_{en}$, $V_{nn}$; the basin-integrated Ehrenfest force and basin virial
+($EhF(A)$, $V_b(A)$, $V_s(A)=V(A)-V_b(A)$) and the surface-integrated ones (flux of $\sigma$ through the interatomic
+surface); $N(A)$, $LI(A)$, $DI$, $D_2$ pair counts;
+\item the interatomic surface: its area above $\rho=0.0004$, 0.001 and 0.002 and the integrals of $\rho$, $G$, $K$,
+$L$, $\nabla^2\rho$, $V$ over it;
+\item the isodensity surfaces 0.0004, 0.001, 0.002: each atom's area and every ESP statistic of AIMAll (integral,
+maximum, minimum, average, mean absolute deviation, variance, and the same over the positive and negative regions),
+the volumes and the electrons inside;
+\item with \cli{IQA} (nonrelativistic states) the IQA tables (intra- and interatomic energies, Coulomb and
+exchange--correlation parts).
+\end{itemize}
+All fields are analytic in the spinors up to the fourth derivative (the fifth AO derivative needed by the small
+component in $\nabla^2K$ is a central difference of the analytic fourth). The kinetic and stress densities are the
+Schr\"odinger forms summed over the four components; for a Dirac state they are the nonrelativistic definitions
+applied to the relativistic density, not the Dirac stress tensor.
+
+\paragraph{Checks.} The summary ends with internal checks: $N(A)+N(B)$ against $N$; $L(A)$; the basin and surface
+Ehrenfest forces (equal by Gauss's theorem: $|EhF-EhF_s| = 1.2\times10^{-4}$ for N$_2$, $8.6\times10^{-6}$ for Li$_2$
+X2C); the surface virial by both routes ($6\times10^{-6}$); the flux of $\nabla\rho$ through the mid-plane ($10^{-13}$).
+The basin integral of $-\nabla\cdot\sigma$ converges slowly near the nuclei; the surface route is the accurate one.
+
+\begin{warn}[Heteronuclear molecules]
+The exact mid-plane partition exists only for homonuclear dimers (and only when the state keeps the inversion
+symmetry; the summary reports the zero-flux check). For heteronuclear molecules the BCP descriptors, the orbital
+picture and the maps are computed, and the atomic properties come from \cli{catrina-engine}, whose zero-flux surfaces
+are general.
+\end{warn}

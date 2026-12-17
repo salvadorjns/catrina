@@ -1,0 +1,138 @@
+\chapter{The self-test}\label{ch:g-selftest}
+
+The self-test runs \emph{every} kind of calculation CATRINA can do, each as its own job on the cluster, and tells you
+which passed. Two sets exist: \texttt{test-catrina.zip} (water, 326 cards) and \texttt{test-catrina-pbh4.zip} (PbH$_4$
+and PbH, 165 cards, where relativity matters). Run one after every installation or update.
+
+\section{What happens after \texttt{./self-test.sh}}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\node[dark] (s) at (0,0) {./self-test.sh};
+\node[g,fill=cdcyan!10,draw=cdcyan!70!black] (f) at (3,0) {find CATRINA\\(\texttt{/tmpu} first)};
+\node[g,fill=cdcyan!10,draw=cdcyan!70!black] (p) at (6.1,0) {probe job on a\\compute node};
+\node[comp] (c) at (9.6,0) {controller loop\\(every minute)};
+\node[bad] (stop) at (6.1,-1.9) {stop:\\\texttt{PROBLEM.txt}\\says why};
+\node[ana,text width=4.6cm,align=left,font=\sffamily\scriptsize] (loop) at (9.9,-2.1) {1. fewer than 8 jobs? send the next card\\
+2. a job ended? check it (by job id)\\3. copy its files to \texttt{logs/PASS|FAIL|...}\\4. rewrite \texttt{REPORT.txt} and the bundle\\
+5. beat (\texttt{state/heartbeat})};
+\node[you] (br) at (5.6,-3.5) {breaker: 4 jobs in a row\\with an empty\\log $\to$ stop};
+\node[grey] (cr) at (9.9,-4.5) {cron \emph{reloj}: every 10 min,\\restarts a dead controller};
+\draw[arr] (s)--(f); \draw[arr] (f)--(p); \draw[arr] (p)-- node[above,small]{OK} (c);
+\draw[arr,rosa] (p) -- node[left,small,text width=2.0cm,align=right]{the node cannot see the folders} (stop);
+\draw[arr] (c) -- (loop); \draw[arr] (loop.east) -- ++(0.35,0) |- ([yshift=1mm]c.east);
+\draw[arr,densely dashed] (loop.west) -- (br.east); \draw[arr,densely dashed] (cr) -- (loop);
+\end{tikzpicture}
+\caption{The self-test controller. It runs in the background on the login node (\texttt{nohup}), keeps at most 8 jobs
+in \texttt{q\_residual}, and survives logouts; the cron entry removes itself at the end.}
+\end{figure}
+
+\section{The life of one card}
+\begin{center}
+\begin{tikzpicture}[st/.style={g,font=\sffamily\scriptsize\bfseries,minimum width=1.6cm,minimum height=0.55cm}]
+\node[st,fill=black!8] (w) at (0,0) {WAIT};
+\node[st,fill=cdcyan!10,draw=cdcyan!70!black] (pe) at (2.8,0) {PEND};
+\node[st,comp] (r) at (5.6,0) {RUN};
+\node[st,ana] (ok) at (9.6,1.3) {PASS};
+\node[st,bad] (fa) at (9.6,0.4) {FAIL};
+\node[st,you] (ga) at (9.6,-0.5) {GAP};
+\node[st,you] (ti) at (9.6,-1.4) {TIMEOUT};
+\node[st,fill=black!4] (nr) at (5.6,-2.1) {NOT RUN};
+\draw[arr] (w) -- node[above,small]{bsub} (pe); \draw[arr] (pe) -- (r);
+\draw[arr,rosa] (r.north) to[out=110,in=70] node[above,small]{preempted: sent again (5$\times$)} (pe.north);
+\draw[arr] (r) -- node[sloped,above,small]{all checks} (ok.west); \draw[arr] (r) -- (fa.west);
+\draw[arr] (r) -- node[sloped,above,small]{clear refusal} (ga.west); \draw[arr] (r) -- node[sloped,below,small]{time limit} (ti.west);
+\draw[arr] (pe.south) |- node[below,small,pos=0.75]{deadline reached} (nr);
+\end{tikzpicture}
+\end{center}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}lX@{}}
+\toprule
+PASS & exit 0, \emph{CATRINA TERMINATED NORMALLY}, every SCF converged, no exception or NaN, what the card must produce is
+in the log, and the energy agrees with the reference within $10^{-5}\,\Eh$ (CASSCF: $5\times10^{-4}$, or lower)\\
+FAIL & anything else; \texttt{logs/FAIL/<id>/FAILURE.txt} says what and why, with LSF's reason if LSF killed it\\
+GAP & a combination CATRINA does not do yet, refused with its message (that refusal is what is tested)\\
+TIMEOUT & stopped at its run limit (\emph{INTERRUPTED by SIGUSR1}): too slow for the test, not wrong\\
+NOT RUN & still waiting when the deadline (\texttt{DEADLINE=06:45}) arrived\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Running it}
+\begin{gok}{Self-test on Miztli}
+\begin{terminal}[Miztli login node]
+cd /tmpu/jsma_g/<user>                       # the test folder must be under /tmpu too
+unzip test-catrina-pbh4.zip && cd test-catrina-pbh4
+./self-test.sh                               # start (runs until every card is done)
+./self-test.sh watch                         # live progress; Ctrl+C leaves it running
+./self-test.sh status                        # the summary once
+./self-test.sh only 'pb_4c_|pb_corr_'        # a subset (regular expression on the ids)
+./self-test.sh retry-failed                  # only the FAIL ones again
+./self-test.sh stop          # stop sending;  stop --kill also kills the running jobs
+DEADLINE=06:45 WALL_CAP=120 ./self-test.sh   # finish by 06:45, at most 120 min per card
+\end{terminal}
+\end{gok}
+
+\section{What it leaves}
+\begin{center}
+\begin{tikzpicture}[f/.style={font=\ttfamily\scriptsize,anchor=west,draw=black!40,fill=white,inner sep=1.5pt},d/.style={font=\sffamily\scriptsize,anchor=west,text=black!60}]
+\node[font=\ttfamily\scriptsize,anchor=west] at (0,0) {test-catrina-pbh4/};
+\draw[black!60] (0.60,-0.15) -- (0.60,-0.45) -- (1.00,-0.45);
+\node[f] (n1) at (1.00,-0.45) {REPORT.txt};
+\node[d] at (n1.east) {\ the summary: read this first};
+\draw[black!60] (0.60,-0.60) -- (0.60,-0.90) -- (1.00,-0.90);
+\node[f] (n2) at (1.00,-0.90) {report.csv};
+\node[d] at (n2.east) {\ one row per card (spreadsheet)};
+\draw[black!60] (0.60,-1.05) -- (0.60,-1.35) -- (1.00,-1.35);
+\node[f] (n3) at (1.00,-1.35) {catrina-selftest-logs.tar.gz};
+\node[d] at (n3.east) {\ the small file to send back};
+\draw[black!60] (0.60,-1.50) -- (0.60,-1.80) -- (1.00,-1.80);
+\node[f] (n4) at (1.00,-1.80) {PROBLEM.txt};
+\node[d] at (n4.east) {\ only if it had to stop};
+\draw[black!60] (0.60,-1.95) -- (0.60,-2.25) -- (1.00,-2.25);
+\node[f] (n5) at (1.00,-2.25) {cards/};
+\node[d] at (n5.east) {\ the 165 input cards};
+\draw[black!60] (0.60,-2.40) -- (0.60,-2.70) -- (1.00,-2.70);
+\node[f] (n6) at (1.00,-2.70) {logs/};
+\draw[black!60] (1.50,-2.85) -- (1.50,-3.15) -- (1.90,-3.15);
+\node[f] (n7) at (1.90,-3.15) {PASS/\textless{}id\textgreater{}/};
+\node[d] at (n7.east) {\ log, err, out, the card};
+\draw[black!60] (1.50,-3.30) -- (1.50,-3.60) -- (1.90,-3.60);
+\node[f] (n8) at (1.90,-3.60) {FAIL/\textless{}id\textgreater{}/FAILURE.txt};
+\node[d] at (n8.east) {\ why it failed};
+\draw[black!60] (1.50,-3.75) -- (1.50,-4.05) -- (1.90,-4.05);
+\node[f] (n9) at (1.90,-4.05) {GAP/   TIMEOUT/};
+\draw[black!60] (0.60,-4.20) -- (0.60,-4.50) -- (1.00,-4.50);
+\node[f] (n10) at (1.00,-4.50) {state/};
+\node[d] at (n10.east) {\ controller: heartbeat, job ids, controller.log};
+\draw[black!60] (0.6,-0.3) -- (0.6,-4.5);
+\end{tikzpicture}
+\end{center}
+\begin{logfile}{REPORT.txt (head; a short deadline test on the build machine)}
+CATRINA SELF-TEST  -  2026-12-16 01:06:12
+built 2026-12-16 00:37 from CATRINA 7ecbb56   queue q_residual, 8 cores, 172800 MB per job, at most 8 jobs in the queue
+3 cases: 3 finished (1 PASS, 0 FAIL, 0 GAP = not implemented yet, 2 TIMEOUT = too slow, 0 NOT RUN by the deadline)
+[########################################] 100%
+
+CATEGORY                                PASS  FAIL  GAP  SLOW  RUN  WAIT
+14 Four-component                          0     0    0     1    0     0
+15 Four-component correlation              0     0    0     1    0     0
+18 Explicit errors (must be rejected)      1     0    0     0    0     0
+\end{logfile}
+\begin{gwarn}{Precautions}
+\begin{itemize}[nosep]
+\item Both CATRINA-cluster and the test folder under \texttt{/tmpu} (the probe stops the test at once otherwise).
+\item The test uses \texttt{q\_residual}: when the cluster is busy jobs wait or are preempted; a full set takes from
+hours to a night. Four-component PbH$_4$ cards are the slowest.
+\item Do not delete \texttt{state/} while it runs; use \texttt{./self-test.sh stop}.
+\end{itemize}
+\end{gwarn}
+\begin{gnote}{What the self-test has caught so far}
+\begin{errtable}
+149 FAIL with a PASS verdict inside & the compute nodes' clocks are 2 min behind the login node & matching verdicts by LSF job id (7ecbb56)\\\midrule
+UHF CASSCF at $-47\,\Eh$ & the state drifted to a quartet and diverged; the result was accepted & \texttt{fix\_spin}, tight convergence, refuse unconverged (7ecbb56)\\\midrule
+Gaussian step: empty output & no g16 on the node; nothing ran but nothing failed & an explicit error listing the Gaussian modules (7ecbb56)\\\midrule
+PbH4 X2C 3400 Eh too low & decoupling in a contracted basis & decontracted one-electron Hamiltonians (7ecbb56)\\\midrule
+catrina-env.sh: No such file & installation in \texttt{/baul1} & the probe job and \texttt{/tmpu} (b5fde09)\\
+\end{errtable}
+\end{gnote}

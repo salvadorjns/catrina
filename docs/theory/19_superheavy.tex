@@ -1,0 +1,41 @@
+% ==========================================================================================
+\chapter{Superheavy elements up to $Z=172$}\label{ch:superheavy}
+
+CATRINA accepts every element up to $Z=172$, the limit beyond which the 1s$_{1/2}$ level of a finite nucleus
+dives into the negative-energy continuum (the supercritical charge, $Z_{\mathrm{cr}}\approx 170$--$173$
+\cite{pyykko2011}). Elements 119--172 are written with their IUPAC systematic symbols \cite{iupac1979}
+(\cli{Uue} 119, \cli{Ubn} 120, \cli{Ubu} 121, \dots, \cli{Usb} 172) or with the atomic number:
+\begin{lstlisting}
+! DHF Fermi QED catrina-sh-3z
+* xyz 0 1
+  Ubn  0.0 0.0 0.0
+  Ubn  0.0 0.0 3.40
+*
+\end{lstlisting}
+
+\paragraph{Nuclei.} No isotope of these elements is known. CATRINA continues the convention used up to oganesson
+(the longest-lived known isotope, $^{294}$Og) along the same $A/Z$ ratio, $A = \mathrm{round}(294Z/118)$, and takes
+the nuclear radius from the formula of Visscher and Dyall \cite{visscher1997},
+$r_{\mathrm{rms}} = 0.836A^{1/3} + 0.570$\,fm. \cli{\%nucleus masses} (\cli{-{}-nuclear-mass-numbers}) overrides it. A finite
+nucleus is mandatory: with a point nucleus the 1s$_{1/2}$ Dirac level does not exist above $Z=137$. Above $Z=172$
+CATRINA refuses the molecule.
+
+\paragraph{Basis sets.} No published Gaussian basis covers $Z>118$; Dyall's 2z/3z/4z sets \cite{dyall2007} end at Og.
+CATRINA generates uncontracted sets (\cli{catrina-sh-2z/3z/4z}; asking for \cli{dyall-v3z} on such an element selects
+them) from the Og exponents: an exponent $a$ becomes $a\,s(a)$ with $s=(Z/118)^2$ for core-like exponents
+($a\ge 50$\,bohr$^{-2}$, which scale as $Z^2$ for a hydrogen-like ion), $s=1$ for valence exponents ($a\le1$) and a
+log-linear switch between; two diffuse s, two p and one d functions continue each set geometrically for the 8s, 8p and
+7d shells, and for $Z\ge121$, where 5g spinors become occupied (shell order $8s<5g\le8p_{1/2}<6f<7d<9s$
+\cite{pyykko2011}), a well-tempered g set spanning the 5f/6f region is added. The provenance of every run marks these
+sets as \emph{CATRINA-generated, not energy-optimized}: check the convergence of every result with 2z, 3z and 4z.
+
+\paragraph{Example.} The atom Ubn (element 120), SFX2C RHF with the generated 2z set: $E = -56944.83\,\Eh$, HOMO (8s)
+$-0.187\,\Eh$ (5.09\,eV). Without the diffuse functions the 8s orbital came out unbound (positive HOMO); with them
+it is bound, as the Dirac--Fock calculations of Pyykk\"o predict.
+
+\begin{warn}[Honest limits]
+Superheavy chemistry is a research frontier: the basis sets are generated, not optimized; the effective QED
+potentials (Chapter~\ref{ch:qed}) were fitted and validated for $Z\le 100$ (Flambaum--Ginges) or $29\le Z\le83$
+(Pyykk\"o--Zhao), and their accuracy for $Z>118$ is not established; the nuclear charge distributions are
+extrapolated. Use these calculations to compare trends (with and without QED, 2z/3z/4z), not as benchmarks.
+\end{warn}

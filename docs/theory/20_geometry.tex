@@ -1,0 +1,58 @@
+% ==========================================================================================
+\chapter[Geometry at every level]{Geometry at every level: optimization, frozen atoms and frequencies}\label{ch:geomfull}
+
+\cli{Opt} and \cli{Freq} work with \emph{every} method of CATRINA: any Hamiltonian (NR to Dirac--Coulomb--Breit),
+finite nuclei and every QED potential, every correlated method (MP2 to CCSD(T), CASSCF, NEVPT2, MRCISD, DMRG),
+solvent and embedding. The energy that is optimized is the energy the step reports, with everything in it; the
+gradients and the Hessian are central finite differences of that energy (step $10^{-3}$\,bohr, $2\times10^{-3}$ for
+correlated methods, the SCF converged to $10^{-11}\,\Eh$ at every displaced geometry, each started from the orbitals
+of the reference point). A plain SCF in vacuum with the default nucleus uses the faster driver of the SCF energy alone
+(also by finite differences, with IR intensities from the dipole derivatives); as soon as the step has correlation, a
+Fermi nucleus, QED, Gaunt/Breit, recoil, a solvent, an embedding, a field or frozen atoms, the derivatives are those
+of the complete step. There are no analytic gradients: the cost is $6N$ (gradient) and about $18N^2$ (Hessian) energies
+of the step for $N$ atoms, which is why the diatomic path below is so much cheaper.
+
+\section{Frozen atoms}
+Atoms whose coordinates must not move are given as
+\begin{lstlisting}
+! HF X2C x2c-SVPall Opt Freq
+%geom
+  Constraints {C 0 C} {C 2:4 C} end      # ORCA style: atoms 1 and 3-5 (0-based)
+  freeze 1,2                             # or: 1-based atoms
+end
+\end{lstlisting}
+(\cli{-{}-freeze 1,3,4,5} on the command line). The optimization (BFGS) moves only the other Cartesian coordinates.
+Bond, angle and dihedral constraints (\cli{\{B \dots\}}, \cli{\{A \dots\}}, \cli{\{D \dots\}}) are refused with a
+message: use frozen atoms or a scan.
+
+\section{Frequencies and imaginary modes}
+After an optimization \cli{Freq} computes the Hessian with the same energy. With frozen atoms it is the
+\emph{partial Hessian} of the free atoms: the frozen atoms are fixed masses, the translations disappear, and the rigid
+rotations about the frozen atoms (when one or two are frozen) are projected out; without frozen atoms the six (five)
+Eckart translations and rotations are removed. Every log reports the number of imaginary frequencies; modes below
+$-20$\,cm$^{-1}$ are counted as imaginary (smaller ones are numerical noise of the finite differences). 0 means
+that the structure is a minimum with respect to the free coordinates. Water (RHF/STO-3G) with the oxygen frozen:
+2088.1, 4054.6 and 4237.1\,cm$^{-1}$, no imaginary mode.
+
+\section{Diatomic molecules}
+For two atoms the driver works with $R$ only: Newton steps on $E(R)$, then the spectroscopic constants from a
+fourth-order fit around $R_e$ (separate step of 0.02\,bohr for the anharmonicity):
+\[
+\omega_e = \frac{1}{2\pi c}\sqrt{\frac{k}{\mu}},\qquad
+B_e = \frac{\hbar}{4\pi c\,\mu R_e^2},\qquad
+\omega_e x_e = -\frac32 B_e\Big(a_2 - \frac54 a_1^2\Big),\quad
+a_1 = \frac{R_e k_3}{3k},\ a_2 = \frac{R_e^2 k_4}{12k},
+\]
+with $k, k_3, k_4$ the second, third and fourth derivatives of the energy (Dunham \cite{dunham1932}). H$_2$,
+CCSD/cc-pVDZ: $R_e = 0.760892$\,\AA, $\omega_e = 4382.46$, $\omega_e x_e = 119.25$, $B_e = 57.78$\,cm$^{-1}$.
+The optimized geometry is written to \cli{<name>\_opt.xyz} and to the JSON.
+
+\section{Scans: dissociation curves}
+\begin{lstlisting}
+%geom
+  Scan B 0 1 = 1.0, 4.0, 13       # bond 1-2 from 1.0 to 4.0 A in 13 points (0-based atoms, as ORCA)
+end
+\end{lstlisting}
+(\cli{-{}-scan 1,2,1.0,4.0,13}, 1-based). Each point runs in its own folder \cli{<name>\_scan/pNNN}, starts from the
+orbitals of the previous point and, with more than two atoms, is a relaxed scan: atoms 1 and 2 are frozen and the
+others optimized. With a bond analysis (Chapter~\ref{ch:bonds}) every point is analysed and the curves are drawn.

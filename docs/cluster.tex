@@ -19,15 +19,15 @@ and the precompiled zquatev, and builds the folder \cli{catrina-cluster/} (about
 CATRINA, one launcher per program in \cli{bin/}, \cli{catrina-env.sh}, a \cli{README.txt} and test files
 (\cli{examples/h2.cin}, \cli{h2\_miztli.sh}, \cli{h2\_nibi.sh}). No graphical interface is included.
 \begin{lstlisting}
-# on the login node (internet needed only now):
-bash CATRINA_v1.0_cluster.sh --dir $HOME/catrina-cluster
+# on the login node (internet needed only now); on Miztli under /tmpu, which the compute nodes see:
+bash CATRINA_v1.0_cluster.sh --dir /tmpu/<group>/<user>/catrina-cluster
 # or on your Linux computer, then upload one file:
 bash CATRINA_v1.0_cluster.sh --pack                    # catrina-cluster/ and catrina-cluster.tar.gz (~0.8 GB)
 scp catrina-cluster.tar.gz user@cluster:
 ssh user@cluster 'tar xzf catrina-cluster.tar.gz'
 # then, on the cluster:
-echo 'source $HOME/catrina-cluster/catrina-env.sh' >> ~/.bashrc
-source $HOME/catrina-cluster/catrina-env.sh
+echo 'source /tmpu/<group>/<user>/catrina-cluster/catrina-env.sh' >> ~/.bashrc
+source /tmpu/<group>/<user>/catrina-cluster/catrina-env.sh
 catrina-pack            # what is installed: Python, glibc, libraries, cores and memory seen
 \end{lstlisting}
 The folder is relocatable (it can live anywhere and be moved). It does not touch \cli{module} environments;
@@ -56,16 +56,16 @@ Nothing is loaded with \cli{module}; the script only sources \cli{catrina-env.sh
 #BSUB -J h2
 #BSUB -o h2.%J.out
 #BSUB -e h2.%J.err
-#BSUB -n 16
-#BSUB -R "span[ptile=16]"
-#BSUB -M 64000        # 64 GB per node (in MB)
-#BSUB -q q_htc
+#BSUB -q q_residual
+#BSUB -n 8
+#BSUB -R "span[ptile=8]"
+#BSUB -M 59186176     # 57.8 GB: Miztli's LSF counts -M in KB (lsf.conf has no LSF_UNIT_FOR_LIMITS)
 #BSUB -wa USR1        # 5 minutes before the time limit CATRINA saves and stops cleanly
 #BSUB -wt 5
-cd $LS_SUBCWD
-source $HOME/catrina-cluster/catrina-env.sh
-export CATRINA_NPROCS=16
-export CATRINA_MEMORY=57GB                   # LSF does not tell the memory: ~90 % of -M
+cd $LS_SUBCWD         # under /tmpu
+source /tmpu/<group>/<user>/catrina-cluster/catrina-env.sh
+export CATRINA_NPROCS=8
+export CATRINA_MEMORY=52GB                   # LSF does not tell the memory: ~90 % of -M
 exec catrina h2.cin > h2.log
 \end{lstlisting}
 \begin{lstlisting}
@@ -88,8 +88,8 @@ exec catrina h2.cin > h2.log                 # cores and memory come from Slurm
 \noindent Both scripts are in \cli{catrina-cluster/examples}. Both ran with the test schedulers of
 \cli{tests/fake\_scheduler} (the H$_2$ input: PBE0 optimization, CCSD(T)/DKH2 and MP2 natural orbitals) from a
 \cli{catrina-cluster} built by the installer and unpacked into another folder. On 11 December 2026 the Miztli
-script ran the H$_2$ input on a compute node (\cli{q\_residual}, 8 cores) and terminated normally in 56~s; the
-Nibi job was waiting in the queue when this manual was built.
+script ran the H$_2$ input on a compute node (\cli{q\_residual}, 8 cores) and terminated normally in 56~s, and on 15 December
+2026 the 326 cards of the water self-test ran there (Section~\ref{sec:selftest}); the Nibi job was waiting in the queue when this manual was built.
 
 While the job runs, \cli{h2.log} and the files of every step are written in the folder where the job was
 submitted, line by line as the calculation produces them: follow it with \cli{tail -f h2.log}, as with ORCA.
@@ -184,7 +184,8 @@ when it arrives CATRINA stops the running program, copies everything back and th
 again to continue (Section~\ref{sec:cchk}).
 For Slurm it requests \cli{-{}-nodes=1 -{}-ntasks=1 -{}-cpus-per-task=N -{}-mem=M} (or
 \cli{-{}-mem-per-cpu}) and \cli{-{}-time}, plus \cli{-{}-account}, \cli{-{}-partition} and
-\cli{-{}-mail-type=END} when given; for LSF \cli{-n N -R "span[hosts=1]" -W} and the queue; for PBS
+\cli{-{}-mail-type=END} when given; for LSF \cli{-n N -R "span[hosts=1]" -W} and the queue (on Miztli \cli{-R "span[ptile=N]"} and \cli{-M} in the
+unit of \cli{LSF\_UNIT\_FOR\_LIMITS} of \cli{lsf.conf}, KB when it is not set); for PBS
 \cli{-l select=1:ncpus=N:mem=M}. The memory is always written explicitly, because Nibi otherwise gives
 only 256~MB per core. Inside the job it exports \cli{CATRINA\_NPROCS} and \cli{CATRINA\_MEMORY} (90\,\% of
 the requested memory, to leave room for the operating system), switches the interface and the pictures to
@@ -214,14 +215,17 @@ results back. \ui{Copy} and \ui{Save as .sh} keep it; \ui{Submit now} runs steps
 computer when it has the scheduler, or through \cli{ssh} when a login is given.
 
 \section{What has and has not been tested}
-The commands, scripts and resource handling were tested on a Linux computer with test versions of
-\cli{sbatch}, \cli{squeue}, \cli{bsub} and \cli{bjobs} that run the job at once with the environment
-variables of Slurm and LSF (\cli{tests/fake\_scheduler}), and the folder built by CATRINA-cluster was unpacked elsewhere and run in an
-empty environment (no \cli{PYTHONPATH}, no Python of the system). They have not yet been run on Nibi
-or Miztli themselves, nor through a real \cli{ssh} connection, nor on a system with glibc as old as~2.17.
-For LSF the memory is requested per core with \cli{-R "rusage[mem=\ldots]"}; Miztli's public guide does not
-document a memory directive, so there CATRINA also limits itself (\cli{CATRINA\_MEMORY}) and the queue and node
-type decide the memory available; if Miztli moves to Slurm, use \cli{-{}-cluster slurm}.
+The commands, scripts and resource handling were tested on a Linux computer with test versions of \cli{sbatch},
+\cli{squeue}, \cli{bsub} and \cli{bjobs} that run the job at once with the environment variables of Slurm and LSF
+(\cli{tests/fake\_scheduler}; for the self-test an asynchronous LSF with job states, slots and run limits,
+\cli{tests/fake\_lsf}). On Miztli (LSF, CentOS~7, glibc~2.17) CATRINA-cluster was installed and the H$_2$ example job
+ran and terminated normally on a compute node; on Nibi (Slurm) it was installed on top of the cluster's modules. On
+Miztli the ORCA steps of the self-test ran with the cluster's ORCA~6 and passed; the Gaussian step found no \cli{g16}
+on the compute node and now stops with a message that lists the Gaussian modules there (it has not yet run with
+Gaussian). On Miztli the memory limit is \cli{\#BSUB -M}, which LSF~9.1 counts in KB because \cli{lsf.conf} sets no
+\cli{LSF\_UNIT\_FOR\_LIMITS}; \cli{catrina-submit} reads \cli{lsf.conf} and writes \cli{-M} in its unit
+(\cli{CATRINA\_LSF\_UNIT=MB} overrides it). On other LSF clusters the memory is requested per core with
+\cli{-R "rusage[mem=\ldots]"}; if Miztli moves to Slurm, use \cli{-{}-cluster slurm}.
 
 \section{The log files}
 Every CATRINA log now begins with a banner in the spirit of Gaussian and ORCA: the Catrina, the name in
@@ -229,3 +233,74 @@ block letters, the version, the build and the program, the references to cite fo
 computer, cores, memory limit and batch job. Sections are framed titles, and the log ends with
 \cli{CATRINA TERMINATED NORMALLY} (or \cli{\ldots WITH ERRORS}) and the total run time, so
 \cli{grep "TERMINATED NORMALLY" *.log} checks a whole campaign.
+
+\section{The self-test: every calculation, on the cluster}\label{sec:selftest}
+\cli{test-catrina.zip} (built by \cli{python tools/make\_selftest.py -{}-zip}) holds one input card for every
+combination of what CATRINA computes, all on water (the cation for open shells, benzene for aromaticity): the SCF
+references (RHF, UHF, GHF, RKS, UKS, GKS) with every one-electron Hamiltonian (NR, SFX2C, X2C, X2C-SNSO, DKH1, DKH2,
+ZORA, ZORA-SO); DHF and DKS with Coulomb, Gaunt and Breit and point, Gaussian and Fermi nuclei; QED and nuclear
+recoil on every kind of reference; 22 functionals and grids; exact, Cholesky and RI integrals; 26 basis sets,
+relativistic and decontracted ones included, per-element and your own; the twelve correlation methods on six
+references (scalar, DKH2, open shell, X2C spinors, four-component, four-component with Gaunt); natural orbitals;
+optimizations, frequencies, isotopes, Raman and thermochemistry; excited states; NMR, polarizabilities, field
+gradients, fields, g tensors, hyperfine tensors and Pauli corrections; IBO, Fukui, ELF and aromaticity; IQA of SCF
+and correlated wave functions; solvation, embedding and point charges; molecular dynamics; QTAIM of every kind of
+wave function; chained steps, restarts and reuse; ORCA and Gaussian steps with the cluster's own programs; the
+errors CATRINA must refuse with a clear message; and the clean stop at the time limit. \cli{./self-test.sh list}
+prints them all. Part~I, Chapter~\ref{ch:g-selftest}, shows it in pictures. On Miztli:
+\begin{lstlisting}
+unzip test-catrina.zip && cd test-catrina
+./self-test.sh            # start; CATRINA-cluster is found by itself (or CATRINA_HOME=/path ./self-test.sh)
+./self-test.sh watch      # live: progress, jobs in the queue, last results
+./self-test.sh status     # the summary now
+./self-test.sh only 'corr_|qed_'     # a subset; retry-failed; stop [--kill]
+\end{lstlisting}
+Every card is its own job in \cli{q\_residual} with 8 cores and the largest memory a node of the queue has (the
+queue's \cli{MEMLIMIT}, otherwise 90\,\% of the smallest node of the queue from \cli{lshosts}; \cli{MEM\_MB} changes
+it). A controller (\cli{selftest/daemon.sh}, in the background with \cli{nohup}) keeps at most 8 jobs in the queue.
+Its first job is a short probe on a compute node: it checks that the node sees CATRINA-cluster and the test folder
+(on Miztli both must be under \cli{/tmpu}: the compute nodes do not see \cli{/baul1}); if not, the controller stops
+at once and writes why in \cli{PROBLEM.txt}, and it also stops if four jobs in a row end without CATRINA writing
+anything. \cli{q\_residual} is preemptable: a preempted case is sent again (up to five times) and does not count as
+a failure. \cli{\#BSUB -M} is written in the unit of \cli{LSF\_UNIT\_FOR\_LIMITS} of \cli{lsf.conf} (KB when it is
+absent, as in LSF~9.1). When a job ends it checks it, copies its files into \cli{logs/PASS/<id>} or
+\cli{logs/FAIL/<id>}, rewrites the report and sends the next case, until all are done. It beats every minute; a
+cron entry checks it every 10 minutes and starts it again if it stopped, and removes itself at the end.
+
+A case passes when \cli{catrina} exits 0 and its log ends with \cli{CATRINA TERMINATED NORMALLY}, no step program
+failed, no SCF reports \cli{converged: False}, no output holds a Python exception or a NaN energy, what the case
+must produce is in the log (the correlated energy, the thermochemistry, the excited states, the QTAIM status,
+\ldots), and the final energy agrees within $10^{-5}\,\Eh$ with the reference computed when the test was built. The
+cases that must be refused pass when CATRINA stops with the expected message. Each failure gets a
+\cli{FAILURE.txt}: what failed and why, LSF's own reason when LSF killed the job, the input, and the last lines of
+every relevant file. \cli{REPORT.txt}, \cli{report.csv} and \cli{catrina-selftest-logs.tar.gz} (the summary, every
+failure and the summary of every passed job: the small file to send back) are rewritten after every job. The
+combinations CATRINA does not do yet (four-component recoil, NEVPT2 with spin--orbit coupling, two-component
+CASSCF) are separate: they pass as GAP when CATRINA stops with its clear message, and are listed apart.
+
+Before the zip was made, the whole matrix ran on the build machine (2 cores, 7.8\,GB) through the asynchronous test
+LSF of \cli{tests/fake\_lsf}: it found and fixed the errors of the mass numbers of \cli{\%nucleus}, of the (T)
+cross-check with Gaunt or QED, of active spaces the molecule cannot hold, of the results of freeze-and-thaw
+embedding and of Gaussian route lines, and added QCISD/QCISD(T) for UHF, X2C and four-component references and
+four-component CASSCF. In the end every case passed or was a GAP there, except the ORCA and Gaussian steps (no ORCA
+or Gaussian on that machine) and the IQA of the MP2 wave function, which needs more memory than the machine had;
+they are for Miztli to answer.
+
+\paragraph{The first run on Miztli (15 December 2026).} The 326 water cards ran on \cli{q\_residual}: 167 PASS, 152
+FAIL and 6 GAP. 149 of the failures were not failures: the job had checked itself and written PASS, but the compute
+nodes' clocks are about two minutes behind the login node, so the controller judged the verdict file older than the
+job and examined the job again without it. The controller now matches verdicts by LSF job id and never compares
+file times. The three real failures were fixed: a UHF CASSCF that drifted to a quartet and diverged (its unconverged
+energy, $-47\,\Eh$, was accepted; CASSCF now keeps the spin, converges tightly and refuses an unconverged result), a
+closed-shell CASSCF that found a different solution (accepted now when it is lower), and the Gaussian step (no
+\cli{g16} on the node; now an explicit error). The ORCA steps passed with Miztli's ORCA.
+
+\paragraph{The PbH$_4$ set.} \cli{test-catrina-pbh4.zip} (\cli{python tools/make\_selftest.py -{}-set pbh4 -{}-zip})
+repeats the matrix on PbH$_4$ (Pb--H 1.75\,\AA, $T_d$) and the PbH radical with the all-electron x2c-SVPall basis,
+165 cards: SCF with every Hamiltonian and reference, nuclei and QED, functionals, integrals, Pb basis sets, excited
+states, properties, correlation on scalar and spinor references, geometry, QTAIM/IQA, four-component SCF,
+correlation and QTAIM, chained steps and two errors (an ECP basis on Pb and an active space larger than the
+basis). Building it found the error of the relativistic one-electron Hamiltonians in a contracted basis
+(Chapter~\ref{ch:g-ladder}). \cli{DEADLINE=HH:MM} and \cli{WALL\_CAP=minutes} bound the run: no card is sent in the
+last ten minutes, cards still running at the deadline are stopped and marked NOT RUN, and a card that reaches its
+own limit is TIMEOUT (too slow, not wrong). Its results on Miztli are pending.

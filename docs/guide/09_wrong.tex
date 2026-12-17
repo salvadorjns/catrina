@@ -1,0 +1,58 @@
+\chapter{When something goes wrong}\label{ch:g-wrong}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[q/.style={grey,text width=3.6cm},a/.style={text width=4.2cm,align=left,font=\sffamily\scriptsize}]
+\node[q] (q1) at (0,0) {is there a \texttt{name.log}?};
+\node[q] (q2) at (0,-1.25) {does it end with \emph{TERMINATED NORMALLY}?};
+\node[q] (q3) at (0,-2.5) {\emph{INTERRUPTED by SIGUSR1}?};
+\node[q] (q4) at (0,-3.75) {a line \emph{CATRINA failed: \dots}?};
+\node[bad,a] (a1) at (4.7,0) {no: the job never started CATRINA. Read \texttt{name.\%J.err}; on Miztli check \texttt{/tmpu} (Chapter~\ref{ch:g-cluster})};
+\node[ana,a] (a2) at (4.7,-1.25) {yes: the results are good; look at the SUMMARY};
+\node[you,a] (a3) at (4.7,-2.5) {time limit: submit the same card again, it continues};
+\node[comp,a] (a4) at (4.7,-3.75) {the message says what; the tables below say why; details in the \texttt{\_step<n>\_<method>.err} file it names};
+\node[bad,text width=8.4cm,align=left,font=\sffamily\scriptsize] (a5) at (2.4,-5.1) {the log just stops: the job was killed from outside.
+\texttt{bjobs -l <id>} / \texttt{sacct -j <id>}: \texttt{TERM\_MEMLIMIT} (memory), \texttt{TERM\_PREEMPT} (\texttt{q\_residual}),
+\texttt{TERM\_RUNLIMIT} without \texttt{-wa USR1}};
+\foreach \i in {1,2,3,4} \draw[arr] (q\i) -- (a\i);
+\draw[arr] (q1) -- node[right,small]{yes} (q2); \draw[arr] (q2) -- node[right,small]{no} (q3);
+\draw[arr] (q3) -- node[right,small]{no} (q4); \draw[arr] (q4) -- node[right,small]{no} (q4|-a5.north);
+\end{tikzpicture}
+\caption{Four questions find almost every problem.}
+\end{figure}
+
+\section{All the common errors in one place}
+\begin{gwarn}{Installation}
+\begin{errtable}
+Disk quota exceeded & installed in HOME & install in \texttt{/tmpu} (Miztli) or \texttt{\$PROJECT} (Nibi)\\\midrule
+libssl.so.1.1: cannot open shared object & broken Python module of the cluster & nothing: the installer works around it\\\midrule
+rdkit-noinstall & placeholder package of the Alliance & nothing: replaced by the installer\\\midrule
+gzip: stdin: unexpected end of file & incomplete download of the installer & download again\\
+\end{errtable}
+\end{gwarn}
+\begin{gwarn}{Cards}
+\begin{errtable}
+unknown keyword 'X' (did you mean y?) & misspelling & the suggestion\\\midrule
+9 electrons cannot have multiplicity 1 & charge/multiplicity & $2S+1$\\\midrule
+basis 'def2-SVP' uses an ECP for Pb & ECP basis, heavy atom & all-electron basis\\\midrule
+active space (n,m) larger than the molecule & CAS too big & fewer orbitals\\\midrule
+NEVPT2 is available for rhf/uhf (scalar) references & GAP combination & see Figure~\ref{fig:g-corr}\\\midrule
+\%geom: bond/angle/dihedral constraints are not available yet & \texttt{\{B \dots\}} constraint & freeze atoms (\texttt{\{C i C\}}, \texttt{freeze 1,2}) or a \texttt{Scan} line\\\midrule
+--current-density: closed-shell nonrelativistic rhf/rks states & induced currents of a relativistic or open-shell state & the NR closed-shell density (Chapter~\ref{ch:currents})\\
+\end{errtable}
+\end{gwarn}
+\begin{gwarn}{Jobs}
+\begin{errtable}
+catrina-env.sh: No such file or directory & folder in \texttt{/baul1} & \texttt{/tmpu}\\\midrule
+TERM\_MEMLIMIT & \texttt{-M} too small or in the wrong unit & KB on Miztli; \texttt{catrina-submit} writes it right\\\midrule
+TERM\_PREEMPT & \texttt{q\_residual} & submit again\\\midrule
+(killed, signal 9) & out of memory & more memory, \texttt{FrozenCore}, RI, smaller basis\\\midrule
+CASSCF(n,m) did not converge & difficult CASSCF & natural orbitals first, CASCI\\\midrule
+CATRINA: neither g16 nor g09 is on PATH & no Gaussian on the node & \texttt{@load} the module in the block\\\midrule
+CATRINA: orca not found & no ORCA module loaded & \texttt{@load ...orca/6} in the \texttt{\%orca} block\\
+\end{errtable}
+\end{gwarn}
+\begin{gok}{Ask for help with everything needed}
+Send the card, \texttt{name.log}, the \texttt{.err} file the error names and the scheduler's output
+(\texttt{name.\%J.out/.err}). For the self-test, \texttt{catrina-selftest-logs.tar.gz} has all of it.
+\end{gok}

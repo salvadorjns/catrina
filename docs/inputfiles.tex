@@ -88,11 +88,17 @@ Hamiltonian & \cli{X2C} (spinors: RHF$\to$GHF automatically), \cli{X2C-SNSO SFX2
 \cli{DHF}/\cli{DKS} are four-component; \cli{Gaunt Breit}; \cli{Fermi Uehling PointNucleus}\\
 Integrals, SCF & \cli{RI RIJK RIJCOSX} (density fitting), \cli{CD} (Cholesky); \cli{LooseSCF NormalSCF TightSCF
 VeryTightSCF ExtremeSCF}; \cli{Grid0}--\cli{Grid9}, \cli{DefGrid1}--\cli{3}\\
-Jobs & \cli{Opt Freq NumFreq Raman NMR Polar EFG EPR} (g tensor) \cli{IBO Fukui ELF Pauli IQA QTAIM}\\
+Jobs & \cli{Opt Freq NumFreq Raman NMR Polar EFG EPR} (g tensor) \cli{IBO Fukui ELF Pauli IQA QTAIM}; optimization
+and frequencies work at every level (Chapter~\ref{ch:geomfull}); \cli{Scan} and frozen atoms in \cli{\%geom}\\
+Bonds, currents & \cli{BondAnalysis} (bond of a dimer, \cli{\%bond}), \cli{AIMProperties} (every AIMAll property of a
+homonuclear dimer), \cli{CurrentDensity} (GIAO induced current density, \cli{\%current})\\
 Correlation & \cli{MP2 CISD QCISD QCISD(T) CCSD CCSD(T) FCI}; \cli{CASCI(n,m) CASSCF(n,m) NEVPT2(n,m)
 MRCISD(n,m) DMRG(n,m)}; \cli{FrozenCore NoFrozenCore}; \cli{NatOrbs}, \cli{UNO}\\
-Nuclei, QED & \cli{Fermi PointNucleus}, \cli{QED} (Uehling vacuum polarization), \cli{Recoil} (normal and
-specific mass shifts), \cli{DCG DCB} (four-component Dirac--Coulomb--Gaunt/--Breit)\\
+Nuclei, QED & \cli{Fermi PointNucleus}; \cli{QED} (Uehling vacuum polarization + Flambaum--Ginges self-energy +
+Wichmann--Kroll), or the single terms \cli{Uehling}/\cli{VP}, \cli{SelfEnergy}/\cli{FGSE}, \cli{PZSE} (Pyykk\"o--Zhao),
+\cli{WK}; \cli{Recoil} (normal and specific mass shifts), \cli{DCG DCB} (four-component Dirac--Coulomb--Gaunt/--Breit)\\
+Elements & H to element 172: IUPAC symbols (\cli{Uue}, \cli{Ubn}, \dots) or atomic numbers for $Z>118$, with
+generated basis sets (Chapter~\ref{ch:superheavy})\\
 Basis & \cli{Decontract} (all), or \cli{:unc} after a name (\cli{dyall-v3z:unc}, \cli{H "cc-pVTZ:unc"})\\
 Excited states, solvent & \cli{TD(n)}, \cli{CIS(n)}, \cli{TDA}; \cli{CPCM(water)}, \cli{COSMO(\ldots)},
 \cli{PCM(\ldots)}\\
@@ -123,6 +129,12 @@ wavefunction cas}), \cli{\%md} (\cli{steps dt temperature thermostat tau}) & as 
 \cli{\%qtaim} & any \cli{catrina-engine} option (\cli{integration promega5}, \cli{correlated gccsd},
 \cli{cas 2,4}, \cli{interaction breit}, \cli{quality fine}, or \cli{-{}-any-option value})\\
 \cli{\%moinp "x.cchk"} & starting orbitals (ORCA's MORead)\\
+\cli{\%nucleus} & \cli{model point|gaussian|fermi}, \cli{uehling}, \cli{qed}, \cli{selfenergy fg|pz},
+\cli{wichmannkroll}, \cli{magnetic false} (no magnetic self-energy term), \cli{recoil}, \cli{masses}\\
+\cli{\%geom} & ORCA's \cli{Constraints \{C 0 C\} \{C 2:4 C\} end} (0-based) or \cli{freeze 1,2} (1-based): frozen atoms;
+\cli{Scan B 0 1 = 1.0, 4.0, 13 end}: a dissociation curve\\
+\cli{\%bond} & \cli{atoms 1 2}, \cli{scan 1,2,1.0,4.0,13}, \cli{aim true}\\
+\cli{\%current} & \cli{ring 1,2} (several lines: several bonds), \cli{height 1.0} (bohr), \cli{field 0,0,1}\\
 \cli{\%options} & any \cli{catrina-scf} option, written as on the command line\\
 \bottomrule
 \end{tabularx}
@@ -157,8 +169,9 @@ RHF/UHF with NR, DKH1, DKH2, ZORA, SFX2C1e & MP2, CISD, QCISD, QCISD(T) (RHF), C
 CASSCF, NEVPT2 (PySCF, spin-adapted), MRCISD and DMRG (spin-orbital engine)\\
 GHF with X2C1e, X2C1e-SNSO, ZORA-SO (spin--orbit) & MP2, CISD, CCSD, CCSD(T), FCI, CASCI, MRCISD, DMRG
 (spinor engine of CATRINA, complex Kramers-unrestricted)\\
-DHF (four-component, Coulomb/Gaunt/Breit, Gaussian/Fermi nuclei, Uehling) & the same, on no-pair
-four-component integrals over the positive-energy spinors\\
+DHF (four-component, Coulomb/Gaunt/Breit, Gaussian/Fermi nuclei, QED) & the same, on no-pair
+four-component integrals over the positive-energy spinors, and four-component CASSCF (with electron--positron
+rotations)\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -167,13 +180,19 @@ Breit the interaction enters the correlation through the orbitals (mean field); 
 the Coulomb one, as in RELCCSD, and the difference between the reference-determinant and SCF energies is
 reported. On H$_2$ the test suite checks that CISD, CCSD, CCSD(T), MRCISD(2,4) and FCI agree (two electrons)
 for scalar, X2C and four-component references, and that the Uehling potential changes the four-component
-energy. Not available: the self-energy part of QED (only vacuum polarization is included) and a relativistic
-(Shabaev) recoil operator (the recoil is the nonrelativistic mass-shift operator of the SCF density).
+energy. The QED potentials (vacuum polarization, self-energy, Wichmann--Kroll; Chapter~\ref{ch:qed}) enter every
+Hamiltonian and therefore every correlated method. Not available: a relativistic (Shabaev) recoil operator (the
+recoil is the nonrelativistic mass-shift operator of the SCF density, so \cli{Recoil} works with RHF/UHF/GHF/KS
+references, not DHF); NEVPT2 with spin--orbit coupling; and two-component (X2C/GHF) CASSCF (four-component CASSCF
+is available). CATRINA stops with that message; the self-test lists them as GAP.
 
 All relativistic basis families of the Basis Set Exchange are available offline: Dyall (v, cv, ae, and the
 augmented ones, 2z--5z), ANO-RCC, ANO-R, ANO-DK3, x2c-*all (and -2c), cc-pVnZ-DK/-DK3/-X2C and their
 core-valence and augmented forms, Sapporo-DKH3, SARC-DKH2/-ZORA, SARC2, Jorge DKH/ZORA, TZP-ZORA and ATZP-ZORA. Any of them, or your own,
-can be decontracted.
+can be decontracted. Independently of that, the X2C, SFX2C, X2C-SNSO and DKH1/2 one-electron Hamiltonians are always
+built in the primitive (decontracted) basis and projected onto the contracted functions, as in PySCF and the other
+relativistic programs; in a contracted basis the decoupling overbinds heavy atoms by thousands of hartree
+(Chapter~\ref{ch:g-ladder}). Basis sets with an effective core potential are refused: CATRINA is all-electron.
 
 \section{Steps run by ORCA or Gaussian: CATRINA as master of ceremonies}
 A step written as an \cli{\%orca} or \cli{\%gaussian} block is given, exactly as written, to that program of the
@@ -200,8 +219,9 @@ $new_job                                 # CATRINA: four-component FCI with Gaun
 * read
 \end{lstlisting}
 \noindent Outside the block such a step takes only \cli{QTAIM} (and \cli{\%qtaim}, \cli{\%pal}, \cli{\%maxcore}).
-The ORCA path was tested with a stand-in program that writes ORCA's files; it has not yet run with the real ORCA
-of Nibi or Miztli, and the Gaussian path has not been run yet.
+The ORCA path ran with the real ORCA 6 of Miztli in the self-test (December 2026) and passed. The Gaussian path has not
+run with Gaussian yet: on Miztli's compute nodes no \cli{g16} was found, and CATRINA now stops with a message that names
+the Gaussian modules it can see instead of producing an empty step.
 
 \section{Your own basis functions}
 \begin{lstlisting}

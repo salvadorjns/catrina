@@ -1,0 +1,103 @@
+\chapter{The correlation map}\label{ch:g-corr}
+
+A correlated calculation has two parts: the \emph{reference} (the SCF and its Hamiltonian,
+Chapter~\ref{ch:g-ladder}) and the \emph{method} that adds correlation on top of it. Figure~\ref{fig:g-corr} is the
+full grid: green cells run, orange cells are combinations CATRINA does not do yet and refuses with a clear message
+(the self-test checks that message and calls them GAP).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.92cm,y=0.85cm]
+\foreach \m [count=\i] in {MP2,CISD,QCISD,QCISD(T),CCSD,CCSD(T),FCI,CASCI,CASSCF,NEVPT2,MRCISD,DMRG}
+  \node[rotate=60,anchor=south west,font=\ttfamily\scriptsize] at (\i-0.25,0.45) {\m};
+\foreach \r/\lab [count=\j] in {0/{RHF, UHF\\NR DKH ZORA SFX2C},1/{GHF (spinors)\\X2C X2C-SNSO ZORA-SO},2/{DHF (4c)\\Coulomb Gaunt Breit}}{
+  \node[small,anchor=east,align=right] at (0.3,-\r) {\lab};
+  \foreach \i in {1,...,12} \node[g,fill=anafill,draw=analine!80,minimum width=0.8cm,minimum height=0.68cm] (c\j\i) at (\i,-\r) {};
+}
+\node[g,fill=youfill,draw=marigold,minimum width=0.8cm,minimum height=0.68cm,font=\sffamily\tiny,text=marigold!80!black] at (9,-1) {GAP};
+\node[g,fill=youfill,draw=marigold,minimum width=0.8cm,minimum height=0.68cm,font=\sffamily\tiny,text=marigold!80!black] at (10,-1) {GAP};
+\node[g,fill=anafill,draw=analine!80,minimum width=0.8cm,minimum height=0.68cm,font=\sffamily\tiny] at (9,-2) {4c};
+\node[g,fill=youfill,draw=marigold,minimum width=0.8cm,minimum height=0.68cm,font=\sffamily\tiny,text=marigold!80!black] at (10,-2) {GAP};
+\node[g,fill=anafill,draw=analine!80,minimum width=0.5cm,minimum height=0.3cm] at (2,-2.9) {}; \node[small,anchor=west] at (2.4,-2.9) {runs};
+\node[g,fill=youfill,draw=marigold,minimum width=0.5cm,minimum height=0.3cm] at (4.5,-2.9) {}; \node[small,anchor=west] at (4.9,-2.9) {refused with a message (GAP)};
+\end{tikzpicture}
+\caption{Which correlation method runs on which reference. Scalar references use PySCF's spin-adapted solvers
+(MRCISD and DMRG the spin-orbital engine); spinor and four-component references use CATRINA's complex
+Kramers-unrestricted engine. Four-component CASSCF includes electron--positron rotations.}
+\label{fig:g-corr}
+\end{figure}
+
+\section{Counting the active space}
+The pair $(n,m)$ of \texttt{CASSCF(n,m)}, \texttt{NEVPT2(n,m)}, \texttt{MRCISD(n,m)}, \texttt{DMRG(n,m)} is
+\emph{electrons} and \emph{active functions}. What a function is depends on the reference:
+\begin{center}
+\begin{tikzpicture}
+\node[lab] at (1.5,0.7) {RHF/UHF: (4,4) = 4 spatial orbitals};
+\foreach \x in {0,1} {\draw[thick] (\x,0) -- (\x+0.7,0); \draw[-{Latex[length=1.4mm]},cdmin,thick] (\x+0.25,-0.18) -- (\x+0.25,0.28); \draw[-{Latex[length=1.4mm]},rosa,thick] (\x+0.45,0.28) -- (\x+0.45,-0.18);}
+\foreach \x in {2,3} \draw[thick] (\x,0) -- (\x+0.7,0);
+\node[small] at (1.5,-0.55) {each orbital holds $\alpha$ and $\beta$};
+\node[lab] at (9.2,0.7) {X2C/GHF, DHF: (4,8) = 8 spinors};
+\foreach \x in {5.6,6.5,7.4,8.3} {\draw[thick] (\x,0) -- (\x+0.6,0); \draw[-{Latex[length=1.4mm]},marigold!80!black,thick] (\x+0.3,-0.18) -- (\x+0.3,0.28);}
+\foreach \x in {9.2,10.1,11.0,11.9} \draw[thick] (\x,0) -- (\x+0.6,0);
+\node[small] at (9.2,-0.55) {each spinor holds one electron (Kramers pairs side by side)};
+\end{tikzpicture}
+\end{center}
+So the same chemistry is \texttt{CASSCF(4,4)} on RHF and \texttt{MRCISD(4,8)} on X2C. CATRINA checks the count
+before the SCF starts: an active space the basis cannot hold stops the card at once.
+
+\section{Cards}
+\begin{example}[scalar CCSD(T) and NEVPT2 on PbH$_4$]
+\begin{cardfile}{pbh4\_sfx2c\_corr.cin}
+! HF SFX2C x2c-SVPall CCSD(T) FrozenCore
+%pal nprocs 8 end
+%maxcore 7000
+* xyz 0 1
+  Pb   0.000000  0.000000  0.000000
+  H    1.010363  1.010363  1.010363
+  H   -1.010363 -1.010363  1.010363
+  H   -1.010363  1.010363 -1.010363
+  H    1.010363 -1.010363 -1.010363
+*
+$new_job
+! HF SFX2C x2c-SVPall NEVPT2(8,8)
+* read
+\end{cardfile}
+\end{example}
+\begin{example}[spin--orbit: MRCISD on X2C spinors, three roots]
+\begin{cardfile}{pbh\_x2c\_mrci.cin}
+! HF X2C x2c-SVPall MRCISD(3,8)
+%corr nroots 3 end
+* xyz 0 2
+  Pb   0.000000  0.000000  0.000000
+  H    0.000000  0.000000  1.839000
+*
+\end{cardfile}
+\end{example}
+
+\section{How a correlated step reports itself}
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+\node[comp] (a) {SCF\\converged?};
+\node[comp,right=of a] (b) {correlation\\iterations};
+\node[comp,right=of b] (c) {converged?\\right spin?};
+\node[ana,right=of c] (d) {E(CCSD(T))\\E\_corr};
+\node[bad,below=8mm of c,text width=3.4cm] (e) {SystemExit: no energy is reported\\(an unconverged number is never printed as a result)};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)-- node[above,small]{yes} (d); \draw[arr,rosa] (c)-- node[right,small]{no} (e);
+\end{tikzpicture}
+\end{center}
+\begin{gwarn}{CASSCF has many solutions}
+A CASSCF energy is a stationary point, not always the lowest. CATRINA keeps the spin of the state
+(\texttt{fix\_spin}), converges tightly (energy $10^{-11}$, gradient $10^{-6}$, small steps) and refuses an
+unconverged result, but two runs from different orbitals can still end on different solutions. The water self-test
+showed it: two CAS(4,4) solutions 24\,m$\Eh$ apart. Start from natural orbitals (MP2 \texttt{NatOrbs} in a first
+step) and look at the active orbitals in the log before trusting a CASSCF number.
+\end{gwarn}
+\begin{gwarn}{Correlation errors}
+\begin{errtable}
+CASSCF(4,4) did not converge in 200 macro-iterations & flat energy surface, poor start & natural orbitals first; a different active space; CASCI\\\midrule
+CCSD did not converge & near-degenerate reference & a multireference method, or level shift / better SCF\\\midrule
+NEVPT2 is available for rhf/uhf (scalar) references & NEVPT2 asked on spinors & SFX2C + NEVPT2, or X2C + MRCISD\\\midrule
+CASSCF with spin-orbit coupling is available for four-component (dhf) references & CASSCF on X2C spinors & DHF + CASSCF, or X2C + CASCI/MRCISD\\\midrule
+(killed, signal 9) & the integrals did not fit in memory & more memory (\texttt{\%maxcore}), \texttt{FrozenCore}, a smaller basis, RI\\
+\end{errtable}
+\end{gwarn}

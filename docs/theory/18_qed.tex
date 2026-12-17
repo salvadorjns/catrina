@@ -1,0 +1,123 @@
+% ==========================================================================================
+\chapter{Effective quantum electrodynamics}\label{ch:qed}
+
+The Dirac--Coulomb--Breit Hamiltonian misses the radiative corrections of quantum electrodynamics (QED): the
+polarization of the vacuum by the nuclear field and the self-energy of the electron. They are small for light
+atoms, but they grow roughly as $Z^4/n^3$ and are the next correction after Breit for the core of heavy elements
+(for the 1s level of mercury they are several hartree) and the first that matters for the chemistry of
+superheavy elements. CATRINA includes them, as DIRAC does \cite{sunaga2022}, as \emph{effective one-electron
+potentials} added to the nuclear attraction: the same potential enters every Hamiltonian (NR, DKH, ZORA, X2C,
+SFX2C, X2C-SNSO, Dirac--Coulomb, --Gaunt, --Breit) and therefore every SCF, correlated method, property, bond
+analysis and geometry optimization.
+
+\section{The potentials}
+All terms are written with the potential of the finite nucleus, $\Phi(r)$ (Gaussian by default, Fermi with
+\cli{Fermi}), and $c$ the speed of light in atomic units; $\alpha = 1/c$. The potential energy of an electron is
+minus the electrostatic potential of each term.
+
+\begin{definition}[Uehling vacuum polarization]
+The lowest-order vacuum polarization, folded with the nuclear charge distribution $\rho_N$,
+\[
+V_{\mathrm{Ue}}(r) = -\frac{2\alpha}{3\pi}\int \rho_N(\ve r')\,\frac{K_1(2c|\ve r-\ve r'|)}{|\ve r-\ve r'|}\dd\ve r',\qquad
+K_1(x)=\int_1^\infty e^{-xt}\Big(1+\frac{1}{2t^2}\Big)\frac{\sqrt{t^2-1}}{t^2}\dd t .
+\]
+It is attractive and lowers the s levels.
+\end{definition}
+
+\begin{definition}[Flambaum--Ginges self-energy]
+The radiative potential of Flambaum and Ginges \cite{flambaum2005} has three parts:
+\begin{align*}
+V_{\mathrm{HF}}(r) &= A(Z,r)\,\frac{\alpha}{\pi}\,\Phi(r)\,K_e(2cr),\\
+A(Z,r) &= \big(1.071 - 1.976x^2 - 2.128x^3 + 0.169x^4\big)\frac{cr}{cr+0.07(Z\alpha)^2},\qquad x=(Z-80)\alpha,\\
+V_{\mathrm{LF}}(r) &= -B\,Z^4\alpha^3\,e^{-Zr},\qquad B = 0.074 + 0.35\,Z\alpha,\\
+V_{\mathrm{mag}} &= -\frac{\alpha^2}{4\pi}\,i\ve\gamma\cdot\nabla\Big[\Phi(r)\big(K_m(2cr)-1\big)\Big],
+\end{align*}
+with the form factors $K_e$ and $K_m$ of the reference (evaluated by quadrature in $t=\cosh u$). The electric
+terms raise the s levels; the magnetic (anomalous-moment) term couples large and small components. In the
+restricted kinetically balanced basis, $\chi^S = \sigp\chi^L/2c$, it gives the large--small block
+\[
+h^{LS}_{\mu\nu} = -\frac{\alpha^2}{8\pi c}\big[\tr M + i\ve\sigma\cdot(\varepsilon M)\big],\qquad
+M_{kl} = \int \chi_\mu\,(\partial_k F)\,(\partial_l\chi_\nu),\quad F=\Phi(K_m-1),
+\]
+computed from \cli{int1e\_iprinvip}/\cli{int1e\_ipiprinv}-type integrals for the long-range part and by quadrature
+for the short-range part; in X2C the block enters the decoupling (both the spin-free and the spin--orbit parts).
+\end{definition}
+
+\begin{definition}[Wichmann--Kroll and Pyykk\"o--Zhao]
+\cli{WK} adds the simple Wichmann--Kroll potential, $\frac23\frac{2\alpha}{3\pi}\Phi(r)\,\frac{0.092(Z\alpha)^2}{1+(1.62cr)^4}$
+\cite{flambaum2005}. \cli{PZSE} replaces the self-energy by the Gaussian model of Pyykk\"o and Zhao \cite{pyykko2003},
+$V = B e^{-\beta r^2}$ with $B = -48.6116 + 1.53666Z + 0.0301129Z^2$ and $\beta = -12751.3 + 916.038Z + 5.7797Z^2$,
+fitted for $29\le Z\le 83$ (a warning is written outside that range).
+\end{definition}
+
+\section{How they are integrated}
+The QED potentials are short-ranged (the Compton wavelength $1/c$ for the high-frequency terms, $1/Z$ for the
+low-frequency one) and singular-looking near the nucleus. CATRINA integrates them exactly, atom by atom, on radial
+Gauss--Legendre grids (48 points per interval, Lebedev 302 directions) inside a cut-off radius
+($\min(40/Z,5)$~bohr for the low-frequency term), with the AO values and derivatives of PySCF, and caches the
+radial data per element, nucleus and model: an AuH matrix takes 0.7~s instead of 12.7~s.
+
+\section{Usage}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+card & command line & what\\\midrule
+\cli{QED} & \cli{-{}-qed} & Uehling + Flambaum--Ginges (electric + magnetic) + Wichmann--Kroll\\
+\cli{Uehling}, \cli{VP} & \cli{-{}-uehling} & vacuum polarization only\\
+\cli{SelfEnergy}, \cli{FGSE} & \cli{-{}-self-energy fg} & Flambaum--Ginges self-energy\\
+\cli{PZSE} & \cli{-{}-self-energy pz} & Pyykk\"o--Zhao self-energy\\
+\cli{WK} & \cli{-{}-wichmann-kroll} & Wichmann--Kroll\\
+\cli{\%nucleus magnetic false} & \cli{-{}-no-se-magnetic} & drop the magnetic self-energy term\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{example}[QED in a heavy diatomic, and its effect on the bond]
+\begin{lstlisting}
+! HF X2C x2c-SVPall QED Opt Freq BondAnalysis
+* xyz 0 1
+  Au 0 0 0
+  Au 0 0 2.472
+*
+\end{lstlisting}
+The optimization and frequencies use the full energy with QED (Chapter~\ref{ch:geomfull}); comparing with the same card
+without \cli{QED} gives the QED shift of $R_e$, $\omega_e$ and of every bond descriptor.
+\end{example}
+
+\section{Validation}
+\paragraph{Hydrogen-like ions.} \cli{validation/qed/hydrogenic\_qed.py} computes the first-order shifts of the
+one-electron Dirac levels (Gaussian nucleus) and compares them with the all-order QED values of Yerokhin and
+Shabaev \cite{yerokhin2015} ($F(Z\alpha)$ units, $\Delta E = \frac{\alpha}{\pi}\frac{(Z\alpha)^4}{n^3}F\,c^2\,\Eh$):
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+$Z=80$ & Uehling & reference & FG self-energy & reference SE & Wichmann--Kroll (ref.)\\\midrule
+1s & $-0.32453$ & $-0.32444$ & 1.71025 & 1.49548 & 0.01442 (0.01412)\\
+2s & $-0.41776$ & & 2.12391 & 2.05371 & 0.01797\\
+2p$_{1/2}$ & $-0.05115$ & & 0.29300 & 0.18767 & 0.00268\\
+2p$_{3/2}$ & $-0.00320$ & & 0.33910 & 0.26707 & 0.00026\\
+\bottomrule
+\end{tabular}
+\end{center}
+The Uehling potential reproduces the exact first-order value to $3\times10^{-4}$ (relative) and Wichmann--Kroll to
+2\,\%. The Flambaum--Ginges potential is a fit to valence ($n=5$) states and is less accurate for $n=1,2$ (14\,\% for
+1s at $Z=80$; its high-frequency, low-frequency and magnetic parts are 1.092, 0.302 and 0.316 for 1s): that is a
+property of the model, not of its implementation, which reproduces the reference values of Ginges and Berengut
+\cite{ginges2016} for valence states:
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+$F$ (FG, $n=5$) & 5s & ref. & 5p$_{1/2}$ & ref. & 5p$_{3/2}$ & ref.\\\midrule
+Cs & 2.2024 & 2.2027 & 0.0891 & 0.0891 & 0.2540 & 0.2540\\
+Fr & 2.0934 & 2.0939 & 0.3423 & 0.3429 & 0.3438 & 0.3438\\
+\bottomrule
+\end{tabular}
+\end{center}
+\paragraph{Molecules.} For AuH (x2c-SVPall) \cli{-{}-qed} raises the total energy by 16.944\,$\Eh$ (SFX2C) and by
+16.946\,$\Eh$ (GHF/X2C, spin--orbit): the 1s self-energy of gold dominates. The shifts of bond energies,
+distances and properties are obtained as differences with and without \cli{QED}, which cancel the core term.
+
+\begin{warn}[What is approximate]
+The potentials are effective: the self-energy of many-electron atoms is screened only through the orbitals; the
+two-loop corrections and the QED corrections to the electron--electron interaction are not included. The recoil
+correction (\cli{Recoil}) is the nonrelativistic mass-shift operator, not Shabaev's relativistic recoil.
+\end{warn}

@@ -1,0 +1,260 @@
+"""Magnetically induced current density (GIAO) of closed-shell states, as in GIMIC (Juselius, Sundholm & Gauss,
+J. Chem. Phys. 121, 3952 (2004); Fliegl et al., Phys. Chem. Chem. Phys. 13, 20500 (2011)).
+
+For a uniform field B the first-order current density is linear, j(r) = J(r) B, and J = dj/dB is computed per
+field direction tau from the GIAO first-order density matrix of the coupled-perturbed SCF (catrina.nmr):
+
+    j(r) = Re psi^* (-i grad) psi + A rho        (electron probability current; pi = p + A for charge -1)
+
+with London orbitals chi_mu(B) = exp(-(i/2)(B x R_mu).r) chi_mu (PySCF's convention). To first order in B the
+three contributions are
+
+    paramagnetic (CPHF):  sum_{mu nu} D1_{mu nu} chi_mu grad chi_nu                      (D1 real antisymmetric)
+    GIAO phases:          1/4 sum D0_{mu nu} [(e x (R_mu - R_nu)).r] (chi_mu grad chi_nu - chi_nu grad chi_mu)
+    diamagnetic:          1/2 sum D0_{mu nu} chi_mu chi_nu  e x (r - (R_mu + R_nu)/2)
+
+which together are independent of the gauge origin (checked in the tests by translating the molecule). The
+electric current density is -j. Ring-current strengths are integrals of J.n over a half plane that cuts a bond,
+in nA/T (1 au of current per au of magnetic flux density = 28.179 nA/T: CURRENT_AU_TO_NA_PER_T).
+
+Diatropic (aromatic) ring currents circulate clockwise when the field points toward the viewer (GIMIC sign
+convention for the electric current); paratropic ones counterclockwise.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+# 1 au of current per 1 au of magnetic flux density, in nA/T: (e E_h / hbar) / (hbar / (e a0^2))
+CURRENT_AU_TO_NA_PER_T = 6.623618237510e-3 / 2.35051756758e5 * 1e9
+
+
+def first_order_density(scf_obj, result, gauge="giao"):
+    """D1[tau] (3, n, n): real antisymmetric matrices with D(B) = D0 + i sum_tau B_tau D1[tau] for the GIAO (or common
+    origin) magnetic perturbation of a closed-shell nonrelativistic RHF/RKS state (same CPHF as catrina.nmr)."""
+    from catrina import nmr
+    mol = scf_obj.mol
+    if scf_obj.kind != "r" or scf_obj.hamiltonian != "nr":
+        raise NotImplementedError("induced current density: nonrelativistic closed-shell rhf/rks states")
+    C, e, occ = np.asarray(result.mo_coeff), np.asarray(result.mo_energy), np.asarray(result.mo_occ)
+    dm0 = np.asarray(result.dm)
+    o, v = occ > 0, occ == 0
+    Co, Cv = C[:, o], C[:, v]
+    eo, ev = e[o], e[v]
+    ax = scf_obj.ax
+    if gauge == "giao":
+        h10 = -0.5 * mol.intor("int1e_giao_irjxp", 3)
+        vj, vk = nmr._giao_jk(mol, dm0)
+        h10 = h10 + vj - 0.5 * ax * vk
+        if scf_obj.dft:
+            h10 = h10 - nmr.vxc_giao(scf_obj, dm0)
+        h10 = h10 - mol.intor_asymmetric("int1e_ignuc", 3) - mol.intor("int1e_igkin", 3)
+        s10 = -mol.intor_asymmetric("int1e_igovlp", 3)
+    else:
+        with mol.with_common_origin(np.asarray(gauge, float)):
+            h10 = -0.5 * mol.intor("int1e_cg_irxp", 3)
+        s10 = np.zeros_like(h10)
+    h1 = np.einsum("xpq,pi,qj->xij", h10, C, Co)
+    s1 = np.einsum("xpq,pi,qj->xij", s10, C, Co)
+    nocc = Co.shape[1]
+    rhs = -(h1[:, v] - s1[:, v] * eo[None, None, :])
+    D = ev[:, None] - eo[None, :]
+    U = np.zeros((3, C.shape[1], nocc))
+    U[:, o] = -0.5 * s1[:, o]
+
+    def response(Uvo, Uoo):
+        x = np.zeros((C.shape[1], nocc)); x[v] = Uvo; x[o] = Uoo
+        d1 = C @ (2 * x) @ Co.T
+        d1 = d1 - d1.T
+        if ax == 0:
+            return np.zeros_like(Uvo)
+        _, K = scf_obj.eri.jk(d1)
+        return Cv.T @ (-0.5 * ax * K) @ Co
+    for k in range(3):
+        base = response(np.zeros_like(D), U[k, o])
+        U[k, v] = solve_cphf(lambda x: response(x, np.zeros((nocc, nocc))), D, rhs[k] - base, ax == 0)
+    M = np.array([C @ (2 * U[k]) @ Co.T for k in range(3)])
+    return M - M.transpose(0, 2, 1), dm0
+
+
+def solve_cphf(resp, D, b, uncoupled=False, tol=1e-9, max_iter=200):
+    """(D + R) x = b for the imaginary (magnetic) CPHF: R = exchange response, symmetric; preconditioned conjugate
+    gradients with one Fock-like build per iteration (instead of one per virtual-occupied pair)."""
+    if uncoupled:
+        return b / D
+    shp = D.shape
+    Dv = D.reshape(-1)
+
+    def A(x):
+        return Dv * x + resp(x.reshape(shp)).reshape(-1)
+    bv = b.reshape(-1)
+    x = bv / Dv
+    r = bv - A(x)
+    z = r / Dv
+    p = z.copy()
+    rz = r @ z
+    nb = np.linalg.norm(bv) or 1.0
+    for _ in range(max_iter):
+        if np.linalg.norm(r) / nb < tol:
+            break
+        Ap = A(p)
+        alpha = rz / (p @ Ap)
+        x += alpha * p
+        r -= alpha * Ap
+        z = r / Dv
+        rz_new = r @ z
+        p = z + (rz_new / rz) * p
+        rz = rz_new
+    return x.reshape(shp)
+
+
+class CurrentDensity:
+    """J(r)[gamma, tau] = d j_gamma / d B_tau of a closed-shell state (GIAO)."""
+
+    # signs of the three contributions relative to the formulas of the module docstring; fixed by the tests
+    # (gauge-origin independence under translation, diamagnetic atom, aromatic ring current of benzene)
+    S_PARA, S_GIAO, S_DIA = -1.0, 1.0, 1.0
+
+    def __init__(self, scf_obj, result):
+        self.mol = scf_obj.mol
+        self.D1, self.D0 = first_order_density(scf_obj, result, "giao")
+        ao_loc = self.mol.ao_loc_nr()
+        cen = np.zeros((ao_loc[-1], 3))
+        for sh in range(self.mol.nbas):
+            cen[ao_loc[sh]:ao_loc[sh + 1]] = self.mol.bas_coord(sh)
+        self.R = cen                                                     # centre of every AO
+
+    def tensor(self, P, block=2048):
+        """(p, 3, 3) array J[p, gamma, tau] at points P (bohr)."""
+        from pyscf.dft import numint
+        P = np.asarray(P, float).reshape(-1, 3)
+        out = np.zeros((len(P), 3, 3))
+        R = self.R
+        for i0 in range(0, len(P), block):
+            Q = P[i0:i0 + block]
+            a = numint.eval_ao(self.mol, Q, deriv=1)
+            chi, g = a[0], a[1:4]                                        # (p, n), (3, p, n)
+            for tau in range(3):
+                et = np.zeros(3); et[tau] = 1.0
+                # paramagnetic: sum D1 chi_mu grad chi_nu
+                para = np.einsum("pm,mn,gpn->pg", chi, self.D1[tau], g)
+                # GIAO phase term: 1/4 sum D0 [(e x (R_mu - R_nu)).r](chi_mu grad chi_nu - chi_nu grad chi_mu)
+                exR = np.cross(et, R)                                    # (n, 3): e x R_mu
+                fm = Q @ exR.T                                           # (p, n): (e x R_mu).r
+                # sum_mn D0 (f_m - f_n) chi_m grad chi_n  and the transposed term; D0 symmetric
+                t1 = np.einsum("pm,pm,mn,gpn->pg", fm, chi, self.D0, g) - np.einsum("pm,mn,pn,gpn->pg", chi, self.D0, fm, g)
+                giao = 0.25 * 2 * t1                                     # (chi_m grad chi_n - chi_n grad chi_m) doubles
+                # diamagnetic: 1/2 sum D0 chi_m chi_n e x (r - (R_m + R_n)/2)
+                rho = np.einsum("pm,mn,pn->p", chi, self.D0, chi)
+                exr = np.cross(et[None, :], Q)                           # (p, 3)
+                cm = np.einsum("pm,mn,pn,mg->pg", chi, self.D0, chi, exR)   # sum D0 chi chi (e x R_m)
+                dia = 0.5 * (rho[:, None] * exr - cm)                    # (R_m + R_n)/2 symmetric in m, n
+                out[i0:i0 + len(Q), :, tau] = self.S_PARA * para + self.S_GIAO * giao + self.S_DIA * dia
+        return out
+
+
+# ------------------------------------------------------------------------------------------------ analyses
+def ring_current(J, center, through, axis, rmax=10.0, zmax=8.0, nr=96, nz=96, r0=0.0):
+    """Current strength (nA/T) through the half plane that starts on the axis line through ``center``, contains
+    ``axis`` (the field direction) and the point ``through`` (e.g. the midpoint of a ring bond). Positive =
+    diatropic (the electric current, -j, circulates clockwise seen with the field pointing to the viewer).
+    Returns (total, diatropic part, paratropic part, profile along the radial coordinate)."""
+    center, through, axis = (np.asarray(v, float) for v in (center, through, axis))
+    axis = axis / np.linalg.norm(axis)
+    u = through - center
+    u = u - axis * (u @ axis)
+    u /= np.linalg.norm(u)
+    nvec = np.cross(axis, u)                                  # j . (axis x u) > 0  <=>  diatropic
+    xr, wr = np.polynomial.legendre.leggauss(nr)
+    rr = r0 + 0.5 * (rmax - r0) * (xr + 1); wr = 0.5 * (rmax - r0) * wr
+    xz, wz = np.polynomial.legendre.leggauss(nz)
+    zz = zmax * xz; wz = zmax * wz
+    Rg, Zg = np.meshgrid(rr, zz, indexing="ij")
+    P = center[None, :] + Rg.reshape(-1)[:, None] * u + Zg.reshape(-1)[:, None] * axis
+    T = J.tensor(P)
+    jb = np.einsum("pgt,t->pg", T, axis)                      # j for a unit field along the axis
+    flux = (jb @ nvec).reshape(Rg.shape)
+    w2 = np.outer(wr, wz)
+    prof = (flux * wz[None, :]).sum(axis=1) * CURRENT_AU_TO_NA_PER_T       # dI/dr (nA/T per bohr)
+    tot = float((flux * w2).sum()) * CURRENT_AU_TO_NA_PER_T
+    dia = float((np.where(flux > 0, flux, 0) * w2).sum()) * CURRENT_AU_TO_NA_PER_T
+    para = float((np.where(flux < 0, flux, 0) * w2).sum()) * CURRENT_AU_TO_NA_PER_T
+    return {"total_nA_T": tot, "diatropic_nA_T": dia, "paratropic_nA_T": para,
+            "profile_r_bohr": rr.tolist(), "profile_dI_dr_nA_T_per_bohr": prof.tolist()}
+
+
+def plane_field(J, origin, e1, e2, axis, half=8.0, n=81):
+    """In-plane components of j (unit field along ``axis``) on a square grid of the plane origin + s e1 + t e2."""
+    origin, e1, e2, axis = (np.asarray(v, float) for v in (origin, e1, e2, axis))
+    s = np.linspace(-half, half, n)
+    S, Tt = np.meshgrid(s, s, indexing="xy")
+    P = origin[None, :] + S.reshape(-1)[:, None] * e1 + Tt.reshape(-1)[:, None] * e2
+    T = J.tensor(P)
+    jb = np.einsum("pgt,t->pg", T, axis / np.linalg.norm(axis))
+    return {"s_bohr": s, "j1": (jb @ e1).reshape(S.shape), "j2": (jb @ e2).reshape(S.shape),
+            "jn": (jb @ np.cross(e1, e2)).reshape(S.shape)}
+
+
+def draw_current(field, atoms2d, path, title=""):
+    """Streamlines of the electric current density (-j) coloured by its modulus, atoms projected."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    s = field["s_bohr"] * 0.529177210903
+    u, v = -field["j1"], -field["j2"]
+    mag = np.hypot(u, v)
+    fig, ax = plt.subplots(figsize=(6.4, 6.0))
+    im = ax.imshow(np.log10(mag + 1e-8), extent=[s[0], s[-1], s[0], s[-1]], origin="lower", cmap="magma",
+                   vmin=np.log10(mag.max()) - 3, vmax=np.log10(mag.max()))
+    ax.streamplot(s, s, u, v, color="w", density=1.6, linewidth=0.6, arrowsize=0.7)
+    for sym, x, y in atoms2d:
+        ax.plot(x, y, "o", color="#2FB344", ms=4)
+        ax.text(x, y, sym, color="w", fontsize=7, ha="left", va="bottom")
+    fig.colorbar(im, ax=ax, fraction=0.046, label="log10 |J| (au per au field)")
+    ax.set_xlabel("A"); ax.set_ylabel("A"); ax.set_title(title or "induced current density (field toward viewer)")
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+
+
+def animate_current(field, atoms2d, path, frames=48, particles=400, seed=1, step=0.6):
+    """GIF of tracer particles carried by the in-plane electric current (-j): the flow of the induced current."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from PIL import Image
+    from scipy.interpolate import RegularGridInterpolator
+    s = field["s_bohr"]
+    u, v = -field["j1"], -field["j2"]
+    mag = np.hypot(u, v)
+    scale = step * (s[1] - s[0]) / max(np.percentile(mag, 99), 1e-12)
+    iu = RegularGridInterpolator((s, s), u.T, bounds_error=False, fill_value=0.0)
+    iv = RegularGridInterpolator((s, s), v.T, bounds_error=False, fill_value=0.0)
+    rng = np.random.default_rng(seed)
+    w = (mag / mag.sum()).reshape(-1)
+    idx = rng.choice(mag.size, size=particles, p=w)
+    yy, xx = np.unravel_index(idx, mag.shape)
+    pos = np.stack([s[xx], s[yy]], axis=1) + rng.normal(scale=0.2, size=(particles, 2))
+    imgs = []
+    A = 0.529177210903
+    for f in range(frames):
+        vel = np.stack([iu(pos), iv(pos)], axis=1) * scale
+        pos = pos + vel
+        out = (np.abs(pos) > s[-1]).any(axis=1) | (np.hypot(vel[:, 0], vel[:, 1]) < 1e-4)
+        if out.any():
+            k = rng.choice(mag.size, size=int(out.sum()), p=w)
+            y2, x2 = np.unravel_index(k, mag.shape)
+            pos[out] = np.stack([s[x2], s[y2]], axis=1)
+        fig, ax = plt.subplots(figsize=(4.8, 4.8))
+        ax.imshow(np.log10(mag + 1e-8), extent=[s[0] * A, s[-1] * A, s[0] * A, s[-1] * A], origin="lower",
+                  cmap="magma", vmin=np.log10(mag.max()) - 3, vmax=np.log10(mag.max()))
+        ax.plot(pos[:, 0] * A, pos[:, 1] * A, ".", color="#7FDBFF", ms=2.2)
+        for sym, x, y in atoms2d:
+            ax.plot(x, y, "o", color="#2FB344", ms=4)
+        ax.set_axis_off()
+        fig.tight_layout(pad=0)
+        fig.canvas.draw()
+        imgs.append(Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[:, :, :3]))
+        plt.close(fig)
+    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=80, loop=0)

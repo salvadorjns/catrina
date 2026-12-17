@@ -102,15 +102,10 @@ def shielding(scf_obj, result, gauge="giao", nuclei=None):
             return np.zeros_like(Uvo)
         _, K = scf_obj.eri.jk(d1)
         return (Cv.T @ (-0.5 * ax * K) @ Co)
-    nvo = D.size
+    from catrina.currents import solve_cphf
     for k in range(3):
         base = response(np.zeros_like(D), U[k, o])               # response of the fixed occupied-occupied part
-        A = np.zeros((nvo, nvo))
-        for j in range(nvo):
-            ej = np.zeros(nvo); ej[j] = 1.0
-            A[:, j] = response(ej.reshape(D.shape), np.zeros((nocc, nocc))).reshape(-1)
-        A += np.diag(D.reshape(-1))
-        U[k, v] = np.linalg.solve(A, (rhs[k] - base).reshape(-1)).reshape(D.shape)
+        U[k, v] = solve_cphf(lambda x: response(x, np.zeros((nocc, nocc))), D, rhs[k] - base, ax == 0)
     unit = (1.0 / scf_obj._c() ** 2 if hasattr(scf_obj, "_c") else None)
     from pyscf.data import nist
     ppm = nist.ALPHA ** 2 * 1e6

@@ -283,6 +283,54 @@ def _geometry_full(args, mol, log):
     return res
 
 
+def _current_density(args, mol, ctx, log):
+    from catrina import currents as CU
+    s, r = ctx.get("scf"), ctx.get("result")
+    if s is None or r is None or getattr(s, "kind", "") != "r" or args.hamiltonian != "nr":
+        raise SystemExit("--current-density: closed-shell nonrelativistic rhf/rks states for now (the relativistic "
+                         "four-component current density needs magnetically balanced spinors, not implemented yet)")
+    X = mol.atom_coords()
+    cen = X.mean(axis=0)
+    w, V = np.linalg.eigh((X - cen).T @ (X - cen))
+    normal = V[:, 0]
+    if args.current_field:
+        normal = np.array([float(t) for t in args.current_field.split(",")])
+        normal /= np.linalg.norm(normal)
+    e1 = V[:, 2] - normal * (V[:, 2] @ normal); e1 /= np.linalg.norm(e1)
+    e2 = np.cross(normal, e1)
+    log(f"induced current density (GIAO): field along ({normal[0]:+.4f}, {normal[1]:+.4f}, {normal[2]:+.4f})")
+    J = CU.CurrentDensity(s, r)
+    res = {"field_direction": normal.tolist(), "gauge": "GIAO", "units": "au current density per au field"}
+    od, nm_ = _outdir_name(args)
+    stem = od / f"{nm_}_{args.method}"
+    half = float(np.abs((X - cen) @ np.vstack([e1, e2]).T).max()) + 4.0
+    fld = CU.plane_field(J, cen + args.current_height * normal, e1, e2, normal, half=half, n=91)
+    A = 0.529177210903
+    atoms2d = [(mol.atom_pure_symbol(i), float((X[i] - cen) @ e1) * A, float((X[i] - cen) @ e2) * A)
+               for i in range(mol.natm)]
+    np.savez_compressed(f"{stem}_current_plane.npz", **{k: np.asarray(v) for k, v in fld.items()})
+    CU.draw_current(fld, atoms2d, f"{stem}_current.png",
+                    title=f"induced current density, {args.current_height:g} bohr above the plane (field to viewer)")
+    try:
+        CU.animate_current(fld, atoms2d, f"{stem}_current_flow.gif")
+        res["animation"] = f"{stem}_current_flow.gif"
+    except Exception as exc:
+        log(f"(current animation not written: {exc})")
+    res.update({"plane_npz": f"{stem}_current_plane.npz", "map_png": f"{stem}_current.png"})
+    rings = []
+    for pair in [p_ for p_ in (args.ring_current or "").split(";") if p_.strip()]:
+        i, j = (int(t) - 1 for t in pair.split(","))
+        mid = 0.5 * (X[i] + X[j])
+        rc = CU.ring_current(J, cen, mid, normal)
+        rc["bond"] = f"{mol.atom_pure_symbol(i)}{i + 1}-{mol.atom_pure_symbol(j)}{j + 1}"
+        rings.append(rc)
+        log(f"ring current through the bond {rc['bond']}: {rc['total_nA_T']:+.3f} nA/T  (diatropic "
+            f"{rc['diatropic_nA_T']:+.3f}, paratropic {rc['paratropic_nA_T']:+.3f}; positive = diatropic = aromatic)")
+    if rings:
+        res["ring_currents"] = rings
+    return res
+
+
 def _geometry(args, mol, log):
     if _full_level(args) or mol.natm == 2:
         return _geometry_full(args, mol, log)
@@ -620,6 +668,16 @@ def build_parser():
                    help="chemical-bond analysis of the pair I,J (1-based; default 1,2): BCP descriptors, orbital "
                         "(sigma/pi/delta/phi) decomposition, exact QTAIM N/LI/DI for homonuclear dimers, formal/effective "
                         "bond order, maps of rho, Laplacian, ELF, H in the bond plane")
+    p.add_argument("--current-density", action="store_true",
+                   help="magnetically induced current density (GIAO, GIMIC-type; closed-shell nonrelativistic rhf/rks): "
+                        "streamlines and modulus in a plane, an animation of the current flow, ring-current strengths")
+    p.add_argument("--current-field", default="", metavar="X,Y,Z",
+                   help="direction of the magnetic field (default: normal of the best plane through the molecule)")
+    p.add_argument("--current-height", type=float, default=1.0,
+                   help="distance (bohr) of the current-density plane from the molecular plane (default 1)")
+    p.add_argument("--ring-current", default="", metavar="I,J[;K,L]",
+                   help="current strength (nA/T) through the half plane that cuts the bond I-J, from the ring centre "
+                        "(centroid of the molecule) outward; several bonds separated by ';'")
     p.add_argument("--scan", default=None, metavar="I,J,R0,R1,N",
                    help="scan the I-J distance (atoms 1-based) from R0 to R1 Angstrom in N points; every point is the "
                         "complete step (with --bond-analysis, correlation, QED, ...), started from the previous point")
@@ -959,7 +1017,7 @@ def _run(args, p, ctx):
         s = NativeSCF(mol, args.method, args.hamiltonian, args.xc, args.eri, args.cd_tau, args.auxbasis,
                       args.grid_level, args.conv, args.max_iter, log=log, nuclear_model=nmodel, environment=env)
         r = s.kernel(dm0=_guess(args, mol, log))
-        ctx["result"] = r
+        ctx["result"], ctx["scf"] = r, s
         out = {**r.summary(), "orbital_energies": np.asarray(r.mo_energy).tolist(), "history": r.history}
         if getattr(r, "convergence_note", ""):
             out["convergence_note"] = r.convergence_note
@@ -1098,6 +1156,8 @@ def _run(args, p, ctx):
     if args.correlation:
         from catrina import correlation
         out["correlation"] = correlation.run(args, mol, ctx, log)
+    if getattr(args, "current_density", False) or getattr(args, "ring_current", ""):
+        out["current_density"] = _current_density(args, mol, ctx, log)
     if getattr(args, "bond_analysis", None):
         from catrina import bonding
         ij = [int(t) - 1 for t in args.bond_analysis.split(",")]

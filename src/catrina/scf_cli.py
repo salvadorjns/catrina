@@ -836,8 +836,10 @@ def build_parser():
     p.add_argument("--fde-xc", default="", help="nonadditive xc functional (default: --xc, or lda,vwn for HF)")
     p.add_argument("--freeze-thaw", action="store_true", help="relax the environment density too (freeze-and-thaw)")
     p.add_argument("--correlation", default="", type=str.lower,
-                   help="correlated energy on the HF reference: mp2, cisd, qcisd, qcisd(t), ccsd, ccsd(t), fci, "
-                        "casci, casscf, nevpt2, mrcisd, dmrg; with every Hamiltonian (nr, scalar dkh/zora/sfx2c1e, "
+                   help="correlated energy on the HF reference: mp2, mp2.5, mp3, mp4(dq), mp4(sdq), mp4, scs-mp2, "
+                        "sos-mp2, cisd, cisd+q, lccd, lccsd, cepa(1), cepa(3), acpf, aqcc, ccd, ccsd, ccsd(t), qcisd, "
+                        "qcisd(t), bccd, bccd(t), ccsdt, ccsdt(q), ccsdtq, fci, hci, casci, casscf, nevpt2, caspt2, "
+                        "mrcisd, dmrg; with every Hamiltonian (nr, scalar dkh/zora/sfx2c1e, "
                         "spin-orbit x2c1e/zora-so on ghf, four-component dhf with Fermi nuclei, Uehling, Gaunt/Breit)")
     p.add_argument("--cas", default="", help="active space electrons,orbitals for casci/casscf/nevpt2/mrcisd/dmrg "
                                              "(spatial orbitals for rhf/uhf, spinors for ghf/dhf)")
@@ -845,6 +847,9 @@ def build_parser():
                                                       "(noble-gas cores)")
     p.add_argument("--corr-roots", type=int, default=1, help="roots of fci/casci/casscf/mrcisd/dmrg")
     p.add_argument("--dmrg-bond-dim", type=int, default=500, help="DMRG bond dimension")
+    p.add_argument("--cas-guess", default="auto", choices=["auto", "scf", "no"],
+                   help="CASSCF start: auto = SCF orbitals and natural orbitals (MP2 or UHF), lowest kept; scf; no")
+    p.add_argument("--hci-eps1", type=float, default=1e-4, help="heat-bath CI selection threshold (hci)")
     p.add_argument("--recoil", action="store_true",
                    help="nuclear recoil: normal and specific mass shifts (finite nuclear mass) of every nucleus")
     p.add_argument("--natural-orbitals", default="", choices=["", "mp2", "cisd", "ccsd", "uno"],

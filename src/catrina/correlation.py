@@ -5,10 +5,15 @@ SFX2C1e), two-component spin-orbit (X2C1e, X2C1e-SNSO, ZORA-SO) and four-compone
     catrina-scf mo.xyz --method ghf --hamiltonian x2c1e --basis dyall-v2z --correlation ccsd --frozen-core auto
     catrina-scf mo.xyz --method dhf --basis dyall-v2z --correlation mrcisd --cas 2,4 --corr-roots 3
 
-Methods
-    mp2, cisd, qcisd, qcisd(t), ccsd, ccsd(t)          single reference
-    fci                                                 full CI in the basis (frozen core allowed)
-    casci, casscf, nevpt2, mrcisd, dmrg                 multireference, active space --cas electrons,orbitals
+Methods (static: multiconfigurational references; dynamic: everything built on a reference)
+    mp2, mp2.5, mp3, mp4(dq), mp4(sdq), mp4                 Moller-Plesset (catrina.manybody for mp2.5-mp4)
+    scs-mp2, sos-mp2                                        spin-component-scaled MP2 (rhf/uhf)
+    cisd, cisd+q, lccd, lccsd (cepa(0)), cepa(1), cepa(3),  CI and coupled-pair functionals
+      acpf, aqcc
+    ccd, ccsd, ccsd(t), qcisd, qcisd(t)                     coupled cluster / quadratic CI
+    bccd, bccd(t), ccsdt, ccsdt(q), ccsdtq                  Brueckner, full triples and quadruples (rhf; uhf ccsdt)
+    fci, hci                                                full CI; heat-bath selected CI + PT2 (no active space)
+    casci, casscf, nevpt2, caspt2, mrcisd, dmrg             multireference, active space --cas electrons,orbitals
 
 Routes
     restricted / unrestricted scalar references (rhf, uhf with nr, sfx2c1e, dkh1, dkh2, zora): PySCF's
@@ -25,9 +30,17 @@ import time
 
 import numpy as np
 
+from catrina.manybody import METHODS as MANYBODY
+
 SINGLE = ("mp2", "cisd", "qcisd", "qcisd(t)", "ccsd", "ccsd(t)")
-MULTI = ("casci", "casscf", "nevpt2", "mrcisd", "dmrg")
-METHODS = SINGLE + ("fci",) + MULTI
+# closed/open-shell scalar references only (spin-adapted PySCF solvers): spin-component-scaled MP2, full triples
+# and quadruples, Brueckner doubles
+SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)")
+MULTI = ("casci", "casscf", "nevpt2", "caspt2", "mrcisd", "dmrg")
+METHODS = SINGLE + MANYBODY + SCALAR_ONLY + ("fci", "hci") + MULTI
+# static (multiconfigurational reference) and dynamic correlation, as used by the benchmark matrix
+STATIC = ("casci", "casscf", "dmrg", "hci", "fci")
+DYNAMIC = SINGLE + MANYBODY + SCALAR_ONLY + ("nevpt2", "caspt2", "mrcisd")
 
 # core orbitals (spatial) frozen by --frozen-core auto: the noble-gas cores (as ORCA and Gaussian do)
 _CORE_BY_PERIOD = [(2, 0), (10, 1), (18, 5), (36, 9), (54, 18), (86, 27), (118, 43)]
@@ -102,7 +115,11 @@ def run(args, mol, ctx, log):
     _check_cas(method, cas, mol, args)
     if ctx.get("dirac") is not None:
         out = _spinor_route(method, *_dirac_hamiltonian(args, mol, ctx["dirac"]), fc, cas, args, log, spinor=True)
-    elif (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c" or method in ("mrcisd", "dmrg")
+    elif method in SCALAR_ONLY and (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c"):
+        raise SystemExit(f"--correlation {method}: rhf/uhf references (spin-adapted solvers); with spin-orbit "
+                         f"coupling use ccsd(t), qcisd(t), mp4, the coupled-pair methods or fci/hci")
+    elif (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c" or method in ("mrcisd", "dmrg", "hci")
+          or method in MANYBODY or (method == "caspt2" and args.method == "uhf")
           or (args.method == "uhf" and method in ("qcisd", "qcisd(t)"))):
         out = _spinor_route(method, *_ghf_hamiltonian(args, mol, ctx), fc, cas, args, log,
                             spinor=args.method == "ghf")
@@ -193,6 +210,49 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             et = float(qcisd_t.kernel(s, s.ao2mo()))
             out["e_triples"] = et
             out["e_corr"] += et
+    elif method in ("scs-mp2", "sos-mp2"):
+        s = mp.MP2(mf, frozen=frozen)
+        s.kernel()
+        os_, ss_ = _mp2_spin_components(s, unr)
+        cos, css = (1.2, 1.0 / 3.0) if method == "scs-mp2" else (1.3, 0.0)   # Grimme 2003; Jung et al. 2004
+        out.update(e_mp2=float(s.e_corr), e_opposite_spin=os_, e_same_spin=ss_, c_os=cos, c_ss=css)
+        out["e_corr"] = cos * os_ + css * ss_
+    elif method in ("ccsdt", "ccsdt(q)", "ccsdtq"):
+        if method != "ccsdt" and unr:
+            raise SystemExit(f"{method.upper()}: rhf references (PySCF's RCCSDT(Q)/RCCSDTQ); uhf: ccsdt")
+        if getattr(mf, "_eri", None) is None:                      # the CCSDT codes need the AO integrals in core
+            mf._eri = mol.intor("int2e", aosym="s8")
+        if unr:
+            from pyscf.cc import uccsdt as mod
+            s = mod.UCCSDT(mf, frozen=frozen)
+        elif method == "ccsdtq":
+            from pyscf.cc import rccsdtq as mod
+            s = mod.RCCSDTQ(mf, frozen=frozen)
+        else:
+            from pyscf.cc import rccsdt as mod
+            s = mod.RCCSDT(mf, frozen=frozen)
+        s.kernel()
+        if not s.converged:
+            raise SystemExit(f"{method.upper()} did not converge")
+        out["e_corr"] = float(s.e_corr)
+        if method == "ccsdt(q)":
+            from pyscf.cc import rccsdt_q
+            qb, qp = rccsdt_q.kernel(s)
+            out.update(e_quadruples=float(qp), e_quadruples_bracket=float(qb), e_ccsdt_corr=float(s.e_corr))
+            out["e_corr"] += float(qp)
+    elif method in ("bccd", "bccd(t)"):
+        from pyscf.cc import bccd
+        s = cc.CCSD(mf, frozen=frozen)
+        s.conv_tol = 1e-9
+        s.kernel()
+        s = bccd.bccd_kernel_(s, conv_tol_normu=1e-7, max_cycle=50, verbose=0)
+        out["e_corr"] = float(s.e_tot - r.e_tot)
+        out["t1_norm_brueckner"] = float(np.linalg.norm(np.asarray(s.t1, dtype=object).tolist()[0])
+                                         if unr else np.linalg.norm(s.t1))
+        if method == "bccd(t)":
+            et = float(s.ccsd_t())
+            out["e_triples"] = et
+            out["e_corr"] += et
     elif method in ("ccsd", "ccsd(t)"):
         s = cc.CCSD(mf, frozen=frozen)
         s.conv_tol = 1e-9
@@ -216,35 +276,77 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             out["roots_e_total"] = [float(x) for x in e]
     else:                                                          # casci, casscf, nevpt2
         ne, no = cas
-        mc = (mcscf.CASCI if method == "casci" else mcscf.CASSCF)(mf, no, ne)
-        # keep the CI in the spin state of the molecule (otherwise CASSCF can walk into another spin state:
-        # a doublet water cation became a quartet and then diverged)
-        spin_s = 0.5 * int(mol.spin)
-        try:
-            mc.fix_spin_(ss=spin_s * (spin_s + 1))
-        except Exception:
-            pass
-        if method != "casci":
-            mc.max_stepsize = 0.01                                  # small orbital steps: no jumps between minima
-            mc.max_cycle_macro = 200
-            # tight convergence: with PySCF's default (|g| ~ 3e-4) a saddle point of the orbital rotations can be
-            # accepted, and which one depends on round-off (two identical runs gave -74.985 and -75.009 Eh)
-            mc.conv_tol, mc.conv_tol_grad = 1e-11, 1e-6
         nroots = int(getattr(args, "corr_roots", 1) or 1)
-        if nroots > 1:
-            if method == "casci":
-                mc.fcisolver.nroots = nroots
-            else:
-                mc = mc.state_average_([1.0 / nroots] * nroots)
-        res = mc.kernel()
-        if method != "casci" and not mc.converged:
-            raise SystemExit(f"CASSCF({ne},{no}) did not converge in {mc.max_cycle_macro} macro-iterations "
-                             f"(last E = {float(np.atleast_1d(res[0])[0]):.10f} Eh): no energy is reported")
+
+        def make_mc():
+            mc = (mcscf.CASCI if method == "casci" else mcscf.CASSCF)(mf, no, ne)
+            # keep the CI in the spin state of the molecule (otherwise CASSCF can walk into another spin state:
+            # a doublet water cation became a quartet and then diverged)
+            spin_s = 0.5 * int(mol.spin)
+            try:
+                mc.fix_spin_(ss=spin_s * (spin_s + 1))
+            except Exception:
+                pass
+            if method != "casci":
+                mc.max_stepsize = 0.01                              # small orbital steps: no jumps between minima
+                mc.max_cycle_macro = 200
+                # tight convergence: with PySCF's default (|g| ~ 3e-4) a saddle point of the orbital rotations can
+                # be accepted
+                mc.conv_tol, mc.conv_tol_grad = 1e-11, 1e-6
+            if nroots > 1:
+                if method == "casci":
+                    mc.fcisolver.nroots = nroots
+                else:
+                    mc = mc.state_average_([1.0 / nroots] * nroots)
+            return mc
+
+        # CASSCF has several stationary points; the start decides which one is reached (water/STO-3G (4,4): the
+        # SCF orbitals gave -74.976, -74.985 or -75.009 Eh depending on the CI guess). The default tries the SCF
+        # orbitals and the MP2 natural orbitals (restricted) or the UHF natural orbitals (unrestricted) and keeps
+        # the lowest converged solution; the CI start is made deterministic.
+        guesses = [("SCF orbitals", None)]
+        gmode = str(getattr(args, "cas_guess", "auto") or "auto").lower()
+        if method != "casci" and gmode in ("auto", "no"):
+            try:
+                guesses.append(_cas_start_orbitals(mf, unr, frozen))
+            except Exception as exc:                                    # pragma: no cover - guess is optional
+                log(f"  CASSCF: natural-orbital start not available ({exc})")
+            if gmode == "no":
+                guesses = guesses[1:]
+        best, tried = None, []
+        for label, mo0 in guesses:
+            np.random.seed(12345)
+            mc_ = make_mc()
+            res_ = mc_.kernel(mo0) if mo0 is not None else mc_.kernel()
+            e_ = float(np.atleast_1d(res_[0])[0])
+            ok = method == "casci" or mc_.converged
+            tried.append({"start": label, "e_total": e_, "converged": bool(ok)})
+            if method != "casci":
+                log(f"  CASSCF({ne},{no}) from {label}: E = {e_:.10f} Eh" + ("" if ok else " (not converged)"))
+            if ok and (best is None or e_ < best[0] - 1e-9):
+                best = (e_, mc_, res_)
+        if best is None:
+            raise SystemExit(f"CASSCF({ne},{no}) did not converge in 200 macro-iterations from any start "
+                             f"({', '.join(f'{t['start']}: {t['e_total']:.8f}' for t in tried)}): no energy is "
+                             f"reported")
+        _, mc, res = best
+        if len(tried) > 1:
+            out["casscf_starts"] = tried
+            es = [t["e_total"] for t in tried if t["converged"]]
+            if max(es) - min(es) > 1e-6:
+                log(f"  CASSCF: different solutions from different starts (spread {max(es) - min(es):.2e} Eh); "
+                    f"the lowest is kept")
         e = np.atleast_1d(getattr(mc, "e_states", None) if nroots > 1 and method != "casci" else res[0])
         out["e_corr"] = float(e[0] - r.e_tot)
         out["active_space"] = {"electrons": ne, "orbitals": no}
         if len(e) > 1:
             out["roots_e_total"] = [float(x) for x in e]
+        if method == "caspt2":
+            out["e_casscf"] = float(e[0])
+            pt = _caspt2_on_casscf(mol, mc, h, ne, no, log)
+            out.update(e_caspt2_correction=pt["E2"], caspt2_E0=pt["E0"], caspt2_dimension=pt["dimension"],
+                       caspt2_note="IC-CASPT2 (IPEA shift 0) in spin orbitals on the CASSCF orbitals")
+            out["e_corr"] += pt["E2"]
         if method == "nevpt2":
             from pyscf import mrpt
             ept = float(mrpt.NEVPT(mc).kernel())
@@ -262,6 +364,68 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             pass
     out["e_total"] = out["e_reference"] + out["e_corr"]
     return out
+
+
+def _cas_start_orbitals(mf, unr, frozen):
+    """Natural orbitals for a CASSCF start: MP2 natural orbitals (restricted reference) or UHF natural orbitals."""
+    from pyscf import mp
+    if unr:
+        from pyscf import scf
+        dm = np.asarray(mf.make_rdm1())
+        S = mf.get_ovlp()
+        P = dm[0] + dm[1]
+        from scipy.linalg import eigh
+        occ, C = eigh(S @ P @ S, S)
+        return "UHF natural orbitals", C[:, ::-1]
+    s = mp.MP2(mf, frozen=frozen)
+    s.verbose = 0
+    s.kernel()
+    d = s.make_rdm1()                                                   # MO basis
+    occ, U = np.linalg.eigh(d)
+    order = np.argsort(-occ)
+    return "MP2 natural orbitals", np.asarray(mf.mo_coeff) @ U[:, order]
+
+
+def _mp2_spin_components(s, unr):
+    """Opposite-spin and same-spin MP2 correlation energies of a PySCF MP2 object (restricted or unrestricted)."""
+    eris = s.ao2mo()
+    if not unr:
+        t2 = s.t2
+        no = t2.shape[0]
+        ovov = np.asarray(eris.ovov).reshape(no, t2.shape[2], no, t2.shape[2])
+        g = ovov.transpose(0, 2, 1, 3)                                  # (ia|jb) -> [i,j,a,b]
+        e_os = float(np.einsum("ijab,ijab", t2, g).real)
+        e_ss = float(np.einsum("ijab,ijab", t2 - t2.transpose(1, 0, 2, 3), g).real)
+        return e_os, e_ss
+    t2aa, t2ab, t2bb = s.t2
+    na, nb = t2ab.shape[0], t2ab.shape[1]
+    va, vb = t2ab.shape[2], t2ab.shape[3]
+    gaa = np.asarray(eris.ovov).reshape(na, va, na, va).transpose(0, 2, 1, 3)
+    gbb = np.asarray(eris.OVOV).reshape(nb, vb, nb, vb).transpose(0, 2, 1, 3)
+    gab = np.asarray(eris.ovOV).reshape(na, va, nb, vb).transpose(0, 2, 1, 3)
+    e_os = float(np.einsum("ijab,ijab", t2ab, gab).real)
+    e_ss = float(0.25 * (np.einsum("ijab,ijab", t2aa, gaa - gaa.transpose(0, 1, 3, 2)) +
+                        np.einsum("ijab,ijab", t2bb, gbb - gbb.transpose(0, 1, 3, 2))).real)
+    return e_os, e_ss
+
+
+def _caspt2_on_casscf(mol, mc, h, ne, no, log):
+    """IC-CASPT2 on a converged (restricted) PySCF CASSCF/CASCI: spin-orbital Hamiltonian over the CAS orbitals
+    ordered inactive | active | virtual (alpha and beta of each block together)."""
+    from catrina import caspt2
+    C = np.asarray(mc.mo_coeff)
+    n, m = C.shape
+    nc = mc.ncore
+    blocks = [range(0, nc), range(nc, nc + no), range(nc + no, m)]
+    cols = []
+    for b in blocks:
+        cols += [(k, 0) for k in b] + [(k, 1) for k in b]
+    Cs = np.zeros((2 * n, 2 * m))
+    for j, (k, sp) in enumerate(cols):
+        Cs[sp * n:(sp + 1) * n, j] = C[:, k]
+    hmo = Cs.T @ np.kron(np.eye(2), np.asarray(h).real) @ Cs
+    eri = _spinor_ao_eri(mol, Cs.astype(complex))
+    return caspt2.ic_caspt2(hmo, eri, 2 * nc, 2 * no, ne, float(mol.energy_nuc()), log=log)
 
 
 # ------------------------------------------------------------------------------- spinor route
@@ -467,9 +631,42 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
                 out[k] = r[k]
         out["e_total"] = e_ref + out["e_corr"]
         return out
-    if method == "nevpt2":
-        raise SystemExit("NEVPT2 is available for rhf/uhf (scalar) references; with spin-orbit use casci, mrcisd, "
-                         "dmrg or (four-component) casscf")
+    if method in MANYBODY:
+        from catrina import manybody
+        rr = manybody.run(method, H, nf, log=log)
+        out.update({k: v for k, v in rr.items() if k not in ("e_reference",)})
+        out["e_total"] = e_ref + out["e_corr"]
+        return out
+    if method in ("nevpt2", "caspt2"):
+        ne, no = cas
+        no_s = no if spinor else 2 * no
+        Ha = H.fold_core(nf) if nf else H
+        ncore = Ha.nelec - ne
+        if ncore < 0 or ncore + no_s > Ha.n:
+            raise SystemExit(f"active space ({ne},{no}) does not fit")
+        if method == "nevpt2":
+            from catrina import nevpt2 as NV
+            r_ = NV.sc_nevpt2(Ha.h, Ha.eri, ncore, no_s, ne, Ha.ecore, log=log)
+        else:
+            from catrina import caspt2 as CP
+            r_ = CP.ic_caspt2(Ha.h, Ha.eri, ncore, no_s, ne, Ha.ecore, log=log)
+        out.update(e_cas=float(r_["E0"]), e_pt2_correction=float(r_["E2"]),
+                   cas_orbitals="reference (SCF) spinors: CASCI-based " + method.upper(),
+                   active_space={"electrons": ne, "orbitals": no})
+        out["e_corr"] = float(r_["E_total"] - e_ref)
+        out["e_total"] = e_ref + out["e_corr"]
+        return out
+    if method == "hci":
+        from catrina.selected_ci import HeatBathCI
+        Ha = H.fold_core(nf) if nf else H
+        hc = HeatBathCI(Ha.h, Ha.eri, Ha.nelec, Ha.ecore, log=log)
+        eps1 = float(getattr(args, "hci_eps1", 1e-4) or 1e-4)
+        hc.kernel(eps1=eps1)
+        out.update(e_variational=float(hc.e_var[0]), e_pt2_correction=float(hc.e_pt2),
+                   n_determinants=int(hc.dets.shape[0]), hci_eps1=eps1)
+        out["e_corr"] = float(hc.e_tot - e_ref)
+        out["e_total"] = e_ref + out["e_corr"]
+        return out
     if method == "casscf":
         if getattr(args, "_dirac", None) is None:
             raise SystemExit("CASSCF with spin-orbit coupling is available for four-component (dhf) references; for "

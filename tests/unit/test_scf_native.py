@@ -106,5 +106,5 @@ def test_x2c_gold_hydride():
     m = cm.Molecule(symbols=["Au", "H"], coords_bohr=np.array([[0, 0, 0], [0, 0, 1.524 / 0.52917721092]]))
     mol, _, _ = build_pyscf_molecule(m, "dyall-v2z; H=cc-pVDZ", finite_nucleus=True)
     r = NativeSCF(mol, "ghf", "x2c1e").kernel()
-    ref = scf.GHF(mol).x2c1e(); ref.with_x2c.xuncontract = False
+    ref = scf.GHF(mol).x2c1e(); ref.with_x2c.xuncontract = True     # CATRINA decouples in the primitive basis
     assert r.converged and abs(r.e_tot - _ref(ref)) < 1e-8

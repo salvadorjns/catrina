@@ -580,7 +580,7 @@ EXAMPLES = [
       "double-hybrid energy (about -76.354 Eh).",
       (("h2o_rks_scf.json", "double_hybrid block and e_tot"),)),
     E("bench-lih", "corr", "A benchmark matrix: LiH dissociation with four Hamiltonians", "catrina-benchmark",
-      ("--dimer", "Li,H", "--distances", "1.2:4.0:0.4", "--hamiltonians", "nr,dkh2,x2c1e,dc", "--methods",
+      ("--dimer", "Li,H", "--distances", "1.2:4.0:0.7", "--hamiltonians", "nr,dkh2,x2c1e,dc", "--methods",
        "hf,mp2,ccsd(t),casscf,nevpt2", "--cas", "2,2", "--basis", "STO-3G", "--contraction", "both",
        "--workdir", "bench_lih", "--workers", "2"), (),
       "Every Hamiltonian (nonrelativistic, DKH2, spin-orbit X2C and four-component Dirac-Coulomb) x method x "

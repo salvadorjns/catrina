@@ -996,6 +996,12 @@ def _run(args, p, ctx):
     if getattr(args, "qed", False):
         args.uehling, args.wichmann_kroll = True, True
         args.self_energy = args.self_energy or "fg"
+        if args.method not in ("dhf", "dks") and args.hamiltonian not in ("sfx2c1e", "x2c1e", "x2c1e-snso") \
+                and not getattr(args, "no_se_magnetic", False):
+            # the magnetic FG term couples large and small components: only X2C and 4c carry it
+            args.no_se_magnetic = True
+            log(f"QED with {args.hamiltonian}: Uehling + Wichmann-Kroll + electric Flambaum-Ginges self-energy (the "
+                f"magnetic self-energy term needs X2C or four-component Hamiltonians)")
     se = getattr(args, "self_energy", None)
     wk = getattr(args, "wichmann_kroll", False)
     if args.nucleus == "fermi" or args.uehling or se or wk:

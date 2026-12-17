@@ -46,9 +46,61 @@ flow animation (right). Ring current through the C1--C2 bond: $+12.95$\,nA/T (di
 the literature value at this level is about 12\,nA/T. The paratropic current runs inside the ring.}
 \end{figure}
 
-\begin{warn}[Relativistic currents: not yet]
-The current density is computed for closed-shell nonrelativistic RHF/RKS states. A relativistic current density
-(four-component, with the magnetic balance of the small component, as in DIRAC \cite{bast2009}) is not implemented;
-CATRINA refuses \cli{CurrentDensity} with a relativistic Hamiltonian rather than mixing relativistic orbitals with
-nonrelativistic magnetic operators.
-\end{warn}
+\section{Planes, cubes and the ParaView-like tools}
+The map can lie on any plane: \cli{-{}-current-plane atoms:1,2,3} (best plane through atoms, origin at their
+centroid), \cli{points:x,y,z;x,y,z;x,y,z} (three points in \AA, origin at the first), \cli{vectors:o;a;b} (origin and
+two in-plane vectors), or the best plane of the molecule shifted by \cli{-{}-current-height}; \cli{-{}-current-size}
+(\AA) and \cli{-{}-current-points} set the window. Each map is written as \cli{<name>\_current.cplane.npz} (grids
+$J_u$, $J_v$, $J_n$, $|J|$ and the in-plane modulus), \cli{.csv}, \cli{.vtk} (ParaView, with the atoms in
+\cli{\_atoms.vtk}) and \cli{.png}; the log gives the flux through the plane in nA/T. \cli{-{}-current-cube 0.3} adds
+cube files of the three components and $|J|$ on a 0.3\,bohr grid; \cli{-{}-no-current-animation} skips the GIF/MP4.
+In a card: \cli{\%current plane points:0,0,1;1,0,1;0,1,1 size 7 points 81 cube 0.3 noanimation end}.
+
+\cli{catrina-field} (and \ui{Maps $\to$ Calculate} in the interface) works on these planes and cubes:
+\begin{center}\small
+\begin{tabular}{ll}
+\cli{catrina-field calc "A-B" a.cplane.npz b.cplane.npz -o d} & arithmetic ($+\,-\,\times\,/$, powers, \cli{sqrt},
+\cli{abs}, \cli{log}, \ldots)\\
+\cli{catrina-field integrate map.cplane.npz -{}-grid J\_n -{}-region ...} & integral over the plane or a region\\
+\cli{catrina-field flux map.cplane.npz} & flux of the normal component (nA/T)\\
+\cli{catrina-field stats} / \cli{convert} & statistics; conversion to VTK, CSV, cube\\
+\end{tabular}
+\end{center}
+The same works for deformation densities and any map of Chapter~\ref{ch:planes}; expressions are parsed (never
+evaluated as Python).
+
+\section{Open shells}
+For UHF and UKS states the response is solved per spin: the Coulomb response vanishes (the first-order density is
+imaginary) and the exchange response acts within one spin,
+$h^{(1)}_\sigma=-\tfrac12\,\ve r\times\nabla+h^{(1)}_{\rm core}+J^{(1)}[D]-a_xK^{(1)}[D_\sigma]-V^{(1)}_{xc,\sigma}$,
+$G_\sigma[d^{(1)}_\sigma]=-a_xK[d^{(1)}_\sigma]$. The current is the sum of both spins. Checks: UHF equals RHF and UKS
+equals RKS for closed-shell CO; translation invariance of H$_2$O$^+$ to $7.5\times10^{-9}$ (UHF) and
+$9.5\times10^{-10}$ (UKS). A spatially degenerate open shell (OH, $\pi^3$) has several UHF solutions; the current
+belongs to the solution found.
+
+\section{Relativistic current density}
+\paragraph{Scalar relativistic (implemented).} With \cli{-{}-current-relativistic} (or any scalar Hamiltonian:
+sfX2C-1e, DKH1--5, ZORA) the London derivative of the scalar-relativistic correction $\Delta h=h^{\rm rel}-(T+V)$ is
+added to $h^{(1)}$: $\Delta h$ is expanded by resolution of the identity in the primitive basis augmented with
+$(l+1)$ functions of the same exponents, where the London phases can be differentiated analytically. The scalar
+operator carries no spin, so the current keeps its nonrelativistic form with relativistic orbitals and response. The
+resolution of the identity leaves a small gauge-origin dependence: about 0.2\,\% of the maximum of $|J|$ for HBr
+and AuH, against a relativistic change of $|J|$ of 7\,\% of its maximum in AuH (sfX2C-1e, cc-pVDZ/dyall-v2z): the
+relativistic effect is resolved for heavy atoms but not for light ones, where the two are comparable.
+
+\paragraph{Spin--orbit and four-component (not implemented).} The four-component current density
+$\ve j=-c\,\psi^\dagger\boldsymbol\alpha\psi$ needs the magnetic balance of the small component (RMB-GIAO) and the
+linear response of the Dirac--Kohn--Sham or Dirac--Hartree--Fock equations: \cite{bast2009} computed it with DIRAC for
+heteroaromatics, and \cite{berger2015} (ReSpect, \cite{komorovsky2008}) showed that relativity changes ring currents
+mainly through spin--orbit coupling in compounds of the heaviest elements. CATRINA refuses \cli{CurrentDensity} on GHF
+(spin--orbit) and DHF states with this explanation instead of mixing relativistic orbitals with nonrelativistic
+magnetic operators.
+
+\section{Perturbed densities from Gaussian (not yet)}
+A Gaussian NMR calculation stores the three magnetically perturbed density matrices of a closed-shell state in the
+formatted checkpoint file (field \cli{Magnetic Field P1 (GIAO)}, antisymmetric, lower triangle) and prints those of
+open shells with \cli{IOp(10/33=2)}; GIMIC reads them this way \cite{fliegl2011}. CATRINA does not read them yet:
+their sign and normalization relative to CATRINA's first-order density must be checked on a real Gaussian file
+before a reader can be trusted, and no such file was available. CATRINA reads the unperturbed orbitals of a
+Gaussian \cli{.fchk} or \cli{.log} (Chapter~\ref{ch:otherprograms}) and solves the magnetic response itself at the
+same level (HF and every functional of Libxc, closed and open shells).

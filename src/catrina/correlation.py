@@ -60,6 +60,45 @@ def auto_core(mol):
     return n
 
 
+# double-hybrid functionals: (exchange-correlation of the SCF, opposite-spin and same-spin MP2 scaling) on KS orbitals
+DOUBLE_HYBRIDS = {
+    "b2plyp": ("0.53*HF + 0.47*B88, 0.73*LYP", 0.27, 0.27),                   # Grimme, JCP 124, 034108 (2006)
+    "b2gp-plyp": ("0.65*HF + 0.35*B88, 0.64*LYP", 0.36, 0.36),                # Karton et al., JPCA 112, 12868 (2008)
+    "mpw2plyp": ("0.55*HF + 0.45*GGA_X_MPW91, 0.75*LYP", 0.25, 0.25),         # Schwabe & Grimme, PCCP 8, 4398 (2006)
+    "pbe0-dh": ("0.5*HF + 0.5*PBE, 0.875*PBE", 0.125, 0.125),                 # Bremond & Adamo, JCP 135, 024106 (2011)
+    "pbe-qidh": ("0.693361*HF + 0.306639*PBE, 0.666667*PBE", 0.333333, 0.333333),   # Bremond et al., JCP 140, 18A516
+}
+
+
+def double_hybrid_pt2(args, mol, ctx, log):
+    """The MP2 part of a double hybrid on the Kohn-Sham orbitals and orbital energies of the SCF (RKS/UKS, any
+    scalar Hamiltonian): E_PT2 = c_os E_os + c_ss E_ss."""
+    from pyscf import mp, scf
+    from catrina.scf_native import one_electron
+    name = args._double_hybrid
+    xc, cos, css = DOUBLE_HYBRIDS[name]
+    r = ctx["result"]
+    unr = args.method == "uks"
+    h, _ = one_electron(mol, args.hamiltonian, False, ctx.get("nuclear_model"))
+    mf = (scf.UHF if unr else scf.RHF)(mol)
+    mf.verbose = 0
+    mf.get_hcore = lambda *a, **k: np.asarray(h).real
+    mf.mo_coeff, mf.mo_occ, mf.mo_energy = np.asarray(r.mo_coeff), np.asarray(r.mo_occ), np.asarray(r.mo_energy)
+    mf.e_tot, mf.converged = float(r.e_tot), True
+    fc = getattr(args, "frozen_core", "0") or "0"
+    nf = auto_core(mol) if str(fc).lower() == "auto" else int(fc)
+    s = mp.MP2(mf, frozen=nf or None)
+    s.verbose = 0
+    s.kernel()
+    e_os, e_ss = _mp2_spin_components(s, unr)
+    e2 = cos * e_os + css * e_ss
+    log(f"double hybrid {name.upper()}: E(KS part) = {r.e_tot:.12f}  E_os = {e_os:.10f}  E_ss = {e_ss:.10f}  "
+        f"E_PT2 = {e2:.12f}  E = {r.e_tot + e2:.12f} Eh")
+    return {"functional": name, "xc_scf": xc, "c_os": cos, "c_ss": css, "e_ks_part": float(r.e_tot),
+            "e_opposite_spin": e_os, "e_same_spin": e_ss, "e_pt2": float(e2), "e_total": float(r.e_tot + e2),
+            "frozen_core_orbitals": nf, "note": "no dispersion correction"}
+
+
 def supported(method, reference, hamiltonian="nr"):
     """(True, '') if --correlation method runs on this SCF reference (rhf, uhf, ghf, dhf), else (False, reason).
     Every method runs with every Hamiltonian of its reference type."""
@@ -150,7 +189,6 @@ def run(args, mol, ctx, log):
             out = _scalar_route(method, args, mol, ctx, fc, cas, log)
         finally:
             mol.verbose, mol.stdout = v0, so0
-    _character(out, ctx, mol, log)
     out["method"] = method
     out["reference"] = args.method
     out["hamiltonian"] = "dirac-coulomb" + ("" if getattr(args, "interaction", "coulomb") == "coulomb"
@@ -159,6 +197,7 @@ def run(args, mol, ctx, log):
     out["seconds"] = time.perf_counter() - t0
     log(f"correlation {method.upper()}: E(ref) = {out['e_reference']:.12f}  E(corr) = {out['e_corr']:.12f}  "
         f"E(total) = {out['e_total']:.12f} Eh" + (f"  [(T) {out['e_triples']:.10f}]" if "e_triples" in out else ""))
+    _character(out, ctx, mol, log)
     return out
 
 
@@ -286,6 +325,7 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
         else:
             from pyscf.cc import rccsdt as mod
             s = mod.RCCSDT(mf, frozen=frozen)
+        s.conv_tol, s.conv_tol_normt = 1e-10, 1e-8                  # PySCF's default 1e-7 Eh is too loose here
         s.kernel()
         if not s.converged:
             raise SystemExit(f"{method.upper()} did not converge")

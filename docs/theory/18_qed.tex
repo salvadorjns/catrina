@@ -112,6 +112,11 @@ Fr & 2.0934 & 2.0939 & 0.3423 & 0.3429 & 0.3438 & 0.3438\\
 \bottomrule
 \end{tabular}
 \end{center}
+These comparisons are unit tests (\cli{tests/unit/test\_qed.py}, about one minute): Uehling 1s, 2s, 2p at $Z=80$
+within 3\,\% (1s within 0.5\,\%), Wichmann--Kroll 1s within 5\,\% and of opposite sign, FG self-energy 1s within
+15\,\% and 2s within 5\,\% (2p$_{1/2}$ is overestimated by 56\,\%, 2p$_{3/2}$ by 27\,\%: the FG potential is fitted to
+$s$ states), and Cs 5s within 2\,\% of Ginges--Berengut.
+
 \paragraph{Molecules.} For AuH (x2c-SVPall) \cli{-{}-qed} raises the total energy by 16.944\,$\Eh$ (SFX2C) and by
 16.946\,$\Eh$ (GHF/X2C, spin--orbit): the 1s self-energy of gold dominates. The shifts of bond energies,
 distances and properties are obtained as differences with and without \cli{QED}, which cancel the core term.
@@ -119,5 +124,6 @@ distances and properties are obtained as differences with and without \cli{QED},
 \begin{warn}[What is approximate]
 The potentials are effective: the self-energy of many-electron atoms is screened only through the orbitals; the
 two-loop corrections and the QED corrections to the electron--electron interaction are not included. The recoil
-correction (\cli{Recoil}) is the nonrelativistic mass-shift operator, not Shabaev's relativistic recoil.
+correction (\cli{Recoil}) is the nonrelativistic mass-shift operator for atoms and the diagonal Born--Oppenheimer
+correction for molecules (Section~\ref{sec:environment}), not Shabaev's relativistic recoil.
 \end{warn}

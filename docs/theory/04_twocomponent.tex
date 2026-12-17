@@ -94,6 +94,31 @@ properties of all elements; for core properties of very heavy atoms higher order
 sets: DKH-def2-\ldots (H--Kr), SARC-DKH-\ldots (Rb--Rn, Ac--Lr), SARC2-DKH-\ldots (La--Lu),
 cc-pV$n$Z-DK, ANO-RCC.
 
+\section{DKH to arbitrary order: DKH3, DKH4, DKH5}\label{sec:dkhn}
+\cli{-{}-hamiltonian dkh3} (\cli{dkh4}, \cli{dkh5}; cards \cli{DKH3}\ldots\cli{DKH5}) builds the scalar DKH
+Hamiltonian of order $n$ by matrix algebra in the momentum representation \cite{reiher2004,peng2009}. After the
+free-particle transformation $U_0=\begin{psmallmatrix}A&AR\\-AR&A\end{psmallmatrix}$ the $4\times4$ (here: large and
+small blocks of the scalar problem) operator is kept as a series in powers of $V$, split into even and odd parts.
+Each step applies $e^{W_k}He^{-W_k}$ with the anti-Hermitian generator $W_k$ of order $k$ chosen to remove the odd
+term of order $k$ ($[W_k]_{ij}=O^{(k)}_{ij}/(E_i+E_j)$ in the eigenbasis of $E_p$, exponential parametrization), and
+the series products are truncated at order $n$. The upper-left block of the result is $h^{{\rm DKH}n}$; orders 1 and
+2 reproduce the closed forms above to $10^{-12}$.
+
+\begin{note}[Checked against]
+\begin{itemize}[nosep]
+\item the spectrum of $h^{{\rm DKH}n}$ in a decontracted water basis approaches the exact one-electron (sfX2C-1e)
+spectrum monotonically: deviation below $10^{-8}$\,$\Eh$ at DKH5;
+\item O$^{7+}$ 1s converges to the X2C value at fourth order; Hg$^{79+}$ 1s oscillates toward it (errors relative to
+the exact Dirac energy: DKH2 $+9.05$, DKH5 $+0.126$, X2C $+0.349$\,$\Eh$);
+\item water RHF/cc-pVDZ-DK: DKH1 $-76.084344990$, DKH2 $-76.078301825$, DKH3 $-76.078312554$, DKH4 and DKH5
+$-76.078312556$\,$\Eh$ (sfX2C-1e $-76.078271250$).
+\end{itemize}
+The remaining DKH$\infty$--sfX2C difference of the SCF energy ($4\times10^{-5}$\,$\Eh$ for water) is not a truncation
+error: the two one-electron operators have the same spectrum but differ by a unitary rotation inside the electronic
+space, so the two-electron interaction (not transformed: picture-change error) sees different orbitals.
+(\cli{tests/unit/test\_dkh\_orders.py})
+\end{note}
+
 \section{ZORA: zeroth-order regular approximation}
 Eliminating the small component exactly gives
 \begin{equation}

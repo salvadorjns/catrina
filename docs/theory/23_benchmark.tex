@@ -1,0 +1,79 @@
+% ==========================================================================================
+\chapter{Benchmark matrices: Hamiltonians $\times$ correlation $\times$ basis sets}\label{ch:benchmark}
+
+How much of a bond energy is relativistic, how much is static and how much dynamic correlation, and how much depends
+on the basis set? \cli{catrina-benchmark} answers this with one command: it runs every combination of
+\begin{itemize}[nosep]
+\item Hamiltonians: \cli{nr}, \cli{sfx2c1e}, \cli{dkh1}--\cli{dkh5}, \cli{zora} (RHF/UHF references), \cli{x2c1e},
+\cli{x2c1e-snso}, \cli{zora-so} (GHF, spin--orbit), \cli{dc}, \cli{dcg}, \cli{dcb} (four-component Dirac--Coulomb,
+--Gaunt, --Breit), or \cli{all};
+\item correlation methods: \cli{hf} and every method of Table~\ref{tab:corrmap}, static (CASSCF, CASCI, DMRG, HCI,
+FCI) and dynamic (MP2 \ldots\ CCSDTQ, NEVPT2, CASPT2, MRCISD);
+\item basis sets: any list (separated by \cli{|}), each contracted and/or decontracted (\cli{-{}-contraction
+both}; decontraction appends \cli{:uncontracted} to every basis name of the specification);
+\end{itemize}
+on one or more structures or along a dissociation curve of a dimer, and analyses the result.
+
+\section{Running it}
+\begin{lstlisting}
+catrina-benchmark --dimer Au,Au --distances 2.2:3.4:0.1 \
+    --hamiltonians nr,sfx2c1e,dkh2,x2c1e,dc \
+    --methods "hf,mp2,mp4,ccsd(t),casscf,nevpt2,caspt2" --cas 2,2 \
+    --basis "dyall-v2z|dyall-v3z" --contraction both --frozen-core auto \
+    --workdir au2 --scheduler lsf --resources cpus=8,mem=32G,time=48:00 --submit
+catrina-benchmark --report au2          # after the jobs: tables, constants, figures
+\end{lstlisting}
+There is one job per Hamiltonian, basis, contraction and geometry: the SCF reference is computed once and every
+method of the list runs on it (\cli{catrina-scf -{}-correlation m1,m2,\ldots}); a method that fails is recorded and the
+others continue. The reference follows the Hamiltonian (RHF, or UHF with \cli{-{}-reference uhf} or for open shells;
+GHF; DHF), and the active space is given in spatial orbitals and doubled for spinor references. A method that a
+reference cannot run is entered as \emph{n/a} with the reason instead of failing. Jobs run through
+\cli{catrina-campaign}: here in parallel (\cli{-{}-workers}), cached (a finished job is not run again when the
+benchmark is extended), or as LSF, Slurm or PBS scripts. In an input card the same matrix is a \cli{\%benchmark}
+step; in the interface it is \ui{Electron correlation $\to$ Benchmark matrix}.
+
+\section{What it reports}
+\cli{benchmark\_results.csv} and \cli{.json} hold one row per job and method: the energies, the correlation energy,
+$I_{\rm ND}$, $I_{\rm D}$, $I_{\rm T}$, $N_U$, $M$, $T_1$, $D_1$, $D_2$, $c_0^2$, the time and the multireference flags.
+\cli{benchmark\_report.md} has
+\begin{itemize}[nosep]
+\item for every curve (Hamiltonian, basis, contraction, method): $R_e$, $D_e$ (relative to the last point or to
+\cli{-{}-asymptote}) and the harmonic $\omega_e$ from a quartic fit of the points around the minimum with the reduced
+mass of the most abundant isotopes;
+\item the static/dynamic decomposition along the curve: $E_{\rm static}(R)=E_{\rm CASSCF}-E_{\rm HF}$,
+$E_{\rm dynamic}(R)=E_X-E_{\rm CASSCF}$ with $X$ the first of NEVPT2, CASPT2, MRCISD that was run
+(\cli{-{}-dynamic-on-cas}), and the CASSCF indices $I_{\rm ND}(R)$, $I_{\rm D}(R)$;
+\item the multireference flags and the jobs that failed;
+\end{itemize}
+and the figures \cli{curves\_<basis>\_<contraction>.png} ($E(R)$ of every method, one panel per Hamiltonian) and
+\cli{static\_dynamic.png}.
+
+\section{Reading the decomposition}
+At equilibrium a closed-shell bond is dominated by dynamic correlation: $I_{\rm D}\gg I_{\rm ND}$, the CASSCF recovers
+a small part of the correlation energy and single-reference methods agree with each other. As the bond stretches the
+bonding and antibonding natural orbitals move toward one electron each: $E_{\rm static}$ and $I_{\rm ND}$ grow, the
+$T_1$/$D_1$/$M$ flags appear, perturbation theory (MP$n$) and CCSD(T) eventually fail (they may even turn over),
+while CASSCF+NEVPT2/CASPT2/MRCI stay smooth to the dissociation limit. Comparing the Hamiltonians at each $R$
+separates the relativistic part: the scalar effect (NR $\to$ sfX2C/DKH), the spin--orbit effect (sfX2C $\to$ X2C) and
+the remaining four-component and Breit effects (X2C $\to$ DC $\to$ DCB). The contracted/decontracted pair measures
+how much of each effect the contracted basis misses (core polarization by relativity is the usual culprit for
+heavy atoms).
+
+\begin{note}[The verification matrix]
+The same driver checks that every method runs with every Hamiltonian, contracted and decontracted:
+\begin{lstlisting}
+catrina-benchmark --structures lih.xyz --hamiltonians all --methods "hf,mp2,...,dmrg" \
+    --cas 2,2 --basis sto-3g --contraction both --workdir verify
+\end{lstlisting}
+(LiH, all 34 methods, 14 Hamiltonians, 28 jobs). The results are in Table~\ref{tab:corrmap} (column
+\emph{verified}); for LiH the coupled-cluster ladder converges to full CI (CCSDTQ = FCI to $10^{-8}$\,$\Eh$ with the
+tightened convergence), HCI is within $2\times10^{-7}$\,$\Eh$ of FCI, and the decontracted and contracted bases
+give the same method ordering for every Hamiltonian.
+\end{note}
+
+\begin{warn}[Cost]
+The matrix multiplies: 5 Hamiltonians $\times$ 2 basis sets $\times$ 2 contractions $\times$ 13 distances is 260 jobs,
+each running all the methods. Four-component references and CCSDT(Q)/CCSDTQ are the expensive cells; start with
+\cli{-{}-dry-run} to see the matrix, and add methods later: the finished jobs are reused only when the command is the
+same, so extend with a new \cli{-{}-workdir} or keep the method list fixed per folder.
+\end{warn}

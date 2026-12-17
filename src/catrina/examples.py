@@ -572,6 +572,13 @@ EXAMPLES = [
       "The log lists each selection cycle with the number of determinants; E_var + E_PT2 approaches full CI as "
       "--hci-eps1 decreases (1e-4: within about 1 mEh; 1e-5: about 0.1 mEh).",
       (("h2o_rhf_scf.json", "correlation: E_var, E_PT2, number of determinants, natural occupations"),)),
+    E("dh-water", "corr", "Double hybrid B2PLYP of water", "catrina-scf",
+      ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "rks", "--xc", "b2plyp"), ("h2o.xyz",),
+      "A double-hybrid functional: the SCF with 53 % exact exchange, 47 % B88 and 73 % LYP, plus 27 % of the MP2 "
+      "correlation energy on the Kohn-Sham orbitals (also b2gp-plyp, mpw2plyp, pbe0-dh, pbe-qidh).",
+      "The log prints the KS part, the opposite- and same-spin MP2 energies and the total; e_tot in the JSON is the "
+      "double-hybrid energy (about -76.354 Eh).",
+      (("h2o_rks_scf.json", "double_hybrid block and e_tot"),)),
     E("bench-lih", "corr", "A benchmark matrix: LiH dissociation with four Hamiltonians", "catrina-benchmark",
       ("--dimer", "Li,H", "--distances", "1.2:3.6:0.3", "--hamiltonians", "nr,dkh2,x2c1e,dc", "--methods",
        "hf,mp2,ccsd(t),casscf,nevpt2", "--cas", "2,2", "--basis", "6-31G", "--contraction", "both",

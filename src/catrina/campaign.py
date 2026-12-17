@@ -149,6 +149,8 @@ def run(spec, workers=2, force=False, log=print, use_mpi=False):
     try:
         while pending or running:
             for k in list(pending):
+                if len(running) >= max(1, workers) and not use_mpi:
+                    break                                   # start a job only when a worker is free
                 deps = jobs[k].get("after", [])
                 if any(status.get(d) in ("failed", "skipped") for d in deps):
                     status[k] = "skipped"; pending.remove(k)

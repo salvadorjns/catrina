@@ -1,31 +1,17 @@
 \chapter{The correlation map}\label{ch:g-corr}
 
 A correlated calculation has two parts: the \emph{reference} (the SCF and its Hamiltonian,
-Chapter~\ref{ch:g-ladder}) and the \emph{method} that adds correlation on top of it. Figure~\ref{fig:g-corr} is the
-full grid: green cells run, orange cells are combinations CATRINA does not do yet and refuses with a clear message
-(the self-test checks that message and calls them GAP).
+Chapter~\ref{ch:g-ladder}) and the \emph{method} that adds correlation on top of it. The table is the full grid,
+generated from the program: \checkmark\ runs with every Hamiltonian of that reference; a dash is refused at once with
+the reason in the footnote (the self-test calls these GAP). The last column counts the cells of the verification
+matrix (Chapter~\ref{ch:benchmark}) in which the method ran.
 
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[x=0.92cm,y=0.85cm]
-\foreach \m [count=\i] in {MP2,CISD,QCISD,QCISD(T),CCSD,CCSD(T),FCI,CASCI,CASSCF,NEVPT2,MRCISD,DMRG}
-  \node[rotate=60,anchor=south west,font=\ttfamily\scriptsize] at (\i-0.25,0.45) {\m};
-\foreach \r/\lab [count=\j] in {0/{RHF, UHF\\NR DKH ZORA SFX2C},1/{GHF (spinors)\\X2C X2C-SNSO ZORA-SO},2/{DHF (4c)\\Coulomb Gaunt Breit}}{
-  \node[small,anchor=east,align=right] at (0.3,-\r) {\lab};
-  \foreach \i in {1,...,12} \node[g,fill=anafill,draw=analine!80,minimum width=0.8cm,minimum height=0.68cm] (c\j\i) at (\i,-\r) {};
-}
-\node[g,fill=youfill,draw=marigold,minimum width=0.8cm,minimum height=0.68cm,font=\sffamily\tiny,text=marigold!80!black] at (9,-1) {GAP};
-\node[g,fill=youfill,draw=marigold,minimum width=0.8cm,minimum height=0.68cm,font=\sffamily\tiny,text=marigold!80!black] at (10,-1) {GAP};
-\node[g,fill=anafill,draw=analine!80,minimum width=0.8cm,minimum height=0.68cm,font=\sffamily\tiny] at (9,-2) {4c};
-\node[g,fill=youfill,draw=marigold,minimum width=0.8cm,minimum height=0.68cm,font=\sffamily\tiny,text=marigold!80!black] at (10,-2) {GAP};
-\node[g,fill=anafill,draw=analine!80,minimum width=0.5cm,minimum height=0.3cm] at (2,-2.9) {}; \node[small,anchor=west] at (2.4,-2.9) {runs};
-\node[g,fill=youfill,draw=marigold,minimum width=0.5cm,minimum height=0.3cm] at (4.5,-2.9) {}; \node[small,anchor=west] at (4.9,-2.9) {refused with a message (GAP)};
-\end{tikzpicture}
-\caption{Which correlation method runs on which reference. Scalar references use PySCF's spin-adapted solvers
-(MRCISD and DMRG the spin-orbital engine); spinor and four-component references use CATRINA's complex
-Kramers-unrestricted engine. Four-component CASSCF includes electron--positron rotations.}
-\label{fig:g-corr}
-\end{figure}
+\input{generated/correlation_map}
+
+Several methods on one reference: write them on one line (\cli{! HF MP2 MP4 CCSD(T) CASSCF(4,4) NEVPT2(4,4)}) or as
+\cli{-{}-correlation mp2,mp4,ccsd(t),casscf,nevpt2}. Every method reports the static and dynamic correlation indices
+$I_{\rm ND}$ and $I_{\rm D}$ and the multireference diagnostics (Section~\ref{sec:staticdynamic}); a whole matrix of
+Hamiltonians, methods and basis sets along a bond is one \cli{\%benchmark} step (Chapter~\ref{ch:benchmark}).
 
 \section{Counting the active space}
 The pair $(n,m)$ of \texttt{CASSCF(n,m)}, \texttt{NEVPT2(n,m)}, \texttt{MRCISD(n,m)}, \texttt{DMRG(n,m)} is

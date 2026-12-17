@@ -155,3 +155,24 @@ def test_scs_sos_components(tmp_path):
     d = _cli(tmp_path, "--method", "uhf", "--basis", "6-31g", "--correlation", "scs-mp2")["correlation"]
     assert abs(d["e_opposite_spin"] + d["e_same_spin"] - d["e_mp2"]) < 1e-10
     assert abs(d["e_corr"] - (1.2 * d["e_opposite_spin"] + d["e_same_spin"] / 3)) < 1e-12
+
+
+def test_double_hybrid_b2plyp(tmp_path):
+    """B2PLYP = SCF with 0.53 HF + 0.47 B88, 0.73 LYP plus 0.27 MP2 on the KS orbitals (PySCF as the check)."""
+    from pyscf import dft, mp
+    xyz = tmp_path / "w.xyz"
+    xyz.write_text("3\n\nO 0 0 0\nH 0 0.757 0.587\nH 0 -0.757 0.587\n")
+    r = subprocess.run([sys.executable, "-m", "catrina.scf_cli", str(xyz), "--method", "rks", "--xc", "b2plyp",
+                        "--basis", "6-31g", "--point-nucleus", "--outdir", str(tmp_path)],
+                       capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stdout[-1500:]
+    d = json.loads((tmp_path / "w_rks_scf.json").read_text())
+    dh = d["double_hybrid"]
+    mol = gto.M(atom="O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587", basis="6-31g", verbose=0)
+    mf = dft.RKS(mol)
+    mf.xc = "0.53*HF + 0.47*B88, 0.73*LYP"
+    mf.kernel()
+    e2 = mp.MP2(mf).run().e_corr
+    assert abs(dh["e_ks_part"] - mf.e_tot) < 2e-5
+    assert abs(dh["e_opposite_spin"] + dh["e_same_spin"] - e2) < 2e-5
+    assert abs(d["e_tot"] - (mf.e_tot + 0.27 * e2)) < 3e-5

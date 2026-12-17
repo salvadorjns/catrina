@@ -737,7 +737,17 @@ Section~\ref{sec:properties}.
 \paragraph{Recoil.} For an atom of nuclear mass $M$, $H_{\rm rec}=\frac1{2M}(\sum_i\ve p_i)^2$ gives the normal
 mass shift $T_e/M$ and the specific mass shift
 $\frac1{2M}\sum_{pqrs}\Gamma_{pq,rs}\,\ve p_{pq}\cdot\ve p_{rs}$ from any correlated two-body density
-(\cli{recoil.py}); the relativistic (Shabaev) recoil operator is not included.
+(\cli{recoil.py}); the relativistic (Shabaev) recoil operator is not included. For molecules (\cli{-{}-recoil} with
+two or more atoms) CATRINA computes the diagonal Born--Oppenheimer correction of the SCF determinant
+\cite{handy1986},
+\[
+E_{\rm DBOC}=\sum_A\frac1{2M_A}\sum_{\alpha}\Big\langle\frac{\partial\Psi}{\partial R_{A\alpha}}\Big|
+\frac{\partial\Psi}{\partial R_{A\alpha}}\Big\rangle,\qquad
+\langle\partial\Psi|\partial\Psi\rangle\approx\frac{2-|\langle\Psi(R)|\Psi(R+h)\rangle|-|\langle\Psi(R)|\Psi(R-h)\rangle|}{h^2},
+\]
+from determinant overlaps at displaced geometries (the basis functions move with their nuclei; six SCFs per nucleus,
+any scalar Hamiltonian, finite nuclei and QED potentials). For an atom it equals the normal plus specific mass shift
+(He: $4\times10^{-10}$\,$\Eh$); H$_2$ HF/aug-cc-pVTZ gives 100.9\,cm$^{-1}$.
 
 \paragraph{Born--Oppenheimer dynamics.} Velocity Verlet on the surface of any state, with forces from
 central differences (so every Hamiltonian and method qualifies) (\cli{dynamics.py}). Two thermostats
@@ -765,7 +775,8 @@ derivative of the energy as well;
 the counterpoise-corrected supermolecular PBE value $-4.89$~kcal/mol; $-2.185$ against $-2.204$ with the
 acceptor moved 1~\AA\ away (the residual is the approximate nonadditive kinetic energy and the missing
 charge transfer);
-\item recoil: hydrogen 1s equal to the reduced-mass shift to $2\times10^{-3}$ (basis), helium full-CI
+\item recoil: DBOC of He equal to its mass shifts, of H equal to $T/M$, H$_2$ about 101\,cm$^{-1}$;
+hydrogen 1s equal to the reduced-mass shift to $2\times10^{-3}$ (basis), helium full-CI
 $\langle\ve p_1\cdot\ve p_2\rangle=0.1594$ against the exact $0.159\,07$; determinant formula equal to
 the two-body-density formula;
 \item BOMD trajectory equal to PySCF's NVE integrator with analytic gradients to $10^{-7}\,a_0$;

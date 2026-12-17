@@ -84,16 +84,19 @@ Method & \cli{HF} (RHF or UHF from the multiplicity), \cli{RHF UHF GHF DHF}; any
 (\cli{PBE0 B3LYP TPSS CAM-B3LYP M06} \ldots) with \cli{RKS UKS GKS DKS} or alone (RKS/UKS)\\
 Basis & any name of the Basis Set Exchange (\cli{cc-pVDZ def2-TZVP dyall-v2z 6-31G*} \ldots); your own
 functions in \cli{\%basis}\\
-Hamiltonian & \cli{X2C} (spinors: RHF$\to$GHF automatically), \cli{X2C-SNSO SFX2C DKH1 DKH2 ZORA ZORA-SO};
+Hamiltonian & \cli{X2C} (spinors: RHF$\to$GHF automatically), \cli{X2C-SNSO SFX2C DKH1 DKH2 DKH3 DKH4 DKH5 ZORA ZORA-SO};
 \cli{DHF}/\cli{DKS} are four-component; \cli{Gaunt Breit}; \cli{Fermi Uehling PointNucleus}\\
 Integrals, SCF & \cli{RI RIJK RIJCOSX} (density fitting), \cli{CD} (Cholesky); \cli{LooseSCF NormalSCF TightSCF
 VeryTightSCF ExtremeSCF}; \cli{Grid0}--\cli{Grid9}, \cli{DefGrid1}--\cli{3}\\
 Jobs & \cli{Opt Freq NumFreq Raman NMR Polar EFG EPR} (g tensor) \cli{IBO Fukui ELF Pauli IQA QTAIM}; optimization
 and frequencies work at every level (Chapter~\ref{ch:geomfull}); \cli{Scan} and frozen atoms in \cli{\%geom}\\
-Bonds, currents & \cli{BondAnalysis} (bond of a dimer, \cli{\%bond}), \cli{AIMProperties} (every AIMAll property of a
-homonuclear dimer), \cli{CurrentDensity} (GIAO induced current density, \cli{\%current})\\
-Correlation & \cli{MP2 CISD QCISD QCISD(T) CCSD CCSD(T) FCI}; \cli{CASCI(n,m) CASSCF(n,m) NEVPT2(n,m)
-MRCISD(n,m) DMRG(n,m)}; \cli{FrozenCore NoFrozenCore}; \cli{NatOrbs}, \cli{UNO}\\
+Bonds, currents & \cli{BondAnalysis} (bond of a dimer, \cli{\%bond}), \cli{AIMProperties} (AIMAll CP and atomic
+properties of a homonuclear dimer; \cli{AIMEhrenfest AIMFeynman AIMIAS AIMIDS AIMAll} add the costly blocks),
+\cli{CurrentDensity} (GIAO induced current density, \cli{\%current})\\
+Correlation & \cli{MP2 SCS-MP2 SOS-MP2 MP2.5 MP3 MP4(DQ) MP4(SDQ) MP4 CISD CISD+Q LCCD LCCSD CEPA/1 CEPA/3 ACPF
+AQCC CCD QCISD QCISD(T) CCSD CCSD(T) BD BD(T) CCSDT CCSDT(Q) CCSDTQ FCI HCI}; \cli{CASCI(n,m) CASSCF(n,m)
+NEVPT2(n,m) CASPT2(n,m) MRCISD(n,m) DMRG(n,m)}; several on one line run on one reference; \cli{FrozenCore
+NoFrozenCore}; \cli{NatOrbs}, \cli{UNO}\\
 Nuclei, QED & \cli{Fermi PointNucleus}; \cli{QED} (Uehling vacuum polarization + Flambaum--Ginges self-energy +
 Wichmann--Kroll), or the single terms \cli{Uehling}/\cli{VP}, \cli{SelfEnergy}/\cli{FGSE}, \cli{PZSE} (Pyykk\"o--Zhao),
 \cli{WK}; \cli{Recoil} (normal and specific mass shifts), \cli{DCG DCB} (four-component Dirac--Coulomb--Gaunt/--Breit)\\
@@ -133,8 +136,16 @@ wavefunction cas}), \cli{\%md} (\cli{steps dt temperature thermostat tau}) & as 
 \cli{wichmannkroll}, \cli{magnetic false} (no magnetic self-energy term), \cli{recoil}, \cli{masses}\\
 \cli{\%geom} & ORCA's \cli{Constraints \{C 0 C\} \{C 2:4 C\} end} (0-based) or \cli{freeze 1,2} (1-based): frozen atoms;
 \cli{Scan B 0 1 = 1.0, 4.0, 13 end}: a dissociation curve\\
-\cli{\%bond} & \cli{atoms 1 2}, \cli{scan 1,2,1.0,4.0,13}, \cli{aim true}\\
-\cli{\%current} & \cli{ring 1,2} (several lines: several bonds), \cli{height 1.0} (bohr), \cli{field 0,0,1}\\
+\cli{\%bond} & \cli{atoms 1 2}, \cli{scan 1,2,1.0,4.0,13}, \cli{aim true}, \cli{ehrenfest feynman ias ids all true}\\
+\cli{\%current} & \cli{ring 1,2} or \cli{ring 1,2@1,2,3,4,5,6} (several lines: several bonds), \cli{height 1.0}
+(bohr), \cli{field 0,0,1}, \cli{plane atoms:1,2,3 | points:\ldots | vectors:\ldots}, \cli{size 8}, \cli{points 101},
+\cli{cube 0.3}, \cli{relativistic true}, \cli{noanimation}\\
+\cli{\%corr} & \cli{method}, \cli{methods mp2,mp4,ccsd(t)}, \cli{cas 4,4}, \cli{frozencore auto}, \cli{nroots 3},
+\cli{bonddim 500}, \cli{natorbs true}, \cli{casguess auto|scf|no}, \cli{hcieps1 1e-4}\\
+\cli{\%benchmark} & a benchmark matrix (Chapter~\ref{ch:benchmark}): \cli{dimer Au,Au}, \cli{distances
+2.2:3.4:0.1}, \cli{hamiltonians}, \cli{methods}, \cli{basis}, \cli{contraction both}, \cli{cas}, \cli{frozencore},
+\cli{reference}, \cli{charge}, \cli{multiplicity}, \cli{workdir}, \cli{workers}, \cli{scheduler lsf},
+\cli{resources}, \cli{submit}, \cli{dryrun}\\
 \cli{\%options} & any \cli{catrina-scf} option, written as on the command line\\
 \bottomrule
 \end{tabularx}
@@ -165,10 +176,11 @@ end
 \toprule
 Reference & Correlation methods\\
 \midrule
-RHF/UHF with NR, DKH1, DKH2, ZORA, SFX2C1e & MP2, CISD, QCISD, QCISD(T) (RHF), CCSD, CCSD(T), FCI, CASCI,
-CASSCF, NEVPT2 (PySCF, spin-adapted), MRCISD and DMRG (spin-orbital engine)\\
-GHF with X2C1e, X2C1e-SNSO, ZORA-SO (spin--orbit) & MP2, CISD, CCSD, CCSD(T), FCI, CASCI, MRCISD, DMRG
-(spinor engine of CATRINA, complex Kramers-unrestricted)\\
+RHF/UHF with NR, DKH1--DKH5, ZORA, SFX2C1e & every method of Table~\ref{tab:corrmap}: MP2--MP4, SCS/SOS-MP2,
+CISD(+Q), the CEPA family, ACPF, AQCC, CCD, QCISD(T), CCSD(T), BCCD(T), CCSDT(Q), CCSDTQ, FCI, HCI, CASCI, CASSCF,
+NEVPT2, CASPT2, MRCISD, DMRG\\
+GHF with X2C1e, X2C1e-SNSO, ZORA-SO (spin--orbit) & MP2--MP4, CISD(+Q), CEPA, ACPF, AQCC, CCD, QCISD(T), CCSD(T),
+FCI, HCI, CASCI, NEVPT2 and CASPT2 (CASCI orbitals), MRCISD, DMRG (spinor engine, complex Kramers-unrestricted)\\
 DHF (four-component, Coulomb/Gaunt/Breit, Gaussian/Fermi nuclei, QED) & the same, on no-pair
 four-component integrals over the positive-energy spinors, and four-component CASSCF (with electron--positron
 rotations)\\
@@ -182,14 +194,14 @@ reported. On H$_2$ the test suite checks that CISD, CCSD, CCSD(T), MRCISD(2,4) a
 for scalar, X2C and four-component references, and that the Uehling potential changes the four-component
 energy. The QED potentials (vacuum polarization, self-energy, Wichmann--Kroll; Chapter~\ref{ch:qed}) enter every
 Hamiltonian and therefore every correlated method. Not available: a relativistic (Shabaev) recoil operator (the
-recoil is the nonrelativistic mass-shift operator of the SCF density, so \cli{Recoil} works with RHF/UHF/GHF/KS
-references, not DHF); NEVPT2 with spin--orbit coupling; and two-component (X2C/GHF) CASSCF (four-component CASSCF
-is available). CATRINA stops with that message; the self-test lists them as GAP.
+recoil is the nonrelativistic mass-shift operator of the SCF density, or the DBOC for molecules, so \cli{Recoil}
+works with RHF/UHF/GHF/KS references, not DHF); two-component (X2C/GHF) CASSCF (four-component CASSCF is available;
+NEVPT2/CASPT2 on GHF use CASCI orbitals); SCS-MP2, CCSDT and Brueckner methods with spin--orbit coupling. CATRINA stops with that message; the self-test lists them as GAP.
 
 All relativistic basis families of the Basis Set Exchange are available offline: Dyall (v, cv, ae, and the
 augmented ones, 2z--5z), ANO-RCC, ANO-R, ANO-DK3, x2c-*all (and -2c), cc-pVnZ-DK/-DK3/-X2C and their
 core-valence and augmented forms, Sapporo-DKH3, SARC-DKH2/-ZORA, SARC2, Jorge DKH/ZORA, TZP-ZORA and ATZP-ZORA. Any of them, or your own,
-can be decontracted. Independently of that, the X2C, SFX2C, X2C-SNSO and DKH1/2 one-electron Hamiltonians are always
+can be decontracted. Independently of that, the X2C, SFX2C, X2C-SNSO and DKH1--5 one-electron Hamiltonians are always
 built in the primitive (decontracted) basis and projected onto the contracted functions, as in PySCF and the other
 relativistic programs; in a contracted basis the decoupling overbinds heavy atoms by thousands of hartree
 (Chapter~\ref{ch:g-ladder}). Basis sets with an effective core potential are refused: CATRINA is all-electron.

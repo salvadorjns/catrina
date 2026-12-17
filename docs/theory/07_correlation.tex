@@ -210,6 +210,117 @@ full CI to $10^{-12}$~$\Eh$; the complete level equal to full CI.
 \end{note}
 
 
+
+\section{The complete method set of \texttt{-{}-correlation}}\label{sec:allmethods}
+\cli{catrina-scf -{}-correlation} runs every method below on the Hartree--Fock reference of the calculation:
+RHF/UHF with the scalar Hamiltonians (NR, sfX2C-1e, DKH1--DKH5, ZORA), GHF with the spin--orbit ones (X2C-1e,
+X2C-1e-SNSO, ZORA-SO) and DHF (Dirac--Coulomb, --Gaunt, --Breit; no-pair projection \cite{visscher1996}). The
+relativistic Hamiltonian enters through the one-electron operator and the spinors; the frozen core is folded into
+the Hamiltonian. A comma list (\cli{-{}-correlation mp2,mp4,ccsd(t),casscf,nevpt2}) runs several methods on one
+SCF; a method that fails is recorded and the others continue. Table~\ref{tab:corrmap} is generated from the
+program (\cli{catrina.correlation.supported}) and states which method runs on which reference.
+
+\begin{table}[h]
+\caption{Correlation methods and references. \checkmark: runs with every Hamiltonian of that reference.}
+\label{tab:corrmap}
+\input{generated/correlation_map}
+\end{table}
+
+\paragraph{Perturbation theory to fourth order} (\cli{manybody.py}). For any spinor Hamiltonian the projected
+spin-orbital CCSD residual $R(t_1,t_2)$ (PySCF's GCCSD with complex integrals) is a polynomial in a scaling
+$\lambda$ of the amplitudes. Its constant part $R_0$ ($\langle ab\|ij\rangle$), linear part $L$ and quadratic part
+$Q$ are extracted exactly from evaluations at $\pm\lambda$ (and $\pm2\lambda$ when $t_1\neq0$: central differences,
+exact for the quartic dependence on $t_1$). With $D_{ij}^{ab}=\varepsilon_i+\varepsilon_j-\varepsilon_a-\varepsilon_b$
+and $L'$ the linear part without the diagonal Fock term,
+\[
+t^{(1)}=\frac{R_0}{D},\quad E^{(2)}=\tfrac14\langle ij\|ab\rangle t^{(1)},\quad
+E^{(3)}=\tfrac14\sum t^{(1)*}L'_2[t^{(1)}],
+\]
+\[
+E^{(4)}_S=\sum_{ia}\frac{|L_1[t^{(1)}]|^2}{D_i^a},\quad E^{(4)}_D=\tfrac14\sum\frac{|L'_2[t^{(1)}]|^2}{D_{ij}^{ab}},\quad
+E^{(4)}_Q=\tfrac14\sum t^{(1)*}Q_2[t^{(1)}],
+\]
+and $E^{(4)}_T$ is the $[T]$ term of (T) evaluated with $t^{(1)}$. MP2.5 is $E^{(2)}+\frac12E^{(3)}$
+\cite{pitonak2009}; MP4(DQ), MP4(SDQ) and MP4 (= MP4(SDTQ)) are the usual sums \cite{krishnan1978}. SCS-MP2
+($c_{os}=1.2$, $c_{ss}=1/3$) and SOS-MP2 ($c_{os}=1.3$) \cite{grimme2003,jung2004} use the spin components of PySCF's
+MP2 amplitudes on RHF/UHF references (spin is not a good quantum number with spin--orbit coupling).
+
+\paragraph{CI and coupled-pair functionals.} The same residual pieces give every method of the coupled-pair family
+\cite{ahlrichs1979,wennmohs2008}: $R_0+L[t]-\Delta\,t=0$ for singles and doubles, with the shift
+\begin{center}\small
+\begin{tabular}{ll}
+CISD (and CISD+Q) & $\Delta=E_c$ (Davidson $+Q$: $(1-c_0^2)E_c$; renormalized form also printed)\\
+LCCSD = CEPA(0), LCCD & $\Delta=0$ (LCCD: doubles only)\\
+CEPA(1) & $\Delta_{ij}=\frac12\sum_k(e_{ik}+e_{jk})$, singles $\Delta_i=\sum_ke_{ik}$\\
+CEPA(3) & $\Delta_{ij}=\sum_k(e_{ik}+e_{jk})-e_{ij}$, singles $\Delta_i=\sum_ke_{ik}$\\
+ACPF \cite{gdanitz1988} & $\Delta=\frac2NE_c$\\
+AQCC \cite{szalay1993} & $\Delta=\big[1-\frac{(N-3)(N-2)}{N(N-1)}\big]E_c$\\
+\end{tabular}
+\end{center}
+with spin-orbital pair energies $e_{ij}=\frac12\sum_{ab}\langle ij\|ab\rangle t_{ij}^{ab}$. CCD is the full doubles
+residual with $t_1=0$. The size-only shifts (CISD, CEPA(0), ACPF, AQCC) are identical to ORCA's and Psi4's; the
+pair-specific CEPA(1) and CEPA(3) use spin-orbital pairs, which is the form defined for every reference (spinors
+included), whereas ORCA uses spatial pairs for closed shells, so they differ slightly. All of them are exact for two
+electrons.
+
+\paragraph{Higher coupled cluster and Brueckner orbitals.} CCSDT (RHF and UHF), CCSDT(Q) and CCSDTQ (RHF) run
+PySCF's T1-dressed solvers \cite{matthews2015} on the CATRINA reference with its relativistic one-electron
+operator; BCCD and BCCD(T) rotate the orbitals until $t_1=0$ \cite{handy1989}. For spinor references the general-order
+determinant-space CC of Section~\ref{sec:mrmethods} is available through the engine.
+
+\paragraph{Double hybrids.} \cli{-{}-method rks -{}-xc b2plyp} (also \cli{b2gp-plyp}, \cli{mpw2plyp},
+\cli{pbe0-dh}, \cli{pbe-qidh}; UKS for open shells) runs the SCF with the hybrid part of the functional and adds the
+scaled MP2 energy on the Kohn--Sham orbitals and orbital energies \cite{grimme2006}; \cli{e\_tot} is the double-hybrid
+energy, its KS part and both spin components are in the block \cli{double\_hybrid}. No dispersion correction is added.
+Checked against PySCF (same functional string, MP2 on the RKS object) to $2\times10^{-5}$\,$\Eh$ (grid).
+
+\paragraph{Multireference.} CASSCF (RHF/UHF: PySCF's solver, singlets with the spin-symmetric CI solver, other
+spin states with a spin penalty; DHF: CATRINA's four-component CASSCF), NEVPT2 (PySCF's SC-NEVPT2 on scalar
+CASSCF; CATRINA's spinor SC-NEVPT2 on GHF/DHF references with the SCF spinors as CAS orbitals), CASPT2 (CATRINA's
+IC-CASPT2 on the scalar CASSCF orbitals, or on the SCF spinors), MRCISD (+Q), DMRG (block2), heat-bath CI
+(\cli{hci}, \cli{-{}-hci-eps1}) and FCI.
+
+\begin{warn}[CASSCF has several solutions]
+The orbital optimization can stop at different stationary points depending on the start: for water/STO-3G
+CAS(4,4) the SCF orbitals gave $-74.976$, $-74.985$ or $-75.009$\,$\Eh$ depending on the CI guess. By default
+(\cli{-{}-cas-guess auto}) CATRINA starts from the SCF orbitals and from MP2 natural orbitals (UHF natural orbitals
+for open shells), keeps the lowest converged solution and prints both; the CI start is deterministic. Along a
+dissociation curve, check that the active orbitals stay the same chemical orbitals.
+\end{warn}
+
+\begin{note}[Checked against]
+\begin{itemize}[nosep]
+\item MP2, MP3 and MP4 (each of S, D, T, Q) equal to Rayleigh--Schr\"odinger perturbation theory carried out in the
+full determinant space with $H_0=\sum\varepsilon$ (water/STO-3G) to $10^{-10}$\,$\Eh$; UHF MP2 equal to PySCF UMP2;
+\item CISD equal to PySCF CISD to $10^{-8}$\,$\Eh$, CCD equal to PySCF CCD; CEPA(1), CEPA(3), ACPF, AQCC equal to
+full CI for H$_2$; ordering $E$(CEPA(0)) $<$ $E$(CEPA(1)) $<$ $E$(CEPA(3)) and $E$(ACPF) $<$ $E$(AQCC);
+\item CCSDT(Q) and CCSDTQ of water/STO-3G: CCSDTQ within $6\times10^{-9}$\,$\Eh$ of full CI;
+\item the CLI routes RHF/DKH3, GHF/X2C-1e and DHF (\cli{tests/unit/test\_manybody.py}); the verification matrix of
+Chapter~\ref{ch:benchmark} runs every method with every Hamiltonian, contracted and decontracted.
+\end{itemize}
+\end{note}
+
+\section{Static and dynamic correlation}\label{sec:staticdynamic}
+Every correlated result carries a block \cli{correlation\_character}. From the natural occupations $n_i$ of the
+spin(or) natural orbitals of the method's one-body density (CASSCF, MRCI, FCI, HCI, MP2, CISD, CCSD; for the
+amplitude methods of \cli{manybody.py} the normalized CI-like density of $t_1$, $t_2$),
+\[
+I_{\rm ND}=\tfrac12\sum_i n_i(1-n_i),\qquad I_{\rm D}=\tfrac14\sum_i\sqrt{n_i(1-n_i)}-\tfrac12\sum_in_i(1-n_i),
+\qquad I_{\rm T}=I_{\rm ND}+I_{\rm D}
+\]
+measure the nondynamic (static) and dynamic correlation \cite{ramoscordoba2016}; $I_{\rm ND}$ is the deviation of the
+1-RDM from idempotency. With spinors the occupations are those of the Kramers-unrestricted natural spinors, so the
+indices are defined for spin--orbit and four-component states too. Also printed: the number of effectively unpaired
+electrons $N_U=\sum\min(n,1-n)$ and its nonlinear form \cite{headgordon2003}, the occupation entropy, the $M$
+diagnostic \cite{tishchenko2008}, and the amplitude diagnostics $T_1$ \cite{lee1989}, $D_1$ \cite{janssen1998}, $D_2$
+\cite{nielsen1999} and $c_0^2$. Values above the usual warning levels ($T_1>0.02$, $D_1>0.05$, $D_2>0.18$, $M>0.10$,
+$c_0^2<0.90$) are listed as \emph{multireference flags}: guides, not verdicts.
+
+For bond formation and breaking the energies give the complementary decomposition used by \cli{catrina-benchmark}:
+$E_{\rm static}=E_{\rm CASSCF}-E_{\rm HF}$ and $E_{\rm dynamic}=E_{\rm NEVPT2/CASPT2/MRCI}-E_{\rm CASSCF}$ at each
+distance, together with $I_{\rm ND}(R)$ and $I_{\rm D}(R)$. As a bond breaks the static part and $I_{\rm ND}$ grow (the
+bonding and antibonding natural orbitals approach one electron each), while the dynamic part changes slowly.
+
 \section{Who computes what}\label{sec:whocomputes}
 CATRINA's correlated methods are partly its own solvers and partly PySCF solvers run on CATRINA's spinor
 integrals. The table states which, so that no result is attributed to the wrong code.
@@ -226,6 +337,10 @@ CCSD, $\Lambda$, RDMs, EOM-EE/IP/EA, transition moments & CATRINA (\cli{engine/c
 CCSD(T) & energy: CATRINA and PySCF (compared in every run); (T)-corrected $\Lambda$ density: PySCF
 \cli{gccsd\_t\_rdm}\\
 CIS, CISD-CI, CASCI, MRCISD, FCI, GAS-CI, RAS/GASSCF, HCI, SC-NEVPT2, IC-CASPT2, CCSDT/Q & CATRINA\\
+MP2.5, MP3, MP4(DQ/SDQ/SDTQ), CISD+Q, LCCD, CEPA(0/1/3), ACPF, AQCC, CCD (\cli{-{}-correlation}) & CATRINA
+(\cli{manybody.py}) from residual pieces of PySCF's GCCSD on CATRINA's spinor integrals\\
+SCS/SOS-MP2, CCSDT, CCSDT(Q), CCSDTQ, BCCD(T), scalar CASSCF/NEVPT2 (\cli{-{}-correlation}) & PySCF solvers with
+CATRINA's one-electron operator and reference\\
 4c CASSCF & CATRINA\\
 DMRG & block2 (optional, GPL-3.0, installed separately: \cli{catrina[dmrg]})\\
 2c MP2/CCSD energies and relaxed properties (\cli{correlated\_properties}) & CATRINA\\
@@ -248,8 +363,9 @@ $\varepsilon_1$.
 \item \textbf{Fock-space CC}: the IP/EA-EOM-CCSD solvers cover the (0,1) and (1,0) sectors; the (1,1) sector and
 mixed valence sectors are not implemented.
 \item \textbf{CASPT2}: IC-CASPT2 with Andersson's standard zeroth-order Hamiltonian and no IPEA shift, for
-spinor CAS states of the own two-component Hamiltonians, in determinant space (small and medium active and
-external spaces); not four-component.
+spinor CAS states of the own two-component Hamiltonians and of the four-component no-pair Hamiltonian, in
+determinant space (small and medium active and external spaces); with \cli{-{}-correlation caspt2} on a scalar
+reference it runs on the CASSCF orbitals, on GHF/DHF references on the SCF spinors (CASCI orbitals).
 \end{itemize}
 
 \section{IC-CASPT2}\label{sec:caspt2}

@@ -89,9 +89,26 @@ every point.}
 \end{figure}
 
 \section{Every AIMAll property: \texttt{AIMProperties}}
-\cli{AIMProperties} (\cli{-{}-aim-properties}, \cli{\%bond aim true}) adds, for homonuclear dimers, everything that
-AIMAll's \cli{.sum} file contains, with AIMAll's names and definitions, and writes it as \cli{<name>\_aim.sum} (the
-AIMAll layout) and in the JSON:
+\cli{AIMProperties} (\cli{-{}-aim-properties}, \cli{\%bond aim true}) adds, for homonuclear dimers, the AIMAll
+property set with AIMAll's names and definitions, and writes it as \cli{<name>\_aim.sum} (the AIMAll layout) and in
+the JSON. As in AIMAll's options, the default is the critical-point properties and the atomic properties; the costly
+blocks are switched on separately:
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+block & option & card\\\midrule
+critical points and atomic properties (default) & \cli{-{}-aim-properties} & \cli{AIMProperties}, \cli{\%bond aim true}\\
+Ehrenfest forces and basin/surface virials (denser grid) & \cli{-{}-aim-ehrenfest} & \cli{AIMEhrenfest}, \cli{ehrenfest true}\\
+Feynman forces & \cli{-{}-aim-feynman} & \cli{AIMFeynman}, \cli{feynman true}\\
+interatomic-surface integrals and areas & \cli{-{}-aim-ias} & \cli{AIMIAS}, \cli{ias true}\\
+isodensity surfaces, ESP statistics, volumes & \cli{-{}-aim-ids} & \cli{AIMIDS}, \cli{ids true}\\
+everything & \cli{-{}-aim-all} & \cli{AIMAll}, \cli{all true}\\
+IQA tables & \cli{-{}-iqa qtaim} & \cli{IQA}\\
+\bottomrule
+\end{tabular}
+\end{center}
+A block that was not requested appears in the \cli{.sum} file as ``Not requested'' with the option that adds it.
+The complete set is:
 \begin{itemize}[nosep]
 \item at every critical point (the NACPs are located by Newton steps; with Gaussian functions they are displaced
 from the nuclei by $\sim10^{-5}$\,bohr): $V$, $G$, $K$, $L$, $V_{\mathrm{nuc}}$, $V_{en}=-\rho V_{\mathrm{nuc}}$,

@@ -119,6 +119,24 @@ CATEGORY                                PASS  FAIL  GAP  SLOW  RUN  WAIT
 15 Four-component correlation              0     0    0     1    0     0
 18 Explicit errors (must be rejected)      1     0    0     0    0     0
 \end{logfile}
+\section{Building the packages: \texttt{tools/make\_selftest.py}}
+The cases are data: \cli{tools/selftest\_sets/<set>\_cards/} (one card per case) and \cli{<set>\_manifest.json}
+(category, expected verdict and reference energy of each case). \cli{tools/make\_selftest.py} turns them into the
+package:
+\begin{center}\small
+\begin{tabular}{ll}
+\cli{python tools/make\_selftest.py -{}-set water -{}-list} & the cases and their categories\\
+\cli{python tools/make\_selftest.py -{}-set water -{}-check} & every card through \cli{catrina-job -{}-check}\\
+\cli{python tools/make\_selftest.py -{}-set water -{}-refs -{}-jobs 4} & reference energies (runs the cards)\\
+\cli{python tools/make\_selftest.py -{}-set pbh4 -{}-zip} & \cli{test-catrina-pbh4.zip} with the controller scripts\\
+\cli{python tools/make\_selftest.py -{}-add-new} & merge the new cases of \cli{tools/selftest\_cases\_new.py}\\
+\end{tabular}
+\end{center}
+\cli{-{}-only id1,id2} restricts any action to some cases. The controller itself is tested without a cluster:
+\cli{tests/unit/test\_selftest.py} runs it end to end under a fake LSF (\cli{tests/fake\_lsf/}: \cli{bsub},
+\cli{bjobs}, \cli{bkill}, \cli{bqueues}, \ldots\ that run the jobs on the local machine) and checks the PASS folders
+and the report.
+
 \begin{gwarn}{Precautions}
 \begin{itemize}[nosep]
 \item Both CATRINA-cluster and the test folder under \texttt{/tmpu} (the probe stops the test at once otherwise).

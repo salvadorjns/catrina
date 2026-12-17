@@ -1,0 +1,48 @@
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+method & RHF & UHF & GHF (2c SO) & DHF (4c)\\
+\midrule
+\multicolumn{5}{l}{\textit{Static (multiconfigurational)}}\\
+\quad\texttt{casci} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{casscf} & \checkmark & \checkmark & --$^{1}$ & \checkmark\\
+\quad\texttt{dmrg} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{hci} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{fci} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\multicolumn{5}{l}{\textit{Dynamic on a CAS}}\\
+\quad\texttt{nevpt2} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{caspt2} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{mrcisd} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\multicolumn{5}{l}{\textit{Perturbation theory}}\\
+\quad\texttt{mp2} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{scs-mp2} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$\\
+\quad\texttt{sos-mp2} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$\\
+\quad\texttt{mp2.5} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{mp3} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{mp4(dq)} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{mp4(sdq)} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{mp4} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\multicolumn{5}{l}{\textit{CI and coupled pairs}}\\
+\quad\texttt{cisd} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{cisd+q} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{lccd} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{lccsd} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{cepa(1)} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{cepa(3)} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{acpf} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{aqcc} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\multicolumn{5}{l}{\textit{Coupled cluster}}\\
+\quad\texttt{ccd} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{qcisd} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{qcisd(t)} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{ccsd} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{ccsd(t)} & \checkmark & \checkmark & \checkmark & \checkmark\\
+\quad\texttt{bccd} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$\\
+\quad\texttt{bccd(t)} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$\\
+\quad\texttt{ccsdt} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$\\
+\quad\texttt{ccsdt(q)} & \checkmark & --$^{3}$ & --$^{2}$ & --$^{2}$\\
+\quad\texttt{ccsdtq} & \checkmark & --$^{3}$ & --$^{2}$ & --$^{2}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent{\footnotesize Hamiltonians: RHF: nr, sfx2c1e, dkh1--5, zora; UHF: nr, sfx2c1e, dkh1--5, zora; GHF (2c SO): x2c1e, x2c1e-snso, zora-so; DHF (4c): Dirac--Coulomb, --Gaunt, --Breit. $^{1}$\,two-component CASSCF: use casci/nevpt2/caspt2 (CASCI orbitals), mrcisd, dmrg or dhf. $^{2}$\,spin-adapted solver: rhf/uhf references only. $^{3}$\,rhf references only.}

@@ -1107,6 +1107,15 @@ def _run(args, p, ctx):
             PB = PB[0] + PB[1] if PB.ndim == 3 else PB
             env = emb_.FrozenDensityEmbedding(mol, molB, PB, xc=fxc, kinetic=args.fde_kinetic, grid_level=args.grid_level)
             log(f"FDE: frozen environment {args.fde} (E = {rB.e_tot:.10f} Eh), nonadditive {fxc} + {args.fde_kinetic}")
+        from catrina.correlation import DOUBLE_HYBRIDS
+        if args.xc and args.xc.lower() in DOUBLE_HYBRIDS:
+            if args.method not in ("rks", "uks"):
+                raise SystemExit(f"double hybrid {args.xc}: rks or uks references (scalar Hamiltonians)")
+            if args.optimize or args.frequencies:
+                raise SystemExit("double hybrids: single points only (no analytic gradient of the PT2 part)")
+            args._double_hybrid = args.xc.lower()
+            args.xc = DOUBLE_HYBRIDS[args._double_hybrid][0]
+            log(f"double hybrid {args._double_hybrid.upper()}: SCF with {args.xc}, then the scaled MP2 part")
         s = NativeSCF(mol, args.method, args.hamiltonian, args.xc, args.eri, args.cd_tau, args.auxbasis,
                       args.grid_level, args.conv, args.max_iter, log=log, nuclear_model=nmodel, environment=env)
         r = s.kernel(dm0=_guess(args, mol, log))
@@ -1115,6 +1124,12 @@ def _run(args, p, ctx):
         if getattr(r, "convergence_note", ""):
             out["convergence_note"] = r.convergence_note
         ctx["out"] = out
+        if getattr(args, "_double_hybrid", None):
+            from catrina.correlation import double_hybrid_pt2
+            dh = double_hybrid_pt2(args, mol, ctx, log)
+            out["double_hybrid"] = dh
+            out["e_tot_ks_part"] = out["e_tot"]
+            out["e_tot"] = dh["e_total"]
         from catrina.electronic_state import _pc_label
         out["four_component_representation"] = _pc_label(args.hamiltonian)
         if args.fde:

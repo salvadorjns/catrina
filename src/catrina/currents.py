@@ -30,52 +30,74 @@ import numpy as np
 CURRENT_AU_TO_NA_PER_T = 6.623618237510e-3 / 2.35051756758e5 * 1e9
 
 
-def first_order_density(scf_obj, result, gauge="giao"):
-    """D1[tau] (3, n, n): real antisymmetric matrices with D(B) = D0 + i sum_tau B_tau D1[tau] for the GIAO (or common
-    origin) magnetic perturbation of a closed-shell nonrelativistic RHF/RKS state (same CPHF as catrina.nmr)."""
+def first_order_density(scf_obj, result, gauge="giao", h_core10=None):
+    """(D1, D0): D1 (3, n, n) real antisymmetric with D(B) = D0 + i sum_tau B_tau D1[tau] for the GIAO (or
+    common-origin) magnetic perturbation of a nonrelativistic RHF/RKS (closed shell) or UHF/UKS (open shell)
+    state. For open shells each spin has its own coupled-perturbed equations (the imaginary perturbation has no
+    Coulomb response and exchange acts within one spin, so the two spins decouple); D1 and D0 are the sums over
+    the spins, and the current density, linear in them, is the sum of the alpha and beta currents."""
     from catrina import nmr
     mol = scf_obj.mol
-    if scf_obj.kind != "r" or scf_obj.hamiltonian != "nr":
-        raise NotImplementedError("induced current density: nonrelativistic closed-shell rhf/rks states")
-    C, e, occ = np.asarray(result.mo_coeff), np.asarray(result.mo_energy), np.asarray(result.mo_occ)
-    dm0 = np.asarray(result.dm)
-    o, v = occ > 0, occ == 0
-    Co, Cv = C[:, o], C[:, v]
-    eo, ev = e[o], e[v]
+    if (scf_obj.hamiltonian != "nr" and h_core10 is None) or scf_obj.kind not in ("r", "u"):
+        raise NotImplementedError("induced current density: nonrelativistic rhf/rks/uhf/uks states (the "
+                                  "scalar-relativistic current density is --current-relativistic)")
     ax = scf_obj.ax
+    if scf_obj.kind == "r":
+        spins = [(np.asarray(result.mo_coeff), np.asarray(result.mo_energy), np.asarray(result.mo_occ) > 0, 2.0)]
+        dm0 = np.asarray(result.dm)
+        dms = [0.5 * dm0, 0.5 * dm0]
+    else:
+        C2, e2, o2 = (np.asarray(x) for x in (result.mo_coeff, result.mo_energy, result.mo_occ))
+        spins = [(C2[k], e2[k], o2[k] > 0, 1.0) for k in range(2)]
+        dms = [np.asarray(result.dm)[k] for k in range(2)]
+        dm0 = dms[0] + dms[1]
     if gauge == "giao":
-        h10 = -0.5 * mol.intor("int1e_giao_irjxp", 3)
-        vj, vk = nmr._giao_jk(mol, dm0)
-        h10 = h10 + vj - 0.5 * ax * vk
+        if h_core10 is None:
+            h_core10 = -(mol.intor_asymmetric("int1e_ignuc", 3) + mol.intor("int1e_igkin", 3))
+        h_one = -0.5 * mol.intor("int1e_giao_irjxp", 3) + h_core10
+        vj, _ = nmr._giao_jk(mol, dm0)
+        vxc = None
         if scf_obj.dft:
-            h10 = h10 - nmr.vxc_giao(scf_obj, dm0)
-        h10 = h10 - mol.intor_asymmetric("int1e_ignuc", 3) - mol.intor("int1e_igkin", 3)
+            vxc = nmr.vxc_giao_u(scf_obj, dms) if scf_obj.kind == "u" else [0.5 * nmr.vxc_giao(scf_obj, dm0)] * 2
         s10 = -mol.intor_asymmetric("int1e_igovlp", 3)
     else:
         with mol.with_common_origin(np.asarray(gauge, float)):
-            h10 = -0.5 * mol.intor("int1e_cg_irxp", 3)
-        s10 = np.zeros_like(h10)
-    h1 = np.einsum("xpq,pi,qj->xij", h10, C, Co)
-    s1 = np.einsum("xpq,pi,qj->xij", s10, C, Co)
-    nocc = Co.shape[1]
-    rhs = -(h1[:, v] - s1[:, v] * eo[None, None, :])
-    D = ev[:, None] - eo[None, :]
-    U = np.zeros((3, C.shape[1], nocc))
-    U[:, o] = -0.5 * s1[:, o]
+            h_one = -0.5 * mol.intor("int1e_cg_irxp", 3)
+        s10 = np.zeros_like(h_one)
+    D1 = np.zeros((3,) + dm0.shape)
+    for sp, (C, e, o, f) in enumerate(spins):
+        v = ~o
+        Co, Cv, eo, ev = C[:, o], C[:, v], e[o], e[v]
+        if gauge == "giao":
+            _, vk = nmr._giao_jk(mol, dms[sp])
+            # restricted: J10[D] - a_x/2 K10[D] with D = 2 D_sigma  ==  J10[D] - a_x K10[D_sigma] per spin
+            h10 = h_one + vj - ax * vk
+            if vxc is not None:
+                h10 = h10 - (vxc[sp] if scf_obj.kind == "u" else 2 * vxc[sp])
+        else:
+            h10 = h_one
+        h1 = np.einsum("xpq,pi,qj->xij", h10, C, Co)
+        s1 = np.einsum("xpq,pi,qj->xij", s10, C, Co)
+        nocc = Co.shape[1]
+        rhs = -(h1[:, v] - s1[:, v] * eo[None, None, :])
+        Dd = ev[:, None] - eo[None, :]
+        U = np.zeros((3, C.shape[1], nocc))
+        U[:, o] = -0.5 * s1[:, o]
 
-    def response(Uvo, Uoo):
-        x = np.zeros((C.shape[1], nocc)); x[v] = Uvo; x[o] = Uoo
-        d1 = C @ (2 * x) @ Co.T
-        d1 = d1 - d1.T
-        if ax == 0:
-            return np.zeros_like(Uvo)
-        _, K = scf_obj.eri.jk(d1)
-        return Cv.T @ (-0.5 * ax * K) @ Co
-    for k in range(3):
-        base = response(np.zeros_like(D), U[k, o])
-        U[k, v] = solve_cphf(lambda x: response(x, np.zeros((nocc, nocc))), D, rhs[k] - base, ax == 0)
-    M = np.array([C @ (2 * U[k]) @ Co.T for k in range(3)])
-    return M - M.transpose(0, 2, 1), dm0
+        def response(Uvo, Uoo, C=C, Co=Co, Cv=Cv, o=o, v=v, nocc=nocc):
+            x = np.zeros((C.shape[1], nocc)); x[v] = Uvo; x[o] = Uoo
+            d1 = C @ x @ Co.T                         # one spin
+            d1 = d1 - d1.T
+            if ax == 0:
+                return np.zeros_like(Uvo)
+            _, K = scf_obj.eri.jk(d1)
+            return Cv.T @ (-ax * K) @ Co
+        for k in range(3):
+            base = response(np.zeros_like(Dd), U[k, o])
+            U[k, v] = solve_cphf(lambda x: response(x, np.zeros((nocc, nocc))), Dd, rhs[k] - base, ax == 0)
+        M = np.array([C @ (f * U[k]) @ Co.T for k in range(3)])
+        D1 += M - M.transpose(0, 2, 1)
+    return D1, dm0
 
 
 def solve_cphf(resp, D, b, uncoupled=False, tol=1e-9, max_iter=200):
@@ -303,3 +325,95 @@ def animate_current(field, atoms2d, path, frames=96, particles=1000, seed=1, ste
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "20", "-i", f"{td}/f%04d.png",
                             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-crf", "20", mp],
                            check=False)
+
+
+# ------------------------------------------------------------------------------------------------ planes and cubes
+BOHR_A = 0.529177210903
+
+
+def _vec(t, scale=1.0):
+    v = np.array([float(q) for q in t.replace(" ", "").split(",")], float)
+    if v.shape != (3,):
+        raise ValueError(f"three numbers expected, got {t!r}")
+    return v * scale
+
+
+def plane_frame(mol, spec=""):
+    """(origin, e1, e2, normal) in bohr for a plane given as
+
+        ''                       the best plane of the molecule (least squares), origin at its centroid
+        'atoms:1,2,3[,...]'      the best plane through these atoms (three or more), origin at their centroid
+        'points:x,y,z;x,y,z;x,y,z'      through three points (angstrom), origin at the first point
+        'vectors:ox,oy,oz;ax,ay,az;bx,by,bz'   origin (angstrom) and two vectors that lie in the plane
+
+    e1 is along the first in-plane direction (second point - first point, or the first vector), e2 = n x e1."""
+    X = mol.atom_coords()
+    spec = (spec or "").strip()
+    kind, _, rest = spec.partition(":")
+    kind = kind.lower()
+    if not spec or kind == "atoms":
+        idx = [int(q) - 1 for q in rest.replace(" ", "").split(",") if q] if spec else list(range(mol.natm))
+        if len(idx) < 3 and spec:
+            raise ValueError("atoms: needs at least three atoms")
+        Y = X[idx]
+        cen = Y.mean(axis=0)
+        w, V = np.linalg.eigh((Y - cen).T @ (Y - cen))
+        n = V[:, 0]
+        e1 = (Y[1] - Y[0]) if spec else V[:, 2]
+    elif kind == "points":
+        p = [_vec(t, 1 / BOHR_A) for t in rest.split(";")]
+        if len(p) != 3:
+            raise ValueError("points: needs three points x,y,z;x,y,z;x,y,z (angstrom)")
+        cen = p[0]
+        e1 = p[1] - p[0]
+        n = np.cross(e1, p[2] - p[0])
+    elif kind == "vectors":
+        p = [_vec(t) for t in rest.split(";")]
+        if len(p) != 3:
+            raise ValueError("vectors: needs origin;a;b (angstrom)")
+        cen = p[0] / BOHR_A
+        e1 = p[1]
+        n = np.cross(p[1], p[2])
+    else:
+        raise ValueError(f"unknown plane {spec!r}: use atoms:i,j,k  points:...  vectors:...")
+    if np.linalg.norm(n) < 1e-10:
+        raise ValueError("the points/vectors of the plane are collinear")
+    n = n / np.linalg.norm(n)
+    e1 = e1 - n * (e1 @ n)
+    e1 /= np.linalg.norm(e1)
+    return cen, e1, np.cross(n, e1), n
+
+
+def plane_map(J, origin, e1, e2, normal, field, half=8.0, n=91, height=0.0, definition=""):
+    """The current density on a plane as a CATRINA plane map (the form of catrina.planeio): grids J_u, J_v
+    (in-plane components), J_n (normal component), J_abs (|J|) and J_inplane, for a unit field along ``field``.
+    Re-openable in the interface and exportable to CSV, gnuplot, cube and VTK (catrina.fieldops)."""
+    origin = np.asarray(origin, float) + height * np.asarray(normal, float)
+    s = np.linspace(-half, half, n)
+    Sg, Tg = np.meshgrid(s, s, indexing="xy")
+    P = origin[None, :] + Sg.reshape(-1)[:, None] * e1 + Tg.reshape(-1)[:, None] * e2
+    T = J.tensor(P)
+    f = np.asarray(field, float) / np.linalg.norm(field)
+    jb = np.einsum("pgt,t->pg", T, f)
+    ju, jv, jn = (jb @ e1).reshape(Sg.shape), (jb @ e2).reshape(Sg.shape), (jb @ normal).reshape(Sg.shape)
+    return {"definition": definition or "current-density plane", "spec": "",
+            "origin_bohr": origin.tolist(), "u": np.asarray(e1).tolist(), "v": np.asarray(e2).tolist(),
+            "normal": np.asarray(normal).tolist(), "x_bohr": s.tolist(), "y_bohr": s.tolist(),
+            "grids": {"J_u": ju, "J_v": jv, "J_n": jn, "J_abs": np.sqrt(ju ** 2 + jv ** 2 + jn ** 2),
+                      "J_inplane": np.hypot(ju, jv)},
+            "units": {k: "au (current density per au field)" for k in ("J_u", "J_v", "J_n", "J_abs", "J_inplane")},
+            "field_direction": f.tolist(), "annotations": {}}
+
+
+def cube_field(J, mol, field, spacing=0.3, margin=4.0, block=4096):
+    """J (unit field along ``field``) on a 3D grid around the molecule: (origin, step vectors, values (n1,n2,n3,3))."""
+    X = mol.atom_coords()
+    lo, hi = X.min(axis=0) - margin, X.max(axis=0) + margin
+    n = np.maximum(np.ceil((hi - lo) / spacing).astype(int) + 1, 2)
+    axes = [np.linspace(lo[k], lo[k] + spacing * (n[k] - 1), n[k]) for k in range(3)]
+    G = np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
+    f = np.asarray(field, float) / np.linalg.norm(field)
+    out = np.empty((len(G), 3))
+    for i0 in range(0, len(G), block):
+        out[i0:i0 + block] = np.einsum("pgt,t->pg", J.tensor(G[i0:i0 + block]), f)
+    return lo, np.eye(3) * spacing, out.reshape(tuple(n) + (3,))

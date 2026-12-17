@@ -61,6 +61,36 @@ def vxc_giao(scf_obj, dm0, block=4096):
     return vmat - vmat.transpose(0, 2, 1)
 
 
+def vxc_giao_u(scf_obj, dms, block=4096):
+    """vxc_giao for a spin-polarized LDA/GGA functional: (2, 3, n, n), one set per spin, from (rho_alpha, rho_beta)."""
+    from pyscf.dft import numint
+    mol, ni, grids, xc = scf_obj.mol, scf_obj.ni, scf_obj.grids, scf_obj.xc
+    xctype = ni._xc_type(xc)
+    if xctype not in ("LDA", "GGA"):
+        raise NotImplementedError("GIAO exchange-correlation term for meta-GGA functionals")
+    n = mol.nao_nr()
+    vmat = np.zeros((2, 3, n, n))
+    for i0 in range(0, len(grids.weights), block):
+        P, w = grids.coords[i0:i0 + block], grids.weights[i0:i0 + block]
+        ao = numint.eval_ao(mol, P, deriv=1 if xctype == "GGA" else 0)
+        rho = np.array([numint.eval_rho(mol, ao, dms[k], xctype=xctype) for k in range(2)])
+        vxc = ni.eval_xc_eff(xc, rho, deriv=1, xctype=xctype, spin=1)[1]     # (2, nvar, p)
+        giao = mol.eval_gto("GTOval_ig", P, comp=3)
+        gg = mol.eval_gto("GTOval_ipig", P, comp=9).reshape(3, 3, len(P), n) if xctype == "GGA" else None
+        for sp in range(2):
+            if xctype == "LDA":
+                aow = (ao if ao.ndim == 2 else ao[0]) * (w * vxc[sp][0])[:, None]
+                for k in range(3):
+                    vmat[sp, k] += aow.T @ giao[k]
+            else:
+                wv = vxc[sp][:4] * w[None, :]
+                aow = np.einsum("npi,np->pi", ao[:4], wv)
+                for k in range(3):
+                    vmat[sp, k] += aow.T @ giao[k]
+                    vmat[sp, k] += ao[0].T @ sum(gg[a, k] * wv[1 + a][:, None] for a in range(3))
+    return vmat - vmat.transpose(0, 1, 3, 2)
+
+
 def shielding(scf_obj, result, gauge="giao", nuclei=None):
     mol = scf_obj.mol
     if scf_obj.kind != "r" or scf_obj.hamiltonian != "nr":

@@ -249,6 +249,8 @@ class MapsPanel(QWidget):
         em.addAction("CSV: every point, its x, y, z and all properties…", lambda: self.export("csv"))
         em.addAction("gnuplot / pm3d (.dat) of the shown property…", lambda: self.export("dat"))
         em.addAction("Gaussian cube, one layer in the plane (.cube)…", lambda: self.export("cube"))
+        em.addAction("VTK for ParaView/VisIt (.vtk: every property; vectors for current maps)…",
+                     lambda: self.export("vtk"))
         self.export_btn.setMenu(em)
         self.export_btn.setEnabled(False)
         self.to3d_btn = QPushButton("Show in the 3D viewer")
@@ -259,7 +261,16 @@ class MapsPanel(QWidget):
         self.open_btn = QPushButton("Open…")
         self.open_btn.setToolTip("Open a saved plane map (.cplane.npz) or a one-layer cube file")
         self.open_btn.clicked.connect(self.open_plane)
-        hb2.addWidget(self.export_btn); hb2.addWidget(self.to3d_btn, 1); hb2.addWidget(self.open_btn)
+        self.calc_btn = QPushButton("Calculate ▾")
+        self.calc_btn.setToolTip("Integrals, fluxes and statistics of the map, new maps from expressions of several "
+                                 "maps (A − B, A·B, A/B, …), and the same for cube files")
+        cm = QMenu(self.calc_btn)
+        cm.addAction("Integrate / flux / statistics of this map…", self.integrate_dialog)
+        cm.addAction("Map calculator (expressions of maps)…", self.calculator_dialog)
+        cm.addAction("Cube files: integrate, combine, export to VTK…", self.cube_dialog)
+        self.calc_btn.setMenu(cm)
+        hb2.addWidget(self.export_btn); hb2.addWidget(self.calc_btn); hb2.addWidget(self.to3d_btn, 1)
+        hb2.addWidget(self.open_btn)
         lv.addLayout(hb2)
         self.info = QLabel("")
         self.info.setWordWrap(True)
@@ -585,10 +596,10 @@ class MapsPanel(QWidget):
         name = self.results.name if self.results is not None else "plane"
         prop = self.prop.currentData() if not self.is_vector() else ("rho" if "rho" in self.data["grids"] else
                                                                     next(iter(self.data["grids"])))
-        ext = {"npz": ".cplane.npz", "csv": ".csv", "dat": ".dat", "cube": ".cube"}[fmt]
+        ext = {"npz": ".cplane.npz", "csv": ".csv", "dat": ".dat", "cube": ".cube", "vtk": ".vtk"}[fmt]
         stem = f"{name}_{'plane' if fmt in ('npz', 'csv') else prop}_{time.strftime('%Y%m%d_%H%M%S')}"
         filt = {"npz": "CATRINA plane (*.cplane.npz)", "csv": "CSV (*.csv)", "dat": "gnuplot data (*.dat)",
-                "cube": "Gaussian cube (*.cube)"}[fmt]
+                "cube": "Gaussian cube (*.cube)", "vtk": "VTK (*.vtk)"}[fmt]
         fn, _ = QFileDialog.getSaveFileName(self, "Export the plane map", str(d / (stem + ext)), filt)
         if not fn:
             return
@@ -601,6 +612,11 @@ class MapsPanel(QWidget):
                 planeio.save_csv(self.data, fn)
             elif fmt == "dat":
                 planeio.save_dat(self.data, fn, prop, angstrom=True)
+            elif fmt == "vtk":
+                from catrina import fieldops
+                g = self.data["grids"]
+                fieldops.save_plane_vtk(self.data, fn, vectors=("J_u", "J_v", "J_n") if all(
+                    k in g for k in ("J_u", "J_v", "J_n")) else None, atoms=atoms or None)
             else:
                 planeio.save_cube(self.data, fn, prop, atoms, title=name)
         except Exception as exc:
@@ -634,6 +650,27 @@ class MapsPanel(QWidget):
                  else PROP_TITLES.get(prop, prop))
         self.show_plane.emit(self.data, rgba, f"{title} — {self.data.get('definition', '')}", prop)
 
+    def _start_dir(self):
+        return str(self.results.state_dir.parent / "planes") if self.results is not None else ""
+
+    def integrate_dialog(self):
+        if self.data is None:
+            QMessageBox.information(self, "Integrate", "Compute or open a map first."); return
+        from catrina.gui.field_tools import IntegrateDialog
+        IntegrateDialog(self.data, self.prop.currentData(), self).exec()
+
+    def calculator_dialog(self):
+        if self.data is None:
+            QMessageBox.information(self, "Calculator", "Compute or open a map first."); return
+        from catrina.gui.field_tools import CalculatorDialog
+        d = CalculatorDialog(self.data, self, self._start_dir())
+        if d.exec() and d.result is not None:
+            self.load_plane_data(d.result)
+
+    def cube_dialog(self):
+        from catrina.gui.field_tools import CubeToolsDialog
+        CubeToolsDialog(self, self._start_dir()).exec()
+
     def open_plane(self):
         from catrina import planeio
         start = str(self.results.state_dir.parent / "planes") if self.results is not None else ""
@@ -655,6 +692,10 @@ class MapsPanel(QWidget):
         self._view = None
         self.data_key = (data.get("spec", ""), tuple(data.get("grids", {})))
         g = data.get("grids", {})
+        known = {self.prop.itemData(i) for i in range(self.prop.count())}
+        for k in g:                                   # properties of other programs or of current maps
+            if k not in known:
+                self.prop.addItem(k, k)
         if not self.is_vector():
             if self.prop.currentData() not in g:
                 for i in range(self.prop.count()):

@@ -632,13 +632,22 @@ def resolve(steps, base: Path, name: str):
             a += {"ring": ["--aromaticity", v], "partition": ["--partition", v]}.get(k, [])
         for k, v in _kv(B.get("current", [])):
             opt = {"field": "--current-field", "height": "--current-height", "ring": "--ring-current",
-                   "ringcurrent": "--ring-current", "bond": "--ring-current"}.get(k)
-            if opt == "--ring-current" and "--ring-current" in a:
+                   "ringcurrent": "--ring-current", "bond": "--ring-current", "plane": "--current-plane",
+                   "size": "--current-size", "points": "--current-points", "cube": "--current-cube"}.get(k)
+            if k in ("relativistic", "noanimation", "animation"):
+                if k == "relativistic" and _truthy(v):
+                    a.append("--current-relativistic")
+                elif (k == "noanimation" and _truthy(v)) or (k == "animation" and not _truthy(v)):
+                    a.append("--no-current-animation")
+            elif opt == "--ring-current" and "--ring-current" in a:
                 j = a.index("--ring-current"); a[j + 1] += ";" + v.replace(" ", "")
+            elif opt == "--current-plane":
+                a += [opt, v.strip()]
             elif opt:
-                a += [opt, v.replace(" ", "") if opt != "--current-height" else v]
+                a += [opt, v.replace(" ", "") if opt not in ("--current-height", "--current-size") else v]
             else:
-                raise InputError(f"%current: unknown key '{k}' (field, height, ring)")
+                raise InputError(f"%current: unknown key '{k}' (ring, plane, height, size, points, cube, field, "
+                                 "relativistic, animation)")
         if B.get("current") and "--current-density" not in a:
             a.append("--current-density")
         for k, v in _kv(B.get("bond", [])):

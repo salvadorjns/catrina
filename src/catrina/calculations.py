@@ -255,11 +255,24 @@ CALCS: list[Calc] = [
     Calc("props-current", "props", "Induced current density (GIAO)",
          "Magnetically induced current density, GIMIC-type: streamline map above the molecular plane, an "
          "animation of the flow, and ring-current strengths (nA/T; positive = diatropic = aromatic).",
-         "catrina-scf", scf_kit("rhf", "6-31G*", ("rhf", "rks")) + (
-             Field("--ring-current", "text", "Bonds cut by the integration plane (i,j; i,j …)", "1,2",
-                   help="1-based atoms of a ring bond; the half plane goes from the ring centre through it"),
-             Field("--current-height", "float", "Map height above the plane (bohr)", 1.0),
-             Field("--current-field", "text", "Field direction x,y,z (empty = ring normal)", "")),
+         "catrina-scf", scf_kit("rhf", "6-31G*", ("rhf", "rks", "uhf", "uks")) + (
+             Field("--hamiltonian", "choice", "Hamiltonian", "nr",
+                   choices=("nr", "sfx2c1e", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5")),
+             Field("--current-relativistic", "bool", "Scalar-relativistic current (sfX2C/DKH orbitals)", False,
+                   help="relativistic orbitals with the London derivative of the relativistic Hamiltonian; the "
+                        "magnetic operators stay nonrelativistic and spin-orbit coupling is not included"),
+             Field("--ring-current", "text", "Bonds cut by the integration plane (i,j[@ring atoms]; …)", "1,2",
+                   help="1-based atoms of a ring bond; the half plane goes from the ring centre (centroid of the atoms "
+                        "after @, default all) through it"),
+             Field("--current-plane", "text", "Plane (atoms:1,2,3 | points:… | vectors:…; empty = molecule)", "",
+                   help="atoms:i,j,k best plane through atoms; points:x,y,z;x,y,z;x,y,z (Å); vectors:origin;a;b (Å)"),
+             Field("--current-height", "float", "Map distance from the plane (bohr)", 1.0),
+             Field("--current-size", "float", "Half width of the map (bohr, 0 = automatic)", 0.0, omit_if=0.0),
+             Field("--current-points", "int", "Points per side", 91),
+             Field("--current-cube", "text", "3D grid spacing (bohr; empty = no cube)", "",
+                   help="writes cube files Jx, Jy, Jz, |J| and a VTK vector field for ParaView"),
+             Field("--current-field", "text", "Field direction x,y,z (empty = plane normal)", ""),
+             Field("--no-current-animation", "bool", "No flow animation", False)),
          fixed=("--current-density",), example="current-benzene", slow=True,
          outputs="_current.png, _current_flow.gif, _current_plane.npz and ring currents in the JSON"),
     Calc("props-pauli", "props", "Pauli relativistic corrections",

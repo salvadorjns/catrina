@@ -57,6 +57,7 @@ catrina-studio = "catrina.launchers:studio"
 [project.scripts]
 catrina-engine = "catrina.engine.core:main"
 catrina-scf = "catrina.scf_cli:main"
+catrina-field = "catrina.fieldops:main"
 catrina-view = "catrina.viewer_vtk:main"
 catrina-plot = "catrina.plot_studio:main"
 catrina-campaign = "catrina.campaign:main"

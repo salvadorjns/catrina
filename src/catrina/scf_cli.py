@@ -285,46 +285,71 @@ def _geometry_full(args, mol, log):
 
 def _current_density(args, mol, ctx, log):
     from catrina import currents as CU
+    from catrina import planeio, fieldops
     s, r = ctx.get("scf"), ctx.get("result")
-    if s is None or r is None or getattr(s, "kind", "") != "r" or args.hamiltonian != "nr":
-        raise SystemExit("--current-density: closed-shell nonrelativistic rhf/rks states for now (the relativistic "
-                         "four-component current density needs magnetically balanced spinors, not implemented yet)")
+    rel = getattr(args, "current_relativistic", False)
+    if s is None or r is None:
+        raise SystemExit("--current-density needs an SCF state of catrina-scf")
+    if rel or args.hamiltonian != "nr" or getattr(s, "kind", "") not in ("r", "u"):
+        from catrina import currents_rel
+        J = currents_rel.current_density(s, r, args, log)        # refuses clearly what it cannot do
+    else:
+        J = CU.CurrentDensity(s, r)
     X = mol.atom_coords()
-    cen = X.mean(axis=0)
-    w, V = np.linalg.eigh((X - cen).T @ (X - cen))
-    normal = V[:, 0]
+    origin, e1, e2, normal = CU.plane_frame(mol, getattr(args, "current_plane", "") or "")
+    field = normal
     if args.current_field:
-        normal = np.array([float(t) for t in args.current_field.split(",")])
-        normal /= np.linalg.norm(normal)
-    e1 = V[:, 2] - normal * (V[:, 2] @ normal); e1 /= np.linalg.norm(e1)
-    e2 = np.cross(normal, e1)
-    log(f"induced current density (GIAO): field along ({normal[0]:+.4f}, {normal[1]:+.4f}, {normal[2]:+.4f})")
-    J = CU.CurrentDensity(s, r)
-    res = {"field_direction": normal.tolist(), "gauge": "GIAO", "units": "au current density per au field"}
+        field = np.array([float(t) for t in args.current_field.split(",")])
+        field /= np.linalg.norm(field)
+    log(f"induced current density ({getattr(J, 'label', 'GIAO, nonrelativistic')}): field along "
+        f"({field[0]:+.4f}, {field[1]:+.4f}, {field[2]:+.4f}); plane origin {np.round(origin * CU.BOHR_A, 4).tolist()} A, "
+        f"normal {np.round(normal, 4).tolist()}")
+    res = {"field_direction": field.tolist(), "gauge": "GIAO", "units": "au current density per au field",
+           "hamiltonian": args.hamiltonian, "reference": getattr(s, "kind", "")}
     od, nm_ = _outdir_name(args)
     stem = od / f"{nm_}_{args.method}"
-    half = float(np.abs((X - cen) @ np.vstack([e1, e2]).T).max()) + 4.0
-    fld = CU.plane_field(J, cen + args.current_height * normal, e1, e2, normal, half=half, n=91)
-    A = 0.529177210903
-    atoms2d = [(mol.atom_pure_symbol(i), float((X[i] - cen) @ e1) * A, float((X[i] - cen) @ e2) * A)
+    half = getattr(args, "current_size", None) or float(np.abs((X - origin) @ np.vstack([e1, e2]).T).max()) + 4.0
+    npts = getattr(args, "current_points", None) or 91
+    pm = CU.plane_map(J, origin, e1, e2, normal, field, half=half, n=npts, height=args.current_height,
+                      definition=f"current density, {args.current_height:g} bohr from the plane "
+                                 f"{getattr(args, 'current_plane', '') or 'of the molecule'}")
+    atoms3 = [(mol.atom_pure_symbol(i), tuple(X[i])) for i in range(mol.natm)]
+    planeio.save_npz({**pm, "grids": pm["grids"]}, f"{stem}_current.cplane.npz", molecule=nm_,
+                     atoms=[[a, list(x)] for a, x in atoms3])
+    planeio.save_csv(pm, f"{stem}_current.csv")
+    fieldops.save_plane_vtk(pm, f"{stem}_current.vtk", vectors=("J_u", "J_v", "J_n"), atoms=atoms3)
+    fld = {"s_bohr": np.asarray(pm["x_bohr"]), "j1": pm["grids"]["J_u"], "j2": pm["grids"]["J_v"],
+           "jn": pm["grids"]["J_n"]}
+    o0 = np.asarray(pm["origin_bohr"])
+    atoms2d = [(mol.atom_pure_symbol(i), float((X[i] - o0) @ e1) * CU.BOHR_A, float((X[i] - o0) @ e2) * CU.BOHR_A)
                for i in range(mol.natm)]
-    np.savez_compressed(f"{stem}_current_plane.npz", **{k: np.asarray(v) for k, v in fld.items()})
     CU.draw_current(fld, atoms2d, f"{stem}_current.png",
-                    title=f"induced current density, {args.current_height:g} bohr above the plane (field to viewer)")
-    try:
-        CU.animate_current(fld, atoms2d, f"{stem}_current_flow.gif")
-        res["animation"] = f"{stem}_current_flow.gif"
-        if Path(f"{stem}_current_flow.mp4").exists():
-            res["animation_mp4"] = f"{stem}_current_flow.mp4"
-    except Exception as exc:
-        log(f"(current animation not written: {exc})")
-    res.update({"plane_npz": f"{stem}_current_plane.npz", "map_png": f"{stem}_current.png"})
+                    title=f"induced current density, {args.current_height:g} bohr from the plane")
+    res.update({"plane_file": f"{stem}_current.cplane.npz", "plane_csv": f"{stem}_current.csv",
+                "plane_vtk": f"{stem}_current.vtk", "map_png": f"{stem}_current.png",
+                "flux_through_plane_nA_T": fieldops.integrate_plane(pm, "J_n") * CU.CURRENT_AU_TO_NA_PER_T})
+    if not getattr(args, "no_current_animation", False):
+        try:
+            CU.animate_current(fld, atoms2d, f"{stem}_current_flow.gif")
+            res["animation"] = f"{stem}_current_flow.gif"
+            if Path(f"{stem}_current_flow.mp4").exists():
+                res["animation_mp4"] = f"{stem}_current_flow.mp4"
+        except Exception as exc:
+            log(f"(current animation not written: {exc})")
+    if getattr(args, "current_cube", None):
+        org, axes, Jg = CU.cube_field(J, mol, field, spacing=float(args.current_cube))
+        res["cube_files"] = fieldops.save_vector_cube(f"{stem}_current", org, axes, Jg, atoms3,
+                                                      title="induced current density (unit field)")
+        log(f"current density on a 3D grid {Jg.shape[:3]}: " + ", ".join(Path(f).name for f in res["cube_files"]))
     rings = []
-    for pair in [p_ for p_ in (args.ring_current or "").split(";") if p_.strip()]:
-        i, j = (int(t) - 1 for t in pair.split(","))
-        mid = 0.5 * (X[i] + X[j])
-        rc = CU.ring_current(J, cen, mid, normal)
+    for spec in [p_ for p_ in (args.ring_current or "").split(";") if p_.strip()]:
+        bond, _, ring = spec.partition("@")
+        i, j = (int(t) - 1 for t in bond.split(","))
+        ring_atoms = [int(t) - 1 for t in ring.split(",") if t.strip()] if ring else list(range(mol.natm))
+        cen = X[ring_atoms].mean(axis=0)
+        rc = CU.ring_current(J, cen, 0.5 * (X[i] + X[j]), field)
         rc["bond"] = f"{mol.atom_pure_symbol(i)}{i + 1}-{mol.atom_pure_symbol(j)}{j + 1}"
+        rc["ring_centre_atoms"] = [a + 1 for a in ring_atoms]
         rings.append(rc)
         log(f"ring current through the bond {rc['bond']}: {rc['total_nA_T']:+.3f} nA/T  (diatropic "
             f"{rc['diatropic_nA_T']:+.3f}, paratropic {rc['paratropic_nA_T']:+.3f}; positive = diatropic = aromatic)")
@@ -676,11 +701,24 @@ def build_parser():
                         "streamlines and modulus in a plane, an animation of the current flow, ring-current strengths")
     p.add_argument("--current-field", default="", metavar="X,Y,Z",
                    help="direction of the magnetic field (default: normal of the best plane through the molecule)")
+    p.add_argument("--current-plane", default="", metavar="SPEC",
+                   help="plane of the current map: atoms:1,2,3 (best plane through atoms) | points:x,y,z;x,y,z;x,y,z "
+                        "(angstrom) | vectors:ox,oy,oz;ax,ay,az;bx,by,bz (origin and two in-plane vectors, angstrom); "
+                        "default: the best plane of the molecule")
+    p.add_argument("--current-size", type=float, default=None, help="half width of the map (bohr; default: molecule + 4)")
+    p.add_argument("--current-points", type=int, default=None, help="points per side of the map (default 91)")
+    p.add_argument("--current-cube", default=None, metavar="SPACING",
+                   help="also the current density on a 3D grid of this spacing (bohr): cube files Jx, Jy, Jz, |J| "
+                        "and a VTK file with the vector field (ParaView)")
+    p.add_argument("--no-current-animation", action="store_true", help="do not write the flow animation")
+    p.add_argument("--current-relativistic", action="store_true",
+                   help="relativistic induced current density (see the manual: which Hamiltonians and what it includes)")
     p.add_argument("--current-height", type=float, default=1.0,
                    help="distance (bohr) of the current-density plane from the molecular plane (default 1)")
-    p.add_argument("--ring-current", default="", metavar="I,J[;K,L]",
+    p.add_argument("--ring-current", default="", metavar="I,J[@A,B,...][;K,L...]",
                    help="current strength (nA/T) through the half plane that cuts the bond I-J, from the ring centre "
-                        "(centroid of the molecule) outward; several bonds separated by ';'")
+                        "outward; the centre is the centroid of the atoms after @ (default: all atoms); several "
+                        "bonds separated by ';'")
     p.add_argument("--aim-properties", action="store_true",
                    help="with --bond-analysis of a homonuclear dimer: the complete AIMAll property set (every CP "
                         "property, Feynman and Ehrenfest forces, virial energies, interatomic-surface integrals, "

@@ -1,0 +1,75 @@
+\chapter{CATRINA in one page}\label{ch:g-onepage}
+
+CATRINA reads a molecule and an \emph{input card} (a small text file in the style of ORCA), computes the
+electronic structure with the Hamiltonian you choose -- from nonrelativistic to four-component Dirac with
+QED -- and analyses the density with QTAIM and the other tools of this manual. Figure~\ref{fig:g-onepage} is
+the whole program on one page: every box is a chapter of this guide.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=4mm,x=1.32cm,y=1.22cm]
+\node[lab] at (0,0.6) {you give};
+\node[lab] at (4.4,0.75) {CATRINA computes};
+\node[lab] at (8.6,0.6) {and analyses};
+\node[you,text width=2.9cm] (card) at (0,0) {input card\\\texttt{h2o.cin}};
+\node[you,text width=2.9cm] (geo) at (0,-1.3) {geometry\\\texttt{* xyz}, \texttt{.xyz}, SMILES};
+\node[you,text width=2.9cm] (orca) at (0,-2.6) {ORCA \texttt{.gbw} /\\Gaussian \texttt{.fchk}};
+\node[comp,text width=4.4cm] (ham) at (4.4,0) {Hamiltonian\\NR $\cdot$ DKH $\cdot$ ZORA $\cdot$ X2C\\DHF/DKS (+Gaunt, Breit, QED)};
+\node[comp,text width=5.4cm] (scf) at (4.4,-1.3) {SCF\\RHF UHF GHF RKS UKS GKS DHF DKS};
+\node[comp,text width=4.6cm] (corr) at (4.4,-2.45) {correlation\\MP2 \dots\ CCSD(T) FCI CAS DMRG};
+\node[comp,text width=4.4cm] (prop) at (4.4,-3.6) {properties\\Opt Freq TD NMR EPR EFG \dots};
+\node[ana,text width=2.9cm] (qtaim) at (8.6,0) {QTAIM\\critical points, basins};
+\node[ana,text width=2.9cm] (iqa) at (8.6,-1.2) {IQA, ELF, IBO,\\aromaticity, Fukui};
+\node[ana,text width=2.9cm] (view) at (8.6,-2.4) {3D viewer, maps,\\isosurfaces, tables};
+\draw[arr] (card.east) -- (ham.west);
+\draw[arr] (geo.east) -- ++(0.35,0) |- (ham.west);
+\draw[arr] (orca.east) -- ++(0.35,0) |- (ham.west);
+\draw[arr] (ham) -- (scf); \draw[arr] (scf) -- (corr); \draw[arr] (corr) -- (prop);
+\draw[arr] (ham.east) -- (qtaim.west);
+\draw[arr] (ham.north east) ++(0,-0.1) -- ++(0.5,0) |- ([yshift=2mm]qtaim.north west);
+\draw[arr] (qtaim) -- (iqa); \draw[arr] (iqa) -- (view);
+\node[doc] (f1) at (1.6,-5.2) {name.log\\live, verbose};
+\node[doc] (f2) at (3.6,-5.2) {\_scf.json\\all numbers};
+\node[doc] (f3) at (5.5,-5.2) {.cchk\\restart};
+\node[doc] (f4) at (7.3,-5.2) {.molden\\orbitals};
+\draw[black!65] (prop.south) -- ++(0,-0.6) coordinate (h);
+\draw[arr] (h) -| (f1.north); \draw[arr] (h) -| (f3.north);
+\node[lab] at (4.5,-6.0) {you get};
+\end{tikzpicture}
+\caption{CATRINA from input to results. Orange: what you write; blue: what CATRINA computes; green: the
+analysis; the files at the bottom are written \emph{while} the calculation runs (Section~\ref{sec:g-files}).}
+\label{fig:g-onepage}
+\end{figure}
+
+\begin{example}[the smallest complete calculation]
+Write the card, run it, read the result:
+\begin{cardfile}{h2o.cin}
+! PBE0 cc-pVDZ Opt Freq
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*
+\end{cardfile}
+\begin{terminal}
+catrina h2o.cin > h2o.log      # on a laptop or in a cluster job, the same command
+tail -f h2o.log                # follow it while it runs
+\end{terminal}
+\begin{logfile}{h2o.log (end)}
+  step  1   rks/pbe0      cc-pVDZ                    E = -76.338965867937 Eh
+                   HOMO -0.301497  LUMO 0.068387 Eh
+                   ZPE 0.021463  H -76.3137238503  G -76.3351616601 Eh
+               *      CATRINA TERMINATED NORMALLY       *
+\end{logfile}
+\end{example}
+
+\section{Three ways to use it}
+\begin{center}
+\begin{tikzpicture}
+\node[you,text width=4.2cm,minimum height=1.6cm] at (0,0) {\textbf{Desktop window}\\\texttt{catrina}\\buttons, viewer,\\the card editor};
+\node[comp,text width=4.2cm,minimum height=1.6cm] at (5.2,0) {\textbf{Input card}\\\texttt{catrina h2o.cin}\\anywhere, also\\on a cluster};
+\node[ana,text width=4.2cm,minimum height=1.6cm] at (10.4,0) {\textbf{Programs}\\\texttt{catrina-scf}, \texttt{-engine},\\\texttt{-job}, \dots: scripts\\(Chapter~\ref{ch:g-files})};
+\end{tikzpicture}
+\end{center}
+The three use the same engine and give the same numbers. The desktop window builds input cards for you
+(\ui{Input file} editor), so everything in this guide can also be clicked.

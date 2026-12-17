@@ -72,17 +72,36 @@ def occupied_orbitals_4c(mol, ctx, args):
     return C4 / np.sqrt(nrm), np.asarray(occ, float), e
 
 
-def orbital_values(mol, C4, P, deriv=0, block=1024):
-    """psi_k(P) as (d, p, 4, k): four-component values (d = 0) and gradients (d = 1..3)."""
-    from catrina.electronic_state import _spinor_rows, _light
-    c = _light()
+def orbital_values(mol, C4, P, deriv=0, block=2048):
+    """psi_k(P) as (d, p, 4, k): four-component values (d = 0) and gradients (d = 1..3).
+
+    Each row of the 4c layout uses one quarter of the basis, so the spinors are contracted block by block
+    (catrina.aim_dimer.Spinors: L_alpha, L_beta from the AO values, S_alpha, S_beta from sigma . grad of them)
+    instead of through the dense 4 x 4n row matrices; the small rows are skipped when they are zero."""
+    from catrina.aim_dimer import Spinors
+    S = _spinor_cache(mol, C4)
     P = np.asarray(P, float).reshape(-1, 3)
-    nd = 4 if deriv else 1
-    out = np.empty((nd, len(P), 4, C4.shape[1]), complex)
+    keys = [(0, 0, 0)] + ([(1, 0, 0), (0, 1, 0), (0, 0, 1)] if deriv else [])
+    out = np.empty((len(keys), len(P), 4, C4.shape[1]), complex)
     for i0 in range(0, len(P), block):
-        F = _spinor_rows(mol, P[i0:i0 + block], c, deriv)
-        out[:, i0:i0 + block] = np.einsum("dprj,jk->dprk", F, C4)
+        v = S.values(P[i0:i0 + block], 1 if deriv else 0)
+        for d, k in enumerate(keys):
+            out[d, i0:i0 + block] = v[k]
     return out
+
+
+_SPINORS = {}
+
+
+def _spinor_cache(mol, C4):
+    from catrina.aim_dimer import Spinors
+    key = (id(mol), id(C4), C4.shape)
+    hit = _SPINORS.get(key)
+    if hit is None or hit[0] is not C4:
+        if len(_SPINORS) > 8:
+            _SPINORS.clear()
+        hit = _SPINORS[key] = (C4, Spinors(mol, C4, np.ones(C4.shape[1])))
+    return hit[1]
 
 
 # ------------------------------------------------------------------------------------------------ fields

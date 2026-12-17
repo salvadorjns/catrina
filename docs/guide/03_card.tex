@@ -1,0 +1,175 @@
+\chapter{Anatomy of an input card}\label{ch:g-card}
+
+An input card is a text file (any name; \texttt{.cin} by convention) with up to five kinds of lines. Each kind
+has its own colour in this guide and in the card editor of the window. Figure~\ref{fig:g-card} takes a real
+two-step card apart.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\node[anchor=north west,draw=black!30,fill=black!2,rounded corners=2pt,text width=7.2cm,inner sep=5pt,
+  font=\ttfamily\footnotesize,align=left] (c) at (0,0) {%
+{\color{black!45}\# PbH4:  SFX2C, then X2C + CCSD(T)}\\[4pt]
+{\color{marigold}!  HF SFX2C x2c-SVPall TightSCF}\\[4pt]
+{\color{cdmin}\%pal nprocs 8 end}\\[4pt]
+{\color{cdmin}\%maxcore 7000}\\[4pt]
+{\color{rosa}* xyz 0 1}\\[4pt]
+\quad Pb\quad 0.000000\quad 0.000000\quad 0.000000\\[4pt]
+\quad H\quad\ 1.010363\quad 1.010363\quad 1.010363\\[4pt]
+\quad ...\quad three more H\\[4pt]
+{\color{rosa}*}\\[4pt]
+{\color{rosa!80!black}\$new\_job}\\[4pt]
+{\color{marigold}!  HF X2C x2c-SVPall CCSD(T) FrozenCore}\\[4pt]
+{\color{cdmin}\%corr nroots 1 end}\\[4pt]
+{\color{rosa}* read}};
+\node[fill=termhead,text=white,font=\ttfamily\scriptsize,anchor=south west,rounded corners=1pt] at (c.north west) {pbh4.cin};
+\begin{scope}[co/.style={text width=5.3cm,align=left,font=\sffamily\scriptsize,inner sep=2.5pt}]
+\node[grey,co]   (k1) at (11.2,-0.25) {\textbf{\# comment} -- ignored. \texttt{\#\#} too. A Gaussian route \texttt{\#p \dots} is a keyword line.};
+\node[you,co]    (k2) at (11.2,-1.45) {\textbf{! keywords} -- method, Hamiltonian, basis, jobs; any order and case; several \texttt{!} lines add up.};
+\node[comp,co]   (k3) at (11.2,-2.7) {\textbf{\%block \dots\ end} -- settings: cores, memory per core (MB), SCF, basis per element, \dots};
+\node[bad,co]    (k4) at (11.2,-3.9) {\textbf{* xyz charge mult \dots\ *} -- the molecule in \AA. Also \texttt{* xyzfile}, \texttt{* smiles}.};
+\node[bad,co]    (k5) at (11.2,-5.1) {\textbf{\$new\_job} -- next step; it starts from the orbitals of the previous one and inherits \texttt{\%pal}/\texttt{\%maxcore}.};
+\node[bad,co]    (k6) at (11.2,-6.25) {\textbf{* read} -- the geometry (optimized, if there was \texttt{Opt}) of the previous step.};
+\end{scope}
+\foreach \k/\l in {k1/0,k2/1,k2/10,k3/2,k3/3,k3/11,k4/4,k5/9,k6/12}
+  \draw[densely dashed,black!45,->] (\k.west) -- (7.75,{-0.32-0.507*\l});
+\end{tikzpicture}
+\caption{The five kinds of lines of an input card. Grey: comments; orange: keywords; blue: blocks; red: the
+molecule and the step separators. Line numbers are those CATRINA prints when it echoes the card in the log
+and in its error messages.}
+\label{fig:g-card}
+\end{figure}
+
+\section{How CATRINA reads it}
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+\node[you] (a) {read the card};
+\node[g,fill=cdcyan!10,draw=cdcyan!70!black,right=of a] (b) {check every line\\and every step};
+\node[comp,right=of b] (c) {run step 1\\run step 2 \dots};
+\node[ana,right=of c] (d) {summary +\\TERMINATED\\NORMALLY};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
+\node[bad,below=9mm of b,text width=3.3cm] (e) {stops \emph{before} anything runs:\\line number + closest valid word};
+\node[bad,below=9mm of c,xshift=8mm,text width=3cm] (f) {a step fails: stops, keeps the steps that finished};
+\draw[arr,rosa] (b) -- node[right,small]{error} (e); \draw[arr,rosa] (c) -- node[right,small]{error} (f);
+\end{tikzpicture}
+\end{center}
+\begin{logfile}{a misspelled functional: the job stops at once}
+catrina-job: line 1: unknown keyword 'B3LPY' (did you mean b3lyp?)
+\end{logfile}
+\begin{gok}{Check a card without running it}
+\begin{terminal}
+catrina-job pbh4.cin --check      # prints the command of every step and stops
+\end{terminal}
+\end{gok}
+
+\section{The keyword map}
+Everything that can go on a \texttt{!} line, by family. One word from each column you need is enough:
+CATRINA fills in the rest (RHF for a singlet, UHF for a doublet, GHF as soon as a spin--orbit Hamiltonian is
+asked for, \dots).
+
+\begin{center}
+\begin{tikzpicture}
+\node[grey,font=\sffamily\small\bfseries,minimum width=2.6cm,minimum height=0.8cm] (k) at (0,0) {! keywords};
+\begin{scope}[every node/.style={g,text width=3.9cm,align=left,font=\sffamily\scriptsize}]
+\node[you] (m) at (-5.3,2.4) {\textbf{method}\\HF RHF UHF GHF DHF RKS UKS GKS DKS PBE0 B3LYP TPSS \dots\ (libxc)};
+\node[comp] (h) at (0,3.4) {\textbf{Hamiltonian}\\NR DKH1 DKH2 ZORA ZORA-SO SFX2C X2C X2C-SNSO\\DHF/DKS: Gaunt Breit};
+\node[bad] (n) at (5.3,2.5) {\textbf{nucleus, QED}\\Gaussian nucleus by default; PointNucleus Fermi\\QED (Uehling + self-energy + WK) SelfEnergy WK Recoil};
+\node[g,fill=cdcyan!8,draw=cdcyan!70!black] (b) at (-5.3,0) {\textbf{basis}\\any BSE name\\x2c-SVPall dyall-v2z ANO-RCC \dots\\Decontract, \texttt{name:unc}};
+\node[ana] (c) at (5.3,0) {\textbf{correlation}\\MP2 CISD QCISD(T) CCSD(T) FCI\\CASSCF(n,m) NEVPT2(n,m) MRCISD(n,m) DMRG(n,m)};
+\node[you] (j) at (-5.3,-2.4) {\textbf{jobs}\\Opt Freq NumFreq Raman TD(n) CIS(n) TDA\\Scan (\%geom), frozen atoms};
+\node[comp] (p) at (0,-3.2) {\textbf{properties, analysis}\\NMR Polar EFG EPR QTAIM IQA IBO ELF Fukui NatOrbs\\BondAnalysis AIMProperties CurrentDensity};
+\node[bad] (s) at (5.3,-2.5) {\textbf{SCF, integrals, solvent}\\TightSCF \dots\ Grid0--9\\RI RIJK RIJCOSX CD\\CPCM(water) COSMO PCM};
+\end{scope}
+\foreach \x in {m,h,n,b,c,j,p,s} \draw[black!35] (k) -- (\x);
+\end{tikzpicture}
+\end{center}
+
+\section{Example cards}
+Every card of this section passes \texttt{catrina-job --check}; cards of exactly this kind make up the
+self-test (Chapter~\ref{ch:g-selftest}); the water set ran on Miztli on 15 December 2026.
+
+\begin{example}[open shell, scalar relativity, thermochemistry]
+\begin{cardfile}{water cation, UHF/DKH2}
+! UHF DKH2 cc-pVDZ-DK Opt Freq
+%pal nprocs 8 end
+* xyz 1 2
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*
+\end{cardfile}
+\end{example}
+
+\begin{example}[four-component Dirac--Coulomb--Gaunt with a Fermi nucleus and QED]
+\begin{cardfile}{pbh4\_dhf.cin}
+! DHF Gaunt Fermi QED x2c-SVPall Decontract
+%pal nprocs 8 end
+%maxcore 7000
+* xyz 0 1
+  Pb   0.000000  0.000000  0.000000
+  H    1.010363  1.010363  1.010363
+  H   -1.010363 -1.010363  1.010363
+  H   -1.010363  1.010363 -1.010363
+  H    1.010363 -1.010363 -1.010363
+*
+\end{cardfile}
+\end{example}
+
+\begin{example}[a chain: optimize, correlate, analyse]
+\begin{cardfile}{h2o\_chain.cin}
+! PBE0 cc-pVDZ Opt                  # step 1: geometry
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*
+$new_job
+! HF cc-pVTZ CCSD NatOrbs            # step 2: at the optimized geometry
+* read
+$new_job
+! HF cc-pVTZ QTAIM                   # step 3: topology of the density
+%qtaim
+  integration promega1
+end
+* read
+\end{cardfile}
+\end{example}
+
+\begin{example}[a step given to ORCA, then CATRINA's QTAIM on its \texttt{.gbw}]
+\begin{cardfile}{orca\_then\_qtaim.cin}
+%orca
+  ! B3LYP def2-TZVP TightSCF
+  @load intel/2017_update4 mpi/openmpi-4.1.1-intel orca/6
+end
+! QTAIM
+%pal nprocs 8 end
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*
+\end{cardfile}
+\end{example}
+
+\begin{gwarn}{Precautions when writing cards}
+\begin{itemize}[nosep]
+\item \texttt{\%maxcore} is \emph{per core}, in MB, as in ORCA: \texttt{\%pal nprocs 8} with \texttt{\%maxcore 7000}
+asks for 56\,GB. Keep it under what the job requested from the scheduler.
+\item The multiplicity is $2S+1$: water cation is \texttt{* xyz 1 2}. A wrong one gives \emph{9 electrons cannot
+have multiplicity 1}.
+\item Heavy elements need an \emph{all-electron} basis (x2c-*all, Dyall, ANO-RCC, SARC, \dots). Basis sets with an
+ECP (def2-* for Rb onwards, LANL2DZ, \dots) are refused.
+\item Active spaces: $(n,m)$ is electrons and \emph{spatial orbitals} for RHF/UHF, but electrons and \emph{spinors}
+for X2C/GHF/DHF: CAS(4,4) of RHF corresponds to (4,8) with spinors.
+\end{itemize}
+\end{gwarn}
+\begin{gwarn}{Errors in cards}
+\begin{errtable}
+unknown keyword 'B3LPY' (did you mean b3lyp?) & misspelled word & use the suggestion\\\midrule
+9 electrons cannot have multiplicity 1 & charge and multiplicity do not match & multiplicity $2S+1$: 2 for 9 electrons\\\midrule
+basis 'def2-SVP' uses an ECP for Pb & ECP basis on a heavy atom & an all-electron basis: \texttt{x2c-SVPall}, \texttt{dyall-v2z}\\\midrule
+active space (8,40) larger than the molecule: it needs 41 orbitals, the basis has 24 & CAS bigger than the basis & fewer orbitals, or a larger basis\\\midrule
+CASSCF(4,4) did not converge in 200 macro-iterations & several CASSCF solutions close in energy & a better active space (\texttt{NatOrbs} first), or a CASCI\\\midrule
+NEVPT2 is available for rhf/uhf (scalar) references & a combination CATRINA does not do (GAP) & NEVPT2 on SFX2C/DKH2, or MRCISD on X2C\\
+\end{errtable}
+\end{gwarn}

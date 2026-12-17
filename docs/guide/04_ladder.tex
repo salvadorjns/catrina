@@ -1,0 +1,153 @@
+\chapter{The relativistic ladder}\label{ch:g-ladder}
+
+For light molecules relativity changes total energies a little and chemistry almost not at all. For a lead
+compound it changes everything: the 1s electrons of Pb move at about 60\,\% of the speed of light
+($Z/c = 82/137$), the core contracts, the 6s shell contracts with it and the 6p shell splits by spin--orbit
+coupling. CATRINA lets you climb the ladder of Figure~\ref{fig:g-ladder} one rung at a time on the same
+molecule, with one word of the card changed.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,rung/.style={g,align=left,text width=5.6cm,font=\sffamily\scriptsize,minimum height=0.85cm}]
+\draw[black!50,thick] (-0.15,0.6) -- (-0.15,-11.0); \draw[black!50,thick] (6.25,0.6) -- (6.25,-11.0);
+\node[rung,bad,anchor=west] (q) at (0,0) {\textbf{DHF + Gaunt/Breit + QED}\\{\color{black!60}magnetic, retardation, finite nucleus, Uehling, self-energy, Wichmann--Kroll}};
+\node[rung,bad,anchor=west] (d) at (0,-1.4) {\textbf{DHF}\quad Dirac--Coulomb\\{\color{black!60}4-component, positronic space projected out}};
+\node[rung,you,anchor=west] (x) at (0,-3.0) {\textbf{X2C}, \textbf{X2C-SNSO}, ZORA-SO\\{\color{black!60}+ spin--orbit: 2-component spinors (GHF)}};
+\node[rung,comp,anchor=west] (s) at (0,-4.6) {\textbf{SFX2C}\quad spin-free exact 2c\\{\color{black!60}scalar, exact one-electron decoupling}};
+\node[rung,g,fill=cdcyan!8,draw=cdcyan!70!black,anchor=west] (k) at (0,-6.1) {\textbf{DKH1, DKH2}\quad Douglas--Kroll--Hess\\{\color{black!60}scalar, 2nd order in $V$}};
+\node[rung,g,fill=cdcyan!8,draw=cdcyan!70!black,anchor=west] (z) at (0,-7.6) {\textbf{ZORA}\quad zeroth-order regular\\{\color{black!60}scalar, cheap; total energies far too low}};
+\node[rung,grey,anchor=west] (n) at (0,-9.2) {\textbf{NR}\quad Schr\"odinger\\{\color{black!60}no relativity}};
+\node[font=\ttfamily\scriptsize,anchor=west] at (6.5,0) {!\ \ DHF Breit Fermi QED};
+\node[font=\ttfamily\scriptsize,anchor=west] at (6.5,-1.4) {!\ \ DHF};
+\node[font=\ttfamily\scriptsize,anchor=west] at (6.5,-3.0) {!\ \ HF X2C};
+\node[font=\ttfamily\scriptsize,anchor=west] at (6.5,-4.6) {!\ \ HF SFX2C};
+\node[font=\ttfamily\scriptsize,anchor=west] at (6.5,-6.1) {!\ \ HF DKH2};
+\node[font=\ttfamily\scriptsize,anchor=west] at (6.5,-7.6) {!\ \ HF ZORA};
+\node[font=\ttfamily\scriptsize,anchor=west] at (6.5,-9.2) {!\ \ HF};
+\draw[decorate,decoration={brace,amplitude=4pt}] (-0.4,-1.9) -- (-0.4,0.45) node[midway,left=5pt,small] {4c spinors};
+\draw[decorate,decoration={brace,amplitude=4pt}] (-0.4,-3.45) -- (-0.4,-2.55) node[midway,left=5pt,small] {2c spinors};
+\draw[decorate,decoration={brace,amplitude=4pt}] (-0.4,-9.7) -- (-0.4,-4.15) node[midway,left=5pt,small] {scalar:\\RHF/UHF\\real orbitals};
+\draw[-{Latex[length=2.5mm]},marigold!80!black,thick] (11,-9.6) -- (11,0.5) node[midway,sloped,below,font=\sffamily\scriptsize,color=marigold!80!black] {more physics, more cost};
+\end{tikzpicture}
+\caption{The rungs of the relativistic ladder and the keyword that selects each. The Hamiltonian decides the
+kind of orbitals: real orbitals up to SFX2C, complex two-component spinors with spin--orbit coupling, complex
+four-component spinors for DHF. The QED potentials (Chapter~\ref{ch:qed}) can be added to every rung.}
+\label{fig:g-ladder}
+\end{figure}
+
+\section{PbH$_4$ on every rung}
+The same card, x2c-SVPall basis (last two rows: x2c-SVPall-2c), Pb--H 1.75\,\AA, Gaussian nuclei (CATRINA's
+default), only the Hamiltonian changed. The numbers are total SCF energies computed with this version of
+CATRINA on the build machine (2 cores); SFX2C agrees with PySCF's own \texttt{sfx2c1e()} to $10^{-6}\,\Eh$ (point
+and Gaussian nuclei), and X2C with PySCF's \texttt{x2c.RHF} to $10^{-6}\,\Eh$ (point nucleus).
+
+\begin{center}\small
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+rung & keywords & orbitals & $E$ ($\Eh$) & $E-E_{\mathrm{SFX2C}}$ ($\Eh$) & time (s)\\\midrule
+NR & \texttt{! HF} & real orbitals & -16715.974627 & +4164.967 & 34\\
+ZORA & \texttt{! HF ZORA} & real orbitals & -21560.679536 & $-$679.738 & 93\\
+DKH2 & \texttt{! HF DKH2} & real orbitals & -20857.689651 & +23.252 & 32\\
+SFX2C & \texttt{! HF SFX2C} & real orbitals & -20880.941911 & +0.000 & 35\\
+X2C & \texttt{! HF X2C} & 2c spinors & -20867.110015 & +13.832 & 263\\
+X2C-SNSO & \texttt{! HF X2C-SNSO} & 2c spinors & -20867.819224 & +13.123 & 226\\\midrule
+SFX2C & \texttt{! HF SFX2C x2c-SVPall-2c} & real orbitals & -20881.018709 & +0.000 & 80\\
+X2C & \texttt{! HF X2C x2c-SVPall-2c} & 2c spinors & -20906.615126 & $-$25.596 & 588\\
+\bottomrule
+\end{tabular}
+\end{center}
+With the basis decontracted for the whole calculation (\texttt{x2c-SVPall:unc}): NR $-19525.054041$, SFX2C
+$-20881.256435\,\Eh$. The NR row above is \emph{not} a fair NR energy: x2c-SVPall is contracted for relativistic
+atoms, so a nonrelativistic calculation in it lies 2809\,$\Eh$ above the decontracted one. The relativistic
+correction is therefore taken from the decontracted pair.
+
+\begin{center}
+\begin{tikzpicture}[x=0.0135cm]
+\draw[-{Latex[length=2mm]},black!60] (-21720,0) -- (-20680,0) node[right,small] {$E$ ($\Eh$)};
+\foreach \e in {-21700,-21600,...,-20700} {\draw[black!60] (\e,0.07) -- (\e,-0.07); \node[font=\sffamily\tiny,below] at (\e,-0.05) {\e};}
+\fill[cdcyan] (-21560.68,0) circle (2.2pt) node[above=2pt,small] {ZORA};
+\draw[rosa!80!black] (-20915,-0.15) rectangle (-20855,0.15);
+\begin{scope}[shift={(-20890,-1.6)},x=0.42cm]
+\draw[-{Latex[length=2mm]},black!60] (-20905,0) -- (-20855,0);
+\foreach \e in {-20900,-20890,...,-20860} {\draw[black!60] (\e,0.07) -- (\e,-0.07); \node[font=\sffamily\tiny,below] at (\e,-0.05) {\e};}
+\fill[rosa] (-20906.6,0) circle (2.2pt) node[above=7pt,small,xshift=4mm] {X2C (-2c basis)};
+\fill[compline] (-20880.94,0) circle (2.2pt) node[above=7pt,small] {SFX2C};
+\fill[marigold] (-20867.11,0) circle (2.2pt); \fill[marigold!60] (-20867.82,0) circle (2.2pt);
+\node[small,above=9pt] at (-20867.4,0) {X2C\\X2C-SNSO};
+\fill[cdcyan] (-20857.69,0) circle (2.2pt) node[above=7pt,small] {DKH2};
+\end{scope}
+
+\end{tikzpicture}
+\end{center}
+
+\begin{gnote}{What the numbers say}
+\begin{itemize}[nosep]
+\item \textbf{Relativity is worth $-1356\,\Eh$} for PbH$_4$ (SFX2C minus NR, both in the decontracted basis),
+almost all of it from the Pb core.
+\item \textbf{DKH2 lies 23.3\,$\Eh$ above SFX2C.} Second order in the potential is not enough for the 1s shell of
+lead: for one electron around a bare Pb nucleus, in the same basis, the DKH2 1s level is 9.9\,$\Eh$ above the exact
+(X2C) one. Energy \emph{differences} (bonds, reactions) are much closer.
+\item \textbf{Spin--orbit needs a basis made for it.} In x2c-SVPall, contracted for scalar calculations (one
+contraction for $p_{1/2}$ and $p_{3/2}$), X2C comes out 13.8\,$\Eh$ \emph{above} SFX2C, an artefact of the contraction
+(PySCF's X2C gives the same energy). In x2c-SVPall-2c, made for two-component work, spin--orbit coupling lowers the
+energy by 25.6\,$\Eh$, as it must. For X2C, X2C-SNSO and DHF use x2c-*-2c, Dyall or decontracted bases.
+\item \textbf{ZORA's total energy is far too low} ($\approx 680\,\Eh$ below SFX2C): ZORA is good for valence
+properties and energy differences, not for total energies of heavy atoms.
+\end{itemize}
+\end{gnote}
+
+\section{Why the basis must be decontracted}
+\begin{center}
+\begin{tikzpicture}
+\node[bad,text width=5.2cm,align=left] (a) at (0,0) {\textbf{contracted basis}\\the X2C decoupling sees only a few fixed
+combinations of the tight primitives: PbH$_4$ comes out \textbf{3400\,$\Eh$ too low} ($-24288.7$ instead of $-20885.2\,\Eh$).};
+\node[ana,text width=5.2cm,align=left] (b) at (8.2,0) {\textbf{what CATRINA does}\\builds X2C, SFX2C, X2C-SNSO, DKH1/2 in the
+\emph{primitive} basis and projects: $h = P^\dagger h_{\mathrm{prim}} P$ (as PySCF and the other programs do).};
+\draw[arr] (a) -- node[small,below=2pt] {since build\\7ecbb56} (b);
+\begin{scope}[shift={(-2.6,-2.6)}]
+\draw[-{Latex[length=1.5mm]},black!50] (0,0) -- (5.2,0) node[right,small] {$r$};
+\foreach \a/\c in {30/rosa,12/marigold,5/cdmin,2/cdcyan,0.7/bcpgreen} \draw[\c,thick,domain=0:5,samples=60] plot (\x,{1.2*exp(-\a*\x*\x/4)});
+\node[small] at (2.6,-0.35) {primitives (each its own function)};
+\end{scope}
+\begin{scope}[shift={(5.6,-2.6)}]
+\draw[-{Latex[length=1.5mm]},black!50] (0,0) -- (5.2,0) node[right,small] {$r$};
+\draw[black,thick,domain=0:5,samples=80] plot (\x,{1.2*(0.3*exp(-30*\x*\x/4)+0.3*exp(-12*\x*\x/4)+0.2*exp(-5*\x*\x/4)+0.12*exp(-2*\x*\x/4)+0.08*exp(-0.7*\x*\x/4))/1});
+\node[small] at (2.6,-0.35) {one contracted function (fixed sum)};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\begin{gok}{Control the decontraction}
+Nothing to do: it is automatic for X2C, SFX2C, X2C-SNSO and DKH. \texttt{Decontract} or \texttt{x2c-SVPall:unc}
+decontracts the \emph{whole} calculation (SCF and correlation, not only the one-electron Hamiltonian).
+\texttt{CATRINA\_RELATIVISTIC\_CONTRACTED=1} restores the old construction (only to reproduce old numbers).
+\end{gok}
+
+\section{Which rung for which question}
+\begin{center}
+\begin{tikzpicture}[node distance=3mm]
+\node[grey,text width=3.6cm] (q1) at (0,0) {heavy atom ($Z>36$)?};
+\node[grey,text width=3.6cm] (q2) at (0,-1.3) {spin--orbit matters?\\(open shell, 6p, $g$ tensors, fine structure)};
+\node[grey,text width=3.6cm] (q3) at (0,-2.7) {benchmark quality,\\core properties, EFG at Pb?};
+\node[g,fill=black!4,draw=black!50,text width=3.6cm,align=left] (a1) at (4.5,0) {no: NR or DKH2 is enough; X2C costs little more};
+\node[comp,text width=3.6cm,align=left] (a2) at (4.5,-1.3) {no: \textbf{SFX2C} (RHF/UHF, all correlation methods, NEVPT2)};
+\node[you,text width=3.6cm,align=left] (a3) at (4.5,-2.7) {no: \textbf{X2C} (GHF spinors, CC, MRCI, DMRG)};
+\node[bad,text width=7.6cm,align=left] (a4) at (2,-3.9) {yes: \textbf{DHF}, then Gaunt/Breit, Fermi nucleus, QED; four-component CC, CAS, QTAIM of the 4c density};
+\foreach \i in {1,2,3} \draw[arr] (q\i) -- (a\i);
+\draw[arr] (q1) -- node[right,small]{yes} (q2); \draw[arr] (q2) -- node[right,small]{yes} (q3);
+\draw[arr] (q3) -- node[right,small]{yes} (q3|-a4.north);
+\end{tikzpicture}
+\end{center}
+\begin{gwarn}{Precautions with heavy atoms}
+\begin{itemize}[nosep]
+\item Only all-electron basis sets: x2c-*all, Dyall, ANO-RCC/ANO-R, SARC, Sapporo-DK, Jorge. ECP bases are refused.
+\item Four-component SCF costs much more: PbH$_4$ DHF in a small basis took more than ten minutes on 2 cores and
+needs several GB. Converge SFX2C or X2C first; DHF starts from them.
+\item Correlation of spinors: count active spaces in \emph{spinors}, and expect two to four times the memory of the
+scalar calculation (complex numbers, twice the functions).
+\item Total energies of different rungs are not comparable with each other; compare energy \emph{differences} on
+the same rung.
+\item Decontracted heavy-atom bases are nearly linearly dependent (smallest overlap eigenvalue $\sim 10^{-8}$ for
+x2c-SVPall on Pb). The orbital gradient then stops at $10^{-5}$--$10^{-4}$ while energy and density no longer
+change, and the log says \emph{converged at the numerical floor of the basis}: that is a converged result.
+\end{itemize}
+\end{gwarn}

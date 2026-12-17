@@ -1,0 +1,60 @@
+% Styles of Part I (visual guide): file boxes, terminals, logs, coloured panels, error tables and the TikZ
+\usetikzlibrary{shapes.symbols}
+% node styles of the flow figures. Included by CATRINA_manual.tex after the main preamble.
+\definecolor{termbg}{HTML}{2E2B3A}
+\definecolor{termhead}{HTML}{55526A}
+\definecolor{okgreen}{HTML}{1E7A2E}
+\definecolor{teal}{HTML}{0E7C8C}
+\definecolor{wine}{HTML}{B0005E}
+\definecolor{youfill}{HTML}{FDF1E2}
+\definecolor{compfill}{HTML}{EAEEFC}
+\definecolor{anafill}{HTML}{E8F5EA}
+\definecolor{compline}{HTML}{3B4CC0}
+\definecolor{analine}{HTML}{2E8B3D}
+
+\lstdefinestyle{gcard}{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,frame=none,
+  backgroundcolor={},numbers=left,numberstyle=\tiny\color{black!35},numbersep=6pt,xleftmargin=10pt,
+  breaklines=true,showstringspaces=false,
+  moredelim=[l][\color{marigold}]{!},moredelim=[l][\color{black!45}\itshape]{\#},
+  moredelim=[l][\color{rosa}]{\%},moredelim=[l][\color{cdmin}]{\$}}
+\lstdefinestyle{gterm}{basicstyle=\ttfamily\footnotesize\color{white},columns=fullflexible,keepspaces=true,
+  frame=none,backgroundcolor={},breaklines=true,showstringspaces=false,
+  moredelim=[l][\color{white!65}\itshape]{\#}}
+\lstdefinestyle{glog}{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,frame=none,
+  backgroundcolor={},breaklines=true,showstringspaces=false}
+
+\newtcblisting{cardfile}[1]{enhanced,listing only,colback=black!2,colframe=black!25,boxrule=0.4pt,arc=1.5mm,
+  attach boxed title to top left={xshift=3mm,yshift=-2mm},boxed title style={colback=termhead,arc=1mm,boxrule=0pt},
+  coltitle=white,fonttitle=\ttfamily\scriptsize,title={#1},top=4mm,listing options={style=gcard}}
+\newtcblisting{terminal}[1][terminal]{enhanced,listing only,colback=termbg,colframe=termbg,boxrule=0pt,arc=1.5mm,
+  attach boxed title to top left={xshift=3mm,yshift=-2mm},boxed title style={colback=termhead,arc=1mm,boxrule=0pt},
+  coltitle=white,fonttitle=\ttfamily\scriptsize,title={#1},top=4mm,listing options={style=gterm}}
+\newtcblisting{logfile}[1]{enhanced,listing only,colback=okgreen!4,colframe=okgreen!60,boxrule=0.4pt,arc=1.5mm,
+  attach boxed title to top left={xshift=3mm,yshift=-2mm},boxed title style={colback=okgreen,arc=1mm,boxrule=0pt},
+  coltitle=white,fonttitle=\ttfamily\scriptsize,title={#1},top=4mm,listing options={style=glog}}
+
+\newtcolorbox{gok}[1]{enhanced,breakable,colback=okgreen!4,colframe=okgreen,fonttitle=\sffamily\bfseries\small,
+  title={#1},boxrule=0.6pt,arc=2mm}
+\newtcolorbox{gwarn}[1]{enhanced,breakable,colback=wine!4,colframe=wine,fonttitle=\sffamily\bfseries\small,
+  title={#1},boxrule=0.6pt,arc=2mm}
+\newtcolorbox{gnote}[1]{enhanced,breakable,colback=marigold!6,colframe=marigold,fonttitle=\sffamily\bfseries\small,
+  title={#1},boxrule=0.6pt,arc=2mm}
+
+% message | cause | fix
+\newenvironment{errtable}{\par\small\noindent\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\ttfamily\footnotesize}p{0.28\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+  \toprule\normalfont\bfseries message & \bfseries cause & \bfseries fix\\\midrule}{\bottomrule\endtabularx\par}
+
+\tikzset{
+  g/.style={draw,rounded corners=2pt,align=center,font=\sffamily\footnotesize,inner sep=3pt},
+  you/.style={g,fill=youfill,draw=marigold!80!black},
+  comp/.style={g,fill=compfill,draw=compline},
+  ana/.style={g,fill=anafill,draw=analine},
+  grey/.style={g,fill=black!6,draw=black!60},
+  dark/.style={draw=none,fill=termbg,text=white,align=left,font=\ttfamily\scriptsize,inner sep=4pt,rounded corners=1pt},
+  bad/.style={g,fill=wine!5,draw=wine},
+  doc/.style={draw=black!60,fill=white,font=\ttfamily\scriptsize,align=left,inner sep=3pt,
+    tape,tape bend top=none,tape bend height=1.5mm},
+  arr/.style={-{Latex[length=2mm]},black!65,thick},
+  lab/.style={font=\sffamily\scriptsize\bfseries},
+  small/.style={font=\sffamily\scriptsize,align=center},
+}

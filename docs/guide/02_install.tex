@@ -1,0 +1,66 @@
+\chapter{Install: which installer, where}\label{ch:g-install}
+
+CATRINA comes as two light installers. Pick one with Figure~\ref{fig:g-install}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1.15cm,y=1.1cm]
+\node[grey,minimum width=3cm] (q) at (3.4,0) {Where will it run?};
+\node[you,text width=4.2cm] (pc) at (0,-1.3) {your computer\\Linux $\cdot$ macOS $\cdot$ Windows};
+\node[comp,text width=4.2cm] (cl) at (6.8,-1.3) {a cluster\\Miztli $\cdot$ Nibi $\cdot$ any Linux};
+\node[dark,text width=4.4cm] (pcc) at (0,-2.6) {bash CATRINA\_v1.0\_desktop.sh\\(Windows: the .bat)};
+\node[small,text width=4.6cm] at (0,-3.4) {window, viewer, every program;\\about 3 GB in \texttt{\textasciitilde/catrina}};
+\node[comp,text width=4cm] (py) at (6.8,-2.6) {does the cluster have\\a Python $\geq$3.10 module?};
+\node[ana,text width=3.0cm] (yes) at (4.9,-4.2) {\textbf{yes} (Nibi)\\uses the modules, installs only what is missing (1--2.5\,GB)};
+\node[ana,text width=3.0cm] (no) at (8.7,-4.1) {\textbf{no} / \textbf{broken} (Miztli)\\self-contained folder with its own Python (about 3\,GB)};
+\node[dark,text width=5.6cm] (clc) at (6.8,-5.9) {cd\\/tmpu/<grupo>/<usuario>/catrina-cluster\\bash CATRINA\_v1.0\_cluster.sh};
+\node[small] at (6.8,-6.75) {the installer decides by itself;\\\texttt{-standalone} forces the folder};
+\draw[arr] (q) -- (pc); \draw[arr] (q) -- (cl); \draw[arr] (pc) -- (pcc); \draw[arr] (cl) -- (py);
+\draw[arr] (py) -- (yes); \draw[arr] (py) -- (no);
+\draw[arr,dashed] (yes) -- (clc); \draw[arr,dashed] (no) -- (clc);
+\end{tikzpicture}
+\caption{Choosing and running the installer. Both download native binaries; nothing needs root or a compiler.}
+\label{fig:g-install}
+\end{figure}
+
+\section{On a cluster, step by step}
+\begin{gok}{Install on Miztli}
+\begin{terminal}[Miztli login node]
+cd /tmpu/jsma_g/<user>                 # /tmpu: the compute nodes see it (they do NOT see /baul1)
+mkdir -p catrina-cluster && mv CATRINA_v1.0_cluster.sh catrina-cluster/
+cd catrina-cluster && bash CATRINA_v1.0_cluster.sh
+source /tmpu/jsma_g/<user>/catrina-cluster/catrina-env.sh
+catrina-pack                           # every library loads? the build number?
+\end{terminal}
+\end{gok}
+\begin{logfile}{catrina-pack (Miztli, 15 Dec 2026)}
+CATRINA installation : /tmpu/jsma_g/cajr_a/catrina-cluster
+Python               : 3.12.16 (/tmpu/jsma_g/cajr_a/catrina-cluster/python/bin/python3)
+glibc                : glibc 2.17
+  numpy        2.2.6 0.1 s
+  pyscf        2.15.1 0.7 s
+  block2       ok 0.6 s
+Resources now        : 16 cores, 31.22 GB (cores: machine; memory: machine)
+\end{logfile}
+\begin{gok}{Update an installation (seconds, no extra disk)}
+Put the new \texttt{CATRINA\_v1.0\_cluster.sh} \emph{inside} the \texttt{catrina-cluster} folder and run it there.
+It says \texttt{update: only CATRINA is replaced}: Python and the 3\,GB of libraries stay.
+\end{gok}
+\begin{gwarn}{Before you install}
+\begin{itemize}[nosep]
+\item Install where the \emph{compute nodes} can read: on Miztli \texttt{/tmpu}, never \texttt{/baul1} or your
+HOME (small quota). On Nibi \texttt{\$HOME}, \texttt{\$PROJECT} or \texttt{\$SCRATCH}.
+\item The installer needs internet on the login node (both clusters have it). Without it: build the folder on
+any Linux PC with \texttt{-pack} and copy \texttt{catrina-cluster.tar.gz}.
+\item Do not \texttt{module load} anything for CATRINA: its \texttt{catrina-env.sh} loads what it needs.
+\end{itemize}
+\end{gwarn}
+\begin{gwarn}{Common installation errors}
+\begin{errtable}
+Disk quota exceeded & the folder went to HOME & \texttt{-dir /tmpu/.../catrina-cluster}, or run the installer inside that folder\\\midrule
+libssl.so.1.1: cannot open & the Python module of the cluster is broken (Miztli) & nothing: the installer loads \texttt{openssl} or builds the self-contained folder\\\midrule
+rdkit-noinstall & the Alliance pip placeholder & nothing: CATRINA uses the \texttt{rdkit} module or real wheels\\\midrule
+gzip: unexpected end & the \texttt{.sh} did not download completely & download it again\\\midrule
+No such file .../baul1/... & a job used a folder the nodes cannot see & move it to \texttt{/tmpu}\\
+\end{errtable}
+\end{gwarn}

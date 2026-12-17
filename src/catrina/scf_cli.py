@@ -199,7 +199,93 @@ def _print_orbitals(args, mol, out, log):
         log(ln)
 
 
+def _full_level(args):
+    """True when the energy is more than a plain vacuum SCF with the default nucleus (correlation, Fermi nucleus,
+    QED potentials, environment, fields, frozen atoms): then derivatives use the energy of the complete step."""
+    return bool(getattr(args, "correlation", None) or args.nucleus == "fermi" or args.uehling
+                or getattr(args, "self_energy", None) or getattr(args, "wichmann_kroll", False)
+                or getattr(args, "qed", False) or getattr(args, "freeze", "") or getattr(args, "pcm", "")
+                or getattr(args, "fde", "") or getattr(args, "field", "") or getattr(args, "point_charges", "")
+                or getattr(args, "interaction", "coulomb") != "coulomb" or getattr(args, "recoil", False))
+
+
+def _geometry_full(args, mol, log):
+    """Optimization / frequencies on the energy of the whole step (catrina.geomdriver)."""
+    from catrina import geomdriver as GD
+    from catrina.geometry import masses
+    parser = build_parser()
+    frozen = GD.parse_freeze(getattr(args, "freeze", ""), mol.natm)
+    srf = GD.FullSurface(args, parser, log=log, frozen=frozen)
+    iso = {int(k) - 1: int(v) for k, v in (t.split("=") for t in (args.isotopes or "").split(",") if t.strip())}
+    mass = np.asarray(masses(mol, iso or None), float)
+    level = ("correlated " + args.correlation.upper()) if getattr(args, "correlation", None) else "SCF"
+    log(f"geometry: derivatives by central finite differences of the complete {level} energy "
+        f"(step {srf.h:g} bohr; {len(srf.active)} active, {len(srf.frozen)} frozen Cartesian coordinates)")
+    res = {"driver": "catrina.geomdriver (energy of the complete step)", "frozen_coordinates": frozen,
+           "finite_difference_step_bohr": srf.h}
+    x = mol.atom_coords()
+    outdir, name = _outdir_name(args)
+    A = 0.529177210903
+    try:
+        if mol.natm == 2 and not frozen:
+            X, d = GD.diatomic(srf, x, mass, optimize=args.optimize, frequencies=args.frequencies)
+            x = X
+            if args.optimize:
+                res["optimization"] = {"energy": d["energy"] if "energy" in d else d["history"][-1]["energy"],
+                                       "converged": d["converged"], "iterations": len(d["history"]),
+                                       "history": d["history"], "R_angstrom": d["R_angstrom"]}
+                log(f"optimized bond length R = {d['R_angstrom']:.6f} A  (E = {res['optimization']['energy']:.10f} Eh,"
+                    f" {len(d['history'])} steps, converged = {d['converged']})")
+            if args.frequencies:
+                res["frequencies_cm1"] = d["frequencies_cm1"]
+                res["diatomic"] = {k: d[k] for k in ("force_constant_Eh_bohr2", "reduced_mass_u", "B_e_cm1",
+                                                     "omega_e_x_e_cm1", "d3E_dR3", "d4E_dR4") if k in d}
+                res["n_imaginary"] = d["n_imaginary"]
+                w = d["frequencies_cm1"][0]
+                log(f"harmonic wavenumber omega_e = {abs(w):.2f}{'i' if w < 0 else ''} cm-1   omega_e x_e = "
+                    f"{d.get('omega_e_x_e_cm1', float('nan')):.3f} cm-1   B_e = {d.get('B_e_cm1', float('nan')):.5f} cm-1")
+        else:
+            if args.optimize:
+                o = GD.optimize_active(srf, x)
+                x = o["coords_bohr"]
+                res["optimization"] = {k: v for k, v in o.items() if k != "coords_bohr"}
+                log(f"optimized: E = {o['energy']:.10f} Eh in {o['iterations']} steps; converged = {o['converged']}")
+            if args.frequencies:
+                hh = GD.harmonic_active(srf, x, mass)
+                res["frequencies_cm1"] = hh["frequencies_cm1"].tolist()
+                res["modes_cartesian"] = hh["modes_cartesian"].tolist()
+                res["n_imaginary"] = hh["n_imaginary"]
+                res["partial_hessian"] = hh["partial"]
+                log("harmonic frequencies (cm-1)" + (" of the active atoms (partial Hessian)" if hh["partial"] else "")
+                    + ": " + ", ".join(f"{abs(f):.1f}{'i' if f < 0 else ''}" for f in hh["frequencies_cm1"]))
+        if args.frequencies:
+            ni = res.get("n_imaginary", 0)
+            log(f"imaginary frequencies: {ni}" + ("  -> NOT a minimum (saddle point or wrong geometry)" if ni else
+                                                    "  -> a minimum"))
+        x = np.asarray(x).reshape(-1, 3)
+        res["optimized_coords_bohr"] = x.tolist()
+        res["coords_angstrom"] = (x * A).tolist()
+        res["symbols"] = [mol.atom_pure_symbol(i) for i in range(mol.natm)]
+        res["masses_u"] = mass.tolist()
+        if args.optimize:
+            e_o = res["optimization"]["energy"]
+            lines = [str(mol.natm), f"CATRINA {args.method} {level} optimized, E = {e_o:.10f} Eh"]
+            lines += [f"{mol.atom_pure_symbol(i)} {x[i,0]*A:.8f} {x[i,1]*A:.8f} {x[i,2]*A:.8f}" for i in range(mol.natm)]
+            outdir.mkdir(parents=True, exist_ok=True)
+            (outdir / f"{name}_opt.xyz").write_text("\n".join(lines) + "\n")
+            res["optimized_xyz"] = str(outdir / f"{name}_opt.xyz")
+            log("optimized geometry (Angstrom):")
+            for ln in lines[2:]:
+                log("  " + ln)
+    finally:
+        res["energy_evaluations"] = srf.calls
+        srf.cleanup()
+    return res
+
+
 def _geometry(args, mol, log):
+    if _full_level(args) or mol.natm == 2:
+        return _geometry_full(args, mol, log)
     from catrina.geometry import Surface, optimize, harmonic
     meth = args.method
     spec = {"method": meth, "xc": args.xc, "hamiltonian": "dc" if meth in ("dhf", "dks") else args.hamiltonian,
@@ -530,6 +616,9 @@ def build_parser():
                    help="optimize the geometry (BFGS on finite-difference gradients of this method); writes <name>_opt.xyz")
     p.add_argument("--frequencies", action="store_true",
                    help="harmonic frequencies and IR intensities at the (optimized) geometry")
+    p.add_argument("--freeze", default="",
+                   help="frozen atoms or Cartesian components during --optimize/--frequencies: '1,3' (atoms, 1-based), "
+                        "'2x,2z', '1-4' or 'all' (single point); the electronic structure is always relaxed")
     p.add_argument("--isotopes", default="",
                    help="isotopes for the vibrational analysis, atom number (1-based) = mass number, e.g. '2=2,3=2' (D2O)")
     p.add_argument("--excited", type=int, default=0,

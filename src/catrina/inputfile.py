@@ -643,6 +643,22 @@ def resolve(steps, base: Path, name: str):
                 a += ["--thermostat", v]
             elif opt:
                 a += [opt, v]
+        geom_lines = B.get("geom", [])
+        if geom_lines:
+            frozen = []
+            for l in geom_lines:
+                # ORCA form, 0-based atoms: Constraints {C 0 C} {C 2:4 C} end
+                for m_ in re.finditer(r"\{\s*C\s+(\d+)(?:\s*:\s*(\d+))?\s+C\s*\}", l, re.I):
+                    a0 = int(m_.group(1)); a1 = int(m_.group(2)) if m_.group(2) else a0
+                    frozen += [str(k + 1) for k in range(a0, a1 + 1)]
+                if re.search(r"\{\s*[BAD]\s+\d", l, re.I):
+                    raise InputError("%geom: bond/angle/dihedral constraints ({B ...}, {A ...}, {D ...}) are not available"
+                                     " yet; freeze atoms with {C i C} or 'freeze 1,2', or use a %scan block")
+                t = l.split(None, 1)
+                if t and t[0].lower() in ("freeze", "frozen", "fix", "fixatoms") and len(t) > 1:
+                    frozen += [x.strip() for x in t[1].replace(" ", ",").split(",") if x.strip()]
+            if frozen:
+                a += ["--freeze", ",".join(frozen)]
         for blk in ("natorbs",):
             for k, v in _kv(B.get(blk, [])):
                 if k in ("kind", "method"):

@@ -230,6 +230,9 @@ def fit_erf_expansion(r, rU, total, zetas=None, positive=False):
     return zetas, coef, err
 
 
+_ELEMENT_CACHE = {}
+
+
 class NuclearModel:
     """Per-element Fermi and/or Uehling expansions for a molecule (Gaussian rms radii of catrina.nuclear)."""
 
@@ -255,6 +258,21 @@ class NuclearModel:
             sym = mol.atom_pure_symbol(ia)
             A = nuclear.mass_number(z, mass_numbers, sym)
             rrms = (r_rms_fm or {}).get(sym, nuclear.rms_radius_fm(A))
+            key = (z, A, round(float(rrms), 10), bool(fermi), bool(uehling), self.self_energy, self.wichmann_kroll,
+                   self.magnetic)
+            hit = _ELEMENT_CACHE.get(key)
+            if hit is not None:                  # radial data depend on the element only, not on the geometry
+                zs_, cf_, exact_, entry_, rcut_, mag_, nn_ = hit
+                self.terms[ia] = (zs_, cf_)
+                self.exact[ia] = exact_
+                self.r_nuc[ia] = rrms / bohr_fm
+                self.r_cut[ia] = rcut_
+                self.n_nuc_terms[ia] = nn_
+                if mag_ is not None:
+                    self.mag_terms[ia] = mag_
+                e_ = dict(entry_); e_["atom"] = ia
+                self.report.append(e_)
+                continue
             r = np.geomspace(1e-9, 2.0, 1500)                     # bohr
             use_fermi = fermi
             if fermi:
@@ -353,6 +371,10 @@ class NuclearModel:
             self.r_nuc[ia] = rrms / bohr_fm
             self.r_cut[ia] = r_cut
             self.report.append(entry)
+            if len(_ELEMENT_CACHE) > 64:
+                _ELEMENT_CACHE.clear()
+            _ELEMENT_CACHE[key] = (self.terms[ia][0], self.terms[ia][1], exact, dict(entry), r_cut,
+                                   self.mag_terms.get(ia), self.n_nuc_terms[ia])
 
     def exact_potential(self, ia, r):
         r = np.asarray(r, float)

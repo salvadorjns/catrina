@@ -27,7 +27,7 @@ QTAIM_INPUTS = STRUCTURES
 FIGURES = "Figures (*.pdf *.png *.svg)"
 
 METHODS = ("rhf", "uhf", "ghf", "rks", "uks", "gks", "dhf", "dks")
-HAMILTONIANS = ("nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "zora", "zora-so")
+HAMILTONIANS = ("nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora", "zora-so")
 
 
 @dataclass(frozen=True)
@@ -145,10 +145,10 @@ CALCS: list[Calc] = [
          example="uhf-oh", outputs="SCF JSON with <S²> and spin populations"),
     # ------------------------------------------------------------------ relativity
     Calc("rel-scalar", "rel", "Scalar-relativistic SCF",
-         "sfX2C-1e, DKH1/DKH2 or ZORA one-electron Hamiltonians for molecules with heavy elements.",
+         "sfX2C-1e, DKH1 to DKH5 or ZORA one-electron Hamiltonians for molecules with heavy elements.",
          "catrina-scf", scf_kit("rhf", "dyall-v2z") + (
              Field("--hamiltonian", "choice", "Hamiltonian", "sfx2c1e",
-                   choices=("nr", "sfx2c1e", "dkh1", "dkh2", "zora")), CONV),
+                   choices=("nr", "sfx2c1e", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora")), CONV),
          example="auh-sfx2c1e", outputs="SCF JSON and log"),
     Calc("rel-so", "rel", "Spin–orbit two-component SCF",
          "X2C-1e (with screened nuclear spin–orbit) or ZORA-SO on generalized (two-component) spinors.",
@@ -294,9 +294,13 @@ CALCS: list[Calc] = [
                    omit_if="none"),
              Field("--cas", "text", "Active space n,m", ""),
              Field("--bond-analysis", "text", "Atoms of the bond (i,j)", "1,2", required=True),
-             Field("--aim-properties", "bool", "Complete AIMAll property set (homonuclear)", False,
-                   help="every CP property, Feynman and Ehrenfest forces, virial energies, IAS integrals, isodensity "
-                        "surfaces with ESP statistics and volumes, multipoles; writes <name>_aim.sum"),
+             Field("--aim-properties", "bool", "AIMAll property set (homonuclear): CPs and atoms", False,
+                   help="every CP property and the atomic properties (charges, L, K, dipoles, quadrupoles, moments, "
+                        "virial energies); writes <name>_aim.sum"),
+             Field("--aim-ehrenfest", "bool", "  + Ehrenfest forces and virials (costly)", False),
+             Field("--aim-feynman", "bool", "  + Feynman forces", False),
+             Field("--aim-ias", "bool", "  + interatomic-surface properties", False),
+             Field("--aim-ids", "bool", "  + isodensity surfaces, ESP statistics, volumes (costly)", False),
              Field("--iqa", "choice", "IQA (nonrelativistic)", "", choices=("", "qtaim"), omit_if="")),
          example="bond-n2", outputs="bond descriptors in the log and JSON, map PNGs"),
     Calc("analysis-scan", "analysis", "Dissociation curve with bond analysis",

@@ -628,7 +628,7 @@ def build_parser():
     p.add_argument("--method", default="rhf", choices=["rhf", "uhf", "ghf", "rks", "uks", "gks", "dhf", "dks"],
                    help='r = restricted (closed shell), u = unrestricted (collinear spin), g = generalized (spinors; needed with spin-orbit Hamiltonians); hf = Hartree-Fock, ks = Kohn-Sham (with --xc); dhf/dks = four-component Dirac-Hartree-Fock / Dirac-Kohn-Sham')
     p.add_argument("--xc", default=None, help="exchange-correlation functional (libxc names, e.g. b3lyp, pbe0, tpss)")
-    p.add_argument("--hamiltonian", default="nr", choices=["nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "zora", "zora-so"],
+    p.add_argument("--hamiltonian", default="nr", choices=["nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora", "zora-so"],
                    help="one-electron Hamiltonian for rhf..gks (dhf/dks are always Dirac-Coulomb)")
     p.add_argument("--eri", default="exact", choices=["exact", "cd", "df"],
                    help='two-electron integrals: exact four-index, cd = Cholesky decomposition (--cd-tau), df = density fitting (--auxbasis)')
@@ -686,6 +686,14 @@ def build_parser():
                         "property, Feynman and Ehrenfest forces, virial energies, interatomic-surface integrals, "
                         "isodensity surfaces with ESP statistics and volumes, dipoles, quadrupoles, radial and "
                         "distortion moments; IQA tables with --iqa) as JSON and an AIMAll-style <name>_aim.sum")
+    for flag, what in (("ehrenfest", "Ehrenfest forces and basin/surface virials (costly: third derivatives, fine grid)"),
+                       ("feynman", "Feynman forces and electrostatic energies between atoms and nuclei"),
+                       ("ias", "interatomic-surface areas and integrals"),
+                       ("ids", "isodensity surfaces with ESP statistics, volumes and populations (costly)")):
+        p.add_argument(f"--aim-{flag}", action="store_true", help=f"with --aim-properties: {what}")
+    p.add_argument("--aim-all", action="store_true",
+                   help="with --aim-properties: every optional block (Ehrenfest, Feynman, IAS, isodensity surfaces); "
+                        "IQA is --iqa qtaim")
     p.add_argument("--scan", default=None, metavar="I,J,R0,R1,N",
                    help="scan the I-J distance (atoms 1-based) from R0 to R1 Angstrom in N points; every point is the "
                         "complete step (with --bond-analysis, correlation, QED, ...), started from the previous point")
@@ -1166,6 +1174,8 @@ def _run(args, p, ctx):
         out["correlation"] = correlation.run(args, mol, ctx, log)
     if getattr(args, "current_density", False) or getattr(args, "ring_current", ""):
         out["current_density"] = _current_density(args, mol, ctx, log)
+    if any(getattr(args, f"aim_{k}", False) for k in ("ehrenfest", "feynman", "ias", "ids", "all")):
+        args.aim_properties = True
     if getattr(args, "aim_properties", False) and not getattr(args, "bond_analysis", None):
         args.bond_analysis = "1,2"
     if getattr(args, "bond_analysis", None):

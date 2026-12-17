@@ -39,7 +39,7 @@ SCHEMA = "catrina-electronic-state-v1"
 
 # ------------------------------------------------------------------------------------------------ registry
 METHODS = ("rhf", "uhf", "ghf", "rks", "uks", "gks", "dhf", "dks")
-HAMILTONIANS = ("nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "zora", "zora-so", "dc")
+HAMILTONIANS = ("nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora", "zora-so", "dc")
 
 #: what is implemented for each (method family, Hamiltonian); a missing key means "not implemented"
 COMPATIBILITY = {
@@ -62,6 +62,7 @@ COMPATIBILITY = {
     ("r", "dkh2"): {"scf", "properties", "qtaim", "descriptors", "fukui", "esp"},
     ("u", "dkh2"): {"scf", "properties", "qtaim", "descriptors", "fukui", "esp"},
     ("g", "dkh2"): {"scf", "properties", "qtaim", "descriptors", "fukui", "esp"},
+    **{(k, f"dkh{n}"): {"scf", "properties", "qtaim", "descriptors", "fukui", "esp"} for k in "rug" for n in (3, 4, 5)},
     ("4c", "dc"): {"scf", "properties", "qtaim", "descriptors", "fukui", "esp"},
 }
 REASONS = {
@@ -279,7 +280,7 @@ def run_state(mol, spec, log=None, conv=1e-10, max_iter=200, grid_level=3, cd_ta
 
 
 def _pc_label(ham, picture_change=True):
-    if not picture_change and ham in ("zora", "zora-so", "dkh1", "dkh2"):
+    if not picture_change and ham in ("zora", "zora-so", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5"):
         return (f"none: {ham.upper()} density in the transformed (two-component) picture, no picture-change "
                 "correction (errors largest at the nuclei)")
     return {"nr": "none (no small component)", "dc": "exact (4c)",
@@ -292,8 +293,8 @@ def _pc_label(ham, picture_change=True):
                        "each orbital normalized in four components (cf. scaled ZORA, van Lenthe, Baerends & Snijders 1994)",
             "dkh1": "exact one-electron (spin-free X2C) decoupling applied to the DKH1 orbitals: picture change of "
                     "higher order than the Hamiltonian",
-            "dkh2": "exact one-electron (spin-free X2C) decoupling applied to the DKH2 orbitals: picture change of "
-                    "higher order than the Hamiltonian"}[ham]
+            **{f"dkh{n}": f"exact one-electron (spin-free X2C) decoupling applied to the DKH{n} orbitals: picture "
+                          "change of higher order than the Hamiltonian" for n in (2, 3, 4, 5)}}[ham]
 
 
 def density_on_points(mol, dm4, P, block=4096):

@@ -264,10 +264,12 @@ def cp_properties(mol, S: Spinors, x, nucleus=None):
 
 
 # ------------------------------------------------------------------------------------------------ basins
-def basin_integrals(mol, S: Spinors, i, j, E_mol=None, block=3000, **grid):
-    grid = {"nxi": 200, "neta": 160, "nphi": 24, **grid}
+def basin_integrals(mol, S: Spinors, i, j, E_mol=None, block=3000, ehrenfest=False, feynman=False, **grid):
     """Every basin integral of the two atoms of the homonuclear pair (i, j) on the prolate grid; returns a dict
-    per atom (keys 'A' = atom i in the half space of RA, 'B' = atom j)."""
+    per atom (keys 'A' = atom i in the half space of RA, 'B' = atom j). The Ehrenfest force density needs the
+    third derivatives of the orbitals and a finer grid near the nuclei, so it is computed only when asked for
+    (ehrenfest=True); the Feynman forces likewise (feynman=True)."""
+    grid = {"nxi": 200, "neta": 160, "nphi": 24, **grid} if ehrenfest else {"nxi": 110, "neta": 96, "nphi": 24, **grid}
     RA, RB = mol.atom_coord(i), mol.atom_coord(j)
     P, W, sgn = prolate_grid(RA, RB, **grid)
     acc = {s: {} for s in (-1, 1)}
@@ -278,9 +280,9 @@ def basin_integrals(mol, S: Spinors, i, j, E_mol=None, block=3000, **grid):
         acc[s][key] = acc[s].get(key, 0.0) + val
     for i0 in range(0, len(P), block):
         Q, w, sg = P[i0:i0 + block], W[i0:i0 + block], sgn[i0:i0 + block]
-        f = fields(S, Q, order=3)
+        f = fields(S, Q, order=3 if ehrenfest else 2)
         rho, grad, G, K, lap = f["rho"], f["grad"], f["G"], f["K"], f["laplacian"]
-        ehr = f["ehrenfest_density"]
+        ehr = f.get("ehrenfest_density")
         for s in (-1, 1):
             m = sg == s
             if not m.any():
@@ -298,14 +300,16 @@ def basin_integrals(mol, S: Spinors, i, j, E_mol=None, block=3000, **grid):
             for k_ in (-2, -1, 0, 1, 2):
                 put(s, f"R{k_:+d}", ww @ (r_ * rr ** k_))
                 put(s, f"GR{k_:+d}", ww @ (dot * rr ** k_))
-            put(s, "EhF", ww @ ehr[m])
-            put(s, "Vb", -(ww @ np.einsum("pk,pk->p", q, -ehr[m])))   # Vb = -<r . DivStress>
+            if ehrenfest:
+                put(s, "EhF", ww @ ehr[m])
+                put(s, "Vb", -(ww @ np.einsum("pk,pk->p", q, -ehr[m])))   # Vb = -<r . DivStress>
             for b in others:
                 Rb = mol.atom_coord(b); Zb = mol.atom_charge(b)
                 db = q - Rb
                 rb = np.linalg.norm(db, axis=1)
                 put(s, f"Ven{b}", -Zb * (ww @ (r_ / rb)))
-                put(s, f"Fen{b}", Zb * ((ww * r_ / rb ** 3) @ db))
+                if feynman:
+                    put(s, f"Fen{b}", Zb * ((ww * r_ / rb ** 3) @ db))
     out = {}
     for s, key in ((-1, "A"), (1, "B")):
         a = acc[s]
@@ -316,9 +320,10 @@ def basin_integrals(mol, S: Spinors, i, j, E_mol=None, block=3000, **grid):
         V = -a["K"] - a["G"]
         d = {"atom": ia, "N": a["N"], "q": Z - a["N"], "L": a["L"], "K": a["K"], "G": a["G"],
              "Mu_Intra": a["M1"], "Q": Qt, "R": {k_: a[f"R{k_:+d}"] for k_ in (-2, -1, 0, 1, 2)},
-             "GR": {k_: a[f"GR{k_:+d}"] for k_ in (-2, -1, 0, 1, 2)}, "EhF": a["EhF"], "Vb": a["Vb"], "V": V,
-             "Vs": V - a["Vb"], "T": a["K"],
-             "Ven_to": {b: a[f"Ven{b}"] for b in others}, "Fen_on": {b: a[f"Fen{b}"] for b in others}}
+             "GR": {k_: a[f"GR{k_:+d}"] for k_ in (-2, -1, 0, 1, 2)}, "EhF": a.get("EhF"), "Vb": a.get("Vb"),
+             "V": V, "Vs": V - a["Vb"] if ehrenfest else None, "T": a["K"],
+             "Ven_to": {b: a[f"Ven{b}"] for b in others},
+             "Fen_on": {b: a[f"Fen{b}"] for b in others} if feynman else None}
         d["Ven"] = sum(d["Ven_to"].values())
         d["VenO"] = d["Ven_to"][ia]
         out[key] = d
@@ -355,7 +360,7 @@ def _outer_root(fun, rmax, n=260, lo=1e-3):
     return 0.5 * (a + b)
 
 
-def ias_properties(mol, S: Spinors, RA, RB, nr=72, nphi=48, L=2.5):
+def ias_properties(mol, S: Spinors, RA, RB, nr=72, nphi=48, L=2.5, areas=True):
     """Integrals over the mid-plane (the IAS of a homonuclear dimer) and the areas above the AIMAll thresholds;
     also the surface-integrated Ehrenfest force and surface virial of atom A (normal toward B) and the flux of
     grad rho through the plane (zero for a true zero-flux surface)."""
@@ -377,6 +382,8 @@ def ias_properties(mol, S: Spinors, RA, RB, nr=72, nphi=48, L=2.5):
            "EhFs_A": -(w @ sig_n), "Vs_A": w @ np.einsum("pk,pk->p", pts, sig_n),
            "flux_grad_rho": float(w @ (f["grad"] @ u)), "max_abs_normal_gradient": float(np.max(np.abs(f["grad"] @ u))),
            "plane_points": int(len(pts))}
+    if not areas:
+        return out
     areas = {}
     for thr in THRESHOLDS:
         rt = []
@@ -481,8 +488,26 @@ def ids_properties(mol, S: Spinors, i, j, ntheta=32, nphi=32, nxi=20):
 
 
 # ------------------------------------------------------------------------------------------------ driver
-def analyse(mol, C4, occ, i=0, j=1, E_mol=None, bcp=None, iqa=None, log=None, ids=True, grid=None):
-    """The complete AIMAll property set of the homonuclear pair (i, j). Returns a JSON-ready dict."""
+AIM_OPTIONS = {
+    "ehrenfest": "basin- and surface-integrated Ehrenfest forces and basin/surface virials (3rd derivatives, fine grid)",
+    "feynman": "Feynman (electrostatic) forces and energies between atoms and nuclei",
+    "ias": "interatomic-surface areas (0.0004/0.001/0.002) and integrals",
+    "ids": "isodensity surfaces 0.0004/0.001/0.002: areas, ESP statistics, volumes and populations",
+}
+
+
+def analyse(mol, C4, occ, i=0, j=1, E_mol=None, bcp=None, iqa=None, log=None, ids=None, grid=None, options=None):
+    """The AIMAll property set of the homonuclear pair (i, j). Returns a JSON-ready dict.
+
+    Always: every critical-point property and the atomic properties (charges, L, K, G, K_Scaled, dipoles,
+    quadrupoles, radial and distortion moments, virial-based T, Ven, VenO). The expensive blocks are optional,
+    as in AIMAll's AIMQB options: ``options`` is a set from AIM_OPTIONS ("ehrenfest", "feynman", "ias", "ids") or
+    {"all"}; IQA is given ready (``iqa``, from catrina.iqa) when it was asked for."""
+    opts = set(options or ())
+    if ids:
+        opts.add("ids")
+    if "all" in opts:
+        opts = set(AIM_OPTIONS)
     log = log or (lambda s: None)
     if mol.atom_charge(i) != mol.atom_charge(j):
         raise NotImplementedError("the complete QTAIM property set of catrina-scf is for homonuclear dimers (exact "
@@ -505,11 +530,15 @@ def analyse(mol, C4, occ, i=0, j=1, E_mol=None, bcp=None, iqa=None, log=None, id
         cps.append({"type": "(3,-1) BCP", "atoms": labels, "coords": list(map(float, bcp)),
                     **cp_properties(mol, S, np.asarray(bcp, float))})
     out["critical_points"] = cps
+    out["options"] = sorted(opts)
     log("QTAIM atoms: basin integrals on the prolate-spheroidal grid ...")
-    B = basin_integrals(mol, S, i, j, E_mol=E_mol, **(grid or {}))
-    log("QTAIM atoms: interatomic surface (mid-plane) ...")
-    ias = ias_properties(mol, S, RA, RB)
-    out["ias"] = ias
+    B = basin_integrals(mol, S, i, j, E_mol=E_mol, ehrenfest="ehrenfest" in opts, feynman="feynman" in opts,
+                        **(grid or {}))
+    ias = None
+    if opts & {"ias", "ehrenfest"}:
+        log("QTAIM atoms: interatomic surface (mid-plane) ...")
+        ias = ias_properties(mol, S, RA, RB, areas="ias" in opts)
+        out["ias"] = ias
     # bond contributions (one bond in a diatomic: q(A|B) = q(A)) and the bond dipole q(A|B) (R_A - R_BCP)
     xb = np.asarray(bcp, float) if bcp is not None else 0.5 * (RA + RB)
     atoms = []
@@ -523,6 +552,8 @@ def analyse(mol, C4, occ, i=0, j=1, E_mol=None, bcp=None, iqa=None, log=None, id
         Fnn = {b: (mol.atom_charge(ia) * mol.atom_charge(b) * (mol.atom_coord(b) - mol.atom_coord(ia))
                    / np.linalg.norm(mol.atom_coord(ia) - mol.atom_coord(b)) ** 3 if b != ia else np.zeros(3))
                for b in range(mol.natm)}
+        if d["Fen_on"] is None:
+            d["Fen_on"] = {}
         atoms.append({"label": labels[0 if key == "A" else 1], "N": d["N"], "q": d["q"], "L": d["L"], "K": d["K"],
                       "G": d["G"], "K_Scaled": d["K_Scaled"], "Mu_Intra": d["Mu_Intra"].tolist(),
                       "Mu_Bond": mub.tolist(), "Mu": (d["Mu_Intra"] + mub).tolist(), "q(A|B)": d["q"],
@@ -531,24 +562,31 @@ def analyse(mol, C4, occ, i=0, j=1, E_mol=None, bcp=None, iqa=None, log=None, id
                       "GR-2": d["GR"][-2], "GR-1": d["GR"][-1], "GR0": d["GR"][0], "GR+1": d["GR"][1],
                       "GR+2": d["GR"][2], "T": d["T"], "Ven": d["Ven"], "VenO": d["VenO"],
                       "Ven(A,B)": {labels[0 if b == i else 1]: d["Ven_to"][b] for b in (i, j)},
-                      "Fen(A,B)": {labels[0 if b == i else 1]: d["Fen_on"][b].tolist() for b in (i, j)},
-                      "Vnn(A,B)": {labels[0 if b == i else 1]: Vnn[b] for b in (i, j)},
-                      "Fnn(A,B)": {labels[0 if b == i else 1]: Fnn[b].tolist() for b in (i, j)},
-                      "Vn(A,B)": {labels[0 if b == i else 1]: d["Ven_to"][b] + Vnn[b] for b in (i, j)},
-                      "Fn(A,B)": {labels[0 if b == i else 1]: (d["Fen_on"][b] + Fnn[b]).tolist() for b in (i, j)},
-                      "EhF": d["EhF"].tolist(), "Vb": d["Vb"], "Vs": d["Vs"], "V": d["V"]})
-    # surface route (normal of A toward B; B by symmetry of the plane with the opposite normal)
-    atoms[0]["EhFs"] = ias["EhFs_A"].tolist(); atoms[0]["Vs_surface"] = float(ias["Vs_A"])
-    atoms[1]["EhFs"] = (-ias["EhFs_A"]).tolist(); atoms[1]["Vs_surface"] = float(-ias["Vs_A"])
-    for a_ in atoms:
-        a_["Vb_surface"] = a_["V"] - a_["Vs_surface"]
+                      "V": d["V"]})
+        if "feynman" in opts:
+            atoms[-1].update({
+                "Fen(A,B)": {labels[0 if b == i else 1]: d["Fen_on"][b].tolist() for b in (i, j)},
+                "Vnn(A,B)": {labels[0 if b == i else 1]: Vnn[b] for b in (i, j)},
+                "Fnn(A,B)": {labels[0 if b == i else 1]: Fnn[b].tolist() for b in (i, j)},
+                "Vn(A,B)": {labels[0 if b == i else 1]: d["Ven_to"][b] + Vnn[b] for b in (i, j)},
+                "Fn(A,B)": {labels[0 if b == i else 1]: (d["Fen_on"][b] + Fnn[b]).tolist() for b in (i, j)}})
+        if "ehrenfest" in opts:
+            atoms[-1].update({"EhF": d["EhF"].tolist(), "Vb": d["Vb"], "Vs": d["Vs"]})
     out["atoms_properties"] = atoms
     out["checks"] = {"N_total": atoms[0]["N"] + atoms[1]["N"], "N_exact": int(mol.nelectron),
-                     "L_A": atoms[0]["L"], "L_B": atoms[1]["L"],
-                     "EhF_basin_minus_surface_A": float(np.linalg.norm(np.array(atoms[0]["EhF"]) - np.array(atoms[0]["EhFs"]))),
-                     "Vs_basin_minus_surface_A": float(atoms[0]["Vs"] - atoms[0]["Vs_surface"]),
-                     "zero_flux_mid_plane": ias["max_abs_normal_gradient"], "grid_points": B["grid_points"]}
-    if ids:
+                     "L_A": atoms[0]["L"], "L_B": atoms[1]["L"], "grid_points": B["grid_points"]}
+    if ias is not None:
+        out["checks"]["zero_flux_mid_plane"] = ias["max_abs_normal_gradient"]
+    if "ehrenfest" in opts:
+        # surface route (normal of A toward B; B by symmetry of the plane with the opposite normal)
+        atoms[0]["EhFs"] = ias["EhFs_A"].tolist(); atoms[0]["Vs_surface"] = float(ias["Vs_A"])
+        atoms[1]["EhFs"] = (-ias["EhFs_A"]).tolist(); atoms[1]["Vs_surface"] = float(-ias["Vs_A"])
+        for a_ in atoms:
+            a_["Vb_surface"] = a_["V"] - a_["Vs_surface"]
+        out["checks"]["EhF_basin_minus_surface_A"] = float(np.linalg.norm(np.array(atoms[0]["EhF"]) -
+                                                                         np.array(atoms[0]["EhFs"])))
+        out["checks"]["Vs_basin_minus_surface_A"] = float(atoms[0]["Vs"] - atoms[0]["Vs_surface"])
+    if "ids" in opts:
         log("QTAIM atoms: isodensity surfaces 0.0004/0.001/0.002 (areas, ESP statistics, volumes) ...")
         out["ids"] = ids_properties(mol, S, i, j)
     if iqa is not None:
@@ -593,6 +631,10 @@ def _hdr(title, defs, cols, width=None):
     L = [title, "-" * len(title)] + [f"  {d}" for d in defs]
     w = width or max(len(cols), 60)
     return L + ["-" * w, cols, "-" * w]
+
+
+def _notreq(title, flag):
+    return [title, "-" * len(title), f"  Not requested (add {flag}).", ""]
 
 
 def write_sum(res, path, partition=None, program="CATRINA", version="1.0"):
@@ -695,7 +737,10 @@ def write_sum(res, path, partition=None, program="CATRINA", version="1.0"):
               "Atom A    Atom B       2*D2(A,B)          DI(A,B)          %Deloc(A,B)       %Deloc(B,A)",
               f"{lab[0]:<9s} {lab[1]:<9s}{_E(N[0] * N[1] - DI / 2)} {_E(DI)} {_E(100 * DI / 2 / N[0])} {_E(100 * DI / 2 / N[1])}",
               ""]
-    for title, key in (("Atomic Contributions to Electrostatic Interaction Energies Between Total Charge Distribution "
+    if "feynman" not in res.get("options", []):
+        L += _notreq("Feynman forces and electrostatic interaction energies between atoms and nuclei:",
+                     "--aim-feynman, or --aim-all")
+    for title, key in () if "feynman" not in res.get("options", []) else (("Atomic Contributions to Electrostatic Interaction Energies Between Total Charge Distribution "
                         "and Nuclei and to Total Electrostatic (Feynman) Forces on Nuclei:", "n"),
                        ("Atomic Contributions to Electrostatic Interaction Energies Between Electron Density "
                         "Distribution and Nuclei and to Electrostatic Forces on Nuclei by the Electron Density:", "en"),
@@ -714,15 +759,20 @@ def write_sum(res, path, partition=None, program="CATRINA", version="1.0"):
                 L.append(f"{a['label']:<9s} {b:<9s}{_E(v)} {_E(f[0])} {_E(f[1])} {_E(f[2])}")
             L.append(f"{'Total':<9s} {b:<9s}{_E(tot_v)} {_E(tot_f[0])} {_E(tot_f[1])} {_E(tot_f[2])}")
         L.append("")
-    ias = res["ias"]
-    L += ["Areas of Interatomic Surfaces:", "-" * 29,
+    ias = res.get("ias")
+    if not ias or "Area_IAS" not in ias:
+        L += _notreq("Areas and Some Properties of Interatomic Surfaces:", "--aim-ias, or --aim-all")
+    else:
+      L += ["Areas of Interatomic Surfaces:", "-" * 29,
           "Atom A    Atom B     Area_IAS(A|B),0.0004     Area_IAS(A|B),0.001     Area_IAS(A|B),0.002",
           f"{lab[0]:<9s} {lab[1]:<9s} {_E(ias['Area_IAS'][0.0004])}       {_E(ias['Area_IAS'][0.001])}      "
           f"{_E(ias['Area_IAS'][0.002])}", ""]
-    L += ["Some Properties of Interatomic Surfaces:", "-" * 39,
+      L += ["Some Properties of Interatomic Surfaces:", "-" * 39,
           "Atom A    Atom B       N_IAS(A|B)        G_IAS(A|B)        K_IAS(A|B)        L_IAS(A|B)     DelSqRho_IAS(A|B)    V_IAS(A|B)",
           f"{lab[0]:<9s} {lab[1]:<9s}" + " ".join(_E(ias[k]) for k in ("N_IAS", "G_IAS", "K_IAS", "L_IAS", "DelSqRho_IAS", "V_IAS")),
           ""]
+    if not res.get("ids"):
+        L += _notreq("IsoDensity Surface Data, Atomic Surface Area and Volume Data:", "--aim-ids, or --aim-all")
     if res.get("ids"):
         L += ["IsoDensity Surface Data:", "-" * 23, "  IDS = IsoDensity Surface; ESP statistics on each atom's part", ""]
         for thr in THRESHOLDS:
@@ -746,7 +796,8 @@ def write_sum(res, path, partition=None, program="CATRINA", version="1.0"):
                   "Atom A         Area(A)           Vol(A)          N(Vol(A))      N(Vol(A))/Vol(A)     %N(Vol(A))", "-" * 98]
             for k, key in enumerate(("A", "B")):
                 d = res["ids"][key][thr]
-                L.append(f"{lab[k]:<9s}" + " ".join(_E(x) for x in (d["Area_IDS"] + ias["Area_IAS"][thr], d["Vol"], d["N_Vol"],
+                a_ias = ias["Area_IAS"][thr] if ias and "Area_IAS" in ias else 0.0
+                L.append(f"{lab[k]:<9s}" + " ".join(_E(x) for x in (d["Area_IDS"] + a_ias, d["Vol"], d["N_Vol"],
                                                                      d["N_Vol"] / d["Vol"], 100 * d["N_Vol"] / A[k]["N"])))
             L.append("")
     L += _hdr("Bond Contributions to Atomic Net Charges:", ["q(A|B) = Contribution of Bond Between Atom A and Atom B to q(A)",
@@ -785,25 +836,32 @@ def write_sum(res, path, partition=None, program="CATRINA", version="1.0"):
           "Atom A        GR-2(A)           GR-1(A)            GR0(A)           GR+1(A)           GR+2(A)"]
     for a in A:
         L.append(f"{a['label']:<9s}" + " ".join(_E(a[k]) for k in ("GR-2", "GR-1", "GR0", "GR+1", "GR+2")))
-    L += ["", "Atomic Basin-Integrated Ehrenfest Forces and Basin and Surface Electronic Virial Energies:", "-" * 89,
-          "  EhF(A) = -basin integral of div(stress); Vb(A) = -<r . DivStress>(A); Vs(A) = V(A) - Vb(A);",
-          "  V(A) = -K(A) - G(A)  (r from the origin of the coordinates)",
-          "Atom A        EhF_X(A)          EhF_Y(A)          EhF_Z(A)           Vb(A)             Vs(A)             V(A)"]
-    for a in A:
-        L.append(f"{a['label']:<9s}" + " ".join(_E(x) for x in (*a["EhF"], a["Vb"], a["Vs"], a["V"])))
-    L += ["", "Atomic Surface-Integrated Ehrenfest Forces and Basin and Surface Electronic Virial Energies:", "-" * 91,
-          "  EhFs(A) = -flux of the stress tensor through the IAS; Vs(A) = surface virial; Vb(A) = V(A) - Vs(A)",
-          "Atom A       EhFs_X(A)         EhFs_Y(A)         EhFs_Z(A)           Vb(A)             Vs(A)             V(A)"]
-    for a in A:
-        L.append(f"{a['label']:<9s}" + " ".join(_E(x) for x in (*a["EhFs"], a["Vb_surface"], a["Vs_surface"], a["V"])))
-    L += ["", "Bond Contributions to Atomic Basin-Integrated Ehrenfest Forces:", "-" * 62,
-          "  (a diatomic has one bond: EhF(A|B) = EhF(A))", ""]
+    L += [""]
+    if "ehrenfest" not in res.get("options", []):
+        L += _notreq("Atomic Ehrenfest Forces and Basin and Surface Electronic Virial Energies:", "--aim-ehrenfest, or --aim-all")
+    else:
+      L += ["Atomic Basin-Integrated Ehrenfest Forces and Basin and Surface Electronic Virial Energies:", "-" * 89,
+            "  EhF(A) = -basin integral of div(stress); Vb(A) = -<r . DivStress>(A); Vs(A) = V(A) - Vb(A);",
+            "  V(A) = -K(A) - G(A)  (r from the origin of the coordinates)",
+            "Atom A        EhF_X(A)          EhF_Y(A)          EhF_Z(A)           Vb(A)             Vs(A)             V(A)"]
+      for a in A:
+          L.append(f"{a['label']:<9s}" + " ".join(_E(x) for x in (*a["EhF"], a["Vb"], a["Vs"], a["V"])))
+      L += ["", "Atomic Surface-Integrated Ehrenfest Forces and Basin and Surface Electronic Virial Energies:", "-" * 91,
+            "  EhFs(A) = -flux of the stress tensor through the IAS; Vs(A) = surface virial; Vb(A) = V(A) - Vs(A)",
+            "Atom A       EhFs_X(A)         EhFs_Y(A)         EhFs_Z(A)           Vb(A)             Vs(A)             V(A)"]
+      for a in A:
+          L.append(f"{a['label']:<9s}" + " ".join(_E(x) for x in (*a["EhFs"], a["Vb_surface"], a["Vs_surface"], a["V"])))
+      L += ["", "Bond Contributions to Atomic Basin-Integrated Ehrenfest Forces:", "-" * 62,
+            "  (a diatomic has one bond: EhF(A|B) = EhF(A))", ""]
     ch = res["checks"]
     L += ["Checks:", "-" * 7, f"  N(A) + N(B) = {ch['N_total']:.8f} (exact {ch['N_exact']})",
-          f"  L(A) = {ch['L_A']:.3e}   L(B) = {ch['L_B']:.3e}",
-          f"  |EhF(A) basin - EhFs(A) surface| = {ch['EhF_basin_minus_surface_A']:.3e}",
-          f"  Vs(A) basin route - surface route = {ch['Vs_basin_minus_surface_A']:.3e}",
-          f"  max |grad rho . n| on the mid-plane = {ch['zero_flux_mid_plane']:.3e} (zero-flux surface)", ""]
+          f"  L(A) = {ch['L_A']:.3e}   L(B) = {ch['L_B']:.3e}"]
+    if "EhF_basin_minus_surface_A" in ch:
+        L += [f"  |EhF(A) basin - EhFs(A) surface| = {ch['EhF_basin_minus_surface_A']:.3e}",
+              f"  Vs(A) basin route - surface route = {ch['Vs_basin_minus_surface_A']:.3e}"]
+    if "zero_flux_mid_plane" in ch:
+        L.append(f"  max |grad rho . n| on the mid-plane = {ch['zero_flux_mid_plane']:.3e} (zero-flux surface)")
+    L += [f"  computed blocks: {', '.join(res.get('options') or ['critical points and atomic properties only'])}", ""]
     from pathlib import Path
     Path(path).write_text("\n".join(L) + "\n")
     return path

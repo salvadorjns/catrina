@@ -35,7 +35,7 @@ def test_fourth_order_fields_against_finite_differences(n2):
 
 def test_basin_and_surface_routes_agree(n2):
     mol, mf, S, C4 = n2
-    B = AD.basin_integrals(mol, S, 0, 1, E_mol=mf.e_tot, nxi=200, neta=160, nphi=8)
+    B = AD.basin_integrals(mol, S, 0, 1, E_mol=mf.e_tot, ehrenfest=True, nxi=200, neta=160, nphi=8)
     ias = AD.ias_properties(mol, S, mol.atom_coord(0), mol.atom_coord(1), nphi=12)
     A = B["A"]
     assert abs(A["N"] + B["B"]["N"] - 14) < 2e-5
@@ -54,3 +54,18 @@ def test_nacp_is_a_maximum_next_to_the_nucleus(n2):
     f = AD.fields(S, x[None], order=2)
     assert np.linalg.norm(f["grad"][0]) < 1e-8 and np.all(np.linalg.eigvalsh(f["hessian"][0]) < 0)
     assert np.linalg.norm(x - mol.atom_coord(0)) < 1e-3
+
+
+def test_optional_blocks(n2, tmp_path):
+    """Default: critical points and atoms only; the costly blocks only when asked for (as AIMQB's options)."""
+    mol, mf, S, C4 = n2
+    occ = np.ones(C4.shape[1])
+    r = AD.analyse(mol, C4, occ, 0, 1, E_mol=mf.e_tot, grid={"nphi": 8})
+    a = r["atoms_properties"][0]
+    assert r["options"] == [] and "ias" not in r and "ids" not in r and "EhF" not in a and "Fn(A,B)" not in a
+    assert abs(a["N"] - 7) < 1e-4 and "Ven" in a and "Q" in a
+    out = AD.write_sum(r, tmp_path / "x.sum")
+    text = out.read_text() if hasattr(out, "read_text") else open(out).read()
+    assert "Not requested (add --aim-ehrenfest" in text and "Not requested (add --aim-feynman" in text
+    r2 = AD.analyse(mol, C4, occ, 0, 1, E_mol=mf.e_tot, grid={"nphi": 8}, options={"feynman", "ias"})
+    assert "Fn(A,B)" in r2["atoms_properties"][0] and "Area_IAS" in r2["ias"] and "EhF" not in r2["atoms_properties"][0]

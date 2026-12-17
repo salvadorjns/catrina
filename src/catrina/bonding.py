@@ -501,16 +501,20 @@ def analyse_dimer(mol, ctx, args, i=0, j=1, maps=True, outstem=None, log=None, e
                 "surface); for other molecules use catrina-engine")
         else:
             from catrina import aim_dimer
+            opts = {k for k in ("ehrenfest", "feynman", "ias", "ids", "all") if getattr(args, f"aim_{k}", False)}
             ar = aim_dimer.analyse(mol, C4, occ, i, j, E_mol=e_mol, bcp=x if sig == -1 else None,
-                                   iqa=getattr(args, "_iqa_result", None), log=log)
+                                   iqa=getattr(args, "_iqa_result", None), log=log, options=opts)
             if outstem:
                 aim_dimer.write_sum(ar, f"{outstem}_aim.sum", partition=part)
                 ar["sum_file"] = f"{outstem}_aim.sum"
             res["aim"] = ar
             ch = ar["checks"]
-            log(f"AIMAll property set written ({ar.get('sum_file', 'JSON only')}): EhF(A) basin vs surface "
-                f"{ch['EhF_basin_minus_surface_A']:.2e}, Vs(A) basin vs surface {ch['Vs_basin_minus_surface_A']:.2e}, "
-                f"max |grad rho . n| on the IAS {ch['zero_flux_mid_plane']:.1e}")
+            msg = f"AIMAll property set written ({ar.get('sum_file', 'JSON only')}); blocks: " + \
+                (", ".join(ar["options"]) or "critical points and atoms")
+            if "EhF_basin_minus_surface_A" in ch:
+                msg += (f"; EhF(A) basin vs surface {ch['EhF_basin_minus_surface_A']:.2e}, Vs(A) basin vs surface "
+                        f"{ch['Vs_basin_minus_surface_A']:.2e}")
+            log(msg)
     if res.get("bcp"):
         b_ = res["bcp"]
         log(f"bond critical point {res['atoms'][0]}-{res['atoms'][1]} (R = {res['R_angstrom']:.5f} A): rho = {b_['rho']:.6f}"

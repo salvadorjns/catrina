@@ -49,7 +49,7 @@ METHOD_KEYS = {"hf": "hf", "rhf": "rhf", "uhf": "uhf", "ghf": "ghf", "rks": "rks
                "dhf": "dhf", "dks": "dks", "dft": "ks", "ks": "ks"}
 HAMILTONIAN_KEYS = {"nr": "nr", "nonrel": "nr", "sfx2c": "sfx2c1e", "sfx2c1e": "sfx2c1e", "x2c": "x2c1e",
                     "x2c1e": "x2c1e", "x2c-snso": "x2c1e-snso", "x2c1e-snso": "x2c1e-snso", "dkh": "dkh2",
-                    "dkh2": "dkh2", "dkh1": "dkh1", "zora": "zora", "zora-so": "zora-so", "dc": "dc",
+                    "dkh2": "dkh2", "dkh1": "dkh1", "dkh3": "dkh3", "dkh4": "dkh4", "dkh5": "dkh5", "zora": "zora", "zora-so": "zora-so", "dc": "dc",
                     "dirac-coulomb": "dc", "4c": "dc", "dcg": "dc", "dcb": "dc", "dirac-coulomb-gaunt": "dc",
                     "dirac-coulomb-breit": "dc"}
 ERI_KEYS = {"ri": "df", "rijk": "df", "rijcosx": "df", "df": "df", "cd": "cd", "cholesky": "cd", "nori": "exact",
@@ -64,7 +64,8 @@ FLAGS = {"recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--reco
          "pauli": "--pauli", "tda": "--tda", "uehling": "--uehling", "pointnucleus": "--point-nucleus",
          "point-nucleus": "--point-nucleus", "freezethaw": "--freeze-thaw",
          "currentdensity": "--current-density", "gimic": "--current-density", "bondanalysis": "--bond-analysis",
-         "aimproperties": "--aim-properties", "aimall": "--aim-properties"}
+         "aimproperties": "--aim-properties", "aimall": "--aim-all", "aimehrenfest": "--aim-ehrenfest",
+         "aimfeynman": "--aim-feynman", "aimias": "--aim-ias", "aimids": "--aim-ids"}
 FLAG_VALUES = {"selfenergy": ("--self-energy", "fg"), "fgse": ("--self-energy", "fg"), "pzse": ("--self-energy", "pz"),
                "fermi": ("--nucleus", "fermi"), "gaunt": ("--interaction", "gaunt"),
                "breit": ("--interaction", "breit"), "iqa": ("--iqa", "qtaim"), "sp": None, "energy": None,
@@ -645,11 +646,14 @@ def resolve(steps, base: Path, name: str):
                 a += ["--bond-analysis", v.replace(" ", ",").replace(",,", ",")]
             elif k == "scan":
                 a += ["--scan", v.replace(" ", "")]
-            elif k in ("aim", "aimproperties", "aimall") and _truthy(v):
+            elif k in ("aim", "aimproperties") and _truthy(v):
                 a.append("--aim-properties")
+            elif k in ("ehrenfest", "feynman", "ias", "ids", "all") and _truthy(v):
+                a.append(f"--aim-{k}")
             else:
-                raise InputError(f"%bond: unknown key '{k}' (atoms, scan, aim)")
-        if "--aim-properties" in a and "--bond-analysis" not in a and "--scan" not in a:
+                raise InputError(f"%bond: unknown key '{k}' (atoms, scan, aim, ehrenfest, feynman, ias, ids, all)")
+        if any(x in a for x in ("--aim-properties", "--aim-all", "--aim-ehrenfest", "--aim-feynman", "--aim-ias",
+                                "--aim-ids")) and "--bond-analysis" not in a and "--scan" not in a:
             a.append("--bond-analysis")
         if B.get("bond") and "--bond-analysis" not in a and "--scan" not in a:
             a.append("--bond-analysis")

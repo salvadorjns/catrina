@@ -188,10 +188,11 @@ def _one_electron_basis(mol, hamiltonian: str, spin_orbital: bool, nuclear_model
         h = x2c1e_hcore(T.astype(complex), V.astype(complex), _sigma_dot(W4), S.astype(complex), c,
                         b=_magnetic(nuclear_model))[0]
         return h, S
-    elif ham in ("dkh1", "dkh2"):
+    elif ham in ("dkh1", "dkh2", "dkh3", "dkh4", "dkh5"):
         _no_magnetic(nuclear_model, ham)
-        from catrina.dkh import dkh_hcore
-        h = dkh_hcore(mol, int(ham[-1]), nuclear_model)
+        from catrina.dkh import dkh_hcore, dkh_arbitrary
+        n = int(ham[-1])
+        h = dkh_hcore(mol, n, nuclear_model) if n <= 2 else dkh_arbitrary(mol, n, nuclear_model)
     elif ham in ("x2c1e", "x2c"):
         if not spin_orbital:
             raise ValueError("spin-orbit X2C needs the generalized (two-component) SCF: method ghf or gks")
@@ -214,7 +215,7 @@ def decoupling_spin_orbital(mol, hamiltonian: str, nuclear_model=None, picture_c
     functions (sigma.p) chi / (2c). For the spin-free variant X and R are spin-diagonal (X (x) 1)."""
     ham = hamiltonian.lower()
     orig = "sfx2c1e" if ham in ("sfx2c1e", "sfx2c") else ham
-    if ham == "nr" or (not picture_change and ham in ("dkh1", "dkh2", "zora", "zora-so")):
+    if ham == "nr" or (not picture_change and ham in ("dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora", "zora-so")):
         return None
     s = mol.intor_symmetric("int1e_ovlp")
     t = mol.intor_symmetric("int1e_kin")
@@ -224,7 +225,7 @@ def decoupling_spin_orbital(mol, hamiltonian: str, nuclear_model=None, picture_c
         # orbital-wise reconstruction: see zora_dm4 (the ZORA orbital is the unnormalized large component, so no
         # single decoupling matrix applies to the density)
         return None
-    if ham in ("dkh1", "dkh2"):
+    if ham in ("dkh1", "dkh2", "dkh3", "dkh4", "dkh5"):
         # DKH orbitals lifted to four components with the exact one-electron (spin-free X2C) decoupling of the same
         # nuclear potential: the picture change is complete for the one-electron part, i.e. of higher order than
         # the DKH1/DKH2 Hamiltonian itself (documented as such in the state provenance).

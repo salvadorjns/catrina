@@ -343,7 +343,7 @@ class RunDialog(QDialog):
             except ValueError:
                 continue
             h = "dc" if p["method"] in ("dhf", "dks") else p["hamiltonian"]
-            if h in ("nr", "zora", "zora-so", "dkh1", "dkh2"):
+            if h in ("nr", "zora", "zora-so", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5"):
                 notes.append(f"{spec}: {es._pc_label(h)}.")
         self.scf_states_note.setText("\n".join(notes))
 

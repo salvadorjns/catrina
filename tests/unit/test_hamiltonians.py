@@ -41,9 +41,13 @@ def test_dkh2_close_to_x2c_for_water():
     mol = gto.M(atom=WATER, basis="cc-pvdz", verbose=0)
     e_x2c = NativeSCF(mol, "rhf", "sfx2c1e").kernel().e_tot
     e_dkh = NativeSCF(mol, "rhf", "dkh2").kernel().e_tot
-    # both are built in the decontracted (primitive) basis since build 8a7845e; there DKH2 and X2C differ by the
-    # truncation of DKH2 at high momentum (6.3e-4 Eh for water/cc-pVDZ; 2e-7 Eh in the contracted basis, where the
-    # steep primitives cannot act alone). Hydrogen-like O7+: X2C 1s error 6e-7 Eh, DKH2 2e-5 Eh against Dirac.
+    # Both are built in the decontracted (primitive) basis. Their one-electron SPECTRA agree (DKH of high order
+    # converges to SFX2C eigenvalue by eigenvalue: tests/unit/test_dkh_orders.py), but the two decoupling
+    # transformations differ by a unitary rotation inside the electronic space (a product of DKH exponentials is
+    # not the single X2C transformation), so the transformed one-electron matrices differ and, with the
+    # untransformed electron-electron repulsion and the projection on the contracted functions, the SCF energies
+    # differ: 6.3e-4 Eh for water/cc-pVDZ with DKH2, 6.2e-4 Eh even with DKH5. That is the known
+    # parametrization dependence of the two-electron picture change, not a truncation error.
     assert abs(e_dkh - e_x2c) < 1e-3
 
 

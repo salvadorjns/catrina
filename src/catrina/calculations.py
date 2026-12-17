@@ -293,7 +293,11 @@ CALCS: list[Calc] = [
              Field("--correlation", "choice", "Correlation", "none", choices=("none", "casscf", "nevpt2"),
                    omit_if="none"),
              Field("--cas", "text", "Active space n,m", ""),
-             Field("--bond-analysis", "text", "Atoms of the bond (i,j)", "1,2", required=True)),
+             Field("--bond-analysis", "text", "Atoms of the bond (i,j)", "1,2", required=True),
+             Field("--aim-properties", "bool", "Complete AIMAll property set (homonuclear)", False,
+                   help="every CP property, Feynman and Ehrenfest forces, virial energies, IAS integrals, isodensity "
+                        "surfaces with ESP statistics and volumes, multipoles; writes <name>_aim.sum"),
+             Field("--iqa", "choice", "IQA (nonrelativistic)", "", choices=("", "qtaim"), omit_if="")),
          example="bond-n2", outputs="bond descriptors in the log and JSON, map PNGs"),
     Calc("analysis-scan", "analysis", "Dissociation curve with bond analysis",
          "Stretches the bond I–J step by step (relaxed: the other atoms are optimized) and analyses the bond "

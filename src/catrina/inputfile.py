@@ -63,7 +63,8 @@ FLAGS = {"recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--reco
          "gtensor": "--gtensor", "epr": "--gtensor", "ibo": "--ibo", "fukui": "--fukui", "elf": "--elf-basins",
          "pauli": "--pauli", "tda": "--tda", "uehling": "--uehling", "pointnucleus": "--point-nucleus",
          "point-nucleus": "--point-nucleus", "freezethaw": "--freeze-thaw",
-         "currentdensity": "--current-density", "gimic": "--current-density", "bondanalysis": "--bond-analysis"}
+         "currentdensity": "--current-density", "gimic": "--current-density", "bondanalysis": "--bond-analysis",
+         "aimproperties": "--aim-properties", "aimall": "--aim-properties"}
 FLAG_VALUES = {"selfenergy": ("--self-energy", "fg"), "fgse": ("--self-energy", "fg"), "pzse": ("--self-energy", "pz"),
                "fermi": ("--nucleus", "fermi"), "gaunt": ("--interaction", "gaunt"),
                "breit": ("--interaction", "breit"), "iqa": ("--iqa", "qtaim"), "sp": None, "energy": None,
@@ -644,8 +645,12 @@ def resolve(steps, base: Path, name: str):
                 a += ["--bond-analysis", v.replace(" ", ",").replace(",,", ",")]
             elif k == "scan":
                 a += ["--scan", v.replace(" ", "")]
+            elif k in ("aim", "aimproperties", "aimall") and _truthy(v):
+                a.append("--aim-properties")
             else:
-                raise InputError(f"%bond: unknown key '{k}' (atoms, scan)")
+                raise InputError(f"%bond: unknown key '{k}' (atoms, scan, aim)")
+        if "--aim-properties" in a and "--bond-analysis" not in a and "--scan" not in a:
+            a.append("--bond-analysis")
         if B.get("bond") and "--bond-analysis" not in a and "--scan" not in a:
             a.append("--bond-analysis")
         for k, v in _kv(B.get("iqa", [])):

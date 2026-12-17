@@ -534,9 +534,14 @@ NOT_AVAILABLE = {
 }
 
 
+DIMER_ROUTE = ("  For homonuclear diatomic molecules every one of these quantities is computed by catrina-scf "
+               "--bond-analysis --aim-properties (exact mid-plane interatomic surface; any Hamiltonian).")
+
+
 def na_block(D, key):
     title, covers, why = NOT_AVAILABLE[key]
-    return [title, "-" * len(title), f"  Not available in this run. Covers: {covers}.", f"  Reason: {why}.", ""]
+    return [title, "-" * len(title), f"  Not available in this run. Covers: {covers}.", f"  Reason: {why}.",
+            DIMER_ROUTE, ""]
 
 
 def populations_block(D):

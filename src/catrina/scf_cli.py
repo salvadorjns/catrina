@@ -504,6 +504,7 @@ def _iqa(args, mol, r, nmodel, env, log):
         res, ecorr = iqa.iqa_correlated(mol, mf, args.iqa_wavefunction, partition=args.iqa, level=args.iqa_grid,
                                         ncas=ncas, nelecas=nel, log=log)
     log(iqa.format_table(res))
+    args._iqa_result = res                     # for the AIMAll-style summary of --aim-properties
     return res.to_dict()
 
 
@@ -680,6 +681,11 @@ def build_parser():
     p.add_argument("--ring-current", default="", metavar="I,J[;K,L]",
                    help="current strength (nA/T) through the half plane that cuts the bond I-J, from the ring centre "
                         "(centroid of the molecule) outward; several bonds separated by ';'")
+    p.add_argument("--aim-properties", action="store_true",
+                   help="with --bond-analysis of a homonuclear dimer: the complete AIMAll property set (every CP "
+                        "property, Feynman and Ehrenfest forces, virial energies, interatomic-surface integrals, "
+                        "isodensity surfaces with ESP statistics and volumes, dipoles, quadrupoles, radial and "
+                        "distortion moments; IQA tables with --iqa) as JSON and an AIMAll-style <name>_aim.sum")
     p.add_argument("--scan", default=None, metavar="I,J,R0,R1,N",
                    help="scan the I-J distance (atoms 1-based) from R0 to R1 Angstrom in N points; every point is the "
                         "complete step (with --bond-analysis, correlation, QED, ...), started from the previous point")
@@ -1160,12 +1166,15 @@ def _run(args, p, ctx):
         out["correlation"] = correlation.run(args, mol, ctx, log)
     if getattr(args, "current_density", False) or getattr(args, "ring_current", ""):
         out["current_density"] = _current_density(args, mol, ctx, log)
+    if getattr(args, "aim_properties", False) and not getattr(args, "bond_analysis", None):
+        args.bond_analysis = "1,2"
     if getattr(args, "bond_analysis", None):
         from catrina import bonding
         ij = [int(t) - 1 for t in args.bond_analysis.split(",")]
         od, nm_ = _outdir_name(args)
+        e_mol = (out.get("correlation") or {}).get("e_total", out.get("e_final", out.get("e_tot")))
         res_b = bonding.analyse_dimer(mol, ctx, args, ij[0], ij[1], maps=True,
-                                      outstem=str(od / f"{nm_}_{args.method}"), log=log)
+                                      outstem=str(od / f"{nm_}_{args.method}"), log=log, e_mol=e_mol)
         out["bond_analysis"] = res_b
     if args.recoil:
         out["nuclear_recoil"] = _recoil(args, mol, ctx, log)

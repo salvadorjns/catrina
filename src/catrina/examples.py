@@ -560,6 +560,20 @@ EXAMPLES = [
       "formal bond order 3 (1 sigma_g + 2 pi_u). N(A) = 7.000 checks the integration.",
       (("n2_rhf_scf.json", "bond_analysis: BCP descriptors, N/LI/DI, DI by orbital symmetry, bond orders"),
        ("n2_rhf_bond_maps.png", "rho, Laplacian, ELF and H in the bond plane"))),
+    E("aim-n2", "analysis", "Every AIMAll property of N2 (and IQA)", "catrina-scf",
+      ("n2.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--bond-analysis", "1,2", "--aim-properties", "--iqa",
+       "qtaim"), ("n2.xyz",),
+      "The complete property set of AIMAll's .sum file for a homonuclear dimer, with AIMAll's names and "
+      "definitions: at every critical point V, G, K, L, Vnuc, Ven, Vrep, the Laplacians of V, Ven, Vrep, G and K, "
+      "the stress tensor eigensystem, the Ehrenfest force density and the electrostatic potentials; per atom the "
+      "charges, L, K, K_Scaled, intra-atomic and bond dipoles, quadrupoles, radial and distortion moments, Feynman "
+      "forces, basin- and surface-integrated Ehrenfest forces and virials; the interatomic-surface integrals and "
+      "areas, the 0.0004/0.001/0.002 isodensity surfaces with every ESP statistic, volumes and populations; and "
+      "with --iqa the IQA energy tables. Works for every Hamiltonian (X2C, DKH, Dirac) through the 4c spinors.",
+      "The Checks block at the end gives the internal consistency: N(A)+N(B) against N, L(A), the basin and surface "
+      "Ehrenfest forces (equal by Gauss's theorem), the two routes to the surface virial and the zero flux through "
+      "the mid-plane.",
+      (("n2_rhf_aim.sum", "AIMAll-style summary"), ("n2_rhf_scf.json", "bond_analysis.aim: every value as JSON"))),
     E("scan-n2", "analysis", "Dissociation curve of N2 with the bond analysis at every point", "catrina-scf",
       ("n2.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--scan", "1,2,0.9,2.1,5"), ("n2.xyz",),
       "The N-N distance is stretched from 0.9 to 2.1 A in 5 points; each point starts from the orbitals of the "

@@ -402,7 +402,7 @@ def natural_orbitals_4c(mol, ctx, args):
     return C4 / np.sqrt(nrm), occ, np.full(len(occ), np.nan), nos.get("method", "correlated")
 
 
-def analyse_dimer(mol, ctx, args, i=0, j=1, maps=True, outstem=None, log=None):
+def analyse_dimer(mol, ctx, args, i=0, j=1, maps=True, outstem=None, log=None, e_mol=None):
     """Bond analysis of the pair (i, j); with correlated natural orbitals in ctx (CASSCF, NEVPT2's CASSCF) the
     analysis uses the correlated density and gives the effective bond order, otherwise the SCF density."""
     log = log or (lambda s: None)
@@ -476,6 +476,22 @@ def analyse_dimer(mol, ctx, args, i=0, j=1, maps=True, outstem=None, log=None):
         np.savez_compressed(f"{outstem}_bond_maps.npz", **{k: np.asarray(v) for k, v in mp.items()})
         draw_maps(mp, f"{outstem}_bond_maps.png", title=f"{'-'.join(res['atoms'])}  R = {res['R_angstrom']:.4f} A")
         res["maps"] = {"npz": f"{outstem}_bond_maps.npz", "png": f"{outstem}_bond_maps.png"}
+    if getattr(args, "aim_properties", False):
+        if not homo:
+            log("--aim-properties: the complete property set needs a homonuclear dimer (exact mid-plane interatomic "
+                "surface); for other molecules use catrina-engine")
+        else:
+            from catrina import aim_dimer
+            ar = aim_dimer.analyse(mol, C4, occ, i, j, E_mol=e_mol, bcp=x if sig == -1 else None,
+                                   iqa=getattr(args, "_iqa_result", None), log=log)
+            if outstem:
+                aim_dimer.write_sum(ar, f"{outstem}_aim.sum", partition=part)
+                ar["sum_file"] = f"{outstem}_aim.sum"
+            res["aim"] = ar
+            ch = ar["checks"]
+            log(f"AIMAll property set written ({ar.get('sum_file', 'JSON only')}): EhF(A) basin vs surface "
+                f"{ch['EhF_basin_minus_surface_A']:.2e}, Vs(A) basin vs surface {ch['Vs_basin_minus_surface_A']:.2e}, "
+                f"max |grad rho . n| on the IAS {ch['zero_flux_mid_plane']:.1e}")
     if res.get("bcp"):
         b_ = res["bcp"]
         log(f"bond critical point {res['atoms'][0]}-{res['atoms'][1]} (R = {res['R_angstrom']:.5f} A): rho = {b_['rho']:.6f}"

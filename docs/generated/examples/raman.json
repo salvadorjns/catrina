@@ -1,0 +1,19 @@
+{
+ "id": "raman",
+ "command": "catrina-scf h2o.xyz --basis '6-31G*' --method rhf --frequencies --raman",
+ "returncode": 0,
+ "seconds": 29.4,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -75.833959916708  dE = +0.00e+00  |g| = 1.84e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -76.009095550832  dE = -3.41e-13  |g| = 2.96e-08",
+  "harmonic frequencies (cm-1): 1860.7, 3919.8, 4026.8",
+  "E = -76.009095550832 Eh  converged=True  -> h2o_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

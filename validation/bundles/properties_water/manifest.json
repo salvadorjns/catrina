@@ -1,0 +1,96 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "properties_water",
+ "created": "2026-12-03T22:30:23.582174+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 6.41,
+ "status": "PASS",
+ "system": "H2O cc-pVDZ RHF",
+ "observable": "dipole, polarizability, EFG at O",
+ "independence": "E2: shares libcint and basis; finite-field dipole vs analytic dipole is an independent route (E1)",
+ "comparisons": [
+  {
+   "name": "mu_x",
+   "value": -0.0,
+   "reference": 8.440028904117871e-17,
+   "tol": 1e-05,
+   "unit": "au",
+   "abs_error": 8.440028904117871e-17,
+   "pass": true
+  },
+  {
+   "name": "mu_y",
+   "value": 7.105427357601002e-12,
+   "reference": 9.547918011776346e-15,
+   "tol": 1e-05,
+   "unit": "au",
+   "abs_error": 7.0958794395892255e-12,
+   "pass": true
+  },
+  {
+   "name": "mu_z",
+   "value": -0.809426294395621,
+   "reference": -0.8094280626777599,
+   "tol": 1e-05,
+   "unit": "au",
+   "abs_error": 1.7682821389364278e-06,
+   "pass": true
+  },
+  {
+   "name": "alpha_xx",
+   "value": 3.04013963980474,
+   "reference": 3.0401396214252188,
+   "tol": 1e-07,
+   "unit": "au",
+   "abs_error": 1.837952101624296e-08,
+   "pass": true
+  },
+  {
+   "name": "alpha_yy",
+   "value": 6.917120413526282,
+   "reference": 6.917120400660555,
+   "tol": 1e-07,
+   "unit": "au",
+   "abs_error": 1.2865727150312978e-08,
+   "pass": true
+  },
+  {
+   "name": "alpha_zz",
+   "value": 5.091741925859593,
+   "reference": 5.0917420074885476,
+   "tol": 1e-07,
+   "unit": "au",
+   "abs_error": 8.162895426266914e-08,
+   "pass": true
+  },
+  {
+   "name": "EFG(O)_xx",
+   "value": -1.9733575462416866,
+   "reference": -1.9733574041154665,
+   "tol": 1e-05,
+   "unit": "au",
+   "abs_error": 1.4212622012621523e-07,
+   "pass": true
+  },
+  {
+   "name": "EFG(O)_yy",
+   "value": 1.7542542641285763,
+   "reference": 1.7542543334777307,
+   "tol": 1e-05,
+   "unit": "au",
+   "abs_error": 6.934915441902945e-08,
+   "pass": true
+  },
+  {
+   "name": "EFG(O)_zz",
+   "value": 0.21910328211333763,
+   "reference": 0.2191030706384332,
+   "tol": 1e-05,
+   "unit": "au",
+   "abs_error": 2.114749044213049e-07,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

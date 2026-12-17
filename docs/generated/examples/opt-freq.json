@@ -1,0 +1,27 @@
+{
+ "id": "opt-freq",
+ "command": "catrina-scf h2o.xyz --basis '6-31G*' --method rks --xc b3lyp --optimize --frequencies",
+ "returncode": 0,
+ "seconds": 142.3,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rks/nr it   1  E = -76.343450986060  dE = +0.00e+00  |g| = 1.75e+00",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rks/nr it   9  E = -76.406795856660  dE = -3.41e-13  |g| = 4.61e-08",
+  "optimization step 1: E = -76.4067958567  max|g| = 1.33e-02",
+  "optimization step 2: E = -76.4070095107  max|g| = 9.54e-04",
+  "optimization step 3: E = -76.4070112670  max|g| = 2.23e-04",
+  "optimization step 4: E = -76.4070113877  max|g| = 1.71e-04",
+  "optimization step 5: E = -76.4070115590  max|g| = 1.28e-04",
+  "optimization step 6: E = -76.4070116031  max|g| = 2.85e-05",
+  "optimized: E = -76.4070116031 Eh in 6 steps; converged = True",
+  "harmonic frequencies (cm-1): 1710.9, 3720.7, 3844.5",
+  "E = -76.406795856660 Eh  converged=True  -> h2o_rks_scf.json  (SCF at the input geometry; the optimized energy is printed above)"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_opt.xyz",
+  "h2o_rks_scf.json",
+  "h2o_scf.molden"
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "auh_dc_dyallv2z_native",
+ "created": "2026-12-04T02:16:06.323815+00:00",
+ "command": "bash input/run.sh",
+ "returncode": 0,
+ "wall_seconds": 468.87,
+ "status": "PASS",
+ "system": "AuH, r from input/auh.xyz, Dirac-Coulomb 4c, dyall-v2z, Gaussian nucleus, native set-up",
+ "observable": "QTAIM charges, localization and delocalization indices",
+ "independence": "E1: internal consistency only; no independent 4c QTAIM reference is available in this environment (DIRAC/ReSpect not installed)",
+ "comparisons": [
+  {
+   "name": "sum of basin populations",
+   "value": 80.0000006322,
+   "reference": 80.0,
+   "tol": 0.001,
+   "unit": "e",
+   "abs_error": 6.321999990177574e-07,
+   "pass": true
+  },
+  {
+   "name": "sum of atomic charges",
+   "value": -6.322000000030803e-07,
+   "reference": 0.0,
+   "tol": 0.001,
+   "unit": "e",
+   "abs_error": 6.322000000030803e-07,
+   "pass": true
+  },
+  {
+   "name": "N(Au) - LI(Au) - DI/2",
+   "value": -6.27900002436732e-07,
+   "reference": 0.0,
+   "tol": 0.001,
+   "unit": "e",
+   "abs_error": 6.27900002436732e-07,
+   "pass": true
+  },
+  {
+   "name": "N(H) - LI(H) - DI/2",
+   "value": -9.399999889581068e-09,
+   "reference": 0.0,
+   "tol": 0.001,
+   "unit": "e",
+   "abs_error": 9.399999889581068e-09,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

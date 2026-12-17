@@ -1,0 +1,272 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Electron correlation: MP2, CI and coupled cluster}\label{ch:correlation}
+
+\section{What Hartree--Fock misses}
+In a Slater determinant each electron feels only the \emph{average} charge cloud of the others
+(plus exchange between electrons of the same spin). Real electrons avoid each other at every
+instant. The energy difference is the \emph{correlation energy}
+\begin{equation}
+E_{\rm corr}=E_{\rm exact}-E_{\rm HF}<0 ,
+\end{equation}
+about $-0.04\,\Eh$ per electron pair, i.e.\ about 1\,\% of the total energy but comparable with bond
+energies. Correlation also changes the density: it moves a little charge from bonds into the atoms
+and toward the outer regions, lowers the electron sharing between atoms and changes the curvatures
+at the bond critical points. All correlated methods write the wavefunction as the HF determinant
+$\Phi_0$ plus excited determinants: $\Phi_i^a$ (one electron moved from occupied spinor $i$ to virtual
+$a$, a \emph{single}), $\Phi_{ij}^{ab}$ (a \emph{double}), and so on. They differ in which excitations
+they include and how their coefficients are found.
+
+In this chapter $i,j,k$ are occupied and $a,b,c$ virtual spin-orbitals (or spinors), $\varepsilon$
+their orbital energies, and $\langle pq||rs\rangle=\langle pq|rs\rangle-\langle pq|sr\rangle$ the
+antisymmetrized two-electron integrals.
+
+\section{MP2: second-order Møller--Plesset perturbation theory}
+Treating the difference between the true electron repulsion and its HF average as a perturbation,
+the first correction to the energy appears at second order:
+\begin{equation}
+E^{(2)}=\frac14\sum_{ij}\sum_{ab}\frac{|\langle ij||ab\rangle|^2}{\varepsilon_i+\varepsilon_j-\varepsilon_a-\varepsilon_b}.
+\end{equation}
+Every denominator is negative, so $E^{(2)}<0$. MP2 is cheap (cost $\propto n^5$), size-extensive, and
+recovers typically 80--90\,\% of the correlation energy near equilibrium; it fails when the HF
+determinant is a poor reference (stretched bonds, small HOMO--LUMO gaps). Its first-order wavefunction
+$\Psi^{(1)}=\sum t_{ij}^{ab}\Phi_{ij}^{ab}$, $t_{ij}^{ab}=\langle ab||ij\rangle/(\varepsilon_i+\varepsilon_j-\varepsilon_a-\varepsilon_b)$,
+gives the (unrelaxed) MP2 one-particle density.
+
+\section{Configuration interaction: CID and CISD}
+CI writes the wavefunction as a \emph{linear} combination and finds the coefficients variationally,
+\begin{equation}
+\Psi_{\rm CISD}=c_0\Phi_0+\sum_{ia}c_i^a\Phi_i^a+\sum_{i<j,a<b}c_{ij}^{ab}\Phi_{ij}^{ab},\qquad
+\mathbf Hc=E\,c ,
+\end{equation}
+CID with doubles only, CISD with singles and doubles. The energy is an upper bound to the exact one,
+but truncated CI is \emph{not size-consistent}: the energy of two molecules far apart is not the sum of
+their energies, because the product of two double excitations (one on each molecule) is a
+\emph{quadruple} excitation, missing from CID/CISD.
+
+\begin{example}[Why CID is not size-consistent, and CCD is]\label{ex:sizeext}
+Model each H$_2$ molecule by two determinants: $\Phi_0$ and the double excitation $D$, with
+$\langle\Phi_0|H|D\rangle=K=0.18\,\Eh$ and excitation energy $2\Delta=1.4\,\Eh$. For one molecule
+CID is exact:
+\[
+E_{\rm corr}(1)=\Delta-\sqrt{\Delta^2+K^2}=-0.022772\,\Eh .
+\]
+For $N$ non-interacting molecules the exact correlation energy is $N$ times this. CID can only
+excite one molecule at a time ($\Phi_0$ coupled to $N$ doubles), and gives
+$E_{\rm CID}(N)=\Delta-\sqrt{\Delta^2+NK^2}$:
+\begin{center}\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$N$ & exact $=N\,E_{\rm corr}(1)$ & CID & CID/exact\\
+\midrule
+1 & $-0.022772$ & $-0.022772$ & 1.000\\
+2 & $-0.045545$ & $-0.044849$ & 0.985\\
+10 & $-0.227724$ & $-0.202219$ & 0.888\\
+100 & $-2.277244$ & $-1.231321$ & 0.541\\
+\bottomrule
+\end{tabular}
+\end{center}
+The CID energy grows as $\sqrt N$, not as $N$. In coupled-cluster doubles,
+$\Psi=e^{T_2}\Phi_0$ with $T_2=\sum_m t\,\hat D_m$, and $e^{T_2}=\prod_m(1+t\hat D_m)$ contains all the
+products of doubles (quadruples, hextuples, \ldots) with the right coefficients: CCD gives exactly
+$N\,E_{\rm corr}(1)$ for every $N$.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[catrina,width=10cm,height=4.6cm,xmode=log,xlabel={number of molecules $N$},
+  ylabel={$E_{\rm corr}/N$ ($m\Eh$)},xmin=1,xmax=1000,ymin=-23.5,ymax=0,legend pos=south east,
+  legend style={font=\scriptsize}]
+\addplot[very thick,bcpgreen,domain=1:1000,samples=2] {-22.77244};
+\addlegendentry{exact, CCD}
+\addplot[very thick,rosa,domain=1:1000,samples=120] {1000*(0.7-sqrt(0.49+x*0.0324))/x};
+\addlegendentry{CID}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{example}
+
+\section{Coupled cluster: CCD, CCSD and CCSD(T)}
+Coupled cluster writes the wavefunction with an \emph{exponential} of excitation operators
+\cite{bartlett2007},
+\begin{equation}
+\Psi_{\rm CC}=e^{T}\Phi_0,\qquad T=T_1+T_2+\ldots,\qquad
+T_1=\sum_{ia}t_i^a\hat a_a^\dagger\hat a_i,\quad T_2=\frac14\sum_{ijab}t_{ij}^{ab}\hat a_a^\dagger\hat a_b^\dagger\hat a_j\hat a_i ,
+\end{equation}
+and determines the amplitudes $t$ by projecting the Schrödinger equation:
+\begin{equation}
+E=\langle\Phi_0|e^{-T}He^{T}|\Phi_0\rangle,\qquad
+0=\langle\Phi_i^a|e^{-T}He^{T}|\Phi_0\rangle,\qquad
+0=\langle\Phi_{ij}^{ab}|e^{-T}He^{T}|\Phi_0\rangle .
+\end{equation}
+CCD keeps $T_2$, CCSD $T_1+T_2$. CC is size-extensive at every truncation
+(Example~\ref{ex:sizeext}), but not variational. CCSD(T) adds the effect of triple excitations by
+perturbation theory \cite{raghavachari1989},
+\begin{equation}
+E_{(T)}=\frac{1}{36}\sum_{ijk}\sum_{abc}\frac{\overline{t}_{ijk}^{abc}\,t_{ijk}^{abc}}{\varepsilon_i+\varepsilon_j+\varepsilon_k-\varepsilon_a-\varepsilon_b-\varepsilon_c},
+\end{equation}
+with connected triples amplitudes built from the CCSD $T_2$ and the disconnected ones from $T_1$.
+CCSD(T) is the ``gold standard'' of molecular quantum chemistry for single-reference systems.
+
+\begin{table}[h]\centering\small
+\caption{The correlated methods of the \ui{Generate} and \ui{Run} dialogs.}\label{tab:methods}
+\begin{tabularx}{\linewidth}{@{}lllllX@{}}
+\toprule
+Method & cost & size-ext. & variational & ORCA keyword & in CATRINA's analysis\\
+\midrule
+HF & $n^4$ & yes & yes & \cli{HF} & always (4c DCB)\\
+MP2 & $n^5$ & yes & no & \cli{MP2} & \cli{-{}-post-hf gmp2}\\
+CID & $n^6$ & no & yes & \cli{AUTOCI-CID} & ---\\
+CISD & $n^6$ & no & yes & \cli{AUTOCI-CISD} & \cli{-{}-post-hf gcisd}\\
+CCD & $n^6$ & yes & no & \cli{AUTOCI-CCD} & ---\\
+CCSD & $n^6$ & yes & no & \cli{CCSD} & \cli{-{}-post-hf gccsd}\\
+CCSD(T) & $n^7$ & yes & no & \cli{CCSD(T)} & \cli{-{}-post-hf gccsd\_t}\\
+CASCI & exp. & yes & yes & \cli{CASSCF} (orbitals optimized) & \cli{-{}-post-hf casci}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Correlated methods in ORCA (the Generate dialog)}
+The method chosen in \ui{Generate} is written on ORCA's \cli{!} line. ORCA runs it after its SCF and
+prints its correlation energy; CID, CISD and CCD are run by ORCA's automatically generated
+AUTOCI module \cite{orca-autoci}. The \cli{.gbw} file that CATRINA reads contains the SCF orbitals in
+every case, so \textbf{the ORCA method does not change what CATRINA analyses}: it is useful to have
+ORCA's correlated energy of the same molecule and basis in the same folder.
+
+\section{Correlated densities in CATRINA (the Run dialog)}\label{sec:corrdens}
+\ui{Run \textrightarrow{} Method \textrightarrow{} Correlated densities} (\cli{-{}-post-hf}) computes
+one or more correlated states \emph{on the four-component state itself}: MP2, CISD, CCSD, CCSD(T) and
+CASCI on the positive-energy spinors of the converged Dirac--Coulomb(--Gaunt/Breit) Fock operator. The
+two-electron interaction of the correlation step is set by \cli{-{}-post-hf-interaction}: \cli{scf}
+(default) uses the interaction of the SCF (Coulomb, Gaunt or Breit) both in the orbitals and in the
+correlation; \cli{coulomb} keeps Breit in the mean field only and uses the Coulomb fluctuation potential
+(the RELCCSD partition). The choice is part of the identity of the calculation and is written to its
+manifest, together with the no-pair projector (positive-energy spinors of the converged Fock operator), the
+retained spinors, the active and frozen spaces and the RDM type. Each correlated state is analysed by QTAIM next to the DHF state, and its
+localization and delocalization indices are computed from its pair density, so that
+$N=\lambda+\frac12\sum\delta$ holds exactly. Chapter~\ref{ch:corrqtaim} describes every step, the
+checks and the validation.
+
+\begin{note}[Cost]
+The four-component SCF of a molecule with 20 atoms takes minutes to hours; CCSD of the same molecule
+with spinors (generalized, complex) costs about 16--32 times a nonrelativistic closed-shell CCSD and
+needs the integrals over the correlated spinors in memory. Use correlated densities for small
+molecules, freeze the core spinors, and see the memory estimate of Chapter~\ref{ch:corrqtaim}.
+\end{note}
+
+\section{Multiconfigurational and higher-order methods of the own spinor engine}\label{sec:mrmethods}
+All methods below act on the generalized (Kramers-unrestricted) spinors of CATRINA's own GHF state, so they
+work with every two-component Hamiltonian (NR, DKH, sfX2C, X2C-1e, ZORA, SNSO, Fermi/Uehling nuclei) and,
+for the determinant-based ones, with any spinor Hamiltonian $(h,\,(pq|rs))$.
+
+\paragraph{CASSCF, RASSCF and GASSCF} (\cli{mcscf2c.py}). The CI part is the GAS-CI of
+Section~\ref{sec:corrdens} \cite{olsen1988,olsen2000}: the active spinors are divided into subspaces with minimum and
+maximum accumulated electron numbers; CAS is one subspace, RAS$(n_1,n_2,n_3)$ with at most $h$ holes in RAS1
+and $p$ particles in RAS3 is three. The orbitals are optimized by the quasi-Newton driver of the
+four-component CASSCF with the generalized gradient $G=(\gamma h-h\gamma)^{\sf T}-W+V$; for RAS/GAS the
+rotations between different active subspaces are non-redundant and are included. Spinor GAS-CI is what
+KR-CI \cite{fleig2003} computes; CATRINA does not impose time-reversal symmetry (no Kramers-restricted
+speed-up), which also covers open shells and odd electron numbers.
+
+\paragraph{SC-NEVPT2} \cite{angeli2001}. For every external label $k$ (inactive holes and virtual particles)
+the strongly contracted perturber is $|\Psi_k\rangle=P_kH|\Psi_0\rangle$, and
+\[
+E^{(2)}=\sum_k\frac{N_k}{E_0-E_k},\qquad N_k=\langle\Psi_k|\Psi_k\rangle,\qquad
+E_k=\frac{\langle\Psi_k|H_D|\Psi_k\rangle}{N_k},
+\]
+with Dyall's Hamiltonian $H_D$ (semicanonical inactive and virtual spinors, active Hamiltonian with the
+inactive spinors folded in). CATRINA evaluates these quantities directly in the determinant space of all
+at-most-double excitations out of the CAS: $H_D$ conserves the label, so a single application of $H_D$
+to $H|\Psi_0\rangle$ gives every $E_k$, and no three- or four-body density matrices are needed. Labels are
+Kramers pairs (spatial orbitals in a nonrelativistic basis), which reproduces the spin-adapted
+SC-NEVPT2.
+
+\paragraph{Selected CI} \cite{holmes2016}. Heat-bath CI adds a determinant $a$ when
+$|H_{ai}c_i|>\varepsilon_1$ for a variational determinant $i$; the Epstein--Nesbet correction
+$E_{\rm PT2}=\sum_a|\sum_iH_{ai}c_i|^2/(E_{\rm var}-H_{aa})$ covers the rest (\cli{selected\_ci.py}).
+
+\paragraph{IP/EA-EOM-CCSD and Fock-space CC (0,1)/(1,0)} \cite{stanton1999}. A non-interacting continuum
+spinor (zero integrals, zero orbital energy) is added as a virtual (IP) or occupied (EA) spinor; the
+EE-EOM-CCSD Jacobian is then block diagonal in the number of continuum indices, and the block with one
+index is the IP- or EA-EOM-CCSD matrix, i.e.\ the one-valence sectors of Fock-space CCSD.
+
+\paragraph{General-order coupled cluster} \cite{olsen2000,kallay2001}. CCSDT, CCSDTQ, \ldots\ are solved in
+determinant space: $\Omega_\mu=\langle\mu|e^{-T}He^{T}|0\rangle=0$ for all excitations up to rank $n$,
+with $e^{T}|0\rangle$ needed up to rank $n+2$ (\cli{engine/cc\_general.py}). The cost follows the number of
+determinants, so it is a reference method for small systems.
+
+\begin{note}[Checked against]
+\begin{itemize}
+\item CASSCF(4,4) of water (6-31G) equal to PySCF CASSCF to $5\times10^{-13}$~$\Eh$; RAS-CI equal to the
+full-CI Hamiltonian of PySCF projected on the RAS determinants to $10^{-14}$~$\Eh$; RASSCF orbital gradient
+(with inter-subspace rotations) equal to finite differences;
+\item SC-NEVPT2 of water CAS(4,4) equal to PySCF \cli{mrpt.NEVPT} to $2\times10^{-9}$~$\Eh$; LiH CAS(2,2)
+from CATRINA's own CASSCF with Kramers-pair labels equal to PySCF to $10^{-7}$~$\Eh$;
+\item heat-bath CI with $\varepsilon_1\to0$ equal to full CI (LiH, water, N$_2$) to $10^{-9}$~$\Eh$;
+\item IP- and EA-EOM-CCSD equal to PySCF RCCSD EOM-IP/EA to $10^{-7}$~$\Eh$ (the spinor EA spectrum also
+contains the quartets);
+\item general-order CC: level 2 equal to PySCF CCSD to $10^{-10}$~$\Eh$; CCSDT of Li (three electrons) equal to
+full CI to $10^{-12}$~$\Eh$; the complete level equal to full CI.
+\end{itemize}
+(\cli{tests/unit/test\_mcscf2c.py}, \cli{test\_selected\_ci.py}, \cli{test\_eom\_ip\_ea.py},
+\cli{test\_cc\_general.py})
+\end{note}
+
+
+\section{Who computes what}\label{sec:whocomputes}
+CATRINA's correlated methods are partly its own solvers and partly PySCF solvers run on CATRINA's spinor
+integrals. The table states which, so that no result is attributed to the wrong code.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Method & Solver and densities\\
+\midrule
+MP2 (engine, 4c/2c) & PySCF GMP2 amplitudes on CATRINA's spinor integrals; RDMs of $\Psi_0+\Psi_1$ built by
+CATRINA (exact traces)\\
+CISD (engine) & PySCF GCISD solver on CATRINA's integrals; expectation-value RDMs\\
+CCSD, $\Lambda$, RDMs, EOM-EE/IP/EA, transition moments & CATRINA (\cli{engine/ccsd.py},
+\cli{engine/eom\_properties.py}); PySCF GCCSD selectable as an independent check\\
+CCSD(T) & energy: CATRINA and PySCF (compared in every run); (T)-corrected $\Lambda$ density: PySCF
+\cli{gccsd\_t\_rdm}\\
+CIS, CISD-CI, CASCI, MRCISD, FCI, GAS-CI, RAS/GASSCF, HCI, SC-NEVPT2, IC-CASPT2, CCSDT/Q & CATRINA\\
+4c CASSCF & CATRINA\\
+DMRG & block2 (optional, GPL-3.0, installed separately: \cli{catrina[dmrg]})\\
+2c MP2/CCSD energies and relaxed properties (\cli{correlated\_properties}) & CATRINA\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Scope notes.}
+\begin{itemize}
+\item \textbf{CCSDT, CCSDTQ} are solved in determinant space (general-order CC). They are exact for their
+truncation level but their cost grows with the number of determinants: a reference and diagnostic method
+for small systems and model spaces, not a replacement for tensor CCSDT codes.
+\item \textbf{KR-CI}: CATRINA's spinor GAS-CI gives the same wave function as Kramers-restricted CI but does not
+use time-reversal symmetry to reduce the cost; it is equivalent in representation, not an optimized Kramers
+solver.
+\item \textbf{HCI}: every result reports the variational threshold $\varepsilon_1$, the PT2 threshold $\varepsilon_2$,
+the number of determinants and $E_{\rm var}$, $E_{\rm PT2}$ separately; convergence to full CI is demonstrated
+on small systems only, and strongly correlated or near-degenerate cases need an extrapolation in
+$\varepsilon_1$.
+\item \textbf{Fock-space CC}: the IP/EA-EOM-CCSD solvers cover the (0,1) and (1,0) sectors; the (1,1) sector and
+mixed valence sectors are not implemented.
+\item \textbf{CASPT2}: IC-CASPT2 with Andersson's standard zeroth-order Hamiltonian and no IPEA shift, for
+spinor CAS states of the own two-component Hamiltonians, in determinant space (small and medium active and
+external spaces); not four-component.
+\end{itemize}
+
+\section{IC-CASPT2}\label{sec:caspt2}
+The first-order interacting space is spanned by the internally contracted functions
+$a^\dagger_pa_q|\Psi_0\rangle$ and $a^\dagger_pa^\dagger_qa_sa_r|\Psi_0\rangle$ with at least one inactive annihilation or
+virtual creation \cite{andersson1990,andersson1992}. With $\hat F=\sum f_{pq}a^\dagger_pa_q$,
+$f=h+\sum\gamma_{rs}[(pq|rs)-(ps|rq)]$ and the projector $P_{SD}$ onto that space,
+\[
+P_{SD}(\hat F-E_0^F)P_{SD}|\Psi_1\rangle=-P_{SD}H|\Psi_0\rangle,\qquad E^{(2)}=\langle\Psi_0|H|\Psi_1\rangle .
+\]
+Each contracted function lies in the block of determinants with one external label; the span of each block
+is orthonormalized (singular values above $10^{-5}$, i.e.\ overlap eigenvalues above $10^{-10}$), which gives
+$P_{SD}$ exactly, and the equations are solved by preconditioned conjugate gradients (\cli{caspt2.py}). For a
+closed-shell singlet the spin-orbital result equals the spin-adapted IC-CASPT2.
+
+\begin{note}[Checked against]
+PySCF 2.15.0 \cli{mrpt.caspt2} (spin-adapted IC-CASPT2, IPEA 0): LiH CAS(2,2)/6-31G $E^{(2)}$ equal to
+$4\times10^{-9}$~$\Eh$ (also from CATRINA's own CASSCF), water CAS(4,4)/6-31G to $3\times10^{-9}$~$\Eh$
+(\cli{tests/unit/test\_caspt2.py}, bundle \cli{caspt2\_water}).
+\end{note}

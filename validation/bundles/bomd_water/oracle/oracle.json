@@ -1,0 +1,14 @@
+{
+ "values": {
+  "epot": [
+   -74.96302313846287,
+   -74.96314073140559,
+   -74.96340568409013,
+   -74.96377207582607,
+   -74.96418115913283,
+   -74.9645716563005
+  ]
+ },
+ "source": "PySCF md.NVE with analytic RHF gradients",
+ "independence": "E2: shares libcint and basis; finite-difference vs analytic gradients"
+}

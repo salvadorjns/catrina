@@ -1,0 +1,346 @@
+[2026-12-03 20:08:17][OK] QTAIM parser duplicate-option preflight: PASS {'status': 'PASS', 'duplicate_options': {}, 'unique_options': 1179}
+[2026-12-03 20:08:19][OK] QTAIM parser/defaults/namespace source contract: PASS_RUNTIME_ONLY {'defaults_keys': 1398, 'parser_destinations': 1094, 'missing_defaults': [], 'duplicate_parser_options': {}, 'missing_parser_attributes': [], 'parser_probe_error': None, 'duplicate_default_literals': {}, 'default_literal_audit': {'status': 'PASS', 'duplicates': {}, 'source': '/home/claude/work/catrina/src/catrina/engine/core.py'}, 'runtime_status': 'PASS', 'status': 'PASS_RUNTIME_ONLY', 'static_validation': 'NOT_EXECUTED_HERE', 'source_contract': 'DELEGATED_TO_STATIC_CI'}
+[2026-12-03 20:08:19][OK] QTAIM occupied-MO 4c representation numerical contract: {'schema': 'qtaim-occupied-mo-representation-contract-v1', 'status': 'PASS', 'checks': {'factor_dimension': True, 'factor_reconstruction': True, 'factor_metric_orthonormality': True, 'representation_contract': True, 'mismatch_rejected': True}, 'meta': {'occupied_count': 3, 'occupied_dimension': 8, 'density_dimension': 8, 'metric_dimension': 8, 'occupation_min': -2.7581423239807963e-16, 'occupation_max': 1.0, 'metric_orthonormality_error': 2.5262288762559067e-16, 'density_reconstruction_error': 5.800241269448263e-16, 'density_reconstruction_error_measure': 'S4^(1/2)-weighted Frobenius', 'input_metric_idempotency_defect': 2.336366210254727e-16, 'density_reconstruction_error_ao_coefficient_forensic': 5.800241269448263e-16, 's4_condition_number': 1.0, 'trace_D4S4': 2.9999999999999996, 'representation_contract': 'D4=140x140/S4=140x140 for CH4 is required at runtime', 'wall_seconds': {'eigh_S': 0.0001, 'eigh_P': 0.0, 'total': 0.0003}}}
+[2026-12-03 20:08:19][OK] QTAIM occupied large/small block algebra self-test: {'schema': 'qtaim-occupied-block-algebra-v3', 'status': 'PASS', 'checks': {'derivative_slot_map': True, 'rho_equivalence': True, 'laplacian_equivalence': True, 'gradient_equivalence': True}, 'max_abs_diff': {'rho': 5.688982539296265e-14, 'laplacian': 2.3437142008433856e-13, 'gradient_norm_sq': 1.1368683772161603e-13}, 'layout': '4n=[large(alpha,beta),small(alpha,beta)]', 'deriv3_slot_contract': {'dx_small_2nd': ['xxx', 'xxy', 'xxz'], 'dy_small_2nd': ['xyy', 'yyy', 'yyz'], 'dz_small_2nd': ['xzz', 'yzz', 'zzz']}}
+[2026-12-03 20:08:19][OK] QTAIM occupied AOM reduction self-test: {'schema': 'qtaim-occupied-aom-reduction-v1', 'status': 'PASS', 'checks': {'Q_A_equivalence': True, 'N_equivalence': np.True_, 'LI_equivalence': np.True_, 'DI_equivalence': True}, 'max_abs_diff': {'Q_A': 6.832395840944712e-13, 'N': np.float64(9.094947017729282e-13), 'LI': np.float64(1.862645149230957e-09), 'DI': 7.450580596923828e-09}, 'dimensions': {'points': 37, 'n4': 20, 'occupied': 6, 'atoms': 3}}
+[2026-12-03 20:08:20][NATIVE] Native set-up: 2 atoms, charge 0, multiplicity 1, 80 electrons; basis 'dyall-v2z'
+[2026-12-03 20:08:21][NATIVE] Basis: 213 spherical functions; reference SCF (nonrelativistic, in-process) ...
+[2026-12-03 20:08:49][NATIVE] Reference RHF E = -17865.8937211484 Eh (28.0 s)
+[2026-12-03 20:08:49][NATIVE] Native source written: auh.json
+[2026-12-03 20:08:49][QTAIM] QTAIM execution profile: {'profile': 'production', 'overrides': {'qtaim_x2c_representation_audit': {'from': False, 'to': False}, 'qtaim_x2c_property_audit': {'from': False, 'to': False}, 'qtaim_x2c_forensic_operator_audit': {'from': False, 'to': False}, 'qtaim_x2c_forensic_operator_strict': {'from': False, 'to': False}, 'qtaim_x2c_forensic_eigenvalue_audit': {'from': False, 'to': False}, 'qtaim_x2c_forensic_component_audit': {'from': False, 'to': False}, 'qtaim_x2c_forensic_reference_expectation': {'from': False, 'to': False}, 'qtaim_x2c_forensic_lambda_scan': {'from': False, 'to': False}, 'qtaim_x2c_forensic_common_space_lambda_scan': {'from': False, 'to': False}, 'qtaim_x2c_forensic_time_reversal_audit': {'from': False, 'to': False}, 'qtaim_x2c_forensic_store_operators': {'from': False, 'to': False}, 'x2c_density_audit_preflight_enabled': {'from': False, 'to': False}, 'x2c_density_audit_samples': {'from': 4000, 'to': 64}, 'qtaim_x2c_density_contract_audit': {'from': False, 'to': False}, 'qtaim_physical_spinor_density_certification': {'from': None, 'to': True}, 'qtaim_physical_spinor_density_certification_strict': {'from': None, 'to': True}, 'qtaim_field_injection_witness_samples': {'from': 48, 'to': 16}, 'qtaim_dhf_gradient_kernel_audit_enabled': {'from': False, 'to': False}, 'export_natural_orbitals': {'from': True, 'to': False}, 'orca_integral_reference_audit': {'from': False, 'to': False}, 'qtaim_property_aom_gemm_equivalence_probe': {'from': True, 'to': False}, 'qtaim_property_equivalence_probe': {'from': True, 'to': False}, 'qtaim_ray_endpoint_audit_all_convergence_stages': {'from': None, 'to': False}, 'qtaim_ray_laplacian_audit_scope': {'from': None, 'to': 'final_only'}, 'qtaim_ray_zero_hit_batched_tail_witness': {'from': None, 'to': False}, 'qtaim_ias_auto_open_ray_local_probe_enabled': {'from': None, 'to': True}, 'qtaim_ray_cellular_open_ray_challenge': {'from': True, 'to': True}, 'qtaim_ray_tail_density_diagnostic_all_stages': {'from': None, 'to': False}, 'qtaim_ray_forensic_crosscheck_all_convergence_stages': {'from': None, 'to': False}, 'qtaim_ray_forensic_dump_all_problem_rays_all_stages': {'from': None, 'to': False}, 'qtaim_ray_detailed_radial_rule_contract_all_stages': {'from': None, 'to': False}, 'qtaim_ray_small_system_full_audit': {'from': False, 'to': False}, 'qtaim_ray_frontier_endpoint_audit': {'from': False, 'to': False}, 'qtaim_ray_frontier_endpoint_authority_in_convergence': {'from': False, 'to': False}, 'qtaim_parallel_audit': {'from': False, 'to': False}, 'qtaim_ray_run_final_endpoint_certification': {'from': False, 'to': False}, 'qtaim_independent_grid_mass_witness_force_after_ray_failure': {'from': False, 'to': False}, 'qtaim_diatomic_ias_partition_witness': {'from': False, 'to': False}, 'qtaim_tail_full_fd_oracle_enabled': {'from': True, 'to': False}}}
+[2026-12-03 20:08:49][QTAIM] QTAIM PRODUCTION CONTRACT: {'schema': 'qtaim-backend-contract-v1', 'script_version': '118.2.2', 'release_revision': 'qtaim-soc-118.2.2-dcb-mmfx2c-positive-energy-4c-qtaim', 'requested_backend': 'ias_auto', 'effective_backend': 'ias_auto', 'authoritative_backend': 'ias_first_ray_quadrature', 'grid_role': 'AUDIT_ONLY', 'strict': True, 'density_injection': 'PhysicalDensity4C(reconstructed_positive_energy_state)', 'density_definition': 'Re(Psi^dagger D4 Psi)', 'legacy_grid_production_allowed': False}
+[2026-12-03 20:08:49][OK] CLI Namespace self-test: PASS
+[2026-12-03 20:08:49][QTAIM] QTAIM production startup gate: 0 bounded admission/interface contracts; deep forensic suite deferred to --self-test/CI; admission_revision=qtaim-production-admission-v3-portable-single-source-cli-interface-only
+[2026-12-03 20:08:49][OK] QTAIM STARTUP CONTRACT SUITE (PRODUCTION_ADMISSION): 0/0 PASS; failures=0
+[2026-12-03 20:08:49][OK] IAS helper-interface self-test: PASS
+[2026-12-03 20:08:49][SYSTEM] Computer: Intel(R) Xeon(R) Processor @ 2.10GHz, 2 cores / 2 threads; RAM 7.8 GB (7.0 GB free); GPU: none found; Linux 6.18.44-fc-v1252 (x86_64); class 'modest'; running at nice 10, I/O best-effort 7 so that the desktop stays responsive
+[2026-12-03 20:08:49][SYSTEM] Density products: CuPy not installed (ModuleNotFoundError); CPU only
+[2026-12-03 20:08:49][SYSTEM] PySCF/lib threads configured: 1 (available logical CPUs=2, reserved=1)
+[2026-12-03 20:08:49][SYSTEM] QTAIM resources: physical_cores=2 logical_cores=2 total_ram=5.84GB available_ram=5.40GB cgroup=v1 limited=False cgroup_limit_mb=None cgroup_available_mb=None
+[2026-12-03 20:08:49][SYSTEM] QTAIM resource budget: CPU=100% -> target_workers=1 (logical=2, reserve=1, usable=1); RAM=80% of total=4.67GB; RAM safety budget=80% of available=4.32GB; worker_ram=512MB x 1=0.50GB; total_headroom=4.17GB; available_headroom=3.82GB; configured_cap=1; memory_cap_total=9; memory_cap_available=8; effective_workers=1
+[2026-12-03 20:08:49][SYSTEM] QTAIM CPU policy: target=100% of usable logical slots -> target_workers=1; reserve=1; startup memory cap is enforced and runtime RAM guard may throttle further
+[2026-12-03 20:08:49][SYSTEM] QTAIM dynamic memory guard: True; min_available=2048MB; emergency=1536MB; safety_factor=1.25
+[2026-12-03 20:08:49][INIT] Starting CATRINA 1.0.0 (engine 118.2.2) on auh.json
+@@CATRINA {"event": "run_start", "time": 1796350129.3148096, "input": "/home/claude/work/auh_work/auh.json", "outdir": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts"}
+[2026-12-03 20:08:49][PROVENANCE] QTAIM source provenance: path=/home/claude/work/catrina/src/catrina/engine/core.py sha256=cb100e66a742affd7f9584ec03c3ddd291e3e7ace7ce7bc5ceae58c1dcafde5a bytes=4601364
+[2026-12-03 20:08:49][SYSTEM] PySCF=2.15.0 SciPy=1.18.1 NumPy=2.5.3
+[2026-12-03 20:08:49][CONFIG] Target physical nuclear model=gaussian; c=137.0359895000 a.u.
+[2026-12-03 20:08:49][PROVENANCE] SHA256 auh.json: 361b81fde21486df76f3f10354b915f344ca419449a76d2f00f43de906e06c77
+[2026-12-03 20:08:59][INTEGRALS] ORCA integral cache: mode=auto datasets=8 cache=/home/claude/work/auh_work/auh_calc/SCF/ORCA/orca_integrals_auh_d2715db695d33c1c.h5
+[2026-12-03 20:08:59][CHECK] Recovered atom basis from Molecule.Atoms.Basis; source AO count=213
+[2026-12-03 20:08:59][CHECK] Independent shell AO count=213 per-atom={0: 204, 1: 9}
+[2026-12-03 20:08:59][SYSTEM] Memory foresight: 4c dimension 852, about 0.43 GB for the dense 4c matrices; 5.40 GB free of 5.84 GB
+[2026-12-03 20:08:59][OK] Basis/AO audit PASS: shell=213 MO=213 PySCF=213
+[2026-12-03 20:09:01][CHECK] ORCA Cartesian-frame log blocks retained as forensic provenance only; serialized GBW/JSON geometry remains authoritative
+[2026-12-03 20:09:01][CHECK] Molecule built: natm=2 nao=213 nelec=80 spin=0
+[2026-12-03 20:09:01][STATE] QTAIM inner radial order raised to 80 for the heaviest atom (Z=79)
+[2026-12-03 20:09:01][QTAIM] QTAIM molecular geometry bound before state fingerprint: natm=2 bbox_min=[0.0, 0.0, 0.0] bbox_max=[0.0, 0.0, 2.879942613929674] diag=2.879942614
+[2026-12-03 20:09:01][CHECK] Coordinate units: bohr; conversion factor to bohr=1
+[2026-12-03 20:09:01][CHECK] Source shell contractions=71; PySCF shells=71
+[2026-12-03 20:09:02][CHECK] Gate D operator audit molecule: source nuclear model=point; target DCB nuclear model=gaussian; target molecule left unchanged
+[2026-12-03 20:09:02][CHECK] Gate E occupied-orbital metric: transferred 3.106e-15, source (ORCA metric) 3.117e-15, overlap difference 1.21e-16 (relative) x ||C_occ||^2=5.81 -> metric contribution 1.033e-16; allowed 1.000e-08 -> PASS
+[2026-12-03 20:09:02][CHECK] Source→4c checkpoint/direct projection round-trip residual = 7.953e-17
+[2026-12-03 20:09:02][CHECK] 4c kinetic balance: every contracted shell set within tolerance 1e-04 (policy auto); 4c basis = source basis
+[2026-12-03 20:09:02][STATE] 4c backend preflight: zquatev=True RDHF=True
+[2026-12-03 20:09:03][CHECKPOINT] 4c DCB SCF CACHE HIT: reusing exact converged 4c state; E=-19036.118108010771 Ha residual=0.000e+00
+[2026-12-03 20:09:03][WARN] QTAIM reference is the explicitly requested DIRAC-COULOMB sensitivity model (not the production DCB reference); all properties refer to this model
+[2026-12-03 20:09:03][STATE] 4c DCB density completeness: status_scope=COMPLETE_WITHIN_DCB_NO_PAIR_NONRADIATIVE_SCOPE interaction=coulomb converged=True Gaunt=False Breit=False SSSS=True gate=False
+[2026-12-03 20:09:03][STATE] K_Dirac_operator(A) is disabled in production: relativistic QTAIM energy-density/stress-tensor derivation is not yet validated
+[2026-12-03 20:09:03][CHECKPOINT] DHF -> X2C authoritative QTAIM input CACHE HIT: reusing persisted decoupled state dm4_hash=fd164385000fac74
+[2026-12-03 20:09:03][X2C] DHF -> X2C decoupled representation built in 0.42s
+[2026-12-03 20:09:03][SYSTEM] QTAIM main-process native threads: 1 for the QTAIM phase (pools stay the parallel layer; PySCF before=1; BLAS control=threadpoolctl+ctypes BLAS threads now=[('libopenblasp-r0.3.26.so', 1), ('libscipy_openblas64_-f48b354e.so', 1), ('libopenblas-r0-f650aae0.3.3.so', 1), ('libscipy_openblas-5f890258.so', 1)]; loadavg=[0.95, 0.98, 0.99]; set --qtaim-main-native-threads to change)
+[2026-12-03 20:09:04][RESOURCE] QTAIM scalar occupied-factor hot path: ENABLED occupied=80 dim=852 recon=8.863e-13 (metric; AO-forensic=1.0e-12 S4cond=1.5e+10; input idempotency 8.9e-13) ortho=9.847e-14 wall=1.26s field_init=0.00s factor={'eigh_S': 0.2681, 'eigh_P': 0.5823, 'total': 1.2595}
+[2026-12-03 20:09:05][OK] QTAIM scalar/gradient occupied-factor hot-path witness: {'rho_max_rel': 1.4031485510197142e-13, 'gradient_api_rho_max_rel': 1.4031485510197142e-13, 'gradient_max_rel': 8.189244832028386e-08, 'points': 2, 'roundoff_bound_used': True, 'factor_metric_defect': 3.15181914549399e-12, 'gradient_difference_over_bound': 1.9774834017200375e-07, 'rho_difference_over_bound': 4.363641783362357e-06, 'status': 'PASS'}
+[2026-12-03 20:09:06][OK] QTAIM Hessian/Laplacian occupied-factor hot-path witness: {'rho_rel': 1.4031485510197142e-13, 'grad_rel': 8.189244832028386e-08, 'hess_rel': 6.303823020551117e-13, 'lap_rel': 6.264444379379788e-13, 'points': 3, 'tolerance': 1e-09, 'status': 'PASS', 'roundoff_bound_used': True, 'hessian_difference_over_bound': 0.002800757608740761}
+[2026-12-03 20:09:06][RESOURCE] QTAIM occupied-factor Kramers pairing: status=PASS pairs=40 W_kramers=1.323674085235257e-12 pointwise_rho=7.626121473102578e-14 reason=None; fused real-GEMM kernels evaluate N/2 representatives
+[2026-12-03 20:09:06][STATE] QTAIM X2C state = DHF-derived decoupled 2c representation (no X2C reoptimization)
+[2026-12-03 20:09:07][QTAIM] QTAIM DENSITY PROVENANCE: partitioned density = positive-energy (electronic) part of the converged 4c COULOMB state, decoupled by MMF-X2C and reconstructed as rho=rho_L+rho_S; same bytes in field=True sha=fd164385000fac74 P+ retention defect=6.0e-13 negative-energy electrons=7.061903627340795e-14 N_large=79.493332680 N_small=5.067e-01 SOC spin-flip ratio=3.603e-02 (0 without spin-orbit coupling) status=PASS
+[2026-12-03 20:09:07][QTAIM] QTAIM density contract: status=PASS N2c=80.000000000000 N4c=80.000000000000 rho_additivity=0.000e+00 rho_cross=0.000e+00 rhoL_min=4.865e-07 rhoS_min=6.102e-12 rho_min=4.865e-07 Im(D4)_rel=7.123e-02 projection_residual=1.730e-13 (status=COMPUTED)
+[2026-12-03 20:09:07][CACHE] Wavefunction folder up to date: /home/claude/work/auh_work/auh_wavefunction
+[2026-12-03 20:09:07][QTAIM] QTAIM production profile: independent X2C spatial preflight SKIPPED_BY_POLICY
+[2026-12-03 20:09:07][CHECKPOINT] QTAIM checkpoint scientific identity migration: legacy execution-only fingerprint fields removed; scientific state preserved
+[2026-12-03 20:09:07][QTAIM] QTAIM[x2c_projected_dhf] START
+[2026-12-03 20:09:08][OK] QTAIM FIELD INJECTION WITNESS: rho(full complex)->public=4.493e-11; Im(raw rho)=1.539e-15 rel=7.530e-18; grad-vs-analytic-ref=0.000e+00 rel=0.000e+00; lap-vs-gradFD=NOT_COMPUTED rel=NOT_COMPUTED status=NOT_COMPUTED_BY_POLICY lap_pass=NOT_COMPUTED; Re(D4)-wrong-observable=6.872e-03
+[2026-12-03 20:09:08][CHECKPOINT] QTAIM[x2c_projected_dhf] complete checkpoint candidate rejected: missing_required=['basin_checkpoint.npz', 'ias_mesh.npz']; stages={'basin': True, 'complete': True, 'convergence': True, 'flux': True, 'ias_mesh': True, 'nuclear_density': True, 'properties': True, 'qc': True, 'topology': True}; property_contract='qtaim-property-kernel-v2-beta-sphere-gauss-laplacian-aom-completeness'
+[2026-12-03 20:09:08][CHECKPOINT] QTAIM canonical NACP endpoint registry REHYDRATED from topology checkpoint: atoms=2/2 max_displacement=9.929688e-03 authority=NACP strict=True
+[2026-12-03 20:09:08][CHECKPOINT] QTAIM[x2c_projected_dhf] CHECKPOINT HIT: topology/CP reused
+[2026-12-03 20:09:08][QTAIM] QTAIM[x2c_projected_dhf] topology preflight PASS: counts={'BCP': 1, 'CCP': 0, 'NCP': 2, 'NNA': 0, 'RCP': 0} PH=1
+[2026-12-03 20:09:14][QTAIM] QTAIM CRITICAL-POINT COORDINATES (angstrom; also critical_points.xyz and critical_point_coordinates.csv):
+  BCP_0001  BCP  Au1-H2         0.0000000     0.0000000     1.0924194
+  NCP_0002  NACP Au1            0.0000000     0.0000000     0.0000000
+  NCP_0003  NACP H2             0.0000000     0.0000000     1.5187454
+[2026-12-03 20:09:14][QTAIM] QTAIM structural stability: pairs=2 near_catastrophe=0 min_persistence=0.19017439605711262
+[2026-12-03 20:09:14][QTAIM] QTAIM CRITICAL RINGS (linear molecule, cylindrically symmetric density, deviation 1.1e-11): 0 ring(s)
+[2026-12-03 20:09:37][QTAIM] QTAIM GRADIENT-FIELD LAYERS: atoms=[1, 2] basin_paths=200 ias_paths=40 envelopes=2 rho_iso=0.001 wall=22.9s
+[2026-12-03 20:10:00][QTAIM] QTAIM PLANE MAPS: qtaim_plane_density.png, qtaim_plane_gradient_portrait.png
+[2026-12-03 20:10:09][QTAIM] QTAIM LAPLACIAN MAP 1: molecular axis -> laplacian_map_01.{png,pdf,svg} (102400 points, 6.4s)
+[2026-12-03 20:10:09][QTAIM] QTAIM MOLECULAR GRAPH: bond_paths=1 consistent=1/1 counts={'NCP': 2, 'BCP': 1, 'RCP': 0, 'CCP': 0, 'NNA': 0} Poincare-Hopf=1 files=molecular_graph.html/.json/.xyz/.png wall=61.55s
+[2026-12-03 20:10:09][QTAIM] QTAIM[x2c_projected_dhf] topology products written before basin integration (critical_points.xyz, molecular_graph.*, plane maps)
+[2026-12-03 20:10:09][QTAIM] QTAIM[x2c_projected_dhf] EFFECTIVE BASIN BACKEND=ias_auto; GRID_ROLE=AUDIT_ONLY
+[2026-12-03 20:10:09][CHECKPOINT] QTAIM[x2c_projected_dhf] basin is recomputed: downstream stages ['flux', 'properties', 'qc', 'convergence', 'complete'] invalidated
+[2026-12-03 20:10:09][QTAIM] QTAIM[x2c_projected_dhf] IAS-FIRST: constructing/refining authoritative interatomic surfaces before basin quadrature
+[2026-12-03 20:10:09][QTAIM] IAS DP54 parameterization contract: requested=normalized_gradient effective=normalized_gradient finite_domain=False spatial_step_target=2.500000e-02
+[2026-12-03 20:10:11][QTAIM] IAS DP54 parameterization contract: requested=normalized_gradient effective=normalized_gradient finite_domain=False spatial_step_target=2.500000e-02
+[2026-12-03 20:10:12][QTAIM] IAS DP54 parameterization contract: requested=normalized_gradient effective=normalized_gradient finite_domain=False spatial_step_target=2.500000e-02
+[2026-12-03 20:10:16][QTAIM] IAS targeted endpoint-spacing refinement: pair=(0, 1) round=1 inserted=166 cumulative_inserted=249 max_allowed=3.300000e-01 largest_gap_before=4.102585e-01 remaining_budget=244
+[2026-12-03 20:10:16][QTAIM] IAS observable Proaim adaptive insertion: pair=(0, 1) initial=83 rcp_conditioned=False insertion_mode=UNIFORM_NON_RCP_MIDPOINTS inserted=249 final=332 rounds=2 selected_intervals=0 adaptive_trace_wall=4.932550s endpoint_spacing_before=8.203429e-01 endpoint_spacing_after=2.051405e-01 before_max_ordered_index=81 before_max_original_index_pair=[81, 82] after_max_ordered_index=245 after_max_original_index_pair=[245, 246] spacing_target=3.000000e-01 spacing_max_allowed=3.300000e-01 micro_limit=493 no_progress_stop=False
+[2026-12-03 20:10:16][QTAIM] IAS geometry forensic: pair=(0, 1) zero_area=0 fan_zero=0 side_zero=0 endpoint_gap_max=2.051405e-01 endpoint_gap_median=2.049228e-01 endpoint_gap_ratio=1.001062e+00 max_edge_index=245 second_max_edge_index=79
+[2026-12-03 20:10:16][CACHE] IAS endpoint-continuation source NOT REGISTERED: pair=(0, 1) mode=NATURAL_ENVELOPE
+[2026-12-03 20:10:16][QTAIM] IAS BCP seed paths: pair=(0, 1) ntheta=332 nlevels=491 steps=[87,87] termination={'RHO_ENVELOPE': 332} invalid=0 batch_wall=1.768s
+[2026-12-03 20:10:16][QTAIM] QTAIM IAS-FIRST: CP-derived IAS seed mesh components=1 vertices=163013 triangles=325692
+[2026-12-03 20:10:16][QTAIM] QTAIM IAS BCP angular launch: mode=UNIFORM_PERIODIC periodicity_guard=True quotient_excluded_from_strict_production=True
+[2026-12-03 20:10:16][CACHE] QTAIM AUTO ONE-SHOT IAS: reused CP-derived seed mesh in-process; components=1 vertices=163013
+[2026-12-03 20:10:16][QTAIM] QTAIM AUTO ONE-SHOT IAS: seed_paths=332 seed_edge_p95=2.051302e-01 seed_edge_max=2.051405e-01 spacing_target=1.500000e-01 spacing_max=1.650000e-01 safety=1.050 selected_paths=332 max_paths=576; production_policy=ONE_FINAL_IAS_BUILD
+[2026-12-03 20:10:16][QTAIM] QTAIM AUTO ONE-SHOT IAS observable adaptive geometry: paths=332 generic_regeneration=SKIPPED duplicate_target=False
+[2026-12-03 20:10:17][QTAIM] QTAIM AUTO IAS observable-spacing authority: edge_max=2.051405e-01 target=3.000000e-01 max_allowed=0.33 spacing_margin=0.12485953982026915 observable_family_pass=True observable_geometry_control_pass=True observable_pass=True; internal_gate=1.650000e-01 internal_pass=False; authority=OBSERVED_IAS_PATH_FAMILY_AND_MEASURED_MAX_SPACING
+[2026-12-03 20:10:17][QTAIM] QTAIM IAS integrated geometry preflight: status=PASS suspects={}
+[2026-12-03 20:10:18][QTAIM] QTAIM CANONICAL IAS GEOMETRY ORDER: final mesh published before certificate; exists=True vertices=163013 triangles=325692
+[2026-12-03 20:10:18][QTAIM] QTAIM AUTO ONE-SHOT IAS ACCEPTED: paths=332 vertices=163013 triangles=325692 edge_p95=2.051302e-01 edge_max=2.051405e-01 limit=1.650000e-01 flux_rms_diagnostic=nan flux_is_not_resolution_gate=True; IAS_rebuilds=1
+[2026-12-03 20:10:19][INFO] QTAIM IAS density complex audit: samples=0 imag_max=0.000e+00 imag_rel=0.000e+00 real_vs_prod=0.000e+00 PASS=None
+[2026-12-03 20:10:20][QTAIM] QTAIM independent IAS triangle-flux audit COMPLETED (diagnostic only): triangles=4096/325692 scope=SAMPLED_DIAGNOSTIC_ONLY flux_rms=7.295e-04 flux_p95=1.199e-03 flux_max=6.280e-03; production gate unchanged
+[2026-12-03 20:10:20][QTAIM] QTAIM IAS zero-flux preflight: audit=COMPLETED scope=SAMPLED_DIAGNOSTIC_ONLY triangles=4096 screen=PASS_SCREEN full_surface_certified=False
+[2026-12-03 20:10:20][QTAIM] QTAIM molecular geometry bound before state fingerprint: natm=2 bbox_min=[0.0, 0.0, 0.0] bbox_max=[0.0, 0.0, 2.879942613929674] diag=2.879942614
+[2026-12-03 20:10:20][QTAIM] QTAIM dynamic-domain runtime validation: status=True mode=COMPLETED coords=2
+[2026-12-03 20:10:20][QTAIM] QTAIM DOMAIN GEOMETRY: bbox_min=[0.0, 0.0, 0.0] bbox_max=[0.0, 0.0, 2.879942613929674] span=[0.0, 0.0, 2.879942613929674] diag=2.879943 R_geom=2.879943 margin=2.000000 R_initial=4.879943 R_IAS_target=4.879943 R_hard=13.000000 auto=True single_pass_small_system=True IAS_influence_on_Rwork=False IAS_influence_on_compact_probe_schedule=True
+[2026-12-03 20:10:20][QTAIM] QTAIM DOMAIN IAS FRONTIER INVENTORY: current_extent=11.794823 clearance=0.500 frontier_by_mesh=[{'pair': [0, 1], 'radius_max': 11.794822584769284, 'vertices': 163013, 'triangles': 325692, 'extent_definition': 'max_vertex_distance_to_nearest_nucleus_of_this_IAS_pair'}]
+[2026-12-03 20:10:20][QTAIM] QTAIM radial production mode: FIXED_CERTIFIED inner=80 outer=32 formal successive radial sweep disabled; strict_convergence keeps configured ladder
+[2026-12-03 20:10:20][QTAIM] QTAIM radial-resolution schedule: orders=[32] baseline_inner=80 baseline_outer=32
+[2026-12-03 20:10:20][QTAIM] QTAIM angular-resolution schedule: mode=fixed_certified levels=[(30, 60), (30, 90), (40, 120), (54, 160), (72, 192), (96, 192)] maxima=(96,192) rule=product_gl growth=1.33333
+[2026-12-03 20:10:20][QTAIM] QTAIM AUTO COMPACT STAGED DOMAIN: schedule=[4.879942613929674, 12.5, 13.0] selected R_initial=4.879943; hard_ceiling=13.000000; domain convergence requires measured shell evidence; electron closure alone is insufficient
+[2026-12-03 20:10:20][QTAIM] QTAIM incremental domain controller: R_initial=4.87994 work_domain=finite_integral_domain IAS_extent=11.794823 clearance=0.500 schedule=[4.879942613929674, 12.5, 13.0] hard_ceiling=13
+[2026-12-03 20:10:20][QTAIM] QTAIM IAS DOMAIN POLICY: extent=11.794823 initial_cap=4.879943 work_domain_max=13.000000 compact_open_ray_policy=True single_pass_small_system=True global_extension=False
+[2026-12-03 20:10:21][QTAIM] QTAIM IAS INTERSECTION GEOMETRY PASS: reason=ray_stage_radial-32@R4.87994 ias_extent=11.794823 ray_cap=4.879943 global_extension=False ray_cap_covered=True frontier_capture=local mesh_fp=ce9577416751
+[2026-12-03 20:10:21][QTAIM] QTAIM stage IAS geometry certificate: stage=radial-32@R4.87994 ias_extent=11.794823 ray_cap=4.879943 global_extension=False mesh_fp=ce9577416751
+[2026-12-03 20:10:21][QTAIM] QTAIM AIMALL-AUTO: baseline-first routing active; compact-open all-atom geometry preflight is diagnostic-only and disabled in production
+[2026-12-03 20:10:21][RESOURCE] QTAIM ray-stage memory before radial-32@R4.87994: available=4872MB rss=991MB
+[2026-12-03 20:10:21][QTAIM] QTAIM ray stage: kind=convergence tag=radial-32@R4.87994 np=30x60 actual_rays=1800 nr=32/32 R=4.87994 angular_rule=product_gl endpoint_audit=OFF tail_diag=OFF full_inventory=OFF
+[2026-12-03 20:10:21][QTAIM] QTAIM endpoint audit policy: NON-AUTHORITATIVE; IAS/Proaim geometry remains the production basin classifier.
+[2026-12-03 20:10:21][QTAIM] QTAIM IAS domain preflight: complete_path_family=True legacy_compact_open_policy=True natm=2; legacy_compact_open_policy is compatibility metadata only; authoritative ray-domain mode is bound after IAS certification
+[2026-12-03 20:10:21][QTAIM] QTAIM RAY ANGULAR GRID: rule=independent_equal_weight requested=(1800,1) actual_points=1800 weight_sum=1.256637061436e+01 weights=[6.981e-03,6.981e-03]
+[2026-12-03 20:10:21][QTAIM] QTAIM trust sphere A0: selected=1.500 bohr high[last=1.500,fail=none] low[last=1.500,fail=none] same_last=True rel=0.000e+00 stability=PASS production=PASS gate=OFF cache=[H:False,L:False]
+[2026-12-03 20:10:21][QTAIM] QTAIM trust sphere A1: selected=0.700 bohr high[last=0.700,fail=0.8] low[last=0.700,fail=0.8] same_last=True rel=0.000e+00 stability=PASS production=PASS gate=OFF cache=[H:False,L:False]
+[2026-12-03 20:10:21][CACHE] QTAIM IAS INTERSECTION GEOMETRY CACHE HIT: reason=ray_stage ias_extent=11.794823 ray_cap=4.879943 mesh_fp=ce9577416751
+[2026-12-03 20:10:21][QTAIM] QTAIM IAS RAY-STAGE GEOMETRY GATE: ias_extent=11.794823 ray_cap=4.879943 global_IAS_extension=False reason=ray_stage
+[2026-12-03 20:10:21][QTAIM] QTAIM IAS RAY-DOMAIN AUTHORITY: mode=FINITE_IAS_COVERED natural_domain=True component_witness_required=False ray_cap_covered=True global_radial_extension=False
+[2026-12-03 20:10:22][CACHE] QTAIM IAS geometry certificate cache SAVE: 1a1abed006d781dbf91565f2.json
+[2026-12-03 20:10:22][QTAIM] QTAIM IAS geometry certificate timing: 0.723s forensic_self_intersection=False
+[2026-12-03 20:10:22][QTAIM] QTAIM IAS geometry certificate: PASS=True nonmanifold=0 orientation_failures=0 self_intersections=0 boundary_edges=332
+[2026-12-03 20:10:22][QTAIM] QTAIM IAS path-family geometry certificate: PASS=True ias_target=4.879943 R_work=4.879943 R_work_not_an_IAS_requirement=True
+[2026-12-03 20:10:22][QTAIM] QTAIM IAS/work-domain semantics: R_IAS_target=4.879943 R_work=4.879943 configured_clearance_metadata=0.500000; IAS boundary representation and finite quadrature/tail domain are independent; no R_IAS_target-R_work equality is imposed
+[2026-12-03 20:10:22][INFO] QTAIM IAS tail-handoff contract: enabled=False status=None radius=[None,None] target=None capture_required=False
+[2026-12-03 20:10:22][RESOURCE] QTAIM resource policy [ray-geometry-atoms] cpu_target=100% target_workers=1 level=6 available=4873MB parent_rss=992MB emergency_reserve=1152MB worker_slot=640MB effective_workers=1 mode=TARGET
+[2026-12-03 20:10:24][QTAIM] QTAIM atom-local ray geometry precompute: atoms=2 workers=1 schedule=SERIAL_ATOM_PRECOMPUTE wall=2.294s cache_hits=0 cache_misses=2 ram_handoff_atoms=2 deterministic_atom_order=True
+[2026-12-03 20:10:25][CACHE] QTAIM ray-geometry prefetch HANDOFF: atom=1 rays=1800 raw_hits=386 domain_hits=294 beyond_cap=92
+[2026-12-03 20:10:25][CACHE] QTAIM ray geometry stage A1: wall=0.308s source=PREFETCH
+[2026-12-03 20:10:25][QTAIM] QTAIM IAS ray-domain projection A1: raw_hits=386 domain_hits=294 below_or_beta=0 beyond_Rwork=92 R_beta=1.295974 R_work=4.879943 policy=OUT_OF_DOMAIN_IAS_CROSSINGS_DIAGNOSTIC_ONLY
+[2026-12-03 20:10:25][QTAIM] QTAIM endpoint execution-spine witness: stage=convergence convergence=True final=False expensive=False explicit_conv=False full_override=False request_allowed=False
+[2026-12-03 20:10:25][QTAIM] QTAIM convergence contract: endpoint ODE dispatch HARD-DISABLED; IAS/Proaim geometry remains the production basin classifier.
+[2026-12-03 20:10:25][INFO] QTAIM AUTO LOCAL OPEN-TAIL WITNESS A1: enabled=True zero_rays=1506 components=0 witness_representatives=0 ias_extent=11.794823 rwork=4.879943 same=0 different=0 unresolved=0 PASS=False stages=[]
+[2026-12-03 20:10:25][QTAIM] QTAIM IAS RAY GEOMETRY A1: total=1800 angular_rule=independent_equal_weight frontier_detector=SPHERICAL crossing_hist={'0': 1506, '1': 294} frontier_all=110 frontier_selected=16 frontier_authority=True endpoint_requested_prebatch=16 ias_extent=11.794823 ray_cap=4.879943
+[2026-12-03 20:10:25][RESOURCE] QTAIM resource policy [problem-atom-recovery] cpu_target=100% target_workers=1 level=6 available=4842MB parent_rss=1022MB emergency_reserve=1152MB worker_slot=640MB effective_workers=1 mode=TARGET
+[2026-12-03 20:10:25][QTAIM] QTAIM ray fallback scheduler A1: candidates=16 parallelized=0 workers=0 wall=0.005s lane_sum=0.001s schedule=SERIAL_DISABLED zero_hit_candidates=8 nonzero_hit_candidates=8 local_open_authority_candidates=16 deferred_exact_repair=0 exact_repair_candidates=0 exact_repair_parallelized=0 authority_ready=True stale_atom_state=False
+[2026-12-03 20:10:25][PROGRESS] QTAIM endpoint batch A1: points=16 tail_zero=0 cache=enabled
+[2026-12-03 20:10:25][INFO] QTAIM cellular seed builder: cache miss with seed build disabled; no global grid constructed
+[2026-12-03 20:10:25][INFO] QTAIM cellular seed builder: cache miss with seed build disabled; no global grid constructed
+[2026-12-03 20:10:25][WARN] QTAIM cellular endpoint accelerator: input=16 neargrid=0 dcomp=0 unresolved=16 wall=0.030s
+[2026-12-03 20:10:25][CACHE] QTAIM endpoint cache WRITE: atom=1 points=16 wall=0.31s
+[2026-12-03 20:10:25][QTAIM] QTAIM IAS FRONTIER AUDIT A1: frontier=16 requested=16 audited=16 unresolved=0 opposite=8 authority_pass=True endpoint_wall=0.312s
+[2026-12-03 20:10:25][CACHE] QTAIM ray-classification cache WRITE: atom=1 rays=1800
+[2026-12-03 20:10:25][QTAIM] QTAIM ray workset A1: evaluated=1800 expected=1800 manifest=0 targeted_manifest_only=False
+[2026-12-03 20:10:25][QTAIM] QTAIM ray dispatch A1: fast_open=1498 fast_multi=0 fast_single=286 fallback_authority=16 fallback_parallel=0
+[2026-12-03 20:10:25][QTAIM] QTAIM crossing forensic A1: crossings=0 endpoints=0 open_gaps=0 geometry={} diagnosis={} flux={}
+[2026-12-03 20:10:25][QTAIM] QTAIM IAS-FIRST atom 1: hard_problem_fraction=0.000; methods={'proaim_like': 1506, 'proaim_single_crossing_fast': 294, 'promega_like': 0, 'capture': 0, 'open_ray': 1506}; top_reasons=[('OPEN_RAY_NO_IAS_CROSSING', 1506), ('SINGLE_CROSSING_TOPOLOGICAL_FAST', 294)]
+[2026-12-03 20:10:25][CACHE] QTAIM ray-geometry prefetch HANDOFF: atom=2 rays=1800 raw_hits=1255 domain_hits=1089 beyond_cap=166
+[2026-12-03 20:10:26][CACHE] QTAIM ray geometry stage A2: wall=0.327s source=PREFETCH
+[2026-12-03 20:10:26][QTAIM] QTAIM IAS ray-domain projection A2: raw_hits=1255 domain_hits=1089 below_or_beta=0 beyond_Rwork=166 R_beta=0.700000 R_work=4.879943 policy=OUT_OF_DOMAIN_IAS_CROSSINGS_DIAGNOSTIC_ONLY
+[2026-12-03 20:10:26][QTAIM] QTAIM endpoint execution-spine witness: stage=convergence convergence=True final=False expensive=False explicit_conv=False full_override=False request_allowed=False
+[2026-12-03 20:10:26][QTAIM] QTAIM convergence contract: endpoint ODE dispatch HARD-DISABLED; IAS/Proaim geometry remains the production basin classifier.
+[2026-12-03 20:10:26][INFO] QTAIM AUTO LOCAL OPEN-TAIL WITNESS A2: enabled=True zero_rays=711 components=0 witness_representatives=0 ias_extent=11.794823 rwork=4.879943 same=0 different=0 unresolved=0 PASS=False stages=[]
+[2026-12-03 20:10:26][QTAIM] QTAIM IAS RAY GEOMETRY A2: total=1800 angular_rule=independent_equal_weight frontier_detector=SPHERICAL crossing_hist={'1': 1089, '0': 711} frontier_all=178 frontier_selected=16 frontier_authority=True endpoint_requested_prebatch=16 ias_extent=11.794823 ray_cap=4.879943
+[2026-12-03 20:10:26][QTAIM] QTAIM ray fallback scheduler A2: candidates=16 parallelized=0 workers=0 wall=0.005s lane_sum=0.001s schedule=SERIAL_DISABLED zero_hit_candidates=8 nonzero_hit_candidates=8 local_open_authority_candidates=16 deferred_exact_repair=0 exact_repair_candidates=0 exact_repair_parallelized=0 authority_ready=True stale_atom_state=False
+[2026-12-03 20:10:26][PROGRESS] QTAIM endpoint batch A2: points=16 tail_zero=0 cache=enabled
+[2026-12-03 20:10:26][INFO] QTAIM cellular seed builder: cache miss with seed build disabled; no global grid constructed
+[2026-12-03 20:10:26][INFO] QTAIM cellular seed builder: cache miss with seed build disabled; no global grid constructed
+[2026-12-03 20:10:26][WARN] QTAIM cellular endpoint accelerator: input=16 neargrid=0 dcomp=0 unresolved=16 wall=0.026s
+[2026-12-03 20:10:26][CACHE] QTAIM endpoint cache WRITE: atom=2 points=16 wall=0.31s
+[2026-12-03 20:10:26][QTAIM] QTAIM IAS FRONTIER AUDIT A2: frontier=16 requested=16 audited=16 unresolved=0 opposite=8 authority_pass=True endpoint_wall=0.312s
+[2026-12-03 20:10:26][CACHE] QTAIM ray-classification cache WRITE: atom=2 rays=1800
+[2026-12-03 20:10:26][QTAIM] QTAIM ray workset A2: evaluated=1800 expected=1800 manifest=0 targeted_manifest_only=False
+[2026-12-03 20:10:26][QTAIM] QTAIM ray dispatch A2: fast_open=703 fast_multi=0 fast_single=1081 fallback_authority=16 fallback_parallel=0
+[2026-12-03 20:10:26][QTAIM] QTAIM crossing forensic A2: crossings=0 endpoints=0 open_gaps=0 geometry={} diagnosis={} flux={}
+[2026-12-03 20:10:26][QTAIM] QTAIM IAS-FIRST atom 2: hard_problem_fraction=0.000; methods={'proaim_like': 711, 'proaim_single_crossing_fast': 1089, 'promega_like': 0, 'capture': 0, 'open_ray': 711}; top_reasons=[('SINGLE_CROSSING_TOPOLOGICAL_FAST', 1089), ('OPEN_RAY_NO_IAS_CROSSING', 711)]
+[2026-12-03 20:10:26][RESOURCE] QTAIM ray quadrature assembly preflight: blocks=2 points_est=711420 available=4838MB rss=1026MB
+[2026-12-03 20:10:26][RESOURCE] QTAIM ray quadrature assembly: points=711420 X_MB=16.3 W_MB=5.4 L_MB=2.7 available=4838MB
+[2026-12-03 20:10:26][RESOURCE] QTAIM field scalar streaming: context=ray_quadrature_rho points=711420 block=9845 nao=213 est_workspace_mb=255.98
+[2026-12-03 20:10:26][RESOURCE] QTAIM resource policy [field-scalar] cpu_target=100% target_workers=1 level=6 available=4838MB parent_rss=1026MB emergency_reserve=1152MB worker_slot=640MB effective_workers=1 mode=TARGET
+[2026-12-03 20:10:36][RESOURCE] QTAIM field scalar streaming DONE: context=ray_quadrature_rho points=711420 block=9845 elapsed=10.16s available=4738MB
+[2026-12-03 20:10:36][QTAIM] QTAIM ray-class electron accounting: {'by_class': {'BETA_INNER': 70.23176781189875, 'OPEN_NO_CROSSING': 7.792556284296031, 'SINGLE_CROSSING': 1.9198696190854667}, 'by_atom': {'0': {'BETA_INNER': 70.01480301356382, 'OPEN_NO_CROSSING': 7.429661544048322, 'SINGLE_CROSSING': 1.4507509542761574}, '1': {'BETA_INNER': 0.2169647983350634, 'OPEN_NO_CROSSING': 0.3628947402477032, 'SINGLE_CROSSING': 0.4691186648093104}}, 'sum': 79.94419371528025, 'target': 80.0, 'error': 0.055806284719750465}
+[2026-12-03 20:10:36][QTAIM] QTAIM ray inner/outer electron decomposition: inner=70.231767811899 outer=9.712425903381 sum=79.944193715280 reconstruction_error=8.527e-14
+[2026-12-03 20:10:36][RESOURCE] QTAIM runtime memory release [post-ray-quadrature-release]: available=4737MB used=20.7%
+[2026-12-03 20:10:36][QTAIM] QTAIM TAIL->CAPTURE consistency: PASS {'tail_handoff_rays': 0, 'captured': 0, 'ias_intersection_evidence': 0, 'endpoint_different_atom': 0, 'endpoint_unresolved': 0, 'expected_capture_without_capture': 0, 'hard_tail_unresolved': 0}
+[2026-12-03 20:10:36][QTAIM] QTAIM IAS-FIRST basin: level=6 rays=3600 hard_failures=0 captures=0 open=2217 multi=0 boundary_samples=1383 wall=15.18s cache_hits=0 cache_misses=8
+[2026-12-03 20:10:36][RESOURCE] QTAIM ray-stage memory after radial-32@R4.87994: available=4735MB rss=1128MB
+[2026-12-03 20:10:37][QTAIM] QTAIM radial convergence metric: stage=radial-32@R4.87994 N=79.944193715280 dN=nan dN_atom=nan target_err=5.581e-02 target_tol=2.000e-06 outer_panel=32 inner=70.231767812 outer=9.712425903 shell=True tol=2.000e-05
+[2026-12-03 20:10:37][QTAIM] QTAIM radial production certificate: FIXED_CERTIFIED=True order=(32,32); not formal successive convergence
+[2026-12-03 20:10:37][QTAIM] QTAIM radial closure semantics: discretization_only=True absolute_target_error_deferred=True last_target_err=5.581e-02
+[2026-12-03 20:10:37][QTAIM] QTAIM angular production mode: fixed_certified uses base outer rule (30,60) without redundant angular sweep
+[2026-12-03 20:10:37][QTAIM] QTAIM PRODUCTION RESOLUTION CERTIFIED
+[2026-12-03 20:10:37][QTAIM] QTAIM production resolution detail: angular=(30,60) actual=1800 radial=(32,32) basis=FIXED_PRODUCTION_STRUCTURAL_CERTIFICATE radial_certified=True angular_certified=True atom_local_laplacian_retry_points={} contract_hash=caebddb4a2234bae5b38d3e2408ec74ad205cdd65254f265e12ad5f0cc27888a
+[2026-12-03 20:10:37][WARN] QTAIM COMPACT AUTO RECOVERY DECISION: baseline_error=5.580628e-02 strict_tol=2.000000e-06 auto_tol=5.000000e-04 auto_enabled=True baseline_auto_pass=False recovery_required=True recovery_trigger_tol=2.000000e-06
+[2026-12-03 20:10:37][QTAIM] QTAIM COMPACT AUTO GEOMETRY-FIRST IAS-TO-RWORK REPAIR: RETIRED after CH4 field-rejection evidence; routing to bounded AIMAll-style local angular recovery
+[2026-12-03 20:10:37][WARN] QTAIM COMPACT AUTO STRUCTURAL RAY ROUTING: diagnostic_problem_atoms=[] actionable_problem_atoms=[] atom_witness={'0': {'hard_failures': 0, 'parity_failures': 0, 'interval_contract_failures': 0, 'mesh_misses': 0, 'endpoint_unresolved': 0, 'problem_rays': 0, 'problem_reason_counts': {'OPEN_RAY_NO_IAS_CROSSING': 1506, 'SINGLE_CROSSING_TOPOLOGICAL_FAST': 294}, 'hard_reason_counts': {}, 'cellular_different_atom': 0, 'noncoverage_hard_failure': False, 'actionable_recovery_evidence': False}, '1': {'hard_failures': 0, 'parity_failures': 0, 'interval_contract_failures': 0, 'mesh_misses': 0, 'endpoint_unresolved': 0, 'problem_rays': 0, 'problem_reason_counts': {'SINGLE_CROSSING_TOPOLOGICAL_FAST': 1089, 'OPEN_RAY_NO_IAS_CROSSING': 711}, 'hard_reason_counts': {}, 'cellular_different_atom': 0, 'noncoverage_hard_failure': False, 'actionable_recovery_evidence': False}} L(A)=DIAGNOSTIC_ONLY selection_basis=AUTHORITATIVE_RAY_STRUCTURAL_WITNESS
+[2026-12-03 20:10:37][QTAIM] QTAIM TARGETED FRONTIER EXECUTION ATOM UNION: structural=[] manifest=[] added_from_manifest=[] execution=[]
+[2026-12-03 20:10:37][WARN] QTAIM TARGETED FRONTIER REPAIR MANIFEST: atoms=0 rays=0 rejected_or_capped=0 basis=AUTHORITATIVE_HARD_RAY_RECORD_ONLY
+[2026-12-03 20:10:37][QTAIM] QTAIM COMPACT AUTO TARGETED RECOVERY: diagnostic_problem_atoms=[] bcp_by_atom={0: 1, 1: 1} execution_problem_atoms=[] target=4500 benchmark_hint=AIMAll_C1_4500_vs_H_1800
+[2026-12-03 20:10:37][QTAIM] QTAIM IAS mesh escalation suppressed: observable geometry spacing is diagnostic-only; no direct mesh/frontier evidence authorizes a whole-surface rebuild
+[2026-12-03 20:10:37][QTAIM] QTAIM AIMALL-AUTO RADIAL VERIFICATION: skipped; no concrete Problem Atom evidence, so no global radial rerun is permitted
+[2026-12-03 20:10:37][QTAIM] QTAIM final-stage IAS coverage authority: status=PASS stage=radial-32@R4.87994 ray_cap=4.879942613929674 covered=True mesh_fp=ce9577416751
+[2026-12-03 20:10:37][QTAIM] QTAIM COMPACT-OPEN DOMAIN PRE-CLOSURE CERTIFICATE: PASS=True small_open=True ray_cap_covered=True clean_partition=True path_coverage=True endpoint_predicate=True
+[2026-12-03 20:10:38][QTAIM] QTAIM IAS INTERSECTION GEOMETRY PASS: reason=outer_shell ias_extent=11.794823 ray_cap=12.500000 global_extension=False ray_cap_covered=False frontier_capture=local mesh_fp=ce9577416751
+[2026-12-03 20:10:38][QTAIM] QTAIM IAS SHELL DOMAIN POLICY: old_R=4.879943 new_R=12.500000 ias_extent=11.794823 cap_covered=False compact_open=True decision=OPEN_RAYS_NO_GLOBAL_IAS_EXTENSION
+[2026-12-03 20:10:38][CACHE] QTAIM trust-sphere state cache HIT: natm=2 state=e2f960526fb9 radii=[1.5000000000000002, 0.7000000000000001]
+[2026-12-03 20:10:38][QTAIM] QTAIM PRODUCTION RESOLUTION HANDOFF: angular=(1800,1) actual=1800 radial=(32,32) basis=FIXED_PRODUCTION_STRUCTURAL_CERTIFICATE hash=caebddb4a2234bae5b38d3e2408ec74ad205cdd65254f265e12ad5f0cc27888a domain_shell_uses_exact_selected_resolution=True
+[2026-12-03 20:10:38][QTAIM] QTAIM IAS SHELL COVERAGE: old_R=4.879943 new_R=12.500000 IAS_frontier=[{'mesh_index': 0, 'pair': [0, 1], 'frontier_radius_min': 0.815569141947841, 'frontier_radius_max': 11.794822584769284}]; finite_IAS_representation_reused=True; intersection_geometry_certified=True; no_global_IAS_extension_from_radius
+[2026-12-03 20:10:38][QTAIM] QTAIM SHELL AUTHORITY CERTIFICATE: {"compact_open_ray_allowed": true, "finite_ias_cap_covered": false, "global_IAS_continuation_performed": false, "ias_continuation_authoritative": false, "intersection_geometry_certified": true, "mode": "COMPACT_OPEN_RAYS", "new_radius": 12.5, "old_radius": 4.879942613929674, "open_ray_endpoint_certification_by_atom": {}, "open_ray_endpoint_certification_required": false, "schema": "qtaim-shell-domain-authority-v3"}
+[2026-12-03 20:10:38][QTAIM] QTAIM IAS shell ray-domain projection A1: raw_hits=386 domain_hits=384 beyond_new_radius=2 R=[4.879943,12.500000]
+[2026-12-03 20:10:38][QTAIM] QTAIM compact-open shell frontier endpoint certificate SKIPPED: atom=1 frontier=110 reason=FAST_PROAIM_ENDPOINT_SPINE_OFF
+[2026-12-03 20:10:38][RESOURCE] QTAIM field scalar streaming: context=ray_shell_density_A1 points=236256 block=9845 nao=213 est_workspace_mb=255.98
+[2026-12-03 20:10:38][RESOURCE] QTAIM resource policy [field-scalar] cpu_target=100% target_workers=1 level=6 available=4735MB parent_rss=1129MB emergency_reserve=1152MB worker_slot=640MB effective_workers=1 mode=TARGET
+[2026-12-03 20:10:41][RESOURCE] QTAIM field scalar streaming DONE: context=ray_shell_density_A1 points=236256 block=9845 elapsed=3.20s available=4716MB
+[2026-12-03 20:10:42][CACHE] QTAIM ray shell cache WRITE: atom=1 shell=4.87994->12.5 points=236256
+[2026-12-03 20:10:42][QTAIM] QTAIM SHELL ENDPOINT AUDIT A1: fraction=0.0200 requested=0 mismatches=0 targeted_reruns=0 captures=0 failures=0
+[2026-12-03 20:10:42][QTAIM] QTAIM IAS SHELL SUMMARY A1: R=[4.879943,12.500000] intervals=1506 points=236256 electrons=5.223693973164e-02 rho=[2.301e-11,6.701e-04] IAS_reused=True label_classified_rays=0 bound_first_parity_rays=0 bound_first_label_rays=0
+[2026-12-03 20:10:42][QTAIM] QTAIM IAS shell ray-domain projection A2: raw_hits=1255 domain_hits=1255 beyond_new_radius=0 R=[4.879943,12.500000]
+[2026-12-03 20:10:42][QTAIM] QTAIM compact-open shell frontier endpoint certificate SKIPPED: atom=2 frontier=178 reason=FAST_PROAIM_ENDPOINT_SPINE_OFF
+[2026-12-03 20:10:42][RESOURCE] QTAIM field scalar streaming: context=ray_shell_density_A2 points=105984 block=9845 nao=213 est_workspace_mb=255.98
+[2026-12-03 20:10:44][RESOURCE] QTAIM field scalar streaming DONE: context=ray_shell_density_A2 points=105984 block=9845 elapsed=1.44s available=4715MB
+[2026-12-03 20:10:44][CACHE] QTAIM ray shell cache WRITE: atom=2 shell=4.87994->12.5 points=105984
+[2026-12-03 20:10:44][QTAIM] QTAIM SHELL ENDPOINT AUDIT A2: fraction=0.0200 requested=0 mismatches=0 targeted_reruns=0 captures=0 failures=0
+[2026-12-03 20:10:44][QTAIM] QTAIM IAS SHELL SUMMARY A2: R=[4.879943,12.500000] intervals=711 points=105984 electrons=3.569977183603e-03 rho=[1.001e-12,8.038e-05] IAS_reused=True label_classified_rays=0 bound_first_parity_rays=0 bound_first_label_rays=0
+[2026-12-03 20:10:44][QTAIM] QTAIM SHELL NATURAL-ENVELOPE AUTHORITY: R=[4.879943,12.500000] zero-crossing rays classified open; unrepresented-IAS misassignment bound=6.434e-09 e (tol=5.0e-05) by_atom={'0': 0.0, '1': 6.434e-09}
+[2026-12-03 20:10:44][QTAIM] QTAIM IAS SHELL TOTAL: R=[4.879943,12.500000] points_added=342240 electrons=5.580691691524e-02 by_atom={'0': 0.052236939731635276, '1': 0.0035699771836026364} IAS_reused=True IAS_boundary_unchanged=True
+[2026-12-03 20:10:44][QTAIM] QTAIM DOMAIN SHELL LEDGER: R=[4.879943,12.500000] N_before=79.944193715280 delta_N_shell=5.580691691524e-02 N_after=80.000000632196 target=80.000000000000 target_error_after=6.322e-07 target_tol=2.000e-06 angular=1800 radial=32/32 resolution_hash=caebddb4a2234bae5b38d3e2408ec74ad205cdd65254f265e12ad5f0cc27888a
+[2026-12-03 20:10:44][QTAIM] QTAIM DOMAIN MASS CLOSURE OBSERVED: R=12.500000 error=6.322e-07 <= target_tol=2.000e-06; a further shell-smallness check is still required
+[2026-12-03 20:10:44][QTAIM] QTAIM IAS INTERSECTION GEOMETRY PASS: reason=outer_shell ias_extent=11.794823 ray_cap=13.000000 global_extension=False ray_cap_covered=False frontier_capture=local mesh_fp=ce9577416751
+[2026-12-03 20:10:44][QTAIM] QTAIM IAS SHELL DOMAIN POLICY: old_R=12.500000 new_R=13.000000 ias_extent=11.794823 cap_covered=False compact_open=True decision=OPEN_RAYS_NO_GLOBAL_IAS_EXTENSION
+[2026-12-03 20:10:44][CACHE] QTAIM trust-sphere state cache HIT: natm=2 state=e2f960526fb9 radii=[1.5000000000000002, 0.7000000000000001]
+[2026-12-03 20:10:44][QTAIM] QTAIM PRODUCTION RESOLUTION HANDOFF: angular=(1800,1) actual=1800 radial=(32,32) basis=FIXED_PRODUCTION_STRUCTURAL_CERTIFICATE hash=caebddb4a2234bae5b38d3e2408ec74ad205cdd65254f265e12ad5f0cc27888a domain_shell_uses_exact_selected_resolution=True
+[2026-12-03 20:10:44][QTAIM] QTAIM IAS SHELL COVERAGE: old_R=12.500000 new_R=13.000000 IAS_frontier=[{'mesh_index': 0, 'pair': [0, 1], 'frontier_radius_min': 0.815569141947841, 'frontier_radius_max': 11.794822584769284}]; finite_IAS_representation_reused=True; intersection_geometry_certified=True; no_global_IAS_extension_from_radius
+[2026-12-03 20:10:44][QTAIM] QTAIM SHELL AUTHORITY CERTIFICATE: {"compact_open_ray_allowed": true, "finite_ias_cap_covered": false, "global_IAS_continuation_performed": false, "ias_continuation_authoritative": false, "intersection_geometry_certified": true, "mode": "COMPACT_OPEN_RAYS", "new_radius": 13.0, "old_radius": 12.5, "open_ray_endpoint_certification_by_atom": {}, "open_ray_endpoint_certification_required": false, "schema": "qtaim-shell-domain-authority-v3"}
+[2026-12-03 20:10:45][QTAIM] QTAIM IAS shell ray-domain projection A1: raw_hits=386 domain_hits=386 beyond_new_radius=0 R=[12.500000,13.000000]
+[2026-12-03 20:10:45][QTAIM] QTAIM compact-open shell frontier endpoint certificate SKIPPED: atom=1 frontier=110 reason=FAST_PROAIM_ENDPOINT_SPINE_OFF
+[2026-12-03 20:10:45][RESOURCE] QTAIM field scalar streaming: context=ray_shell_density_A1 points=90592 block=9845 nao=213 est_workspace_mb=255.98
+[2026-12-03 20:10:47][RESOURCE] QTAIM field scalar streaming DONE: context=ray_shell_density_A1 points=90592 block=9845 elapsed=1.78s available=4670MB
+[2026-12-03 20:10:47][CACHE] QTAIM ray shell cache WRITE: atom=1 shell=12.5->13 points=90592
+[2026-12-03 20:10:47][QTAIM] QTAIM SHELL ENDPOINT AUDIT A1: fraction=0.0200 requested=0 mismatches=0 targeted_reruns=0 captures=0 failures=0
+[2026-12-03 20:10:47][QTAIM] QTAIM IAS SHELL SUMMARY A1: R=[12.500000,13.000000] intervals=1416 points=90592 electrons=7.511953320934e-08 rho=[8.163e-12,4.860e-10] IAS_reused=True label_classified_rays=0 bound_first_parity_rays=0 bound_first_label_rays=0
+[2026-12-03 20:10:47][QTAIM] QTAIM IAS shell ray-domain projection A2: raw_hits=1255 domain_hits=1255 beyond_new_radius=0 R=[12.500000,13.000000]
+[2026-12-03 20:10:48][QTAIM] QTAIM compact-open shell frontier endpoint certificate SKIPPED: atom=2 frontier=178 reason=FAST_PROAIM_ENDPOINT_SPINE_OFF
+[2026-12-03 20:10:48][RESOURCE] QTAIM field scalar streaming: context=ray_shell_density_A2 points=34880 block=9845 nao=213 est_workspace_mb=255.98
+[2026-12-03 20:10:48][RESOURCE] QTAIM field scalar streaming DONE: context=ray_shell_density_A2 points=34880 block=9845 elapsed=0.46s available=4670MB
+[2026-12-03 20:10:48][CACHE] QTAIM ray shell cache WRITE: atom=2 shell=12.5->13 points=34880
+[2026-12-03 20:10:48][QTAIM] QTAIM SHELL ENDPOINT AUDIT A2: fraction=0.0200 requested=0 mismatches=0 targeted_reruns=0 captures=0 failures=0
+[2026-12-03 20:10:48][QTAIM] QTAIM IAS SHELL SUMMARY A2: R=[12.500000,13.000000] intervals=545 points=34880 electrons=1.015173583142e-09 rho=[2.563e-13,1.716e-11] IAS_reused=True label_classified_rays=0 bound_first_parity_rays=0 bound_first_label_rays=0
+[2026-12-03 20:10:48][QTAIM] QTAIM SHELL NATURAL-ENVELOPE AUTHORITY: R=[12.500000,13.000000] zero-crossing rays classified open; unrepresented-IAS misassignment bound=1.015e-09 e (tol=5.0e-05) by_atom={'0': 0.0, '1': 1.015e-09}
+[2026-12-03 20:10:48][QTAIM] QTAIM IAS SHELL TOTAL: R=[12.500000,13.000000] points_added=125472 electrons=7.613470679248e-08 by_atom={'0': 7.511953320933653e-08, '1': 1.0151735831416764e-09} IAS_reused=True IAS_boundary_unchanged=True
+[2026-12-03 20:10:48][QTAIM] QTAIM DOMAIN SHELL LEDGER: R=[12.500000,13.000000] N_before=80.000000632196 delta_N_shell=7.613470679248e-08 N_after=80.000000708330 target=80.000000000000 target_error_after=7.083e-07 target_tol=2.000e-06 angular=1800 radial=32/32 resolution_hash=caebddb4a2234bae5b38d3e2408ec74ad205cdd65254f265e12ad5f0cc27888a
+[2026-12-03 20:10:48][QTAIM] QTAIM final IAS coverage authority: status=PASS stage=radial-32@R4.87994 ray_cap=4.879942613929674 extent=11.794822584769284 covered=True mesh_fp=ce9577416751
+[2026-12-03 20:10:48][QTAIM] QTAIM IAS path-coverage metadata differs from the legacy frontier snapshot; final run_once metadata remains the sole canonical authority: {'run_once_final_meta': True, 'frontier_certificate': False, 'canonical_authority': 'run_once_final_meta', 'legacy_snapshot_role': 'frontier_certificate'}
+[2026-12-03 20:10:48][QTAIM] QTAIM hybrid local-tail certificate: status=NOT_APPLICABLE required=False evidence_pass=False contract_satisfied=True input=0 safe=0 different=0 unresolved=0
+[2026-12-03 20:10:48][QTAIM] QTAIM OPEN-RAY DOMAIN CERTIFICATE: PASS=True total=3600 open=2217 multi=0 unclassified=0 hard=0 interval_failures=0 mesh_miss=0 global_IAS_extension=False
+[2026-12-03 20:10:48][QTAIM] QTAIM AIMALL-AUTO MASS ACCURACY: strict_error=6.322e-07 strict_tol=2.000e-06 auto_tol=5.000e-04 auto_pass=True density_renormalized=False
+[2026-12-03 20:10:48][QTAIM] QTAIM ELECTRON CLOSURE STATUS: strict_pass=True aimall_auto_pass=True production_acceptance=True strict_tolerance=2.000e-06 auto_tolerance=5.000e-04
+[2026-12-03 20:10:48][QTAIM] QTAIM resolution provenance: status=STRUCTURAL_READINESS_ONLY_NOT_FORMALLY_CONVERGED structural=True radial_formal=False angular_formal=False domain=True
+[2026-12-03 20:10:48][QTAIM] QTAIM FINAL PRODUCTION CONTRACT TERMS: hard_failures_zero=True hybrid_local_tail_certificate=True electron_target_closure_aimall_auto=True electron_target_closure_strict=True per_atom_accounting=True endpoint_complete=True boundary_contract=True endpoint_contract=True tail_contract=True mesh_misses_zero=True interval_contract_zero=True ray_classification_complete=True IAS_path_coverage=True quadrature_rule=True stage_certificate=True radial_resolution_ready=True angular_resolution_ready=True domain_converged=True strict_diagnostic=True
+[2026-12-03 20:10:48][QTAIM] QTAIM PRODUCTION SPINE: N=80.000000632196 dN=6.322e-07 rays=3600 classes={'OPEN_NO_CROSSING': 2217, 'SINGLE_CROSSING': 1383, 'MULTI_CROSSING': 0, 'CAPTURED': 0} radial=True [formal=False fixed=True] angular=True domain=True open=2217 artifact=/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/qtaim_production_execution_spine.json
+[2026-12-03 20:10:48][QTAIM] QTAIM independent grid audit policy: enabled=False role=DIAGNOSTIC_ONLY
+[2026-12-03 20:10:48][QTAIM] QTAIM[x2c_projected_dhf] IAS-first basin/cubature done in 39.29s
+[2026-12-03 20:10:49][QTAIM] QTAIM CANONICAL IAS GEOMETRY CERTIFICATE CONSUMED: mode=one_shot pair_count=1 vertices=163013 triangles=325692 spacing=True topology=True path_coverage=True basin_side=True flux_role=DIAGNOSTIC_ONLY fastProaim=True production_ready=True
+[2026-12-03 20:10:49][QTAIM] QTAIM[x2c_projected_dhf] IAS geometry certificate done in 0.130s; authority=ias_construction_certificate geometry_PASS=True zero_flux=NOT_MEASURED_BY_GEOMETRY_CERTIFICATE full_surface_certified=False
+[2026-12-03 20:10:49][CACHE] QTAIM independent IAS triangle-flux audit cache HIT: triangles=4096 scope=SAMPLED_DIAGNOSTIC_ONLY mesh_sha256=f64d1a679939e405
+[2026-12-03 20:10:49][RESOURCE] QTAIM runtime memory release [before-property-field]: available=4650MB used=22.2%
+[2026-12-03 20:10:49][RESOURCE] QTAIM property-field memory preflight: available=4650MB
+[2026-12-03 20:10:49][RESOURCE] QTAIM occupied-MO property kernel: ENABLED occupied=80 dim=852 recon=8.863e-13 ortho=9.847e-14 probe=PASS
+[2026-12-03 20:10:49][QTAIM] QTAIM property density provenance: integrated density sha=fd164385000fac74 certified=fd164385000fac74 field=fd164385000fac74 occupied_factor=True PASS=True
+[2026-12-03 20:10:49][CACHE] QTAIM trust-sphere state cache HIT: natm=2 state=e2f960526fb9 radii=[1.5000000000000002, 0.7000000000000001]
+[2026-12-03 20:10:49][RESOURCE] QTAIM resource policy [property-field] cpu_target=100% target_workers=1 level=6 available=4650MB parent_rss=1193MB emergency_reserve=1152MB worker_slot=640MB effective_workers=1 mode=TARGET
+[2026-12-03 20:12:24][RESOURCE] QTAIM runtime memory release [after-property-field-level]: available=4650MB used=22.2%
+[2026-12-03 20:12:24][QTAIM] QTAIM PROPERTY KERNEL: AOM_backend=occupied_compact_Q_A kinetic_evaluated=True GEMM_probe=SKIPPED_OCCUPIED_COMPACT_Q_A occupied_MO=True wall=94.51s
+[2026-12-03 20:15:50][QTAIM] QTAIM atomic spin magnetization: |M| molecule 0.000000 (grid), basin sum 0.000000, closure 1.2e-16; Au1 +0.00000, H2 +0.00000
+[2026-12-03 20:16:03][CACHE] QTAIM trust-sphere state cache HIT: natm=2 state=e2f960526fb9 radii=[1.5000000000000002, 0.7000000000000001]
+[2026-12-03 20:16:03][WARN] QTAIM beta-sphere flux: inner point counts differ between atoms [146100, 136360]
+[2026-12-03 20:16:03][QTAIM] QTAIM BETA-SPHERE LAPLACIAN (Gauss theorem): A1:quad=-42.327389->flux=-42.327388 A2:quad=-1.045386->flux=-1.045386
+[2026-12-03 20:16:03][RESOURCE] QTAIM LI/DI diagnostic atom=1: ||S_A||_F=nan Tr(S_A)=nan ReTr(D S_A)=7.894745e+01 direct_LI=7.836979e+01 occupied_LI=NOT_RUN Tr(Q_A)=NOT_RUN occupied_crosscheck=NOT_RUN
+[2026-12-03 20:16:03][RESOURCE] QTAIM LI/DI diagnostic atom=2: ||S_A||_F=nan Tr(S_A)=nan ReTr(D S_A)=1.052548e+00 direct_LI=4.748832e-01 occupied_LI=NOT_RUN Tr(Q_A)=NOT_RUN occupied_crosscheck=NOT_RUN
+[2026-12-03 20:16:03][QTAIM] QTAIM KINETIC ENERGY TOTALS: sum_G=28649.4307661272 sum_K=28649.4307657515 analytic_G=K=28649.4307655637 sum_T(Dirac)=21847.4364933295 analytic_T(Dirac)=21847.4364926703 rel_err_G=1.97e-11 rel_err_K=6.56e-12 rel_err_T=3.02e-11 small_metric_witness=4.55e-13 status=PASS
+[2026-12-03 20:16:03][QTAIM] QTAIM ATOMIC DIPOLE DECOMPOSITION: bond_paths=1 components=1 flow_residual=2.78e-17 |mu_mol|=0.98825050 au closure_error=2.22e-16 status=VALIDATED_BOND_CHARGE_FLOW
+[2026-12-03 20:16:03][RESOURCE] QTAIM runtime memory release [after-property-field]: available=4574MB used=23.5%
+[2026-12-03 20:16:03][QTAIM] QTAIM[x2c_projected_dhf] properties done in 314.16s
+[2026-12-03 20:16:04][RESOURCE] QTAIM runtime memory release [before-convergence-finalization]: available=4575MB used=23.4%
+[2026-12-03 20:16:04][RESOURCE] QTAIM memory checkpoint before convergence finalization: available=4575MB
+[2026-12-03 20:16:04][QTAIM] QTAIM[x2c_projected_dhf] IAS-first convergence finalized in 0.000s; legacy outer GRID convergence=SKIPPED_AS_REDUNDANT
+[2026-12-03 20:16:04][RESOURCE] QTAIM runtime memory release [post-convergence-reload]: available=4575MB used=23.4%
+[2026-12-03 20:16:04][QTAIM] QTAIM CRITICAL-POINT COORDINATES (angstrom; also critical_points.xyz and critical_point_coordinates.csv):
+  BCP_0001  BCP  Au1-H2         0.0000000     0.0000000     1.0924194
+  NCP_0002  NACP Au1            0.0000000     0.0000000     0.0000000
+  NCP_0003  NACP H2             0.0000000     0.0000000     1.5187454
+[2026-12-03 20:16:04][QTAIM] QTAIM structural stability: pairs=2 near_catastrophe=0 min_persistence=0.19017439605711262
+[2026-12-03 20:16:04][QTAIM] QTAIM CRITICAL RINGS (linear molecule, cylindrically symmetric density, deviation 1.1e-11): 0 ring(s)
+[2026-12-03 20:16:04][CACHE] QTAIM gradient-field layers: cache HIT (same density, CPs and options)
+[2026-12-03 20:16:04][QTAIM] QTAIM GRADIENT-FIELD LAYERS: atoms=[1, 2] basin_paths=200 ias_paths=40 envelopes=2 rho_iso=0.001 wall=22.9s
+[2026-12-03 20:16:04][CACHE] QTAIM plane maps: cache HIT (same density, CPs and options)
+[2026-12-03 20:16:04][QTAIM] QTAIM PLANE MAPS: qtaim_plane_density.png, qtaim_plane_gradient_portrait.png
+[2026-12-03 20:16:04][CACHE] QTAIM Laplacian maps: cache HIT (same density, CPs and options)
+[2026-12-03 20:16:04][QTAIM] QTAIM MOLECULAR GRAPH: bond_paths=1 consistent=1/1 counts={'NCP': 2, 'BCP': 1, 'RCP': 0, 'CCP': 0, 'NNA': 0} Poincare-Hopf=1 files=molecular_graph.html/.json/.xyz/.png wall=0.16s
+[2026-12-03 20:16:04][QTAIM] QTAIM[x2c_projected_dhf] COMPLETE total=416.96s
+[2026-12-03 20:16:04][QTAIM] QTAIM production profile: post-QTAIM DHF-vs-X2C spatial audit skipped
+[2026-12-03 20:16:04][QTAIM] External reference audit: DISABLED_BY_DESIGN; scientific authority=INTERNAL_QTAIM_ONLY
+[2026-12-03 20:16:05][QTAIM] QTAIM FINAL SCIENTIFIC QC LEDGER: {'mandatory_gates': {'dhf': True, 'x2c_density': True, 'topology': True, 'ias': True, 'li_di': True, 'quadrature': True, 'integral_qc': True, 'aimall_external_reference': True}, 'primary_flux_status': 'PASS', 'primary_flux_status_source': 'CERTIFICATE_FIELD', 'primary_flux_PASS': True, 'primary_flux_surface_source': 'ias_construction_certificate', 'primary_convergence_last': {'schema': 'qtaim-ias-internal-convergence-record-v1', 'status': 'PASS', 'PASS': True, 'convergence_basis': 'IAS_FIRST_INTERNAL_RADIAL_ANGULAR_DOMAIN', 'duplicate_outer_grid_sweep_skipped': True, 'legacy_quadrature_convergence_status': 'SKIPPED_AS_REDUNDANT', 'checks': {'radial_resolution_ready': True, 'angular_resolution_ready': True, 'angular_production_certified': True, 'domain_converged': True, 'adaptive_ray_contract_pass': True, 'electron_closure_pass': True}, 'radial_convergence_history': [{'nout': 32, 'nin': 32, 'outer_panel_order_effective': 32, 'electron_number': 79.9441937152803, 'delta_N': None, 'delta_N_max_per_atom': None, 'target_electron_error': 0.05580628471969362, 'target_electron_tolerance': 2e-06, 'inner_electron_total': 70.23176781189889, 'outer_electron_total': 9.712425903381495, 'inner_outer_reconstruction_error': 8.526512829121202e-14, 'shell_sanity_pass': True, 'stage_cache_hit': False}], 'angular_convergence_history': [{'npolar': 30, 'nazimuth': 60, 'electron_number': 79.9441937152803, 'delta_N': None, 'delta_N_max_per_atom': None, 'target_electron_error': 0.05580628471969362, 'target_electron_tolerance': 2e-06, 'inner_electron_total': 70.23176781189889, 'outer_electron_total': 9.712425903381495, 'inner_outer_reconstruction_error': 8.526512829121202e-14, 'shell_sanity_pass': True, 'ray_count_per_atom': 1800, 'angular_points_actual': 1800, 'stage_cache_hit': False, 'hard_failures': 0, 'parity_failures': 0, 'endpoint_unresolved': 0, 'mesh_misses': 0, 'ray_classification_structural_pass': True, 'ias_coverage_pass': True, 'production_witness': True}], 'domain_convergence_history': [], 'fixed_resolution': {'npolar': 30, 'nazimuth': 60, 'inner_radial_order': 32, 'outer_radial_order': 32}, 'electron_closure': {}, 'property_convergence_gate': 'not_applicable; properties were computed after the production IAS surface certificate', 'property_snapshot': {}}}
+
+QTAIM ATOMIC PROPERTIES [x2c_projected_dhf] (atomic units; % for %Loc/%Deloc)
+ Atom       q(A)  DelSqRho_IAS       N(A)      LI(A)  %Loc(A)  %Deloc(A,A')  DI(A,A')/2  |Mu_Intra(A)|  |Mu_Bond(A)|   |Mu(A)|          K(A)          T(A)
+-----  ---------  ------------  ---------  ---------  -------  ------------  ----------  -------------  ------------  --------  ------------  ------------
+  Au1   0.052548      0.000025  78.947452  78.369788  99.2683        0.7317    0.577665       0.570209      0.108478  0.678686  28648.897871  21846.897332
+   H2  -0.052548     -0.000024   1.052548   0.474883  45.1175       54.8825    0.577665       0.266707      0.042857  0.309564      0.532895      0.539162
+-----  ---------  ------------  ---------  ---------  -------  ------------  ----------  -------------  ------------  --------  ------------  ------------
+Total  -0.000001      0.000002  80.000001  78.844671        -             -    1.155330              -             -         -  28649.430766  21847.436493
+  Kinetic totals: sum K(A)=28649.43076575 vs analytic 28649.43076556 (rel.err 6.6e-12); sum T(A)=21847.43649333 vs analytic Dirac 21847.43649267 (rel.err 3.0e-11)
+  Dipole: |sum_A Mu(A)|=0.98825050 au; molecular |mu|=0.98825050 au; closure error 2.2e-16; bond paths=1
+  CSV: /home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/qtaim_properties_summary.csv
+  Density: positive-energy 4c state of the converged COULOMB SCF after MMF-X2C decoupling (negative-energy electrons 7.061903627340795e-14, small-component electrons 5.067e-01, SOC spin-flip ratio 3.603e-02)
+
+QTAIM CRITICAL POINTS [x2c_projected_dhf] (atomic units; V,H from the nonrelativistic local virial; BPL-GBL in bohr)
+       CP type bond/atoms        rho    lap rho      eps        l1        l2        l3         G     V(NR)     H(NR)  |V|/G  BPL-GBL
+------------------------------------------------------------------------------------------------------------------------------------
+ BCP_0001  BCP     Au1-H2   0.173614 -0.0808937   0.0000  -0.33932  -0.33932   0.59775   0.10692  -0.23406  -0.12714  2.189 -6.54e-10
+ NCP_0002  NCP        Au1 2.14387e+06 -1.2102e+14        - -4.034e+13 -4.034e+13 -4.034e+13 2.1446e+13 -7.3148e+13 -5.1701e+13  3.411        -
+ NCP_0003  NCP         H2   0.363788   -35.9477        -    -12.07    -12.07   -11.808 0.0095715   -9.0061   -8.9965 940.928        -
+  Molecular graph (open in a web browser): /home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/molecular_graph.html
+  Stage wall times: IAS=9.6s  primary rays=18.5s  outer shells=11.2s  properties=314.2s  QTAIM total=417.0s
+
+[2026-12-03 20:16:05][QTAIM] QTAIM ATOMIC PROPERTIES [x2c_projected_dhf] (atomic units; % for %Loc/%Deloc)
+[2026-12-03 20:16:05][QTAIM]  Atom       q(A)  DelSqRho_IAS       N(A)      LI(A)  %Loc(A)  %Deloc(A,A')  DI(A,A')/2  |Mu_Intra(A)|  |Mu_Bond(A)|   |Mu(A)|          K(A)          T(A)
+[2026-12-03 20:16:05][QTAIM] -----  ---------  ------------  ---------  ---------  -------  ------------  ----------  -------------  ------------  --------  ------------  ------------
+[2026-12-03 20:16:05][QTAIM]   Au1   0.052548      0.000025  78.947452  78.369788  99.2683        0.7317    0.577665       0.570209      0.108478  0.678686  28648.897871  21846.897332
+[2026-12-03 20:16:05][QTAIM]    H2  -0.052548     -0.000024   1.052548   0.474883  45.1175       54.8825    0.577665       0.266707      0.042857  0.309564      0.532895      0.539162
+[2026-12-03 20:16:05][QTAIM] -----  ---------  ------------  ---------  ---------  -------  ------------  ----------  -------------  ------------  --------  ------------  ------------
+[2026-12-03 20:16:05][QTAIM] Total  -0.000001      0.000002  80.000001  78.844671        -             -    1.155330              -             -         -  28649.430766  21847.436493
+[2026-12-03 20:16:05][QTAIM]   Kinetic totals: sum K(A)=28649.43076575 vs analytic 28649.43076556 (rel.err 6.6e-12); sum T(A)=21847.43649333 vs analytic Dirac 21847.43649267 (rel.err 3.0e-11)
+[2026-12-03 20:16:05][QTAIM]   Dipole: |sum_A Mu(A)|=0.98825050 au; molecular |mu|=0.98825050 au; closure error 2.2e-16; bond paths=1
+[2026-12-03 20:16:05][QTAIM]   CSV: /home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/qtaim_properties_summary.csv
+[2026-12-03 20:16:05][QTAIM]   Density: positive-energy 4c state of the converged COULOMB SCF after MMF-X2C decoupling (negative-energy electrons 7.061903627340795e-14, small-component electrons 5.067e-01, SOC spin-flip ratio 3.603e-02)
+[2026-12-03 20:16:05][QTAIM] 
+[2026-12-03 20:16:05][QTAIM] QTAIM CRITICAL POINTS [x2c_projected_dhf] (atomic units; V,H from the nonrelativistic local virial; BPL-GBL in bohr)
+[2026-12-03 20:16:05][QTAIM]        CP type bond/atoms        rho    lap rho      eps        l1        l2        l3         G     V(NR)     H(NR)  |V|/G  BPL-GBL
+[2026-12-03 20:16:05][QTAIM] ------------------------------------------------------------------------------------------------------------------------------------
+[2026-12-03 20:16:05][QTAIM]  BCP_0001  BCP     Au1-H2   0.173614 -0.0808937   0.0000  -0.33932  -0.33932   0.59775   0.10692  -0.23406  -0.12714  2.189 -6.54e-10
+[2026-12-03 20:16:05][QTAIM]  NCP_0002  NCP        Au1 2.14387e+06 -1.2102e+14        - -4.034e+13 -4.034e+13 -4.034e+13 2.1446e+13 -7.3148e+13 -5.1701e+13  3.411        -
+[2026-12-03 20:16:05][QTAIM]  NCP_0003  NCP         H2   0.363788   -35.9477        -    -12.07    -12.07   -11.808 0.0095715   -9.0061   -8.9965 940.928        -
+[2026-12-03 20:16:05][QTAIM]   Molecular graph (open in a web browser): /home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/molecular_graph.html
+[2026-12-03 20:16:05][QTAIM]   Stage wall times: IAS=9.6s  primary rays=18.5s  outer shells=11.2s  properties=314.2s  QTAIM total=417.0s
+[2026-12-03 20:16:05][INFO] Please cite: Rosas, S., & Anderson, J. S. (2026). CATRINA: Chemical Atoms via Topology—Relativistic Integration and Numerical Analysis (Version 1.0.0) [Computer software].  (BibTeX and the programs CATRINA is built on: HOW_TO_CITE.txt)
+[2026-12-03 20:16:05][SYSTEM] Density products computed on: cpu (CuPy not installed (ModuleNotFoundError); CPU only; 0 of 35460 products on the GPU)
+[2026-12-03 20:16:05][SUCCESS] FINAL SCIENTIFIC STATUS: PASS_INTERNAL_QC
+PASS_INTERNAL_QC: /home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts
+[2026-12-03 20:16:05][CACHE] QTAIM cleanup (after success): removed 11 intermediate files/folders, freed 77.3 MB (kept: SCF state, ORCA export, decoupled density, results; --qtaim-cleanup none keeps everything)
+@@BUNDLE {"system": "AuH, r from input/auh.xyz, Dirac-Coulomb 4c, dyall-v2z, Gaussian nucleus, native set-up", "observable": "QTAIM charges, localization and delocalization indices", "results": {"N": {"Au1": 78.9474524516, "H2": 1.0525481806}, "q": {"Au1": 0.0525475484, "H2": -0.0525481806}, "LI": {"Au1": 78.3697881204, "H2": 0.4748832309}, "DI": 1.1553299182}, "oracle": {"values": {"electrons": 80, "charge": 0}, "source": "conservation laws of the QTAIM partition (sum rules), no external program", "independence": "E1: internal consistency only; no independent 4c QTAIM reference is available in this environment (DIRAC/ReSpect not installed)"}, "comparisons": [{"name": "sum of basin populations", "value": 80.0000006322, "reference": 80.0, "tol": 0.001, "unit": "e"}, {"name": "sum of atomic charges", "value": -6.322000000030803e-07, "reference": 0.0, "tol": 0.001, "unit": "e"}, {"name": "N(Au) - LI(Au) - DI/2", "value": -6.27900002436732e-07, "reference": 0.0, "tol": 0.001, "unit": "e"}, {"name": "N(H) - LI(H) - DI/2", "value": -9.399999889581068e-09, "reference": 0.0, "tol": 0.001, "unit": "e"}]}

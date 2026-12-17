@@ -1,0 +1,11 @@
+{
+  "backend": "pyscf.scf.chkfile.dump_scf + load_scf",
+  "exists": true,
+  "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/source_orbitals_transferred.chk",
+  "projection_api": "pyscf.scf.dhf.init_guess_by_chkfile(project=True)",
+  "size_bytes": 398008,
+  "source_full_mo_metric_error": 1.7456172373683664e-13,
+  "source_occupied_mo_metric_error": 3.11713037306643e-15,
+  "transferred_full_mo_metric_error": 1.8791550092376508e-13,
+  "transferred_occupied_mo_metric_error": 3.105968291045479e-15
+}

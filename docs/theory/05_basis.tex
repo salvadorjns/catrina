@@ -1,0 +1,165 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Basis sets}\label{ch:basis}
+
+\section{Gaussian functions}
+Orbitals and spinors are expanded in a finite set of atom-centred functions, the \emph{basis set}.
+Quantum chemistry uses Gaussian functions because their integrals are analytic
+(Section~\ref{sec:integrals}). A normalized primitive Cartesian Gaussian on atom $A$ is
+\begin{equation}
+g_{lmn}(\ve r;\alpha,\ve A)=N_{lmn}(\alpha)\,x_A^{\,l}\,y_A^{\,m}\,z_A^{\,n}\,e^{-\alpha r_A^2},\qquad
+\ve r_A=\ve r-\ve A,\qquad
+N_{000}(\alpha)=\Big(\frac{2\alpha}{\pi}\Big)^{3/4},
+\end{equation}
+with angular momentum $L=l+m+n$ ($s$: 0, $p$: 1, $d$: 2, $f$: 3, \ldots) and exponent $\alpha$ (in
+$a_0^{-2}$): large $\alpha$ is a tight function close to the nucleus, small $\alpha$ a diffuse one. ORCA and
+CATRINA use \emph{spherical} (pure) functions: the $2L+1$ real solid harmonics instead of the
+$(L+1)(L+2)/2$ Cartesian products (5 $d$ instead of 6, 7 $f$ instead of 10).
+
+A \emph{contracted} function is a fixed linear combination of primitives with the same $L$,
+\begin{equation}
+\chi_\mu(\ve r)=\sum_{k=1}^{K}d_{k\mu}\,g(\ve r;\alpha_k,\ve A),
+\end{equation}
+whose coefficients $d_{k\mu}$ are optimized once (for the atom) and never change during the
+calculation. Contraction keeps the flexibility where chemistry needs it (valence) and saves
+functions where it does not (core).
+
+\begin{example}[The hydrogen basis of cc-pVDZ]\label{ex:svp-h}
+cc-pVDZ \cite{dunning1989} gives hydrogen two $s$ functions and one $p$ shell ($[2s1p]$, 5 functions);
+as read from the \cli{.gbw} of the water example (ORCA and PySCF use the segmented form of the
+contraction):
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+function & $\alpha_k$ ($a_0^{-2}$) & $d_k$ & role\\
+\midrule
+$s_1$ (3 primitives) & 13.0100 & 0.019685 & tight: cusp region\\
+& 1.9620 & 0.137977 & \\
+& 0.4446 & 0.478148 & bulk of the $1s$ density\\
+$s_2$ & 0.1220 & 1 & outer valence\\
+$p$ & 0.727 & 1 & polarization\\
+\bottomrule
+\end{tabular}
+\end{center}
+The figure compares the contracted $s_1$ (the coefficients refer to normalized primitives; the sum is then normalized as a whole, factor 1.7017) with the exact hydrogen $1s$ orbital
+$\pi^{-1/2}e^{-r}$: the Gaussian combination reproduces it well between 0.2 and 3~bohr but has no
+cusp at $r=0$ (every Gaussian has zero slope there) and decays too fast at large $r$. The diffuse
+$s_2$ and the $p$ shell let the molecule change both. (The hydrogen set of def2-SVP is almost the
+same: exponents 13.0107, 1.96226, 0.444538, 0.121950 and a $p$ exponent of 0.8.)
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[catrina,width=12cm,height=5.4cm,xlabel={$r$ ($a_0$)},ylabel={$\phi(r)$ ($a_0^{-3/2}$)},
+  xmin=0,xmax=4,ymin=0,ymax=0.62,legend style={font=\scriptsize,draw=none,fill=white,fill opacity=0.85},legend pos=north east]
+\addplot[very thick,ink,domain=0:4,samples=200] {exp(-x)/sqrt(pi)};
+\addlegendentry{exact H $1s$: $\pi^{-1/2}e^{-r}$}
+% contracted s1 with normalized primitives, renormalized as a whole (factor 1.70174)
+\addplot[very thick,marigold,domain=0:4,samples=200]
+  {1.70174*(0.019685*(2*13.01/pi)^0.75*exp(-13.01*x^2)+0.137977*(2*1.962/pi)^0.75*exp(-1.962*x^2)+0.478148*(2*0.4446/pi)^0.75*exp(-0.4446*x^2))};
+\addlegendentry{cc-pVDZ $s_1$ (3 Gaussians)}
+\addplot[thin,dashed,marigold!70!black,domain=0:4,samples=120] {0.478148*(2*0.4446/pi)^0.75*exp(-0.4446*x^2)};
+\addlegendentry{its widest primitive}
+\addplot[thick,cdcyan!80!black,domain=0:4,samples=120] {(2*0.122/pi)^0.75*exp(-0.122*x^2)};
+\addlegendentry{$s_2$, $\alpha=0.122$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{example}
+
+\section{Zeta, polarization, diffuse: what the names mean}
+\begin{definition}[The vocabulary of basis-set names]
+\begin{description}[nosep,style=nextline]
+\item[minimal (single zeta)] one function per occupied atomic orbital (H: $1s$; O: $1s2s2p$).
+\item[double zeta (DZ), split valence (SV)] two functions per valence orbital (two radial sizes, so
+the orbital can contract or expand in the molecule); SV keeps the core minimal.
+\item[triple zeta (TZ), quadruple zeta (QZ)] three, four functions per valence orbital: more radial
+flexibility, smaller basis-set error, more cost ($n$ grows by about $1.6\times$ from DZ to TZ, and
+the two-electron cost by $n^4$).
+\item[P, polarization] functions of higher $L$ than occupied ($p$ on H, $d$ on C--Ne): they let the
+density bend and become anisotropic in a bond. \textbf{PP}: two sets (TZVPP, QZVPP).
+\item[diffuse, augmented (aug-, ma-, +)] small exponents for anions, Rydberg states, weak contacts.
+\item[all, DK, DKH-, ZORA-, x2c-] the contraction coefficients were optimized with a relativistic
+Hamiltonian, and the core is described all-electron (no effective core potential).
+\item[-s] (x2c-\ldots all-s) additional tight functions for NMR shieldings (core region).
+\end{description}
+\end{definition}
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[x=1.05cm,y=0.45cm]
+\foreach \lab/\x in {minimal/0,DZ (SVP)/2.6,TZ (TZVP)/5.2,QZ (QZVP)/7.8}{\node[font=\sffamily\small] at (\x+0.8,9.2) {\lab};}
+% oxygen: core 1s, valence 2s 2p
+\foreach \x/\nv/\np in {0/1/0,2.6/2/1,5.2/3/2,7.8/4/3}{
+  \draw[fill=ink!25] (\x,0) rectangle (\x+0.5,1) node[midway,font=\tiny]{1s};
+  \foreach \k in {1,...,\nv}{\draw[fill=marigold!35] (\x,1+\k-1+0.15) rectangle (\x+0.5,2+\k-1) node[midway,font=\tiny]{2s};
+                             \draw[fill=cdcyan!35] (\x+0.6,1+\k-1+0.15) rectangle (\x+1.6,2+\k-1) node[midway,font=\tiny]{2p};}
+  \ifnum\np>0 \foreach \k in {1,...,\np}{\draw[fill=rosa!25] (\x+0.0,5+\k-1+0.15) rectangle (\x+1.6,6+\k-1) node[midway,font=\tiny]{pol.\ $d$/$f$};}\fi
+}
+\node[font=\scriptsize,align=left,anchor=west] at (9.8,2) {oxygen, schematic:\\ boxes = contracted shells};
+\end{tikzpicture}
+\caption{What double, triple and quadruple zeta mean for an oxygen atom (schematic; the exact
+numbers of shells depend on the family).}\label{fig:zeta}
+\end{figure}
+
+\begin{example}[Counting the functions of water in cc-pVDZ]
+Oxygen: $[3s2p1d]$ $=3\times1+2\times3+1\times5=14$; hydrogen: $[2s1p]=2+3=5$ each. Total
+$n=14+5+5=24$ spherical functions. The four-component calculation works with $2n=48$ two-component and
+$4n=96$ four-component basis functions (Section~\ref{sec:kb}). The run log confirms:
+\emph{Basis/AO audit PASS: shell=24 MO=24 PySCF=24}.
+\end{example}
+
+\section{The families offered by CATRINA}
+The \ui{Generate} dialog lists only all-electron basis sets, grouped by the Hamiltonian they were
+contracted for (Table~\ref{tab:hamchoice}); their coverage, from the ORCA manual \cite{orca-basis}:
+\begin{table}[h]\centering\small
+\caption{All-electron basis sets offered by \ui{Generate}.}\label{tab:basis}
+\begin{tabularx}{\linewidth}{@{}lllX@{}}
+\toprule
+Family & Sizes & Elements & Notes\\
+\midrule
+x2c-\ldots all \cite{pollak2017} & SVP, TZVP, TZVPP, QZVP, QZVPP & H--Rn & optimized for X2C with a finite nucleus\\
+DKH-def2-, ZORA-def2- & SVP, TZVP, TZVPP, QZVPP & H--Kr & def2 recontracted; no QZVP (only QZVPP)\\
+SARC-DKH-, SARC-ZORA- \cite{pantazis2008} & TZVP, TZVPP & Rb--Rn, Ac--Lr & heavy elements; combined with DKH-/ZORA-def2 for H--Kr\\
+SARC2-DKH-, SARC2-ZORA- & QZVP & La--Lu & lanthanides; other heavy atoms get SARC-\ldots TZVPP\\
+cc-pV$n$Z-DK & D, T, Q & DZ: H--Ar, Sc--Kr; TZ adds Y--Xe, Hf--Rn; QZ adds In--Xe, Tl--Rn & correlation consistent\\
+cc-pwCVTZ-DK & T & H--Be, Na--Mg, Ca--Zn, Y--Xe, Hf--Rn & core--valence correlation\\
+ANO-RCC- & DZP, TZP, QZP & H--Cm & atomic natural orbitals\\
+def2-, cc-pV$n$Z & SVP\ldots QZVPP; D, T, Q & all-electron up to Kr & nonrelativistic contraction: light elements only\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{warn}[Never an effective core potential]
+QTAIM needs the \emph{whole} density, core included: the core gives the nuclear maxima, the inner shell
+structure of the Laplacian and most of the atomic population. An ECP basis (def2-TZVP for Rb and
+heavier, LANL2DZ, SDD) removes the core electrons; the density then has no maximum at the nucleus and
+the topology is wrong. CATRINA stops if the \cli{.gbw} contains an ECP (\emph{ECP detected: strict
+all-electron DHF/X2C workflow requires all-electron basis data}); ORCA's \cli{NoECP} keyword keeps a
+def2 basis all-electron where an all-electron version exists (H--Kr).
+\end{warn}
+
+\section{What QTAIM asks of a basis set}\label{sec:qtaimbasis}
+\begin{enumerate}[nosep]
+\item \textbf{Tight $s$ functions.} The density must have its maximum at each nucleus. Gaussians have
+zero slope at their centre, so the cusp is represented by a sum of tight functions; if they are
+missing, the maximum of a hydrogen density can move away from the proton.
+\item \textbf{Polarization.} The bond critical points, the ellipticities and the valence-shell charge
+concentrations depend on the anisotropy of the density; at least one polarization set is needed,
+triple zeta with polarization is recommended for publication.
+\item \textbf{Diffuse functions for anions} so that the outer density (and $V_{0.001}$) is right.
+\end{enumerate}
+
+\begin{example}[A basis that is too small: the hydrogen maxima of water in cc-pVDZ]\label{ex:ncpshift}
+In water/cc-pVDZ CATRINA finds the maximum of $\rho$ of each hydrogen not at the proton but
+$0.108\,a_0$ away from it, towards the oxygen, and the log warns:
+\begin{lstlisting}
+QTAIM structural stability: NCP-BCP (nuclear attractor annihilation)
+BCP_0002/NCP_0003 persistence |d rho|=1.77e-02 au (4.7 %), distance=0.232
+bohr -> near a topological catastrophe; ... (tighter s functions move the
+maximum back to the nucleus)
+\end{lstlisting}
+The hydrogen $s_1$ function of Example~\ref{ex:svp-h} is not tight enough to hold the maximum at the
+proton against the slope of the oxygen density. The nuclear critical point and the bond critical
+point are only $0.232\,a_0$ apart and differ in density by $4.7\,\%$: a small change of geometry or basis
+would merge them (a fold catastrophe). A basis with tighter hydrogen $s$ functions (x2c-TZVPall,
+cc-pVTZ-DK) brings the maxima back to the protons; repeat the analysis with such a basis before
+publishing hydrogen populations. The \cli{displacement\_from\_nucleus\_bohr} column of the critical-point table
+(Tables window, property \emph{Distance to the nucleus}) shows this for every atom.
+\end{example}

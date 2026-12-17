@@ -1,0 +1,42 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "dhf_gaunt_breit_water",
+ "created": "2026-12-03T22:19:01.077091+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 51.49,
+ "status": "PASS",
+ "system": "H2O 6-31G",
+ "observable": "4c DHF total energy",
+ "independence": "E2: shares libcint integrals, basis and point nucleus with CATRINA",
+ "comparisons": [
+  {
+   "name": "E(coulomb)",
+   "value": -76.03854624226676,
+   "reference": -76.03854624226899,
+   "tol": 1e-09,
+   "unit": "Eh",
+   "abs_error": 2.2311041902867146e-12,
+   "pass": true
+  },
+  {
+   "name": "E(gaunt)",
+   "value": -76.03072597910366,
+   "reference": -76.03072597908992,
+   "tol": 1e-09,
+   "unit": "Eh",
+   "abs_error": 1.3741896509600338e-11,
+   "pass": true
+  },
+  {
+   "name": "E(breit)",
+   "value": -76.03102139959063,
+   "reference": -76.0310213996277,
+   "tol": 1e-09,
+   "unit": "Eh",
+   "abs_error": 3.707611995196203e-11,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

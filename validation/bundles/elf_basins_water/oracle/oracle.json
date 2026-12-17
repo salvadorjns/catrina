@@ -1,0 +1,22 @@
+{
+ "values": {
+  "C(O1)": [
+   2.05,
+   2.25
+  ],
+  "V(O1)": [
+   2.15,
+   2.35
+  ],
+  "V(O1,H2)": [
+   1.55,
+   1.75
+  ],
+  "V(O1,H3)": [
+   1.55,
+   1.75
+  ]
+ },
+ "source": "literature ranges of topological ELF populations (Silvi & Savin 1994; Noury et al. 1999)",
+ "independence": "E3 (ranges): different programs, bases and functionals in the literature; a range, not a value"
+}

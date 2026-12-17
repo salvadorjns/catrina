@@ -1,0 +1,31 @@
+{
+ "id": "qtaim-water",
+ "command": "catrina-engine h2o.xyz --basis cc-pVDZ",
+ "returncode": 0,
+ "seconds": 122.7,
+ "date": "2026-12-07",
+ "excerpt": [
+  "[2026-12-07 12:35:35][NATIVE] Native set-up: 3 atoms, charge 0, multiplicity 1, 10 electrons; basis 'cc-pVDZ'",
+  "[2026-12-07 12:35:35][NATIVE] Basis: 24 spherical functions; reference SCF (nonrelativistic, in-process) ...",
+  "[2026-12-07 12:35:35][NATIVE] Reference RHF E = -76.0267720534 Eh (0.2 s)",
+  "[2026-12-07 12:35:36][STATE] 4c production target: DIRAC-COULOMB-BREIT (DCB) [default; Gaunt + Breit gauge + SSSS] before any decoupling",
+  "[2026-12-07 12:36:30][OK] 4c RDHF production convergence PASS using guess='transferred', E=-76.074031336428 Ha; constrained-Kramers acceptance=True",
+  "[2026-12-07 12:37:33][SUCCESS] FINAL SCIENTIFIC STATUS: PASS_INTERNAL_QC"
+ ],
+ "shown": {
+  "h2o_qtaim_properties.csv": [
+   "Atom,q(A),DelSqRho_IAS,N(A),LI(A),%Loc(A),\"%Deloc(A,A')\",\"DI(A,A')/2\",|Mu_Intra(A)|,|Mu_Bond(A)|,|Mu(A)|,K(A),T(A)",
+   "O1,-1.2553305158,0.0000427729,9.2553305158,8.6427141274,93.3809345067,6.6190785774,0.6126175994,0.3865756096,1.1382621383,0.7516865305,75.5609603670,75.3109690713",
+   "H2,0.6276665166,-0.0000252346,0.3723334834,0.0627743765,16.8597183149,83.1400645261,0.3095582983,0.1575431027,0.2135647949,0.0565071174,0.3179406010,0.3179994027",
+   "H3,0.6276625287,-0.0000367251,0.3723374713,0.0627757048,16.8598944944,83.1403925240,0.3095628351,0.1575534386,0.2135634380,0.0564963508,0.3179420484,0.3179979781",
+   "Total,-0.0000014705,-0.0000191867,10.0000014705,8.7682642087,,,1.2317387329,,,,76.1968430164,75.9469664521"
+  ]
+ },
+ "produced": [
+  "h2o.json",
+  "h2o_calc",
+  "h2o_catrina_v1.0.0_artifacts",
+  "h2o_qtaim_properties.csv",
+  "h2o_wavefunction"
+ ]
+}

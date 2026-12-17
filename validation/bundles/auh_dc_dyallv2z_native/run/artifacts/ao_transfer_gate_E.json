@@ -1,0 +1,29 @@
+{
+  "admission": {
+    "PASS": true,
+    "allowed": 1e-08,
+    "cap": 1e-05,
+    "norm_bound_diagnostic": 2.467624248492697e-15,
+    "occupied_coefficient_norm2_squared": 5.811781423824676,
+    "overlap_difference_frobenius": 2.6853429148968097e-15,
+    "overlap_difference_relative": 1.2143932498223486e-16,
+    "propagated_bound": 1.0329697644096353e-16,
+    "rule": "propagated Gate-C metric difference",
+    "source_occupied_defect": 3.11713037306643e-15,
+    "tolerance": 1e-08,
+    "transferred_occupied_defect": 3.105968291045479e-15
+  },
+  "ao_scaling_used": false,
+  "fractional_source_occupations": 0,
+  "full_mo_metric_is_diagnostic": true,
+  "no_source_mo_renormalization": true,
+  "occupied_metric_tolerance": 1e-08,
+  "physical_initial_density_contract": "occupied_subspace",
+  "same_M_from_gate_C": true,
+  "schema": "qtaim-orca-pyscf-ao-transfer-gate-E-v3",
+  "source_full_mo_metric_error": 1.7456172373683664e-13,
+  "source_occupied_mo_metric_error": 3.11713037306643e-15,
+  "status": "PASS",
+  "transferred_full_mo_metric_error": 1.8791550092376508e-13,
+  "transferred_occupied_mo_metric_error": 3.105968291045479e-15
+}

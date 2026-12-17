@@ -1,0 +1,18 @@
+{
+ "id": "electric-field",
+ "command": "catrina-scf h2o.xyz --basis aug-cc-pVDZ --method rhf --field 0,0,0.005",
+ "returncode": 0,
+ "seconds": 0.9,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -75.869168619548  dE = +0.00e+00  |g| = 1.72e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -76.037548065510  dE = -3.41e-13  |g| = 5.38e-08",
+  "E = -76.037548065510 Eh  converged=True  -> h2o_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

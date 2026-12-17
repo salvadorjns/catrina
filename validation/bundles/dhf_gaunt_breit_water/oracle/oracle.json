@@ -1,0 +1,9 @@
+{
+ "values": {
+  "coulomb": -76.03854624226899,
+  "gaunt": -76.03072597908992,
+  "breit": -76.0310213996277
+ },
+ "source": "PySCF scf.DHF (with_gaunt/with_breit)",
+ "independence": "E2: shares libcint integrals, basis and point nucleus with CATRINA"
+}

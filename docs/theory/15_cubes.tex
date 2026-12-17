@@ -1,0 +1,58 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Cube files and isosurfaces}\label{ch:cubes}
+
+\section{The grid of a cube file}\label{sec:cubes}
+A cube is a regular three-dimensional grid of values of one field. CATRINA builds it around the nuclei:
+\begin{equation}
+\ve r_{\min}=\min_A\ve R_A-p\,(1,1,1),\qquad \ve r_{\max}=\max_A\ve R_A+p\,(1,1,1),\qquad
+n_k=\Big\lceil\frac{r_{\max,k}-r_{\min,k}}{h}\Big\rceil+1,
+\end{equation}
+with padding $p$ (default $4\,a_0$) and spacing $h$ (default $0.2\,a_0$, isosurface tool $0.15$); if an axis
+would exceed 200 points, $h$ is increased so that the longest axis has 200. Point $(i,j,k)$ is
+$\ve r_{ijk}=\ve r_{\min}+h\,(i,j,k)$, and the field is evaluated there analytically (Table~\ref{tab:fields}).
+
+\begin{example}[The cube of water]
+Nuclei span $x\in[0,0]$, $y\in[-1.4309,1.4309]$, $z\in[-0.8867,0.2217]\,a_0$. With $p=4$, $h=0.2$:
+$\ve r_{\min}=(-4,-5.4309,-4.8867)$, sides $8.0$, $10.862$, $9.109\,a_0$, so $n=(41,56,47)$:
+$107\,912$ points, each one analytic evaluation of the field.
+\end{example}
+
+\section{The file format}
+Gaussian cube files are text:
+\begin{lstlisting}
+h2o rho                                              <- title
+Electron density (e bohr^-3); CATRINA 1.0.0; bohr     <- comment
+    3    -4.000000    -5.430901    -4.886660           <- atoms, origin (bohr)
+   41     0.200000     0.000000     0.000000           <- n1 and the step vector of axis 1
+   56     0.000000     0.200000     0.000000           <- n2, axis 2
+   47     0.000000     0.000000     0.200000           <- n3, axis 3
+    8     8.000000     0.000000     0.000000     0.221665  <- Z, charge, x, y, z of each atom
+    1     1.000000     0.000000     1.430901    -0.886660
+    1     1.000000     0.000000    -1.430901    -0.886660
+  1.23456E-05  1.34567E-05 ...                         <- values: i outer, j, k inner, 6 per line
+\end{lstlisting}
+Every value line starts a new $(i,j)$ row; a positive $n_k$ means bohr (a negative one would mean \AA).
+The one-layer cubes written for plane maps (Chapter~\ref{ch:planes}) have axis vectors along
+$h\hat{\ve u}$, $h\hat{\ve v}$ and $n_3=1$.
+
+\section{Isosurfaces}
+An isosurface $f(\ve r)=c$ is extracted from the cube with the marching-cubes algorithm
+\cite{lorensen1987,lewiner2003} (scikit-image): every grid cell whose corners straddle $c$ contributes
+triangles whose vertices are found by linear interpolation along the cell edges. If the surface has more
+than 40\,000 triangles the step is increased (2, 3, 4 cells) to keep the 3D view fluid. Vertices are
+converted from index space to bohr with $\ve r=\ve r_{\min}+i\,\ve a_1+j\,\ve a_2+k\,\ve a_3$. For signed
+fields the surface $-c$ is drawn too, in the complementary colour.
+
+\begin{example}[Useful isovalues]
+$\rho=0.001$~au: the van der Waals-like envelope (Section~\ref{sec:volume}); $\rho=0.05$: the bonded
+framework; $\nabla^2\rho=0$: the boundary between concentration and depletion (the VSCC appears as a
+closed surface around each atom); $L=+0.5$: lone pairs and bonded concentrations; ELF $=0.8$: localized
+pairs.
+\end{example}
+
+\section{Exports}
+\ui{Export CSV} writes one row per point: $x$, $y$, $z$ in bohr and \AA{} and the value;
+\ui{Export NumPy} a compressed \cli{.npz} with \cli{values} ($n_1\times n_2\times n_3$), \cli{origin\_bohr},
+\cli{axes\_bohr} (rows: the three step vectors) and the atoms. A cube file is re-opened by
+\ui{Isosurfaces \textrightarrow{} Open a cube file} or \ui{File \textrightarrow{} Open a plane map or cube
+file in the 3D viewer}.

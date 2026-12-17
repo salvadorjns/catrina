@@ -1,0 +1,194 @@
+{
+  "artifact_root": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts",
+  "schema": "qtaim-root-checkpoint-manifest-v1",
+  "script_version": "118.2.2",
+  "states": {
+    "qtaim_x2c_projected_dhf": {
+      "artifacts": {
+        "atomic_properties.csv": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/atomic_properties.csv",
+          "sha256": "f7df0aca697920154c06e958398882ecbd4fb8e555ee33576c57a2a47d54a754",
+          "size_bytes": 2911
+        },
+        "atomic_properties.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/atomic_properties.json",
+          "sha256": "959d5b5b99d0f566603bbcbc81ac49ddde97c661ab8f6f22b774a7ea73686bc4",
+          "size_bytes": 39488
+        },
+        "atomic_properties_manifest.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/atomic_properties_manifest.json",
+          "sha256": "098faa591095c5f2f279e9cf19e48a9676cf39d316d268ad11a6cfa0b9132e17",
+          "size_bytes": 23802
+        },
+        "atomic_qtaim.csv": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/atomic_qtaim.csv",
+          "sha256": "f7df0aca697920154c06e958398882ecbd4fb8e555ee33576c57a2a47d54a754",
+          "size_bytes": 2911
+        },
+        "basin_checkpoint.npz": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/basin_checkpoint.npz",
+          "sha256": "40a12e4d8d8f447ca953d03177b1b314b8ee03296308aea368b8d48ca8816647",
+          "size_bytes": 19504867
+        },
+        "basin_meta.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/basin_meta.json",
+          "sha256": "fa68d5bf0527ff02bcbc44db45581a3a91934f9ec40e036e82c9f28deffc6aec",
+          "size_bytes": 56067
+        },
+        "checkpoint.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/checkpoint.json",
+          "sha256": "e3f892db0eb5304c066e01c68ad6a72d04964fb2f2225d14ca2dfc81bffb23ad",
+          "size_bytes": 5917
+        },
+        "critical_point_properties.csv": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/critical_point_properties.csv",
+          "sha256": "fa0370111aab4a4180cda7271f1fb490e7f2781d461f6ce54a38306b855f7d8d",
+          "size_bytes": 2378
+        },
+        "critical_point_properties.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/critical_point_properties.json",
+          "sha256": "561722239c5f1589edf97b6c5171f31a283147e34a7d9236a88074746abd262c",
+          "size_bytes": 6338
+        },
+        "critical_points.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/critical_points.json",
+          "sha256": "f5f6fe90951bdbfa9c0eb20a86d515f10884191976c2f7892cbf66c5fcd7cf56",
+          "size_bytes": 2338
+        },
+        "delocalization_pairs.csv": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/delocalization_pairs.csv",
+          "sha256": "24d3608c92ab2dbfbba1d426ad5cef7a9f51834805fdf4270c3bbe41274a7a40",
+          "size_bytes": 331
+        },
+        "extended_atomic_properties.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/extended_atomic_properties.json",
+          "sha256": "a15266c0fcb67c3d165c795017a17af6e16b4a9e52d0d41b6b1647e71f95ffc7",
+          "size_bytes": 3460
+        },
+        "flux_validation.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/flux_validation.json",
+          "sha256": "b1567e43137e9d7708c7a53b5161b047ee2068b85e1194e32311d24b40e40191",
+          "size_bytes": 8365
+        },
+        "ias_independent_triangle_flux_audit.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/ias_independent_triangle_flux_audit.json",
+          "sha256": "a5b6f1d60441c666e07f9fae790d6127712f4d5a137f62e4d93acb60739cab70",
+          "size_bytes": 3499
+        },
+        "ias_manifest.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/ias_manifest.json",
+          "sha256": "4d2377d88da08378401caa8755a5325a672f032e947e6dce76a1242cb0374a04",
+          "size_bytes": 7977
+        },
+        "ias_mesh.npz": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/ias_mesh.npz",
+          "sha256": "f64d1a679939e4052dd77118f45f1a16552a3d7b6267c99342dad46c6dfb0e96",
+          "size_bytes": 20572703
+        },
+        "ias_mesh_convergence.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/ias_mesh_convergence.json",
+          "sha256": "f8ec0b0b97d0c86c5fb84d8f74e89ef4db0c834ccdd9e715d5028280a58d7b98",
+          "size_bytes": 15435
+        },
+        "ias_mesh_meta.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/ias_mesh_meta.json",
+          "sha256": "6884f164927041b5cda25bd26ed08c57095be57a07682de0c9e84b779a2cfc9d",
+          "size_bytes": 9754
+        },
+        "ias_surface_properties.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/ias_surface_properties.json",
+          "sha256": "894b4b3498fcde7eec64384a9e7d693e39d57db24fa777a47c7e31f2e89c50e5",
+          "size_bytes": 865
+        },
+        "integral_qc.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/integral_qc.json",
+          "sha256": "d98bd028197a91862a185b753570d76e3639009d4e666069add4ffcbd4a3e0a0",
+          "size_bytes": 4386
+        },
+        "molecular_graph.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/molecular_graph.json",
+          "sha256": "2aa4928f58e8d08e80090b8fa19d7a9e8095ed3f90e170de1356fb287bf96f77",
+          "size_bytes": 1578251
+        },
+        "pair_DI.csv": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/pair_DI.csv",
+          "sha256": "24d3608c92ab2dbfbba1d426ad5cef7a9f51834805fdf4270c3bbe41274a7a40",
+          "size_bytes": 331
+        },
+        "properties.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/properties.json",
+          "sha256": "58d979ad0e9e5da3b497ec32366623544aba5eeb4bc886b2f51853970db7e7b8",
+          "size_bytes": 9217
+        },
+        "properties_manifest.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/properties_manifest.json",
+          "sha256": "2b17b4e7903d3527c8443f76bab1e1251999a950e17bee6b88209717d166adc7",
+          "size_bytes": 1364
+        },
+        "qtaim_property_capabilities.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/qtaim_property_capabilities.json",
+          "sha256": "b08944abc2c0e68a327e899807ab3c117ce438c1d3ffc0fb28761a83accc8c18",
+          "size_bytes": 2764
+        },
+        "quadrature_convergence.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/quadrature_convergence.json",
+          "sha256": "39d1bdf75e741d119f6173547655b48893bce27996355daaf0ed779d2d8317c2",
+          "size_bytes": 2353
+        },
+        "results_manifest.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/results_manifest.json",
+          "sha256": "480dcb3e812ab33818163c608c581b109d92d404ad832a6c5428100d86ea72d2",
+          "size_bytes": 14426
+        },
+        "topology.json": {
+          "exists": true,
+          "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/topology.json",
+          "sha256": "3dc1a2da4a41f01a2892a23c60d592c374b915096c626913f037fd223375b977",
+          "size_bytes": 999
+        }
+      },
+      "schema": "qtaim-checkpoint-v3",
+      "script_version": "118.2.2",
+      "stages": {
+        "basin": true,
+        "complete": true,
+        "convergence": true,
+        "flux": true,
+        "ias_mesh": true,
+        "nuclear_density": true,
+        "properties": true,
+        "qc": true,
+        "topology": true
+      },
+      "state": "x2c_projected_dhf",
+      "state_fingerprint": "e2f960526fb9b57952cef27b8708c284c8808ed1e61f1324d603f9537581f4a8"
+    }
+  }
+}

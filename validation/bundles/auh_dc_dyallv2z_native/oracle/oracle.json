@@ -1,0 +1,8 @@
+{
+ "values": {
+  "electrons": 80,
+  "charge": 0
+ },
+ "source": "conservation laws of the QTAIM partition (sum rules), no external program",
+ "independence": "E1: internal consistency only; no independent 4c QTAIM reference is available in this environment (DIRAC/ReSpect not installed)"
+}

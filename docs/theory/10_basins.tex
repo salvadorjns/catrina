@@ -1,0 +1,197 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Atomic basins and their integration}\label{ch:basins}
+\section{Zero-flux surfaces}
+An atom in QTAIM is the union of a nucleus and its basin, the region traversed by the gradient
+paths that end at that nucleus. Neighbouring basins are separated by an interatomic surface (IAS)
+that satisfies the zero-flux condition
+\begin{equation}
+\nabla\rho(\ve r)\cdot\ve n(\ve r)=0\qquad\text{for every }\ve r\text{ on the surface}.
+\end{equation}
+Each IAS is the stable manifold of a BCP: the set of gradient paths that end at the BCP.
+Conversely, following the density \emph{downhill} from the BCP inside the plane of its two negative
+curvatures generates the surface.
+
+\section{Construction from gradient paths}
+\begin{enumerate}
+\item Around every BCP a small ring of starting points is placed in the plane spanned by
+      $\ve e_1,\ve e_2$: $\ve x_0(\theta)=\ve x_{\rm BCP}+r_0(\cos\theta\,\ve e_1+\sin\theta\,\ve e_2)$.
+\item From each starting point the path
+      \begin{equation}
+      \frac{\dd\ve r}{\dd s}=-\frac{\nabla\rho}{\lvert\nabla\rho\rvert}
+      \end{equation}
+      (arc-length parametrization) is integrated with the Dormand--Prince 5(4) embedded
+      Runge--Kutta method with adaptive step-size control, until the density falls below an
+      envelope ($10^{-10}$ a.u.), the path reaches the integration radius, or it ends at an RCP or
+      CCP. All paths of a surface are integrated simultaneously (one batched field evaluation per
+      Runge--Kutta stage).
+\item The paths are resampled to a common number of levels (spline) and joined into a triangulated
+      surface (point $k$ of neighbouring paths). Near RCPs and CCPs, where neighbouring surfaces
+      meet, the seams and the paths that terminate at the CP are repaired explicitly. A surface
+      bounded by an RCP has a hole around the RCP that BCP-launched paths cannot reach; it is
+      filled with descents from a small circle around the RCP or, when the hole spans more than
+      70\,\% of the BCP--RCP distance (nearly coalescing BCP and RCP, e.g.\ the long bond of
+      symmetry-broken Al$_3$), from a segment joining the RCP unstable line to the nearest lane
+      (\opt{--ias-rcp-segment-fill-ratio}). After the fill, over-spaced endpoint intervals are
+      halved again, so that the measured spacing gate applies to the final family.
+\item The surface is refined by \emph{regenerating} the path family with more angular paths and
+      levels (never by moving vertices off the gradient-path manifold) until the zero-flux
+      residual $\lvert\nabla\rho\cdot\ve n\rvert/\lvert\nabla\rho\rvert$ and the geometric
+      spacing meet their targets.
+\end{enumerate}
+The final meshes are stored in \code{ias_mesh.npz}; quality metrics in \code{ias_mesh_meta.json}.
+
+
+\begin{figure}[h]\centering
+\tdplotsetmaincoords{68}{118}
+\begin{tikzpicture}[tdplot_main_coords,scale=1.6]
+\coordinate (A) at (0,0,0); \coordinate (B) at (2.4,0,0); \coordinate (C) at (1.55,0,0);
+% IAS sketched as a curved disk
+\foreach \t in {0,15,...,345}{\draw[cdmin!70,thin] (C) -- ({1.55+0.18*(1-cos(2*\t))*0},{1.1*cos(\t)},{1.1*sin(\t)});}
+\draw[cdmin,thick] plot[domain=0:360,samples=60] ({1.55+0.12},{1.1*cos(\x)},{1.1*sin(\x)});
+\shade[ball color=red!70] (A) circle (0.22); \shade[ball color=black!20] (B) circle (0.15);
+\draw[ultra thick,ink] (A)--(B); \fill[bcpgreen] (C) circle (1.6pt);
+\draw[-{Stealth},thick,marigold] (C)--++(0.55,0,0) node[right,font=\scriptsize]{$\ve e_3$};
+\draw[-{Stealth},thick,marigold] (C)--++(0,0.55,0) node[below,font=\scriptsize]{$\ve e_1$};
+\draw[-{Stealth},thick,marigold] (C)--++(0,0,0.55) node[above,font=\scriptsize]{$\ve e_2$};
+\node[font=\sffamily\small] at (0,0,-0.45) {O}; \node[font=\sffamily\small] at (2.4,0,-0.4) {H};
+\end{tikzpicture}
+\caption{The interatomic surface of a bond is spanned by the gradient paths that leave the BCP in the
+plane of its two negative curvatures $\ve e_1$, $\ve e_2$ (sketch).}\label{fig:ias}
+\end{figure}
+
+\section{Integration over the atomic basins}\label{sec:integration}
+An atomic property is an integral of a property density $f(\ve r)$ over the basin $\Omega_A$:
+\begin{equation}
+P(A)=\int_{\Omega_A}f(\ve r)\dd\ve r
+=\int_{S^2}\dd\Omega\int_{\text{owned }r}f(\ve R_A+r\hat{\ve u})\,r^2\dd r .
+\end{equation}
+CATRINA uses spherical coordinates centred on each nucleus (PROAIM-type integration):
+\begin{enumerate}
+\item \textbf{Beta sphere.} The largest sphere around the nucleus that lies entirely inside the
+      basin is found by testing that $\nabla\rho$ points inward on shells of increasing radius.
+      Inside it every point belongs to $A$, and a Gauss--Legendre product rule is used without any
+      surface test.
+\item \textbf{Rays.} Outside the beta sphere, ray directions $\hat{\ve u}$ are taken from an
+      equal-weight spherical Fibonacci point set whose size follows the cardinalities observed for
+      AIMAll's Auto mode: 1800 directions for an atom with one bond path, 2700 with two and 4500 with
+      three or more. Each ray is
+      intersected with the triangulated interatomic surfaces (bounding-volume hierarchy for speed).
+      The radial intervals that belong to $A$ follow from the parity of the crossings; ambiguous
+      cases (grazing rays, seams near RCPs) are decided by local side tests or by following the
+      gradient path from a probe point to its attractor.
+\item \textbf{Radial quadrature.} Each owned interval is integrated with composite Gauss--Legendre
+      panels; panel boundaries are placed at the surface crossings, so the integrand is smooth
+      inside every panel.
+\item \textbf{Outer shells.} Beyond the working radius further shells are added until the
+      electron mass left out of every basin is below tolerance, with an analytic bound on the
+      mass that could be misassigned in the density envelope.
+\item \textbf{Adaptive outer domain.} The outer shells run to a default ceiling of 13~bohr. When a
+      shell still carries more electrons than the omitted-electron budget
+      ($2\times10^{-8}N$) and the shell contributions are decaying, further 2-bohr shells are added up
+      to \opt{--qtaim-ray-domain-adaptive-max-radius} (30~bohr). Diffuse densities need this: in LiH
+      the hydride tail contributes $4\times10^{-5}$~e between 11.5 and 13~bohr, and the tail
+      certificate is reached only at about 23~bohr.
+\item \textbf{Convergence.} The number of electrons $\sum_AN(A)$ must reproduce $N$ within
+      $5\times10^{-4}$ (production acceptance); the Laplacian integrals $L(A)$ must vanish (below);
+      radial, angular and domain convergence are recorded.
+\item \textbf{Closure-driven angular escalation.} The angular integrand
+      $F(\hat{\ve u})=\int_{\rm owned}\rho\,r^2\dd r$ is continuous but not smooth: it has kinks where
+      rays start or stop crossing a surface (e.g.\ the rim of the cup-shaped surface that wraps
+      Li$^+$ in LiH). Equal-weight point sets converge only algebraically for such integrands. If a
+      build fails \emph{only} on electron closure (all structural certificates pass, zero hard
+      failures), the complete basin is rebuilt with $2\times$ and then $4\times$ the per-atom
+      direction counts (\opt{--qtaim-closure-angular-multipliers}), each as an independent build;
+      the first that meets the production closure is accepted. LiH (TZP-ZORA basis): error
+      $8.1\times10^{-4}$~e with 1800/1800 directions, $2.3\times10^{-4}$~e with 3600/3600.
+\end{enumerate}
+An independent test with the same surface mesh and a Lebedev angular rule gives errors of
+$+9.6\times10^{-4}$, $-9.6\times10^{-4}$, $+1.6\times10^{-4}$ and $-1.5\times10^{-5}$~e with
+1202, 2030, 3074 and 5810 directions, which confirms that the residual closure error of LiH is
+angular-quadrature error of the hydrogen basin and not a missing region.
+The quadrature (points, weights and owner atom) is stored and the property integrals of
+Step~10 reuse it.
+
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[scale=1.25]
+\fill[red!8] (0,0) circle (0.9); \draw[red!60,thick] (0,0) circle (0.9);
+\node[font=\scriptsize,red!60!black] at (0,-0.55) {$\beta$ sphere};
+\draw[cdmin,very thick] plot[smooth] coordinates {(1.55,-2.2) (1.35,-1.1) (1.25,0) (1.35,1.1) (1.6,2.2)};
+\node[font=\scriptsize,cdmin,right] at (1.6,2.1) {interatomic surface};
+\fill[red!70] (0,0) circle (2.4pt) node[below left,font=\sffamily\small]{O};
+\fill[black!40] (2.6,0) circle (1.8pt) node[below right,font=\sffamily\small]{H};
+\foreach \a in {-60,-40,-20,0,20,40,60}{
+  \draw[marigold!80!black,thick] ({0.9*cos(\a)},{0.9*sin(\a)}) -- ({1.27/cos(\a)*cos(\a)+0.02*\a/60},{1.27*tan(\a)});
+  \draw[black!30,dashed] ({1.27+0.02*\a/60},{1.27*tan(\a)}) -- ({2.4*cos(\a)},{2.4*sin(\a)});
+  \foreach \r in {1.0,1.1,1.2}{\fill[marigold!80!black] ({\r*cos(\a)},{\r*sin(\a)}) circle (0.6pt);}}
+\foreach \a in {100,140,180,220,260}{\draw[marigold!80!black,thick] ({0.9*cos(\a)},{0.9*sin(\a)}) -- ({2.4*cos(\a)},{2.4*sin(\a)});}
+\node[font=\scriptsize,align=left,anchor=west] at (-2.8,2.2) {rays from the nucleus: the owned part\\ (orange) ends at the surface};
+\end{tikzpicture}
+\caption{PROAIM-type integration of an atomic basin: a Gauss--Legendre product rule inside the
+$\beta$ sphere, and outside it radial quadrature along rays, each ray cut where it crosses the
+interatomic surface (sketch).}\label{fig:rays}
+\end{figure}
+
+\section{Cheap first, expensive where needed: the integration ladder}\label{sec:ladder}
+AIMAll's AIMQB offers several algorithms for the atomic integrations, from cheap to expensive, and its
+\emph{Auto} mode uses the cheap one wherever it is reliable. CATRINA follows the same idea with
+\opt{--qtaim-integration} (also in the Run QTAIM dialog, \ui{Basin integration}):
+\begin{center}\small
+\begin{tabular}{@{}lp{0.62\linewidth}@{}}
+\toprule
+\cli{proaim} & Rays cut where they cross the triangulated interatomic surfaces traced from the bond critical
+points (Section~\ref{sec:integration}; Biegler-K\"onig, Bader and Tang 1982). Fastest; for smooth surfaces.\\
+\cli{promega1} & Every ray is classified by the steepest-ascent path of its sample points and the surface is
+located by bisection of the path labels (Keith 1993), without a surface mesh. The paths of the bulk
+samples are first-order (Euler) paths, one density gradient per step; the samples next to a label change
+and the bisection midpoints use fifth-order paths.\\
+\cli{promega5} & The same with fifth-order (Dormand--Prince) paths everywhere. Most robust, most expensive.\\
+\cli{auto} & (default) \cli{proaim} for every atom; the label partition only where the surface mesh is not
+defined or fails its checks (non-nuclear attractors, an incomplete critical-point inventory, folded
+surfaces). There the bulk samples use second-order (Heun) paths, every sample next to a label change is
+traced again with fifth order, and if the rung still fails its checks it is recomputed with fifth-order paths
+everywhere \emph{before} the angular rule is refined.\\
+\bottomrule
+\end{tabular}
+\end{center}
+The low-order paths carry an $O(h)$ or $O(h^2)$ error that matters only within a step length of a surface:
+a path that starts there can be carried across it. They are therefore never used where the answer depends on
+that distance (bisection midpoints, beta-sphere checks, the samples next to a label change), and the closure
+and $L(A)$ gates decide whether the rung is accepted. The step control follows Rodr\'iguez \emph{et al.}
+\cite{rodriguez2009grid}: a step that lowers the density is rejected and retried 25\,\% shorter, and the path
+ends as soon as it enters the verified trust (beta) sphere of an attractor. Other accelerations of the same
+literature are part of the engine: shell screening of the basis functions far from a point (the
+$r_\mu$ cut-off of Chevreau and Pilm\'e \cite{chevreau2023grid}), damped Newton steps and trust spheres in the
+critical-point search and vectorised, block-parallel path tracing (Rodr\'iguez \cite{rodriguez2013topology}).
+
+\begin{example}[What the ladder saves]
+H$_2$ from the ORCA file \cli{h2.gbw} (cc-pVDZ): \cli{promega5} integrates the two basins in 16.3~s,
+\cli{promega1} in 3.6~s with the same populations to ten digits ($q(\mathrm{H})=3.76\times10^{-6}$~e,
+$L(\mathrm{H})=6.8\times10^{-7}$). Li$_2$ (6-31G), whose non-nuclear attractor sends the run to the label
+partition: \cli{promega5} 71~s, \cli{auto} 42~s, both $N=6.000059$ and $N(\mathrm{NNA})=0.98452$.
+Without the fifth-order bisection the low-order paths alone give $N=6.0012$: the surfaces are where the
+expensive algorithm is needed.
+\end{example}
+
+\paragraph{Other algorithms of the literature.} Finite-element meshing of the basins (Rafat and Popelier
+\cite{rafat2007fe}) reaches very small $L(A)$ for trigonal carbons but costs $10^2$--$10^3$~s per atom; it is not used.
+Grid assignment of points to basins (on-grid and near-grid steepest ascent) is fast, but Chevreau and Pilm\'e
+\cite{chevreau2023grid} show that it breaks the symmetry of benzene by up to $0.03$~e at a 0.1~bohr spacing while
+off-grid paths keep it within $0.001$~e; CATRINA's paths are off-grid, and the grid assignment of Rodr\'iguez
+\emph{et al.} \cite{rodriguez2009grid} is kept as the \cli{grid} backend for comparison. Polyharmonic-spline
+reconstruction of a density known only on a grid (Otero-de-la-Roza \cite{otero2022grid}) is not needed because
+CATRINA evaluates the density and its derivatives analytically from the spinors. The block parallelism of
+Casassa \emph{et al.} \cite{casassa2015} and Rodr\'iguez \cite{rodriguez2013topology} is that of the path tracing
+here (independent blocks of paths in a worker pool). On interpretation: a bond critical point follows from the
+topology and the Poincar\'e--Hopf relation, and appears for repulsive contacts too (Wick and Clark
+\cite{wick2018bcp}); the log flags bond critical points close to a catastrophe (\emph{structural stability}), and
+QTAIM charges are larger in magnitude and more basis-dependent than fuzzy-atom charges (Zhao \emph{et al.}
+\cite{zhao2023charges}).
+
+\begin{example}[How good is the integration of water?]
+The populations add up to $9.255331+0.372333+0.372337=10.000001$ electrons (error $10^{-6}\,e$); the
+Laplacian integrals are $L(\text{O1})=-1.1\times10^{-5}$ and $|L(\text{H})|<10^{-4}$~au; the charges
+add up to $-5\times10^{-7}\,e$. The two symmetry-equivalent hydrogens differ by $4\times10^{-6}\,e$: that
+is the angular quadrature error of one basin. The log line \emph{QTAIM FINAL SCIENTIFIC QC LEDGER}
+lists every gate (Chapter~\ref{ch:numerics}).
+\end{example}

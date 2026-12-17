@@ -81,7 +81,11 @@ class DiracSCF:
             v, w = self.nuclear_model.matrices(spinor=True)
         s = mol.intor_symmetric("int1e_ovlp_spinor")
         h = np.zeros((2 * n2c, 2 * n2c), complex)
-        h[:n2c, :n2c] = v; h[:n2c, n2c:] = t; h[n2c:, :n2c] = t; h[n2c:, n2c:] = w * (0.25 / c ** 2) - t
+        b = None
+        if self.nuclear_model is not None and getattr(self.nuclear_model, "magnetic", False):
+            b = self.nuclear_model.magnetic_ls(spinor=True)          # QED magnetic form factor (large-small)
+        tls = t if b is None else t + b
+        h[:n2c, :n2c] = v; h[:n2c, n2c:] = tls; h[n2c:, :n2c] = tls.conj().T; h[n2c:, n2c:] = w * (0.25 / c ** 2) - t
         S = np.zeros_like(h)
         S[:n2c, :n2c] = s; S[n2c:, n2c:] = t * (0.5 / c ** 2)
         return h, S, n2c

@@ -1,0 +1,18 @@
+{
+ "id": "auh-sfx2c1e",
+ "command": "catrina-scf auh.xyz --basis dyall-v2z --conv 1e-6 --method rhf --hamiltonian sfx2c1e",
+ "returncode": 0,
+ "seconds": 24.0,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/sfx2c1e it   1  E = -19008.621272748405  dE = +0.00e+00  |g| = 1.78e+02",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/sfx2c1e it  11  E = -19009.558277323460  dE = -1.85e-08  |g| = 2.61e-06",
+  "E = -19009.558277323464 Eh  converged=True  -> auh_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "auh_rhf_scf.json",
+  "auh_scf.molden"
+ ]
+}

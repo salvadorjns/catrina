@@ -1,0 +1,9 @@
+{
+ "values": {
+  "1": 1.9999644986246647,
+  "50": 1.9080792061066287,
+  "80": 1.749207984560968
+ },
+ "source": "exact Dirac g factor, Breit (1928): g = (2/3)(1 + 2 sqrt(1 - (Z alpha)^2))",
+ "independence": "E3: analytic formula; basis-set error only"
+}

@@ -1,0 +1,18 @@
+{
+ "id": "hyperfine-li",
+ "command": "catrina-scf li.xyz --basis cc-pVTZ --method dhf --multiplicity 2 --hyperfine 1 --g-nuclear 2.170951",
+ "returncode": 0,
+ "seconds": 3.7,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native 4c DHF it   1 E = -14.815282744560 |g| = 3.66e+02",
+  "   ... 6 more SCF iterations ...",
+  "native 4c DHF it   8 E = -7.433507322414 |g| = 4.27e-09",
+  "hyperfine Li1 (g_N = 2.170951): A principal = 284.1114, 284.1114, 403.9726 MHz; along the magnetization axis 403.9726 MHz",
+  "E = -7.433507322414 Eh  converged=True  -> li_dhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "li_dhf_scf.json"
+ ]
+}

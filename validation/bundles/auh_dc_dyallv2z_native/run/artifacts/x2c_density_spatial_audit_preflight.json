@@ -1,0 +1,7 @@
+{
+  "PASS": true,
+  "reason": "production execution profile disables the independent spatial preflight",
+  "samples": 0,
+  "schema": "qtaim-x2c-density-audit-v2-independent-stratified",
+  "status": "SKIPPED_BY_POLICY"
+}

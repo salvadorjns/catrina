@@ -1,0 +1,42 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "nmr_giao_water",
+ "created": "2026-12-03T22:30:11.709039+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 6.07,
+ "status": "PASS",
+ "system": "H2O cc-pVDZ RHF",
+ "observable": "isotropic GIAO shielding",
+ "independence": "E2: shares libcint London integrals, basis",
+ "comparisons": [
+  {
+   "name": "sigma_iso(O1)",
+   "value": 347.64866171681416,
+   "reference": 347.64866150120696,
+   "tol": 0.0001,
+   "unit": "ppm",
+   "abs_error": 2.1560720142588252e-07,
+   "pass": true
+  },
+  {
+   "name": "sigma_iso(H2)",
+   "value": 31.359807831761003,
+   "reference": 31.359807849890018,
+   "tol": 0.0001,
+   "unit": "ppm",
+   "abs_error": 1.812901473385864e-08,
+   "pass": true
+  },
+  {
+   "name": "sigma_iso(H3)",
+   "value": 31.35980783176126,
+   "reference": 31.359807849890288,
+   "tol": 0.0001,
+   "unit": "ppm",
+   "abs_error": 1.8129028944713355e-08,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

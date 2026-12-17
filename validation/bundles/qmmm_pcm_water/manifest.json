@@ -1,0 +1,60 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "qmmm_pcm_water",
+ "created": "2026-12-03T22:30:32.705976+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 8.85,
+ "status": "PASS",
+ "system": "H2O 6-31G* RHF",
+ "observable": "QM/MM and PCM total energies",
+ "independence": "E2: shares libcint, basis, Bondi radii and the York-Karplus constants",
+ "comparisons": [
+  {
+   "name": "E(QM/MM)",
+   "value": -76.00252503425834,
+   "reference": -76.00252503425818,
+   "tol": 1e-08,
+   "unit": "Eh",
+   "abs_error": 1.5631940186722204e-13,
+   "pass": true
+  },
+  {
+   "name": "E(C-PCM)",
+   "value": -76.02066064498193,
+   "reference": -76.02066064498203,
+   "tol": 1e-09,
+   "unit": "Eh",
+   "abs_error": 9.947598300641403e-14,
+   "pass": true
+  },
+  {
+   "name": "E(COSMO)",
+   "value": -76.0205802652988,
+   "reference": -76.02058026529883,
+   "tol": 1e-09,
+   "unit": "Eh",
+   "abs_error": 2.842170943040401e-14,
+   "pass": true
+  },
+  {
+   "name": "E(IEF-PCM)",
+   "value": -76.0205881202627,
+   "reference": -76.02058812026276,
+   "tol": 1e-09,
+   "unit": "Eh",
+   "abs_error": 5.684341886080802e-14,
+   "pass": true
+  },
+  {
+   "name": "E(SS(V)PE)",
+   "value": -76.02050752721195,
+   "reference": -76.02050752721196,
+   "tol": 1e-09,
+   "unit": "Eh",
+   "abs_error": 1.4210854715202004e-14,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

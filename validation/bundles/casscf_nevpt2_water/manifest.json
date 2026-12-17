@@ -1,0 +1,33 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "casscf_nevpt2_water",
+ "created": "2026-12-03T22:17:17.034136+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 167.72,
+ "status": "PASS",
+ "system": "H2O 6-31G CAS(4,4)",
+ "observable": "CASSCF energy and SC-NEVPT2 correction",
+ "independence": "E2: shares libcint and basis; spin-adapted vs spinor determinant algorithms",
+ "comparisons": [
+  {
+   "name": "E(CASSCF)",
+   "value": -76.03704207129948,
+   "reference": -76.03704207129934,
+   "tol": 1e-08,
+   "unit": "Eh",
+   "abs_error": 1.4210854715202004e-13,
+   "pass": true
+  },
+  {
+   "name": "E2(SC-NEVPT2)",
+   "value": -0.0772818512121817,
+   "reference": -0.07728184968936266,
+   "tol": 1e-06,
+   "unit": "Eh",
+   "abs_error": 1.5228190375360384e-09,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

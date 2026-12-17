@@ -1,0 +1,24 @@
+{
+ "id": "ccsdt-dkh2",
+ "command": "catrina-scf h2o.xyz --basis cc-pVDZ-DK --method rhf --hamiltonian dkh2 --correlation 'ccsd(t)' --frozen-core auto",
+ "returncode": 0,
+ "seconds": 1.4,
+ "date": "2026-12-11",
+ "excerpt": [
+  "native SCF rhf/dkh2 it   1  E = -75.909947506840  dE = +0.00e+00  |g| = 1.40e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/dkh2 it  11  E = -76.079360863532  dE = -4.41e-13  |g| = 2.56e-08",
+  "correlation CCSD(T): E(ref) = -76.079360863532  E(corr) = -0.214426914294  E(total) = -76.293787777826 Eh  [(T) -0.0030427994]",
+  "checkpoint (restart file): h2o_rhf.cchk",
+  "E = -76.079360863532 Eh  converged=True  -> h2o_rhf_scf.json",
+  "  output: h2o_rhf.log  citations: h2o_rhf.bibtex"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf.bibtex",
+  "h2o_rhf.cchk",
+  "h2o_rhf.log",
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

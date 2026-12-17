@@ -1,0 +1,18 @@
+{
+ "id": "auh-nr",
+ "command": "catrina-scf auh.xyz --basis dyall-v2z --conv 1e-6 --method rhf --hamiltonian nr",
+ "returncode": 0,
+ "seconds": 22.8,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -14492.963060823651  dE = +0.00e+00  |g| = 5.27e+04",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -17865.285516045646  dE = -1.40e-07  |g| = 8.12e-06",
+  "E = -17865.285516045642 Eh  converged=True  -> auh_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "auh_rhf_scf.json",
+  "auh_scf.molden"
+ ]
+}

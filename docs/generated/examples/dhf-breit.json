@@ -1,0 +1,17 @@
+{
+ "id": "dhf-breit",
+ "command": "catrina-scf h2o.xyz --basis 6-31G --method dhf --interaction breit",
+ "returncode": 0,
+ "seconds": 12.5,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native 4c DHF it   1 E = -151.609939374144 |g| = 9.75e+02",
+  "   ... 9 more SCF iterations ...",
+  "native 4c DHF it  11 E = -76.031008940869 |g| = 4.60e-08",
+  "E = -76.031008940869 Eh  converged=True  -> h2o_dhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_dhf_scf.json"
+ ]
+}

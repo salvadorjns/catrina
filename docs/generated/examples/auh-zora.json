@@ -1,0 +1,18 @@
+{
+ "id": "auh-zora",
+ "command": "catrina-scf auh.xyz --basis dyall-v2z --conv 1e-6 --method rhf --hamiltonian zora",
+ "returncode": 0,
+ "seconds": 159.4,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/zora it   1  E = -19544.424828664869  dE = +0.00e+00  |g| = 3.03e+03",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/zora it  11  E = -19672.449840076028  dE = -4.88e-08  |g| = 4.28e-06",
+  "E = -19672.449840076028 Eh  converged=True  -> auh_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "auh_rhf_scf.json",
+  "auh_scf.molden"
+ ]
+}

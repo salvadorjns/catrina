@@ -1,0 +1,18 @@
+{
+ "id": "fde-dimer",
+ "command": "catrina-scf water_a.xyz --basis 6-31G --method rks --xc pbe --fde water_b.xyz --freeze-thaw",
+ "returncode": 0,
+ "seconds": 8.7,
+ "date": "2026-12-07",
+ "excerpt": [
+  "freeze-and-thaw cycle 1: E = -152.6083569336 Eh",
+  "freeze-and-thaw cycle 2: E = -152.6083594690 Eh",
+  "freeze-and-thaw cycle 3: E = -152.6083594691 Eh",
+  "freeze-and-thaw total energy -152.6083594691 Eh after 3 cycles",
+  "wrote water_a_fde.json"
+ ],
+ "shown": {},
+ "produced": [
+  "water_a_fde.json"
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "plot_studio_broadening",
+ "created": "2026-12-03T22:30:16.873452+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 0.63,
+ "status": "PASS",
+ "system": "unit Gaussian line, FWHM 4",
+ "observable": "area and peak height",
+ "independence": "E3: analytic",
+ "comparisons": [
+  {
+   "name": "area",
+   "value": 4.257868077724905,
+   "reference": 4.257868077724904,
+   "tol": 1e-06,
+   "unit": "1",
+   "abs_error": 8.881784197001252e-16,
+   "pass": true
+  },
+  {
+   "name": "height",
+   "value": 1.0,
+   "reference": 1.0,
+   "tol": 1e-09,
+   "unit": "1",
+   "abs_error": 0.0,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

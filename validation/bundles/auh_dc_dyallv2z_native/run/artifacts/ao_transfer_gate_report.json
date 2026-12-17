@@ -1,0 +1,26 @@
+{
+  "A": "PASS_STARTUP",
+  "B": "PASS_STARTUP",
+  "C": "PASS",
+  "D": "PASS",
+  "E": "PASS",
+  "E_allowed": 1e-08,
+  "E_diagnostic_only": "transferred_full_mo_metric_error",
+  "E_hard_contract": "transferred_occupied_mo_metric_error",
+  "E_rule": "propagated Gate-C metric difference",
+  "E_values": {
+    "occupied_metric_tolerance": 1e-08,
+    "transferred_full_mo_metric_error": 1.8791550092376508e-13,
+    "transferred_occupied_mo_metric_error": 3.105968291045479e-15
+  },
+  "M_shape": [
+    213,
+    213
+  ],
+  "no_ao_scaling_recovery": true,
+  "no_local_procrustes": true,
+  "no_overlap_phase_fitting": true,
+  "same_M_for_C_D": true,
+  "schema": "qtaim-orca-pyscf-ao-transfer-gates-v2",
+  "status": "PASS"
+}

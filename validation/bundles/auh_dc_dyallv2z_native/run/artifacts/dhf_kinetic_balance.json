@@ -1,0 +1,76 @@
+{
+  "n_failing_sets": 0,
+  "nao_4c_basis": 213,
+  "nao_contracted": 213,
+  "plan": {},
+  "policy": "auto",
+  "references": [
+    "L. Visscher, P. J. C. Aerts, O. Visser, W. C. Nieuwpoort, Int. J. Quantum Chem. 40 (S25), 131-139 (1991), doi:10.1002/qua.560400816",
+    "S. Sun, T. F. Stetina, T. Zhang, H. Hu, E. F. Valeev, Q. Sun, X. Li, J. Chem. Theory Comput. 17, 3388-3402 (2021), doi:10.1021/acs.jctc.1c00137"
+  ],
+  "rows": [
+    {
+      "Z": 79,
+      "atom": 0,
+      "decontract": false,
+      "l": 0,
+      "label": "Au",
+      "n_contracted": 24,
+      "n_primitive": 24,
+      "status": "PRIMITIVE"
+    },
+    {
+      "Z": 79,
+      "atom": 0,
+      "decontract": false,
+      "l": 1,
+      "label": "Au",
+      "n_contracted": 19,
+      "n_primitive": 19,
+      "status": "PRIMITIVE"
+    },
+    {
+      "Z": 79,
+      "atom": 0,
+      "decontract": false,
+      "l": 2,
+      "label": "Au",
+      "n_contracted": 12,
+      "n_primitive": 12,
+      "status": "PRIMITIVE"
+    },
+    {
+      "Z": 79,
+      "atom": 0,
+      "decontract": false,
+      "l": 3,
+      "label": "Au",
+      "n_contracted": 9,
+      "n_primitive": 9,
+      "status": "PRIMITIVE"
+    },
+    {
+      "Z": 1,
+      "atom": 1,
+      "decontract": false,
+      "l": 0,
+      "label": "H",
+      "n_contracted": 6,
+      "n_primitive": 6,
+      "status": "PRIMITIVE"
+    },
+    {
+      "Z": 1,
+      "atom": 1,
+      "decontract": false,
+      "l": 1,
+      "label": "H",
+      "n_contracted": 1,
+      "n_primitive": 1,
+      "status": "PRIMITIVE"
+    }
+  ],
+  "schema": "qtaim-dhf-kinetic-balance-v1",
+  "speed_of_light": 137.0359895,
+  "tolerance": 0.0001
+}

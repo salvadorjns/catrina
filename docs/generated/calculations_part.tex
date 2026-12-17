@@ -1,0 +1,87 @@
+\chapter{The Calculate hub: every calculation from one button}\label{ch:hub}
+Everything CATRINA computes is one click away from the button \ui{Calculate} --- the first button of the toolbar, the large button of the home page, the menu \ui{Calculate} and the shortcut \ui{Ctrl+K}. The hub (Fig.~\ref{fig:hub}) shows one card per calculation, grouped by subject and coloured by group; type in the search field (\ui{Ctrl+F}) to find one by name, method or program. The menu \ui{Calculate} has the same calculations as submenus, so each one also opens directly from the menu bar.
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/19_calculate_hub.png}\caption{The Calculate hub: one card per calculation.}\label{fig:hub}\end{figure}
+\paragraph{The form.} A card opens a form (Fig.~\ref{fig:hubform}) that asks for exactly what that calculation needs. Fields marked with * are required; files are chosen with \ui{Browse\ldots}, which shows only the accepted formats (for example \cli{.xyz}, \cli{.mol}, \cli{.sdf}, \cli{.pdb} for a molecule, \cli{.cube} for a cube file, \cli{*\_scf.json} for results). Hover over any field for an explanation. The line under the form tells what is still missing, or \emph{Ready to run}; \ui{Run} (\ui{Ctrl+Enter}) is enabled only then. \ui{Use the example molecule} and \ui{Fill with the example} load the worked example of Part~\ref{part:examples}, so every form can be tried at once.
+\paragraph{What runs.} The field \ui{Command} shows the exact command that will run, and \ui{Copy command} copies it for a terminal or a batch script. \ui{More options} adds any other option: \ui{All options\ldots} lists every option of \cli{catrina-scf} with its explanation (double-click to add it), and \ui{Run folder} sets where the run happens. Each run works in its own folder (by default \cli{\textasciitilde/CATRINA\_runs/<calculation>-<date>-<time>}) into which the input files are copied, so runs never overwrite each other and can be repeated. The output appears live in the lower pane; when the run ends the files it produced are listed on the right: double-click a \cli{*\_scf.json} to open it in Plot Studio, a QTAIM results folder to open it in the 3D viewer, and any other file to open it with the program of the system. \ui{Esc} or \ui{All calculations} goes back to the cards.
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/20_calculate_form.png}\caption{The form of a calculation (IQA of a Hartree--Fock density), filled with the worked example.}\label{fig:hubform}\end{figure}
+\paragraph{QTAIM calculations} (group \emph{Relativistic QTAIM}) ask for the structures or \cli{.gbw} files and continue in the \ui{Run QTAIM} dialog (Chapter~\ref{ch:native}) with the right options already set (other SCF states, post-HF densities, Laplacian and cube files); there every engine option can be changed, and the runs join the queue of the progress window.
+\section{All the calculations}
+Table~\ref{tab:hub} lists the 44 entries of the hub, the program that runs each one and what its form asks for.
+{\small\begin{longtable}{@{}p{0.27\linewidth}p{0.17\linewidth}p{0.50\linewidth}@{}}
+\caption{The calculations of the hub (menu \ui{Calculate}).}\label{tab:hub}\\\toprule
+Calculation & Program & The form asks for\\\midrule\endfirsthead
+\toprule Calculation & Program & The form asks for\\\midrule\endhead
+\multicolumn{3}{@{}l}{\textbf{Ground state} --- \emph{Hartree–Fock and Kohn–Sham energies and densities}}\\
+Energy and density (HF / DFT) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+From a SMILES string & \cli{catrina-scf} & SMILES; Basis set\\
+Open-shell radical (UHF / UKS) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Relativity} --- \emph{Scalar and spin–orbit Hamiltonians, finite nuclei, QED}}\\
+Scalar-relativistic SCF & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Spin–orbit two-component SCF & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Finite nucleus and QED & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Four-component} --- \emph{Dirac–Hartree–Fock, Dirac–Kohn–Sham, EPR}}\\
+Dirac–Hartree–Fock / Dirac–Kohn–Sham & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+EPR g tensor & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Hyperfine coupling tensors & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Atoms (1-based, comma list)\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Structure} --- \emph{Geometry optimization, vibrations, IR and Raman}}\\
+Geometry optimization & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Vibrational frequencies and IR & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Geometry analysis (no calculation) & \cli{catrina-geom} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms})\\
+Raman spectrum & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Spectra} --- \emph{Excited states and UV-Vis spectra}}\\
+Excited states and UV-Vis & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Number of states\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Properties} --- \emph{Electric and magnetic response properties}}\\
+Dipole polarizability & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Electric field gradients & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+NMR shielding (GIAO) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Pauli relativistic corrections & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Molecule in an electric field & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Field Fx,Fy,Fz (au)\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Bonding analysis} --- \emph{Fukui, intrinsic bonds, aromaticity, ELF}}\\
+Fukui functions & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Intrinsic bond orbitals & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Aromaticity indices & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Ring atoms in order (1-based)\\
+ELF basins & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{IQA} --- \emph{Interacting quantum atoms energy partition}}\\
+IQA of a HF / DFT density & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+IQA of a correlated wave function & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Environment} --- \emph{Solvent, fields, point charges, embedding}}\\
+Implicit solvent (PCM) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Point-charge embedding (QM/MM) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Point charges (*.pc *.txt *.dat)\\
+Frozen-density embedding & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Environment structure (structure, or file of another program, Chapter~\ref{ch:otherprograms})\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Dynamics} --- \emph{Born–Oppenheimer molecular dynamics}}\\
+Born–Oppenheimer molecular dynamics & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Steps\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Relativistic QTAIM} --- \emph{The topological analysis engine}}\\
+Relativistic QTAIM analysis & \cli{catrina-engine} & structures or \cli{.gbw} files, basis; then the Run QTAIM dialog\\
+QTAIM of several SCF states & \cli{catrina-engine} & structures or \cli{.gbw} files, basis; then the Run QTAIM dialog\\
+Correlated QTAIM (post-HF) & \cli{catrina-engine} & structures or \cli{.gbw} files, basis; then the Run QTAIM dialog\\
+Laplacian, maps and cube files & \cli{catrina-engine} & structures or \cli{.gbw} files, basis; then the Run QTAIM dialog\\
+QTAIM of an ORCA calculation & \cli{catrina-engine} & structures or \cli{.gbw} files, basis; then the Run QTAIM dialog\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Figures and tools} --- \emph{Plots, 3D rendering, campaigns, checks}}\\
+Publication figure of a spectrum & \cli{catrina-plot} & Result files (*\_scf.json *.json); Figure file (*.pdf *.png *.svg)\\
+Render a cube file (VTK) & \cli{catrina-view} & Cube file (*.cube *.cub); Picture (*.png)\\
+Animate a vibrational mode & \cli{catrina-view} & Frequencies result (*\_scf.json *.json)\\
+Run a campaign of jobs & \cli{catrina-campaign} & Campaign file (*.json *.yaml *.yml)\\
+Read a file of another program & \cli{catrina-convert} & File (structure, or file of another program, Chapter~\ref{ch:otherprograms})\\
+Self-test of the engine & \cli{catrina-engine} & nothing\\
+Build or draw a molecule & interface & opens a window\\
+Plot Studio (interactive) & interface & opens a window\\
+VTK viewer (interactive) & interface & opens a window\\
+Examples gallery & interface & opens a window\\
+\addlinespace
+\bottomrule\end{longtable}}
+\section{The calaveritas}\label{sec:calaveritas}
+While CATRINA starts, the window shows a parade of \emph{calaveritas}, the decorated skulls of the Mexican Día de Muertos (Fig.~\ref{fig:splash}). Each one is drawn from the CATRINA logo with a different flavour (18: sugar, dark, milk and white chocolate, amaranth, tamarind with chile, pepita, strawberry, marzipan, cajeta, coconut, mango with chile, hibiscus, horchata, lime, mint, blackberry, café de olla), eye colour (12), crown (8: cempasúchil, roses, golden crown, dahlias, mixed flowers, monarch butterflies, papel picado, bougainvillea), forehead flower and icing (Fig.~\ref{fig:sheet}). As the names written on the sugar skulls, each calaverita carries below it the name of a Mexican scientist with an important contribution to science, with the field and the contribution or recognition. Click the window, or press a key, to go to the program as soon as it is ready. \ui{Help \textrightarrow{} Calaveritas: Mexican scientists} shows the parade at any time, with the searchable list of all the names; selecting a name dresses a new calaverita for that person. The splash can be turned off with the environment variable \cli{CATRINA\_NO\_SPLASH=1}.
+\begin{figure}[h]\centering\includegraphics[width=0.55\linewidth]{figures/21_calaveritas_splash.png}\caption{The start-up window.}\label{fig:splash}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/22_calaveritas_sheet.png}\caption{One calaverita of each flavour.}\label{fig:sheet}\end{figure}
+The list has 516 names (Appendix~\ref{app:scientists}).

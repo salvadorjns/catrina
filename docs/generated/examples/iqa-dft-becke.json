@@ -1,0 +1,30 @@
+{
+ "id": "iqa-dft-becke",
+ "command": "catrina-scf h2o.xyz --basis 6-31G --method rks --xc b3lyp --iqa becke --iqa-grid coarse",
+ "returncode": 0,
+ "seconds": 42.7,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rks/nr it   1  E = -76.343749488418  dE = +0.00e+00  |g| = 1.87e+00",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rks/nr it   9  E = -76.384938449429  dE = -1.56e-13  |g| = 1.46e-08",
+  "IQA: classical Coulomb by multicentre Poisson (75500 points, lmax 12) in 9.0 s",
+  "IQA (becke, KS (b3lyp), amalgamated xc partition): E_IQA = -76.38496481 Eh, reference -76.38493845 Eh, closure error -2.64e-05 Eh",
+  "IQA (becke; KS (b3lyp), amalgamated xc partition)",
+  "  atom          N         q              T          L           E_self",
+  "    O1    7.25276  +0.74724      73.347692   1.08e+00     -75.15585462",
+  "    H2    1.37362  -0.37362       1.363356  -5.39e-01       0.25868475",
+  "    H3    1.37362  -0.37362       1.363356  -5.39e-01       0.25868475",
+  "    pair          E_int   kcal/mol         V_cl         V_xc       DI",
+  "   O1-H2      -0.884223    -554.86     5.435926    -0.523213   1.4192",
+  "   O1-H3      -0.884223    -554.86     5.435926    -0.523213   1.4192",
+  "   H2-H3       0.021966      13.78     0.721445    -0.046089   0.1915",
+  "E_IQA = -76.38496481 Eh; reference -76.38493845 Eh; closure error -2.64e-05 Eh",
+  "E = -76.384938449429 Eh  converged=True  -> h2o_rks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rks_scf.json",
+  "h2o_scf.molden"
+ ]
+}

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Fake LSF bsub (job script on standard input), as on Miztli.
+tmp=$(mktemp); cat > "$tmp"; dir="$PWD"
+n=$(sed -n 's/^#BSUB -n \([0-9]*\).*/\1/p' "$tmp" | head -1)
+q=$(sed -n 's/^#BSUB -q \(.*\)/\1/p' "$tmp" | head -1)
+o=$(sed -n 's/^#BSUB -oo \(.*\)/\1/p' "$tmp" | head -1); e=$(sed -n 's/^#BSUB -eo \(.*\)/\1/p' "$tmp" | head -1)
+id=$((RANDOM + 20000))
+echo "Job <$id> is submitted to queue <$q>."
+env LSB_JOBID=$id LSB_DJOB_NUMPROC=${n:-1} LS_SUBCWD="$dir" bash "$tmp" > "$dir/${o:-lsf.out}" 2> "$dir/${e:-lsf.err}"
+echo "$id $?" >> "$dir/.fake_bsub_jobs"; rm -f "$tmp"

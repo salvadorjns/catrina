@@ -1,0 +1,715 @@
+{
+  "n_source_contractions": 71,
+  "source_shells": [
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 0,
+      "source_ao_stop": 1,
+      "source_atom": 0,
+      "source_record": 0
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 1,
+      "source_ao_stop": 2,
+      "source_atom": 0,
+      "source_record": 1
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 2,
+      "source_ao_stop": 3,
+      "source_atom": 0,
+      "source_record": 2
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 3,
+      "source_ao_stop": 4,
+      "source_atom": 0,
+      "source_record": 3
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 4,
+      "source_ao_stop": 5,
+      "source_atom": 0,
+      "source_record": 4
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 5,
+      "source_ao_stop": 6,
+      "source_atom": 0,
+      "source_record": 5
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 6,
+      "source_ao_stop": 7,
+      "source_atom": 0,
+      "source_record": 6
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 7,
+      "source_ao_stop": 8,
+      "source_atom": 0,
+      "source_record": 7
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 8,
+      "source_ao_stop": 9,
+      "source_atom": 0,
+      "source_record": 8
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 9,
+      "source_ao_stop": 10,
+      "source_atom": 0,
+      "source_record": 9
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 10,
+      "source_ao_stop": 11,
+      "source_atom": 0,
+      "source_record": 10
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 11,
+      "source_ao_stop": 12,
+      "source_atom": 0,
+      "source_record": 11
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 12,
+      "source_ao_stop": 13,
+      "source_atom": 0,
+      "source_record": 12
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 13,
+      "source_ao_stop": 14,
+      "source_atom": 0,
+      "source_record": 13
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 14,
+      "source_ao_stop": 15,
+      "source_atom": 0,
+      "source_record": 14
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 15,
+      "source_ao_stop": 16,
+      "source_atom": 0,
+      "source_record": 15
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 16,
+      "source_ao_stop": 17,
+      "source_atom": 0,
+      "source_record": 16
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 17,
+      "source_ao_stop": 18,
+      "source_atom": 0,
+      "source_record": 17
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 18,
+      "source_ao_stop": 19,
+      "source_atom": 0,
+      "source_record": 18
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 19,
+      "source_ao_stop": 20,
+      "source_atom": 0,
+      "source_record": 19
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 20,
+      "source_ao_stop": 21,
+      "source_atom": 0,
+      "source_record": 20
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 21,
+      "source_ao_stop": 22,
+      "source_atom": 0,
+      "source_record": 21
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 22,
+      "source_ao_stop": 23,
+      "source_atom": 0,
+      "source_record": 22
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 23,
+      "source_ao_stop": 24,
+      "source_atom": 0,
+      "source_record": 23
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 24,
+      "source_ao_stop": 27,
+      "source_atom": 0,
+      "source_record": 24
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 27,
+      "source_ao_stop": 30,
+      "source_atom": 0,
+      "source_record": 25
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 30,
+      "source_ao_stop": 33,
+      "source_atom": 0,
+      "source_record": 26
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 33,
+      "source_ao_stop": 36,
+      "source_atom": 0,
+      "source_record": 27
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 36,
+      "source_ao_stop": 39,
+      "source_atom": 0,
+      "source_record": 28
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 39,
+      "source_ao_stop": 42,
+      "source_atom": 0,
+      "source_record": 29
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 42,
+      "source_ao_stop": 45,
+      "source_atom": 0,
+      "source_record": 30
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 45,
+      "source_ao_stop": 48,
+      "source_atom": 0,
+      "source_record": 31
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 48,
+      "source_ao_stop": 51,
+      "source_atom": 0,
+      "source_record": 32
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 51,
+      "source_ao_stop": 54,
+      "source_atom": 0,
+      "source_record": 33
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 54,
+      "source_ao_stop": 57,
+      "source_atom": 0,
+      "source_record": 34
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 57,
+      "source_ao_stop": 60,
+      "source_atom": 0,
+      "source_record": 35
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 60,
+      "source_ao_stop": 63,
+      "source_atom": 0,
+      "source_record": 36
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 63,
+      "source_ao_stop": 66,
+      "source_atom": 0,
+      "source_record": 37
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 66,
+      "source_ao_stop": 69,
+      "source_atom": 0,
+      "source_record": 38
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 69,
+      "source_ao_stop": 72,
+      "source_atom": 0,
+      "source_record": 39
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 72,
+      "source_ao_stop": 75,
+      "source_atom": 0,
+      "source_record": 40
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 75,
+      "source_ao_stop": 78,
+      "source_atom": 0,
+      "source_record": 41
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 78,
+      "source_ao_stop": 81,
+      "source_atom": 0,
+      "source_record": 42
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 81,
+      "source_ao_stop": 86,
+      "source_atom": 0,
+      "source_record": 43
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 86,
+      "source_ao_stop": 91,
+      "source_atom": 0,
+      "source_record": 44
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 91,
+      "source_ao_stop": 96,
+      "source_atom": 0,
+      "source_record": 45
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 96,
+      "source_ao_stop": 101,
+      "source_atom": 0,
+      "source_record": 46
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 101,
+      "source_ao_stop": 106,
+      "source_atom": 0,
+      "source_record": 47
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 106,
+      "source_ao_stop": 111,
+      "source_atom": 0,
+      "source_record": 48
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 111,
+      "source_ao_stop": 116,
+      "source_atom": 0,
+      "source_record": 49
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 116,
+      "source_ao_stop": 121,
+      "source_atom": 0,
+      "source_record": 50
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 121,
+      "source_ao_stop": 126,
+      "source_atom": 0,
+      "source_record": 51
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 126,
+      "source_ao_stop": 131,
+      "source_atom": 0,
+      "source_record": 52
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 131,
+      "source_ao_stop": 136,
+      "source_atom": 0,
+      "source_record": 53
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 2,
+      "ncomp": 5,
+      "source_ao_start": 136,
+      "source_ao_stop": 141,
+      "source_atom": 0,
+      "source_record": 54
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 3,
+      "ncomp": 7,
+      "source_ao_start": 141,
+      "source_ao_stop": 148,
+      "source_atom": 0,
+      "source_record": 55
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 3,
+      "ncomp": 7,
+      "source_ao_start": 148,
+      "source_ao_stop": 155,
+      "source_atom": 0,
+      "source_record": 56
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 3,
+      "ncomp": 7,
+      "source_ao_start": 155,
+      "source_ao_stop": 162,
+      "source_atom": 0,
+      "source_record": 57
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 3,
+      "ncomp": 7,
+      "source_ao_start": 162,
+      "source_ao_stop": 169,
+      "source_atom": 0,
+      "source_record": 58
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 3,
+      "ncomp": 7,
+      "source_ao_start": 169,
+      "source_ao_stop": 176,
+      "source_atom": 0,
+      "source_record": 59
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 3,
+      "ncomp": 7,
+      "source_ao_start": 176,
+      "source_ao_stop": 183,
+      "source_atom": 0,
+      "source_record": 60
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 3,
+      "ncomp": 7,
+      "source_ao_start": 183,
+      "source_ao_stop": 190,
+      "source_atom": 0,
+      "source_record": 61
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 3,
+      "ncomp": 7,
+      "source_ao_start": 190,
+      "source_ao_stop": 197,
+      "source_atom": 0,
+      "source_record": 62
+    },
+    {
+      "contraction": 0,
+      "element": "Au",
+      "l": 3,
+      "ncomp": 7,
+      "source_ao_start": 197,
+      "source_ao_stop": 204,
+      "source_atom": 0,
+      "source_record": 63
+    },
+    {
+      "contraction": 0,
+      "element": "H",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 204,
+      "source_ao_stop": 205,
+      "source_atom": 1,
+      "source_record": 0
+    },
+    {
+      "contraction": 0,
+      "element": "H",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 205,
+      "source_ao_stop": 206,
+      "source_atom": 1,
+      "source_record": 1
+    },
+    {
+      "contraction": 0,
+      "element": "H",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 206,
+      "source_ao_stop": 207,
+      "source_atom": 1,
+      "source_record": 2
+    },
+    {
+      "contraction": 0,
+      "element": "H",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 207,
+      "source_ao_stop": 208,
+      "source_atom": 1,
+      "source_record": 3
+    },
+    {
+      "contraction": 0,
+      "element": "H",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 208,
+      "source_ao_stop": 209,
+      "source_atom": 1,
+      "source_record": 4
+    },
+    {
+      "contraction": 0,
+      "element": "H",
+      "l": 0,
+      "ncomp": 1,
+      "source_ao_start": 209,
+      "source_ao_stop": 210,
+      "source_atom": 1,
+      "source_record": 5
+    },
+    {
+      "contraction": 0,
+      "element": "H",
+      "l": 1,
+      "ncomp": 3,
+      "source_ao_start": 210,
+      "source_ao_stop": 213,
+      "source_atom": 1,
+      "source_record": 6
+    }
+  ]
+}

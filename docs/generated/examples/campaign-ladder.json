@@ -1,0 +1,22 @@
+{
+ "id": "campaign-ladder",
+ "command": "catrina-campaign campaign.json --workers 2",
+ "returncode": 0,
+ "seconds": 229.5,
+ "date": "2026-12-07",
+ "excerpt": [
+  "[campaign] nr: started",
+  "[campaign] sfx2c1e: started",
+  "[campaign] nr: done (44.6 s)",
+  "[campaign] sfx2c1e: done (44.6 s)",
+  "[campaign] x2c1e: started",
+  "[campaign] x2c1e: done (184.8 s)"
+ ],
+ "shown": {},
+ "produced": [
+  "auh_ghf_scf.json",
+  "auh_rhf_scf.json",
+  "auh_scf.molden",
+  "campaign_runs"
+ ]
+}

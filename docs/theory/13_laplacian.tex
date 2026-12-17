@@ -1,0 +1,117 @@
+% ------------------------------------------------------------------------------------------
+\chapter{The Laplacian of the density: shells, lone pairs and holes}\label{ch:lapl}
+
+\section{Concentration and depletion}
+The density of an atom decreases monotonically from the nucleus and shows no shells. Its Laplacian
+does: $\nabla^2\rho(\ve r)<0$ where the density is locally concentrated (higher than the average of its
+neighbourhood), $\nabla^2\rho>0$ where it is depleted. Along a radius of a free atom
+$-\nabla^2\rho$ alternates between a concentration and a depletion once per electron shell (for atoms up
+to the fourth row; inner shells of heavier atoms may merge). The outermost concentration is the
+\emph{valence-shell charge concentration} (VSCC). It is convenient to use
+\begin{equation}
+L(\ve r)=-\nabla^2\rho(\ve r),
+\end{equation}
+which is positive where charge is concentrated, so that concentrations are \emph{maxima} of $L$.
+
+\begin{example}[The Laplacian of the hydrogen atom]
+$\rho=e^{-2r}/\pi$ gives $\nabla^2\rho=\frac{1}{r^2}\frac{\dd}{\dd r}\big(r^2\frac{\dd\rho}{\dd r}\big)
+=\frac4\pi\Big(1-\frac1r\Big)e^{-2r}$: negative (concentration) for $r<1\,a_0$, positive beyond. One
+shell, one sign change, at the Bohr radius.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[catrina,width=10cm,height=4.3cm,xlabel={$r$ ($a_0$)},ylabel={},xmin=0.05,xmax=4,ymin=-1.3,ymax=0.4,
+  legend style={font=\scriptsize},legend pos=south east]
+\addplot[very thick,ink,domain=0.05:4,samples=150] {exp(-2*x)/pi}; \addlegendentry{$\rho$}
+\addplot[very thick,cdmin,domain=0.05:4,samples=150] {4/pi*(1-1/x)*exp(-2*x)}; \addlegendentry{$\nabla^2\rho$}
+\addplot[thin,black!50] coordinates {(0,0) (4,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{example}
+
+\section{The critical points of $L$ and the atomic graph}
+In a molecule the VSCC of an atom is no longer uniform: it develops \emph{local maxima} of $L$
+(charge concentrations, CC) in the directions of the bonds and of the lone pairs, and \emph{holes}
+between them. These critical points of $L$, classified like those of $\rho$ by the curvatures of $L$
+\cite{bader1984,bader1990,gillespie2001}, are the Laplacian critical points (LCPs) of CATRINA:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lllX@{}}
+\toprule
+type of $L$ & CATRINA label & colour & meaning\\
+\midrule
+$(3,-3)$ maximum & CC & \cpdot{rosa} & charge concentration: \emph{bonded} (towards a bonded atom) or \emph{nonbonded} (a lone pair); Lewis base site\\
+$(3,-1)$ saddle & saddle (3,$-$1) & \cpdot{sad1} & joins two CCs along the valence shell\\
+$(3,+1)$ saddle & hole (3,+1) & \cpdot{cdcyan} & a minimum of $L$ on the valence-shell surface: a hole in the VSCC; Lewis acid site, where nucleophiles attack\\
+$(3,+3)$ minimum & min (3,+3) & \cpdot{cdmin} & the strongest local depletion, just outside the valence shell\\
+\bottomrule
+\end{tabularx}
+\end{center}
+On the (closed) surface of the VSCC, the CCs, the $(3,-1)$ saddles and the $(3,+1)$ holes are the
+vertices, edges and faces of a polyhedron, the \emph{atomic graph}; for one valence shell Euler's formula
+gives
+\begin{equation}
+V-E+F=2\qquad(V=\#\text{CC},\ E=\#(3,-1),\ F=\#(3,+1)).
+\end{equation}
+For a tetrahedral carbon $V=4$, $E=6$, $F=4$ (a tetrahedron); for the oxygen of water with four CCs
+(two bonded, two nonbonded) $V=4$, $E=5$, $F=3$.
+
+\section{How CATRINA finds them}\label{sec:lcpalgo}
+For each chosen atom $A$ (\cli{-{}-laplacian-cps-atoms}, or the Laplacian CP tool of the viewer):
+\begin{enumerate}[nosep]
+\item $L$ is evaluated along 194 directions (a Fibonacci sphere) on 140 radii, geometrically spaced from
+$0.02\,a_0$ (0.05 for H, He) to $0.75$ of the distance to the nearest nucleus.
+\item Along each ray the local maxima and minima of $L$ are found. Unless the core shells are requested,
+only the outermost maximum (the VSCC) and the minima beyond it are kept as seeds.
+\item Each seed is refined by Newton iterations on $\nabla L=\ve 0$, with $\nabla L$ and the Hessian of $L$
+from central differences of the analytic Laplacian (step $h=10^{-3}r$, between $2\times10^{-4}$ and
+$2\times10^{-3}\,a_0$, $r$ the distance to the nucleus); the step is taken in the eigenbasis of the
+Hessian, so that it converges to critical points of any signature, and directions of (near-)zero
+curvature (along a ring) are not stepped along. A point is accepted when
+$|\nabla L|<10^{-4}\max(1,|L|)/r$.
+\item A converged point is kept if it lies inside the scanned sphere and an ascent of $\rho$ from it ends
+at $A$ (it belongs to the basin of $A$); duplicates are merged.
+\item The type comes from the signs of the eigenvalues of the Hessian of $L$. A CC within $30^\circ$ of a
+bond path of $A$ is \emph{bonded}, otherwise \emph{nonbonded}.
+\item In a linear molecule a point off the axis is a whole circle of critical points; the points found on
+it are fitted to a circle (Kåsa's algebraic fit \cite{kasa1976}) and reported once as a ring.
+\end{enumerate}
+Each point is reported with its distance $r$ to the nucleus, $L$, $\rho$, $|\nabla L|$ (a convergence
+check: below $10^{-6}$), the three curvatures of $L$ and the angle to the nearest bond.
+
+\begin{example}[The valence shell of oxygen in water]\label{ex:lcph2o}
+CATRINA finds for O1 (cc-pVDZ):
+\begin{center}\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+type & $r$ ($a_0$) & $L$ (au) & curvatures of $L$ & where\\
+\midrule
+2 CC (3,$-$3), nonbonded & 0.618 & 7.411 & $-991.5$, $-36.5$, $-18.0$ & lone pairs, $102^\circ$ from the bonds\\
+1 saddle (3,$-$1) & 0.628 & 5.781 & $-828.4$, $-26.3$, $+12.3$ & between the lone pairs\\
+2 saddles (3,$-$1) & 0.683 & 2.816 & $-308.6$, $-17.8$, $+0.71$ & on the O--H bond directions\\
+3 holes (3,+1) & 0.670--0.672 & 1.63--1.79 & $-385$, $+17$, $+20$ & between bonds and lone pairs\\
+\bottomrule
+\end{tabular}
+\end{center}
+On the valence shell ($r\approx0.6$--$0.7\,a_0$): $V-E+F=2-3+3=2$. In the bond directions $L$ is a
+\emph{saddle} with a very small positive curvature ($+0.71$): with this small basis the bonded
+concentrations of oxygen have merged into the saddles between the lone pairs and the holes. With
+larger basis sets the literature reports two bonded maxima as well ($V=4$, $E=5$, $F=3$)
+\cite{bader1984}; this is the kind of basis-set dependence to check before interpreting bonded CCs.
+The points further out ($r=1.0$--$1.4\,a_0$, $L<0$) belong to the depletion region outside the VSCC.
+\end{example}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.72\linewidth]{figures/fig_h2o_L_lcps.pdf}
+\caption{$L=-\nabla^2\rho$ in the plane of water with the Laplacian critical points of the plane (CATRINA
+plane map).}\label{fig:h2oL}
+\end{figure}
+
+\section{Reading the atomic graph chemically}
+\begin{itemize}[nosep]
+\item Nonbonded CCs are the lone pairs of the Lewis and VSEPR models; their number and positions give
+the geometry around the atom (Gillespie's VSEPR from the Laplacian \cite{gillespie2001}).
+\item Electrophiles (protons, metal cations) approach along nonbonded CCs; nucleophiles approach through
+holes, e.g.\ above and below the carbonyl carbon or along the empty $p$ orbital of BH$_3$.
+\item Hydrogen bonds and halogen bonds often align a CC of one molecule with a hole of the other
+(``lock and key'').
+\end{itemize}

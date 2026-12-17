@@ -1,0 +1,19 @@
+{
+ "id": "ibo",
+ "command": "catrina-scf h2o.xyz --basis cc-pVDZ --method rks --xc b3lyp --ibo",
+ "returncode": 0,
+ "seconds": 1.4,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rks/nr it   1  E = -76.362557092020  dE = +0.00e+00  |g| = 1.39e+00",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rks/nr it   9  E = -76.420356162196  dE = -4.69e-13  |g| = 4.79e-08",
+  "IAO charges: O1 -0.6814, H2 +0.3407, H3 +0.3407",
+  "E = -76.420356162196 Eh  converged=True  -> h2o_rks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rks_scf.json",
+  "h2o_scf.molden"
+ ]
+}

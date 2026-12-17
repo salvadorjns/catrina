@@ -1,0 +1,23 @@
+{
+  "aimall_behavioral_reference_required": false,
+  "aimall_behavioral_reference_status": "DISABLED_BY_DESIGN",
+  "aimall_iasviz_count": 0,
+  "convergence_history": [],
+  "ias_final_certificate": null,
+  "memory_residency_metric": "pss",
+  "qtaim_profile": {
+    "basin_cubature": 39.28555894300007,
+    "convergence": 0.00022638100017502438,
+    "ias_surfaces": 9.603766217999691,
+    "outer_shells": 11.190135685000314,
+    "properties": 314.15905118499995,
+    "total": 416.96334307300003,
+    "zero_flux": 0.12982036900029925
+  },
+  "release_revision": "qtaim-soc-118.2.2-dcb-mmfx2c-positive-energy-4c-qtaim",
+  "schema": "qtaim-performance-benchmark-v2",
+  "scientific_status": "PASS_INTERNAL_QC",
+  "script_version": "118.2.2",
+  "stage_pss_p90_mb": {},
+  "stage_rss_p90_mb": {}
+}

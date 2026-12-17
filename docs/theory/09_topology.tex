@@ -1,0 +1,178 @@
+% ------------------------------------------------------------------------------------------
+\chapter{The topology of the density: critical points and the molecular graph}\label{ch:topology}
+
+\section{The gradient field of the density}
+The gradient $\nabla\rho(\ve r)$ points, at every point, in the direction in which the density grows
+fastest. Following it gives \emph{gradient paths} (trajectories of $\nabla\rho$),
+\begin{equation}
+\frac{\dd\ve r(s)}{\dd s}=\frac{\nabla\rho(\ve r)}{|\nabla\rho(\ve r)|},
+\end{equation}
+which start and end only where $\nabla\rho=\ve 0$, at the \emph{critical points}. Almost every path ends
+at a nucleus, the maximum of $\rho$: the set of points whose paths end at the same nucleus is that
+nucleus' \emph{atomic basin}. Basins meet on surfaces through which no path crosses, the
+\emph{zero-flux surfaces} (Chapter~\ref{ch:basins}). This is the whole idea of Bader's Quantum Theory
+of Atoms in Molecules \cite{bader1990}: atoms are regions of space defined by the density alone.
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}
+\begin{axis}[width=13cm,height=9.6cm,axis equal image,xmin=-3.2,xmax=3.2,ymin=-2.4,ymax=2.4,
+  axis lines=none,clip=true]
+\addplot[very thin,black!25] table {data/model_contours.dat};
+\addplot[thin,marigold!80!black] table {data/model_paths.dat};
+\addplot[very thick,cdmin] table {data/model_ias.dat};
+\addplot[ultra thick,ink] table {data/model_bp.dat};
+\addplot[only marks,mark=*,mark size=4pt,red!75] coordinates {(-1,0)};
+\addplot[only marks,mark=*,mark size=3pt,black!40] coordinates {(1,0)};
+\addplot[only marks,mark=*,mark size=2.4pt,bcpgreen] coordinates {(0.2072,0)};
+\node[font=\sffamily\small] at (axis cs:-1,-0.35) {A};
+\node[font=\sffamily\small] at (axis cs:1,-0.33) {B};
+\node[font=\sffamily\scriptsize,bcpgreen!70!black,fill=white,inner sep=1pt] at (axis cs:0.2072,0.28) {BCP};
+\node[font=\sffamily\scriptsize,cdmin,fill=white,inner sep=1pt] at (axis cs:0.2072,1.95) {zero-flux surface};
+\end{axis}
+\end{tikzpicture}
+\caption{The gradient field of a model diatomic density (contours in grey). Gradient paths (orange)
+run from far away into each nucleus; the bond path (black) joins the nuclei through the bond critical
+point (green); the paths that end at the BCP (blue) form the zero-flux surface that separates the
+basins of A and B. The heavier atom A has the larger basin, and the BCP is displaced towards B.}
+\label{fig:gradfield}
+\end{figure}
+
+\section{Critical points}
+At a critical point $\ve r_c$, $\nabla\rho(\ve r_c)=\ve 0$. Its character is given by the Hessian
+\begin{equation}
+\mathsf H(\ve r_c)=\begin{pmatrix}
+\partial_x^2\rho&\partial_x\partial_y\rho&\partial_x\partial_z\rho\\
+\partial_y\partial_x\rho&\partial_y^2\rho&\partial_y\partial_z\rho\\
+\partial_z\partial_x\rho&\partial_z\partial_y\rho&\partial_z^2\rho\end{pmatrix},\qquad
+\mathsf H\ve e_k=\lambda_k\ve e_k,\quad \lambda_1\le\lambda_2\le\lambda_3,
+\end{equation}
+whose eigenvalues are the \emph{curvatures} of $\rho$ along the principal axes $\ve e_k$ and whose
+trace is the Laplacian, $\nabla^2\rho=\lambda_1+\lambda_2+\lambda_3$. The \emph{rank} $\omega$ is the
+number of non-zero curvatures and the \emph{signature} $\sigma$ the sum of their signs; a stable
+critical point has $\omega=3$ and is labelled $(3,\sigma)$.
+
+\begin{table}[h]\centering\small
+\caption{The four kinds of non-degenerate critical point.}\label{tab:cptypes}
+\begin{tabularx}{\linewidth}{@{}llllX@{}}
+\toprule
+$(\omega,\sigma)$ & curvatures & name & CATRINA label & meaning\\
+\midrule
+$(3,-3)$ & $-,-,-$ & maximum: nuclear or non-nuclear attractor & NCP / NNA & one per atomic basin\\
+$(3,-1)$ & $-,-,+$ & bond critical point & BCP & a bond path and a zero-flux surface start here\\
+$(3,+1)$ & $-,+,+$ & ring critical point & RCP & inside a ring of bond paths\\
+$(3,+3)$ & $+,+,+$ & cage critical point & CCP & local minimum, inside a cage\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[scale=0.95]
+\tikzset{pan/.style={draw=black!30},lev/.style={thick,cdmin!80!black}}
+\foreach \k/\t in {0/{$(3,-3)$: maximum},1/{$(3,-1)$: BCP (saddle)},2/{$(3,+1)$: RCP},3/{$(3,+3)$: minimum}}{
+  \begin{scope}[xshift=\k*4cm]
+  \draw[pan] (-1.5,-1.5) rectangle (1.5,1.5); \node[font=\sffamily\scriptsize] at (0,1.8) {\t};
+  \clip (-1.5,-1.5) rectangle (1.5,1.5);
+  \ifnum\k=0 \foreach \r in {0.3,0.6,0.9,1.2,1.5}{\draw[lev,dashed] (0,0) circle (\r);} \fill[red!70] (0,0) circle (2.5pt);\fi
+  \ifnum\k=3 \foreach \r in {0.3,0.6,0.9,1.2,1.5}{\draw[lev] (0,0) circle (\r);} \fill[cdmin] (0,0) circle (2.5pt);\fi
+  \ifnum\k=1
+    \foreach \c in {0.15,0.45,0.9}{\draw[lev] plot[domain=-1.6:1.6,samples=50] ({sqrt(\c)*cosh(\x)},{sqrt(\c)*sinh(\x)});
+                                   \draw[lev] plot[domain=-1.6:1.6,samples=50] ({-sqrt(\c)*cosh(\x)},{sqrt(\c)*sinh(\x)});
+                                   \draw[lev,dashed] plot[domain=-1.6:1.6,samples=50] ({sqrt(\c)*sinh(\x)},{sqrt(\c)*cosh(\x)});
+                                   \draw[lev,dashed] plot[domain=-1.6:1.6,samples=50] ({sqrt(\c)*sinh(\x)},{-sqrt(\c)*cosh(\x)});}
+    \draw[ultra thick,ink,-{Stealth}] (0.15,0)--(1.4,0); \draw[ultra thick,ink,-{Stealth}] (-0.15,0)--(-1.4,0);
+    \fill[bcpgreen] (0,0) circle (2.5pt);\fi
+  \ifnum\k=2
+    \foreach \c in {0.15,0.45,0.9}{\draw[lev,dashed] plot[domain=-1.6:1.6,samples=50] ({sqrt(\c)*cosh(\x)},{sqrt(\c)*sinh(\x)});
+                                   \draw[lev,dashed] plot[domain=-1.6:1.6,samples=50] ({-sqrt(\c)*cosh(\x)},{sqrt(\c)*sinh(\x)});
+                                   \draw[lev] plot[domain=-1.6:1.6,samples=50] ({sqrt(\c)*sinh(\x)},{sqrt(\c)*cosh(\x)});
+                                   \draw[lev] plot[domain=-1.6:1.6,samples=50] ({sqrt(\c)*sinh(\x)},{-sqrt(\c)*cosh(\x)});}
+    \fill[red!70!black] (0,0) circle (2.5pt);\fi
+  \end{scope}}
+\end{tikzpicture}
+\caption{Two-dimensional cuts through the four kinds of critical point (solid contours: $\rho$ above
+its value at the CP; dashed: below). At a BCP $\rho$ is a minimum along the bond path (arrows: the two
+gradient paths that leave the BCP uphill, towards the nuclei) and a maximum perpendicular to it.}\label{fig:cptypes}
+\end{figure}
+
+\section{The Poincaré--Hopf relation}
+For an isolated molecule the numbers of critical points obey
+\begin{equation}
+n-b+r-c=1,
+\end{equation}
+with $n$ the nuclear and non-nuclear attractors, $b$ the BCPs, $r$ the RCPs and $c$ the CCPs (a
+consequence of the topology of a function that vanishes at infinity). CATRINA accepts a set of
+critical points only if it satisfies the relation; otherwise a point is missing (usually an RCP or
+CCP in a strained ring) and the search is extended.
+
+\begin{example}[The critical points of water]\label{ex:watercps}
+\begin{center}\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+CP & type & $\rho$ & $\nabla^2\rho$ & $\lambda_1$ & $\lambda_2$ & $\lambda_3$\\
+\midrule
+NCP\_0005 & (3,$-$3) at O1 & 296.977 & $-2.84\times10^{6}$ & $-9.46\times10^{5}$ & $-9.46\times10^{5}$ & $-9.46\times10^{5}$\\
+NCP\_0003 & (3,$-$3) near H2 & 0.379942 & $-10.3176$ & $-3.9917$ & $-3.9668$ & $-2.3591$\\
+NCP\_0004 & (3,$-$3) near H3 & 0.379942 & $-10.3176$ & $-3.9917$ & $-3.9668$ & $-2.3591$\\
+BCP\_0001 & (3,$-$1) O1--H3 & 0.362256 & $-2.3655$ & $-1.9015$ & $-1.8550$ & $+1.3910$\\
+BCP\_0002 & (3,$-$1) O1--H2 & 0.362256 & $-2.3655$ & $-1.9015$ & $-1.8550$ & $+1.3910$\\
+\bottomrule
+\end{tabular}
+\end{center}
+$n-b+r-c=3-2+0-0=1$. Each BCP has two negative curvatures (perpendicular to the bond) and one
+positive (along it); the sum is the Laplacian ($-1.9015-1.8550+1.3910=-2.3655$). The oxygen maximum is
+at the nucleus; the hydrogen maxima are displaced (Example~\ref{ex:ncpshift}).
+\end{example}
+
+\section{How CATRINA finds the critical points}\label{sec:cpsearch}
+\begin{enumerate}
+\item \textbf{Seeds} are placed at the nuclei, along every internuclear line (pair seeds), at the
+      centroids of atom triads and quadruples (ring and cage candidates), and on shells around
+      the atoms.
+\item Each seed is converged by damped Newton iterations
+      $\ve x_{k+1}=\ve x_k-\eta_k\,(\nabla\nabla\rho)^{-1}\nabla\rho$ (least-squares solution of
+      $\nabla\rho=\ve 0$ with a trust region), in parallel worker processes.
+\item Converged points are classified, de-duplicated and rejected if spurious (non-finite,
+      residual gradient too large, inside the nuclear guard radius without being the nucleus).
+\item Every BCP is connected to its two attractors by the two gradient paths that leave it along
+      $\pm\ve e_3$ (the eigenvector of $\lambda_3>0$) --- the bond path. The pair of atoms
+      reached defines the bond.
+\end{enumerate}
+The certified inventory is cached and its positions are re-verified on the field when reused.
+
+
+
+\section{Bond paths and the molecular graph}\label{sec:bondpaths}
+From each BCP two gradient paths leave along $\pm\ve e_3$ (the eigenvector of the positive curvature)
+and climb to two attractors. Their union is the \emph{bond path}; the set of bond paths is the
+\emph{molecular graph}, CATRINA's 3D picture of the molecule. Two atoms linked by a bond path are
+\emph{bonded} in QTAIM: their basins share an interatomic surface. CATRINA integrates the paths with an
+adaptive Runge--Kutta method and reports
+\begin{itemize}[nosep]
+\item the bond-path length $R_{\rm bp}$ (the length of the curve, $\ge R_{AB}$),
+\item the internuclear distance $R_{AB}$ and the difference $R_{\rm bp}-R_{AB}$, which measures how much
+the path is curved (strained rings, ``banana'' bonds: up to several hundredths of a bohr),
+\item the distances of the BCP to the two nuclei ($d_1$, $d_2$): the BCP lies closer to the less
+electronegative atom.
+\end{itemize}
+\begin{example}[The O--H bond path of water]
+$R_{\rm bp}=1.810185\,a_0$, $R_{AB}=1.809934\,a_0$, difference $2.5\times10^{-4}\,a_0$ (a slightly curved
+path: the displaced hydrogen maximum pulls it off the line). The BCP is $1.4698\,a_0$ from O and
+$0.3403\,a_0$ from H: the oxygen basin extends over $81\,\%$ of the bond.
+\end{example}
+
+\section{Degenerate critical points: critical rings of linear molecules}\label{sec:critrings}
+In a linear molecule ($\mathrm{C}_{\infty v}$ or $\mathrm{D}_{\infty h}$) the density has cylindrical symmetry.
+A critical point that is not on the axis is not isolated: by symmetry the whole circle around the axis
+through it is critical. It has one zero curvature (along the circle), rank 2, and is a \emph{critical
+ring}. CATRINA finds them by searching the two-dimensional function $\rho(r,z)$ in the meridian plane
+($r$ the distance to the axis) and reports them (\cli{critical\_rings.json}) with their radius, height
+$z$, density and Laplacian; they are drawn as circles in the 3D view. In the molecular graph of a linear
+molecule a ring of saddles plays the role of the BCP when the bond critical point is not on the axis.
+
+\section{Structural stability}
+A critical point of rank 3 is stable: a small change of the geometry or of the basis moves it but does
+not destroy it. Two critical points of adjacent types (a nucleus and a BCP, a BCP and an RCP) can
+approach and annihilate in a \emph{fold catastrophe}. CATRINA measures, for each pair of neighbouring
+critical points, their distance and the difference of $\rho$ between them, and warns when they are
+close to coalescing (Example~\ref{ex:ncpshift}): conclusions that depend on such a pair (a bond that
+appears or disappears) are fragile.

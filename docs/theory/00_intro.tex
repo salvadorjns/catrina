@@ -1,0 +1,50 @@
+% ------------------------------------------------------------------------------------------
+\chapter{The road from the molecule to the atoms}\label{ch:road}
+This part explains every quantity CATRINA computes: what it is, the equation that defines it, how
+the program evaluates it, with which approximations and checks, and a worked example with real
+numbers from a CATRINA run. The examples use one molecule throughout, water at the experimental
+geometry, so that each number can be followed from chapter to chapter. Its calculation
+(Dirac--Coulomb--Breit Hartree--Fock, cc-pVDZ basis, Gaussian nuclei) takes about a minute on a
+laptop; the numbers can be reproduced with \cli{catrina-engine h2o.gbw}.
+
+Figure~\ref{fig:road} is the map of the road. Each box is a chapter.
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[
+  box/.style={draw=ink!70,rounded corners=2pt,fill=#1,minimum height=9mm,text width=3.25cm,align=center,
+              font=\sffamily\footnotesize},
+  box/.default=white,
+  arr/.style={-{Stealth[length=2.2mm]},thick,ink!70},
+  node distance=6mm and 7mm]
+\node[box=marigold!12] (geo) {Geometry, charge, multiplicity\\ (XYZ, builder, SMILES)};
+\node[box=marigold!12,right=of geo] (orca) {ORCA: basis set and\\ starting orbitals (\cli{.gbw})\\ Ch.~\ref{ch:twocomp}, \ref{ch:basis}};
+\node[box=cdcyan!12,right=of orca] (dhf) {4c Dirac--Coulomb--Breit\\ Hartree--Fock\\ Ch.~\ref{ch:hamiltonian}, \ref{ch:dirac}, \ref{ch:scf}};
+\node[box=cdcyan!12,below=of dhf] (x2c) {MMF-X2C decoupling:\\ the electronic density\\ Ch.~\ref{ch:scf}};
+\node[box=cdcyan!12,left=of x2c] (corr) {optional correlation:\\ MP2, CISD, CC, CASCI\\ Ch.~\ref{ch:correlation}, \ref{ch:corrqtaim}};
+\node[box=cdcyan!12,left=of corr] (fields) {$\rho$, $\nabla\rho$, $\nabla^2\rho$, $G$, $K$, $V$, $H$, ELF\\ Ch.~\ref{ch:density}};
+\node[box=rosa!10,below=of fields] (cp) {critical points, bond paths,\\ molecular graph\\ Ch.~\ref{ch:topology}, \ref{ch:cpdesc}};
+\node[box=rosa!10,right=of cp] (ias) {zero-flux surfaces,\\ atomic basins, quadrature\\ Ch.~\ref{ch:basins}};
+\node[box=rosa!10,right=of ias] (props) {$N$, $q$, $\lambda$, $\delta$, $V_{0.001}$,\\ $\mu$, $G(\Omega)$, $T(\Omega)$\\ Ch.~\ref{ch:atomic}};
+\node[box=bcpgreen!12,below=of cp] (lap) {Laplacian topology,\\ VSCC, atomic graph\\ Ch.~\ref{ch:lapl}};
+\node[box=bcpgreen!12,right=of lap] (planes) {plane maps, gradient paths,\\ 3D overlays\\ Ch.~\ref{ch:planes}};
+\node[box=bcpgreen!12,right=of planes] (cubes) {cube files, isosurfaces,\\ tables\\ Ch.~\ref{ch:cubes}, \ref{ch:tables}};
+\draw[arr] (geo)--(orca); \draw[arr] (orca)--(dhf); \draw[arr] (dhf)--(x2c); \draw[arr] (x2c)--(corr);
+\draw[arr] (corr)--(fields); \draw[arr] (x2c.south) to[bend left=12] (fields.south east);
+\draw[arr] (fields)--(cp); \draw[arr] (cp)--(ias); \draw[arr] (ias)--(props);
+\draw[arr] (fields.south west) to[bend right=30] (lap.north west); \draw[arr] (cp)--(planes); \draw[arr] (fields.south east) -- (cubes.north west);
+\end{tikzpicture}
+\caption{What CATRINA does, and where each step is explained.}\label{fig:road}
+\end{figure}
+
+\paragraph{How to read the equations.} Atomic units are used throughout (Chapter~\ref{ch:units}).
+Bold symbols are vectors ($\ve r$, $\ve R_A$); $\hat{\ve u}$ is a unit vector; electrons are labelled
+$i,j$, nuclei $A,B$, basis functions $\mu,\nu,\kappa,\lambda$, occupied spinors $i,j$ and virtual
+spinors $a,b$. $\Omega$ (or $\Omega_A$) is the atomic basin of atom $A$; the integral of a property
+over it is written $P(\Omega)$ or $P(A)$. $\tr$ is the trace of a matrix, $\dagger$ the conjugate
+transpose, $\re$ the real part.
+
+\paragraph{Where the numbers of the examples come from.} Every number printed in an example box was
+produced by CATRINA~1.0 for the water molecule of Example~\ref{ex:water-geometry} and can be found in
+the result files (\cli{atomic\_properties.csv}, \cli{critical\_point\_properties.csv},
+\cli{laplacian\_cps/laplacian\_cps.json}, \cli{pair\_DI.csv}) or in the cache files named in the
+example. Numbers computed by hand in the examples are rounded in the last digit shown.

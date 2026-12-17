@@ -1,0 +1,23 @@
+{
+ "id": "elf-basins",
+ "command": "catrina-scf h2o.xyz --basis cc-pVDZ --method rks --xc b3lyp --elf-basins",
+ "returncode": 0,
+ "seconds": 219.0,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rks/nr it   1  E = -76.362557092020  dE = +0.00e+00  |g| = 1.39e+00",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rks/nr it   9  E = -76.420356162196  dE = -4.69e-13  |g| = 4.79e-08",
+  "ELF basin V(O1)          population 2.267 e   ELF(attractor) 0.928",
+  "ELF basin V(O1,H3)       population 1.654 e   ELF(attractor) 0.998",
+  "ELF basin C(O1)          population 2.161 e   ELF(attractor) 1.000",
+  "ELF basin V(O1,H2)       population 1.651 e   ELF(attractor) 0.998",
+  "ELF basin V(O1)          population 2.267 e   ELF(attractor) 0.928",
+  "E = -76.420356162196 Eh  converged=True  -> h2o_rks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rks_scf.json",
+  "h2o_scf.molden"
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "values": {
+  "e_casscf": -76.03704207129934,
+  "e2_nevpt2": -0.07728184968936266
+ },
+ "source": "PySCF mcscf.CASSCF and mrpt.NEVPT (SC-NEVPT2)",
+ "independence": "E2: shares libcint and basis; spin-adapted vs spinor determinant algorithms"
+}

@@ -1,0 +1,17 @@
+{
+ "id": "auh-x2c1e",
+ "command": "catrina-scf auh.xyz --basis dyall-v2z --conv 1e-6 --method gks --xc pbe0 --hamiltonian x2c1e",
+ "returncode": 0,
+ "seconds": 162.2,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF gks/x2c1e it   1  E = -19002.666761494012  dE = +0.00e+00  |g| = 8.89e+01",
+  "   ... 7 more SCF iterations ...",
+  "native SCF gks/x2c1e it   9  E = -19035.243251372871  dE = -8.35e-08  |g| = 5.86e-06",
+  "E = -19035.243251372871 Eh  converged=True  -> auh_gks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "auh_gks_scf.json"
+ ]
+}

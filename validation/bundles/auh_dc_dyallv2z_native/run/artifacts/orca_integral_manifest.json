@@ -1,0 +1,123 @@
+{
+  "available": true,
+  "cache_path": "/home/claude/work/auh_work/auh_calc/SCF/ORCA/orca_integrals_auh_d2715db695d33c1c.h5",
+  "config_sha256": "d2715db695d33c1c03ee77a21c79f8d6e78f75d83cc755e13f533280d8e6520c",
+  "datasets": {
+    "H_NR": "one_e/H_NR",
+    "S": "one_e/S",
+    "T": "one_e/T",
+    "V": "one_e/V",
+    "rel_H": "one_e_rel/H",
+    "rel_S": "one_e_rel/S",
+    "rel_T": "one_e_rel/T",
+    "rel_V": "one_e_rel/V"
+  },
+  "integral_mode": "auto",
+  "metadata": {
+    "cache_created_utc": "2026-12-04T02:08:50.939569+00:00",
+    "config": {
+      "1elIntegrals": [
+        "H",
+        "S",
+        "T",
+        "V"
+      ],
+      "Basisset": true,
+      "JSONFormats": [
+        "json",
+        "bson"
+      ],
+      "MOCoefficients": true
+    },
+    "config_sha256": "d2715db695d33c1c03ee77a21c79f8d6e78f75d83cc755e13f533280d8e6520c",
+    "dataset_integrity": {
+      "H_NR": {
+        "dtype": "float64",
+        "path": "one_e/H_NR",
+        "sha256": "912a59395fcd46d1b98f8a1d1c224bbc51669dec0583a1f8665352955cd8cded",
+        "shape": [
+          213,
+          213
+        ]
+      },
+      "S": {
+        "dtype": "float64",
+        "path": "one_e/S",
+        "sha256": "39593b443f317ee33277e0a967d20520d4463391d4e0929ebd52eb3985fb9b82",
+        "shape": [
+          213,
+          213
+        ]
+      },
+      "T": {
+        "dtype": "float64",
+        "path": "one_e/T",
+        "sha256": "0c0d3a40aa92fae483c272d0c6e960553a41350f7f40f56b870057642e05a222",
+        "shape": [
+          213,
+          213
+        ]
+      },
+      "V": {
+        "dtype": "float64",
+        "path": "one_e/V",
+        "sha256": "e726939454d09ad289133c78d34d2aeff9f62c941662f633b7a0263ad7a0bd86",
+        "shape": [
+          213,
+          213
+        ]
+      },
+      "rel_H": {
+        "dtype": "float64",
+        "path": "one_e_rel/H",
+        "sha256": "912a59395fcd46d1b98f8a1d1c224bbc51669dec0583a1f8665352955cd8cded",
+        "shape": [
+          213,
+          213
+        ]
+      },
+      "rel_S": {
+        "dtype": "float64",
+        "path": "one_e_rel/S",
+        "sha256": "39593b443f317ee33277e0a967d20520d4463391d4e0929ebd52eb3985fb9b82",
+        "shape": [
+          213,
+          213
+        ]
+      },
+      "rel_T": {
+        "dtype": "float64",
+        "path": "one_e_rel/T",
+        "sha256": "0c0d3a40aa92fae483c272d0c6e960553a41350f7f40f56b870057642e05a222",
+        "shape": [
+          213,
+          213
+        ]
+      },
+      "rel_V": {
+        "dtype": "float64",
+        "path": "one_e_rel/V",
+        "sha256": "e726939454d09ad289133c78d34d2aeff9f62c941662f633b7a0263ad7a0bd86",
+        "shape": [
+          213,
+          213
+        ]
+      }
+    },
+    "generated_json": "/home/claude/work/auh_work/auh.json",
+    "generated_json_sha256": "361b81fde21486df76f3f10354b915f344ca419449a76d2f00f43de906e06c77",
+    "integral_mode": "auto",
+    "orca_executable": "orca_2json",
+    "orca_version": "unknown",
+    "schema": "orca-integral-manifest-v1",
+    "source_gbw": "/home/claude/work/auh_work/auh.json",
+    "source_gbw_sha256": "361b81fde21486df76f3f10354b915f344ca419449a76d2f00f43de906e06c77",
+    "source_method": "NR"
+  },
+  "orca_executable": "orca_2json",
+  "orca_version": "unknown",
+  "schema": "orca-integral-cache-v1",
+  "source_gbw": "/home/claude/work/auh_work/auh.json",
+  "source_gbw_sha256": "361b81fde21486df76f3f10354b915f344ca419449a76d2f00f43de906e06c77",
+  "source_method": "NR"
+}

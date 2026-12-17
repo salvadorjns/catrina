@@ -49,19 +49,21 @@ def _light():
 
 
 # ------------------------------------------------------------------------------------------------ X2C
-def x2c1e_hcore(t, v, w, s, c):
-    """Exact-decoupling one-electron Hamiltonian from the restricted-kinetic-balance Dirac matrix."""
+def x2c1e_hcore(t, v, w, s, c, b=None):
+    """Exact-decoupling one-electron Hamiltonian from the restricted-kinetic-balance Dirac matrix. b: an extra
+    large-small block (e.g. the QED magnetic form-factor term), the small-large block being its adjoint."""
     n = s.shape[0]
-    H = np.zeros((2 * n, 2 * n), dtype=np.result_type(t, v, w))
+    H = np.zeros((2 * n, 2 * n), dtype=np.result_type(t, v, w, b if b is not None else t))
     M = np.zeros_like(H)
-    H[:n, :n] = v; H[:n, n:] = t; H[n:, :n] = t; H[n:, n:] = w * (0.25 / c ** 2) - t
+    tls = t if b is None else t + b
+    H[:n, :n] = v; H[:n, n:] = tls; H[n:, :n] = tls.conj().T; H[n:, n:] = w * (0.25 / c ** 2) - t
     M[:n, :n] = s; M[n:, n:] = t * (0.5 / c ** 2)
     e, a = scipy.linalg.eigh(H, M)
     A, B = a[:n, n:], a[n:, n:]                  # positive-energy (electronic) solutions
     X = np.linalg.solve(A.T, B.T).T
     st = s + X.conj().T @ t @ X * (0.5 / c ** 2)
     R = _rmat(s, st)
-    hfw = v + t @ X + X.conj().T @ t + X.conj().T @ (w * (0.25 / c ** 2) - t) @ X
+    hfw = v + tls @ X + X.conj().T @ tls.conj().T + X.conj().T @ (w * (0.25 / c ** 2) - t) @ X
     return R.conj().T @ hfw @ R, X, R
 
 
@@ -83,6 +85,20 @@ def _sigma_dot(mat4):
     out[:n, n:] = 1j * (Mx - 1j * My)
     out[n:, :n] = 1j * (Mx + 1j * My)
     return out
+
+
+def _magnetic(nuclear_model, spin_free=False):
+    """Large-small block of the FG magnetic QED term of an explicit nuclear model (None when absent)."""
+    if nuclear_model is None or not getattr(nuclear_model, "magnetic", False):
+        return None
+    return nuclear_model.magnetic_ls(spin_free=spin_free)
+
+
+def _no_magnetic(nuclear_model, ham):
+    if nuclear_model is not None and getattr(nuclear_model, "magnetic", False):
+        raise ValueError(f"the Flambaum-Ginges magnetic self-energy term couples the large and small components; it "
+                         f"is available with X2C (sfx2c1e, x2c1e, x2c1e-snso) and four-component DHF/DKS, not with "
+                         f"{ham}. Use another Hamiltonian, or self-energy without the magnetic term.")
 
 
 def _nuclear_ops(mol, nuclear_model=None):
@@ -153,8 +169,9 @@ def _one_electron_basis(mol, hamiltonian: str, spin_orbital: bool, nuclear_model
         h = t + v
     elif ham in ("sfx2c1e", "sfx2c"):
         w = mol.intor_symmetric("int1e_pnucp") if W4 is None else W4[3]
-        h = x2c1e_hcore(t, v, w, s, c)[0]
+        h = x2c1e_hcore(t, v, w, s, c, b=_magnetic(nuclear_model, spin_free=True))[0]
     elif ham in ("zora", "zora-so"):
+        _no_magnetic(nuclear_model, ham)
         from catrina.zora_pauli import zora_hcore
         if ham == "zora-so" and not spin_orbital:
             raise ValueError("spin-orbit ZORA needs the generalized (two-component) SCF: method ghf or gks")
@@ -168,9 +185,11 @@ def _one_electron_basis(mol, hamiltonian: str, spin_orbital: bool, nuclear_model
         T, V, S = (scipy.linalg.block_diag(m, m) for m in (t, v, s))
         W4 = np.array(mol.intor("int1e_spnucsp") if W4 is None else W4, copy=True)
         W4[:3] *= snso_factors(mol)[None]                # spin-orbit components only
-        h = x2c1e_hcore(T.astype(complex), V.astype(complex), _sigma_dot(W4), S.astype(complex), c)[0]
+        h = x2c1e_hcore(T.astype(complex), V.astype(complex), _sigma_dot(W4), S.astype(complex), c,
+                        b=_magnetic(nuclear_model))[0]
         return h, S
     elif ham in ("dkh1", "dkh2"):
+        _no_magnetic(nuclear_model, ham)
         from catrina.dkh import dkh_hcore
         h = dkh_hcore(mol, int(ham[-1]), nuclear_model)
     elif ham in ("x2c1e", "x2c"):
@@ -178,7 +197,7 @@ def _one_electron_basis(mol, hamiltonian: str, spin_orbital: bool, nuclear_model
             raise ValueError("spin-orbit X2C needs the generalized (two-component) SCF: method ghf or gks")
         T, V, S = (scipy.linalg.block_diag(m, m) for m in (t, v, s))
         W = _sigma_dot(mol.intor("int1e_spnucsp") if W4 is None else W4)
-        h = x2c1e_hcore(T.astype(complex), V.astype(complex), W, S.astype(complex), c)[0]
+        h = x2c1e_hcore(T.astype(complex), V.astype(complex), W, S.astype(complex), c, b=_magnetic(nuclear_model))[0]
         return h, S
     else:
         raise ValueError(f"unknown one-electron Hamiltonian {hamiltonian!r}")
@@ -194,6 +213,7 @@ def decoupling_spin_orbital(mol, hamiltonian: str, nuclear_model=None, picture_c
     large component C_L = R C2, small component C_S = X R C2, the small-component basis being the RKB
     functions (sigma.p) chi / (2c). For the spin-free variant X and R are spin-diagonal (X (x) 1)."""
     ham = hamiltonian.lower()
+    orig = "sfx2c1e" if ham in ("sfx2c1e", "sfx2c") else ham
     if ham == "nr" or (not picture_change and ham in ("dkh1", "dkh2", "zora", "zora-so")):
         return None
     s = mol.intor_symmetric("int1e_ovlp")
@@ -210,14 +230,15 @@ def decoupling_spin_orbital(mol, hamiltonian: str, nuclear_model=None, picture_c
         # the DKH1/DKH2 Hamiltonian itself (documented as such in the state provenance).
         ham = "sfx2c1e"
     if ham in ("sfx2c1e", "sfx2c"):
-        _, X, R = x2c1e_hcore(t, v, mol.intor_symmetric("int1e_pnucp") if W4 is None else W4[3], s, c)
+        _, X, R = x2c1e_hcore(t, v, mol.intor_symmetric("int1e_pnucp") if W4 is None else W4[3], s, c,
+                              b=_magnetic(nuclear_model, spin_free=True) if orig == "sfx2c1e" else None)
         return scipy.linalg.block_diag(X, X).astype(complex), scipy.linalg.block_diag(R, R).astype(complex)
     T, V, S = (scipy.linalg.block_diag(m, m).astype(complex) for m in (t, v, s))
     W4 = np.array(mol.intor("int1e_spnucsp") if W4 is None else W4, copy=True)
     if ham == "x2c1e-snso":
         from catrina.zora_pauli import snso_factors
         W4[:3] *= snso_factors(mol)[None]
-    _, X, R = x2c1e_hcore(T, V, _sigma_dot(W4), S, c)
+    _, X, R = x2c1e_hcore(T, V, _sigma_dot(W4), S, c, b=_magnetic(nuclear_model))
     return X, R
 
 

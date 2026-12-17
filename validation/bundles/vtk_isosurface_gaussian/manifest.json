@@ -1,0 +1,33 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "vtk_isosurface_gaussian",
+ "created": "2026-12-03T22:32:23.874711+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 1.88,
+ "status": "PASS",
+ "system": "exp(-r^2) on a 61^3 grid, isovalue 0.1",
+ "observable": "isosurface volume and area (A^3, A^2)",
+ "independence": "E3: analytic",
+ "comparisons": [
+  {
+   "name": "volume",
+   "value": 2.167952204041341,
+   "reference": 2.1687802077792804,
+   "tol": 0.02168780207779281,
+   "unit": "A^3",
+   "abs_error": 0.0008280037379395644,
+   "pass": true
+  },
+  {
+   "name": "area",
+   "value": 8.107532440160156,
+   "reference": 8.102663787629387,
+   "tol": 0.08102663787629388,
+   "unit": "A^2",
+   "abs_error": 0.004868652530769069,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

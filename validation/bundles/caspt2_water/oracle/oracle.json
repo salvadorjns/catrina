@@ -1,0 +1,7 @@
+{
+ "values": {
+  "E2": -0.07639491471360518
+ },
+ "source": "PySCF 2.15.0 mrpt.caspt2 (spin-adapted IC-CASPT2)",
+ "independence": "E2: shares libcint, basis and the CASSCF orbitals; different algorithm (RDM-based spin-adapted vs determinant-space spinor)"
+}

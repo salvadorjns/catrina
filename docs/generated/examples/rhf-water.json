@@ -1,0 +1,18 @@
+{
+ "id": "rhf-water",
+ "command": "catrina-scf h2o.xyz --basis cc-pVDZ --method rhf",
+ "returncode": 0,
+ "seconds": 0.8,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+  "E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

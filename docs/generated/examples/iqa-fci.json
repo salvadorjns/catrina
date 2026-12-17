@@ -1,0 +1,28 @@
+{
+ "id": "iqa-fci",
+ "command": "catrina-scf lih.xyz --basis 6-31G --method rhf --iqa qtaim --iqa-wavefunction fci",
+ "returncode": 0,
+ "seconds": 95.5,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -7.748126999667  dE = +0.00e+00  |g| = 1.72e-01",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rhf/nr it   9  E = -7.979274375089  dE = -8.21e-13  |g| = 2.65e-08",
+  "IQA/QTAIM: 36871 grid points traced to their attractors in 0.3 s (0 without an attractor -> nearest nucleus)",
+  "IQA: classical Coulomb by multicentre Poisson (99820 points, lmax 16) in 15.3 s",
+  "IQA (qtaim, FCI (spin-traced RDMs)): E_IQA = -7.99828419 Eh, reference -7.99828450 Eh, closure error +3.16e-07 Eh",
+  "IQA (qtaim; FCI (spin-traced RDMs))",
+  "  atom          N         q              T          L           E_self",
+  "   Li1    2.12656  +0.87344       7.396421   2.86e-04      -7.24917293",
+  "    H2    1.87344  -0.87344       0.635601  -2.89e-04      -0.48318916",
+  "    pair          E_int   kcal/mol         V_cl         V_xc       DI",
+  "  Li1-H2      -0.265922    -166.87     1.244248    -0.041678   0.2539",
+  "E_IQA = -7.99828419 Eh; reference -7.99828450 Eh; closure error +3.16e-07 Eh",
+  "E = -7.979274375089 Eh  converged=True  -> lih_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "lih_rhf_scf.json",
+  "lih_scf.molden"
+ ]
+}

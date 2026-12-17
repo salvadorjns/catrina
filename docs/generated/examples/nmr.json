@@ -1,0 +1,21 @@
+{
+ "id": "nmr",
+ "command": "catrina-scf h2o.xyz --basis cc-pVDZ --method rhf --nmr",
+ "returncode": 0,
+ "seconds": 2.7,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+  "NMR shielding O1: 347.649 ppm",
+  "NMR shielding H2: 31.360 ppm",
+  "NMR shielding H3: 31.360 ppm",
+  "E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

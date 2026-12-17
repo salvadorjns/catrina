@@ -1,0 +1,25 @@
+{
+ "id": "excited-open-shell",
+ "command": "catrina-scf oh.xyz --basis aug-cc-pVDZ --method uhf --multiplicity 2 --excited 4",
+ "returncode": 0,
+ "seconds": 11.5,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF uhf/nr it   1  E = -75.139490930329  dE = +0.00e+00  |g| = 5.30e-01",
+  "   ... 11 more SCF iterations ...",
+  "native SCF uhf/nr it  13  E = -75.403644115570  dE = -8.53e-13  |g| = 2.76e-08",
+  "matrix-free RPA: 4 roots, 15 iterations (10.0 s)",
+  "1 root(s) below 1e-4 Eh dropped (rotations within a degenerate open-shell ground state, e.g. the pi components of a 2Pi state)",
+  "excited state 1: 4.5064 eV (275.1 nm)  f = 0.00195",
+  "excited state 2: 8.3841 eV (147.9 nm)  f = 0.01017",
+  "excited state 3: 9.7057 eV (127.7 nm)  f = 0.03141",
+  "E = -75.403644115570 Eh  converged=True  -> oh_uhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "oh_scf.molden",
+  "oh_uhf_scf.json",
+  "oh_uvvis.csv",
+  "oh_uvvis.png"
+ ]
+}

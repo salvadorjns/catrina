@@ -1,0 +1,26 @@
+{
+ "id": "qtaim-maps-cubes",
+ "command": "catrina-engine h2o.xyz --basis cc-pVDZ --laplacian-cps-atoms all --cube-properties rho,laplacian --laplacian-plane atoms:O1,H2,H3",
+ "returncode": 0,
+ "seconds": 125.3,
+ "date": "2026-12-07",
+ "excerpt": [
+  "[2026-12-07 12:52:33][NATIVE] Native set-up: 3 atoms, charge 0, multiplicity 1, 10 electrons; basis 'cc-pVDZ'",
+  "[2026-12-07 12:52:34][NATIVE] Basis: 24 spherical functions; reference SCF (nonrelativistic, in-process) ...",
+  "[2026-12-07 12:52:34][NATIVE] Reference RHF E = -76.0267720534 Eh (0.1 s)",
+  "[2026-12-07 12:52:34][STATE] 4c production target: DIRAC-COULOMB-BREIT (DCB) [default; Gaunt + Breit gauge + SSSS] before any decoupling",
+  "[2026-12-07 12:53:24][OK] 4c RDHF production convergence PASS using guess='transferred', E=-76.074031336428 Ha; constrained-Kramers acceptance=True",
+  "[2026-12-07 12:53:43][QTAIM] ATOMIC LAPLACIAN CPs (5.0s): O1: 2 CC/3 CD, H2: 0 CC/1 CD, H3: 0 CC/1 CD -> h2o_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf...",
+  "[2026-12-07 12:53:43][QTAIM] CUBE rho: h2o_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/cubes/h2o_rho.cube shape=[41, 56, 47] (0.3s)",
+  "[2026-12-07 12:53:44][QTAIM] CUBE laplacian: h2o_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/cubes/h2o_laplacian.cube shape=[41, 56, 47] (0.9s)",
+  "[2026-12-07 12:54:34][SUCCESS] FINAL SCIENTIFIC STATUS: PASS_INTERNAL_QC"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o.json",
+  "h2o_calc",
+  "h2o_catrina_v1.0.0_artifacts",
+  "h2o_qtaim_properties.csv",
+  "h2o_wavefunction"
+ ]
+}

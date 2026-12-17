@@ -1,0 +1,51 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "eom_intensities_h2",
+ "created": "2026-12-03T22:21:40.632437+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 18.35,
+ "status": "PASS",
+ "system": "H2 6-31G**",
+ "observable": "EOM-CCSD oscillator strengths",
+ "independence": "E2: shares libcint and basis; FCI is an independent many-body method",
+ "comparisons": [
+  {
+   "name": "f(omega=0.355168)",
+   "value": -1.7826822576914997e-24,
+   "reference": 2.381938878054979e-30,
+   "tol": 1e-08,
+   "unit": "1",
+   "abs_error": 1.7826846396303776e-24,
+   "pass": true
+  },
+  {
+   "name": "f(omega=0.523836)",
+   "value": 0.6450012211396821,
+   "reference": 0.6450012210948236,
+   "tol": 1e-08,
+   "unit": "1",
+   "abs_error": 4.485845028767699e-11,
+   "pass": true
+  },
+  {
+   "name": "f(omega=0.869400)",
+   "value": -3.994724369691706e-27,
+   "reference": 1.595061267065345e-30,
+   "tol": 1e-08,
+   "unit": "1",
+   "abs_error": 3.996319430958771e-27,
+   "pass": true
+  },
+  {
+   "name": "f(omega=1.006776)",
+   "value": -1.6379485735833753e-23,
+   "reference": 2.2649187320572727e-31,
+   "tol": 1e-08,
+   "unit": "1",
+   "abs_error": 1.6379485962325627e-23,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

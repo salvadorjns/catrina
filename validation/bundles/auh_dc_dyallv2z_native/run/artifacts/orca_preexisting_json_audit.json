@@ -1,0 +1,16 @@
+{
+  "PASS": true,
+  "reasons": [],
+  "requirements": {
+    "basis": true,
+    "eri_2e": [],
+    "mocoefficients": true,
+    "nr_1e": [
+      "H",
+      "S",
+      "T",
+      "V"
+    ],
+    "rel_1e": []
+  }
+}

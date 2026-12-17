@@ -1,0 +1,25 @@
+{
+ "id": "natural-orbitals",
+ "command": "catrina-scf h2o.xyz --basis cc-pVDZ --method rhf --natural-orbitals mp2 --nprocs 2 --memory 2GB",
+ "returncode": 0,
+ "seconds": 1.4,
+ "date": "2026-12-11",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+  "natural orbitals (mp2): occupations 1.99991, 1.98701, 1.97407, 1.97039, 1.96840, 0.02310, 0.02093, 0.01735, 0.01034, 0.00550, 0.00517, 0.00471; correlation e...",
+  "checkpoint (restart file): h2o_rhf.cchk",
+  "E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json",
+  "  output: h2o_rhf.log  citations: h2o_rhf.bibtex"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_mp2_no.molden",
+  "h2o_rhf.bibtex",
+  "h2o_rhf.cchk",
+  "h2o_rhf.log",
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

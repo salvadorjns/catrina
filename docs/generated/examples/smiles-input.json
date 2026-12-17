@@ -1,0 +1,18 @@
+{
+ "id": "smiles-input",
+ "command": "catrina-scf smiles:C=O --basis '6-31G*' --method rks --xc pbe0",
+ "returncode": 0,
+ "seconds": 5.6,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rks/nr it   1  E = -114.437826396732  dE = +0.00e+00  |g| = 1.81e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rks/nr it  11  E = -114.365518509854  dE = -2.84e-13  |g| = 1.08e-08",
+  "E = -114.365518509854 Eh  converged=True  -> smiles_rks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "smiles:C=O_scf.molden",
+  "smiles_rks_scf.json"
+ ]
+}

@@ -1,0 +1,203 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Two-component and scalar relativistic Hamiltonians: X2C, DKH2, ZORA}\label{ch:twocomp}
+
+The \ui{Generate} dialog prepares an ORCA calculation with one of the three relativistic
+Hamiltonians of ORCA: X2C, DKH2 or ZORA (or none). This chapter explains what each one is, how they
+are related to the Dirac equation of Chapter~\ref{ch:dirac}, how they differ, and what the choice
+means for a CATRINA calculation.
+
+\begin{note}[The ORCA Hamiltonian only prepares the starting point]
+CATRINA does \emph{not} analyse ORCA's density. It reads from the \cli{.gbw} file the geometry, the basis
+set and the orbitals, and then solves the \emph{four-component} Dirac--Coulomb--Breit equations
+itself (Chapter~\ref{ch:scf}). The relativistic Hamiltonian chosen in ORCA therefore matters for two
+things only: (i) the \emph{basis set} must be one contracted for a relativistic Hamiltonian
+(Chapter~\ref{ch:basis}), so the X2C/DKH/ZORA choice selects the matching basis family; (ii) the
+ORCA orbitals are the initial guess, and a relativistic guess converges faster for heavy elements.
+The final CATRINA density is the same, to the convergence threshold, whichever of the three is used.
+\end{note}
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[node distance=5mm and 8mm,
+  lvl/.style={draw=ink!70,rounded corners=2pt,fill=#1,text width=3.0cm,align=center,font=\sffamily\footnotesize,minimum height=12mm},
+  arr/.style={-{Stealth[length=2mm]},thick,ink!60}]
+\node[lvl=cdcyan!15] (dcb) {\textbf{4c Dirac--Coulomb--Breit}\\ all relativistic effects,\\ CATRINA};
+\node[lvl=cdcyan!8,right=of dcb] (x2c) {\textbf{X2C}\\ exact for the one-electron\\ Dirac matrix};
+\node[lvl=marigold!10,right=of x2c] (dkh) {\textbf{DKH2}\\ 2nd order in the\\ external potential};
+\node[lvl=marigold!10,right=of dkh] (zora) {\textbf{ZORA}\\ 0th order in $E/(2c^2-V)$};
+\node[lvl=black!4,below=12mm of x2c,xshift=21mm] (nr) {\textbf{Schrödinger}\\ $c\to\infty$};
+\draw[arr] (dcb)--(x2c) node[midway,above,font=\scriptsize]{decouple}; \draw[arr] (x2c)--(dkh) node[midway,above,font=\scriptsize]{expand};
+\draw[arr] (dkh)--(zora) node[midway,above,font=\scriptsize]{approx.};
+\draw[arr] (x2c.south)--(nr); \draw[arr] (dkh.south)--(nr); \draw[arr] (zora.south)--(nr);
+\draw[decorate,decoration={brace,amplitude=5pt,mirror}] ([yshift=-2mm]x2c.south west)--([yshift=-2mm]zora.south east)
+  node[midway,below=5pt,font=\scriptsize,align=center]{};
+\node[font=\scriptsize,align=left,anchor=north west] at ([yshift=-1mm]zora.south west) {in ORCA:\\ spin-free (scalar)};
+\end{tikzpicture}
+\caption{From the four-component Hamiltonian to the two-component and scalar ones.}\label{fig:hierarchy}
+\end{figure}
+
+\section{The idea: decoupling the electrons from the positrons}
+The Dirac Hamiltonian couples the large and small components (Chapter~\ref{ch:dirac}). A unitary
+transformation $\mathcal U$ that makes it block diagonal,
+\begin{equation}
+\mathcal U^\dagger\hat h_D\,\mathcal U=\begin{pmatrix}\hat h_+&0\\0&\hat h_-\end{pmatrix},
+\end{equation}
+gives a two-component operator $\hat h_+$ for the electrons alone. The three methods are three ways to
+build (an approximation to) $\mathcal U$. All three are usually applied to the \emph{one-electron}
+part only; the electron--electron interaction is kept as $1/r_{12}$ (a ``picture-change'' error,
+below). In ORCA they are used in their \emph{scalar} (spin-free) form: the spin--orbit part of
+Eq.~\eqref{eq:socsplit} is dropped, so the orbitals are real and the calculation costs about as much as
+a nonrelativistic one \cite{orca-rel}.
+
+\section{X2C: exact two-component}\label{sec:x2c}
+X2C (``exact two-component'', also X2C-1e) decouples the \emph{matrix} of the one-electron Dirac
+Hamiltonian in the kinetically balanced basis exactly \cite{kutzelnigg2005,ilias2007,peng2012}:
+\begin{enumerate}[nosep]
+\item Diagonalize the one-electron Dirac matrix, Eq.~\eqref{eq:h4}: $hC=S_4C\varepsilon$.
+\item Take the positive-energy eigenvectors $C_+=\binom{C_L}{C_S}$ and form the coupling matrix
+$X=C_SC_L^{-1}$ (so that $\psi^S=X\psi^L$ for every electronic solution).
+\item Renormalize: $\tilde S=S+\frac{1}{2c^2}X^\dagger TX$,
+$R=S^{-1/2}\big(S^{-1/2}\tilde SS^{-1/2}\big)^{-1/2}S^{1/2}$.
+\item The X2C Hamiltonian is
+\begin{equation}
+h^{\rm X2C}=R^\dagger\Big[V+TX+X^\dagger T+X^\dagger\Big(\frac{W}{4c^2}-T\Big)X\Big]R .
+\end{equation}
+\end{enumerate}
+Its eigenvalues are \emph{exactly} the positive-energy eigenvalues of the one-electron Dirac matrix in
+the same basis; there is no expansion. The spin-free variant uses only the scalar part of $W$. ORCA
+recommends X2C as its main relativistic method \cite{orca-rel}: it is the most accurate, it has
+analytic gradients, and its basis sets (x2c-\ldots all) cover H--Rn.
+
+\begin{example}[What X2C means for gold]
+For the $1s$ level of a gold ion in a large basis, X2C reproduces the Dirac eigenvalue
+($-3434.59\,\Eh$ for a point nucleus, Example~\ref{ex:dirac1s}) to the basis-set limit, whereas the
+nonrelativistic value is $-3120.50\,\Eh$. DKH2 recovers most of the difference; ZORA, with its
+gauge-dependent energy, overestimates it for core levels unless scaled.
+\end{example}
+
+\section{DKH2: Douglas--Kroll--Hess to second order}
+The Douglas--Kroll--Hess method \cite{douglas1974,hess1986,reiher2006} first applies the free-particle
+Foldy--Wouthuysen transformation (exact for $V=0$), in momentum space:
+\begin{equation}
+E_p=c\sqrt{p^2+c^2},\qquad A_p=\sqrt{\frac{E_p+c^2}{2E_p}},\qquad R_p=\frac{c\,\sigp}{E_p+c^2},
+\end{equation}
+and then removes the remaining odd (coupling) terms order by order in the potential $V$. The scalar
+Hamiltonian to second order is
+\begin{align}
+h^{\rm DKH2}&=\mathcal E_0+\mathcal E_1+\mathcal E_2,\qquad \mathcal E_0=E_p-c^2,\\
+\mathcal E_1&=A_p\big(V+R_p\,V\,R_p\big)A_p,\\
+\mathcal E_2&=-W_1E_pW_1-\tfrac12\big\{W_1^2,E_p\big\},\qquad
+W_1(\ve p,\ve p')=A_p\,\frac{R_p-R_{p'}}{E_p+E_{p'}}\,A_{p'}\,V(\ve p,\ve p').
+\end{align}
+In the scalar (spin-free) form only the $\ve p\cdot V\ve p$ part of $R_pVR_p$ is kept. It is implemented by diagonalizing $p^2$ in the basis (the ``momentum'' representation of a finite
+basis). ORCA's \cli{DKH} keyword means DKH2 (\cli{DKH1} is available). DKH2 is accurate for valence
+properties of all elements; for core properties of very heavy atoms higher orders are needed. Basis
+sets: DKH-def2-\ldots (H--Kr), SARC-DKH-\ldots (Rb--Rn, Ac--Lr), SARC2-DKH-\ldots (La--Lu),
+cc-pV$n$Z-DK, ANO-RCC.
+
+\section{ZORA: zeroth-order regular approximation}
+Eliminating the small component exactly gives
+\begin{equation}
+\Big[\sigp\,\frac{c^2}{2c^2+E-V}\,\sigp+V\Big]\psi^L=E\,\psi^L .
+\end{equation}
+Writing $\frac{c^2}{2c^2+E-V}=\frac{c^2}{2c^2-V}\big(1+\frac{E}{2c^2-V}\big)^{-1}$ and keeping only
+the zeroth order in $E/(2c^2-V)$, which is small \emph{everywhere} (also near the nucleus, where $V$
+is large and negative: the expansion is ``regular''), gives \cite{vanlenthe1993}
+\begin{equation}
+h^{\rm ZORA}=\sigp\,\frac{c^2}{2c^2-V}\,\sigp+V
+=\ve p\cdot\frac{c^2}{2c^2-V}\,\ve p+V+\underbrace{\frac{c^2}{(2c^2-V)^2}\,\ve\sigma\cdot(\nabla V\times\ve p)}_{\text{spin--orbit (dropped in scalar ZORA)}}.
+\end{equation}
+Far from the nuclei $c^2/(2c^2-V)\to\frac12$ and $h^{\rm ZORA}\to-\frac12\nabla^2+V$. Because the
+operator depends on $V$ nonlinearly, adding a constant to $V$ changes the energies (gauge dependence);
+ORCA therefore evaluates the kinetic term with a model potential built from atomic densities
+(van Wüllen) \cite{vanwullen1998}. ZORA is excellent for valence properties and geometries, less so
+for core energies (``scaled ZORA'' and IORA improve them). Basis sets: ZORA-def2-\ldots, SARC-ZORA-\ldots,
+SARC2-ZORA-\ldots. ORCA does not combine ZORA with a finite nucleus.
+
+\section{Picture change}\label{sec:pc}
+Any two-component method changes the representation (``picture'') of the wavefunction: the operator
+of a property must be transformed with the same $\mathcal U$. The electron density is the most
+important case: the nonrelativistic density operator $\delta(\ve r-\ve r_0)$ applied to two-component
+orbitals misses the small-component density and the transformation of the operator itself. The error
+is large near heavy nuclei (densities at the nucleus, contact terms, electric field gradients), and
+it affects QTAIM properties too. ORCA applies picture-change corrections when asked
+(\cli{\%rel PictureChange}) \cite{orca-rel}. In CATRINA every density is evaluated with the four-component charge operator,
+$\rho=\psi^{L\dagger}\psi^L+\psi^{S\dagger}\psi^S$ (Chapter~\ref{ch:density}), so the question is how the
+two-component orbitals are lifted to four components. This depends on the Hamiltonian, and the state records
+the answer in its provenance (also shown in the run dialog and in \cli{catrina-scf} output):
+\begin{itemize}
+\item \textbf{4c (DHF/DKS)}: exact, nothing to lift.
+\item \textbf{X2C-1e, sfX2C-1e}: $C_L=RC_{2c}$, $C_S=XRC_{2c}$ with the one-electron decoupling, exact for the
+one-electron part; the two-electron picture change of X2C-1e (and of its SNSO/AMFI variants, which only rescale
+or add spin--orbit integrals) is not included.
+\item \textbf{DKH1/DKH2}: the exact one-electron (spin-free X2C) decoupling of the same nuclear potential is
+applied to the DKH orbitals. The transformation is therefore of higher order than the Hamiltonian; the residual
+error is that of the DKH orbitals themselves.
+\item \textbf{ZORA, ZORA-SO}: the ZORA orbital $\phi$ is the unnormalized large component; its small component is
+$\psi_S=c\,(2c^2-V)^{-1}\boldsymbol\sigma\cdot\ve p\,\phi$ with the same model potential, projected on the RKB small
+basis ($C_S=T^{-1}\langle\boldsymbol\sigma\cdot\ve p\chi|K|\boldsymbol\sigma\cdot\ve p\chi\rangle C$), and each
+orbital is normalized in four components (cf.\ scaled ZORA \cite{vanlenthe1994}).
+\item \textbf{NR}: no small component.
+\end{itemize}
+\cli{run\_state(\ldots, picture\_change=False)} keeps the uncorrected two-component density for comparison.
+Operators follow the same rule: expectation values computed from the four-component density (dipole, EFG, QTAIM
+properties) are picture-change corrected, and the position operator of two-component response and EOM
+transition moments is transformed as $\ve r_{2c}=R^\dagger(\ve r_{LL}+X^\dagger\ve r_{SS}X)R$.
+
+\begin{note}[Checked against]
+For one-electron ions (Ca$^{19+}$, Sn$^{49+}$, Hg$^{79+}$; uncontracted basis) the density at the nucleus of the
+DKH2 state deviates from the exact Dirac value by $+47\%$, $+112\%$, $+157\%$ without and by $+8\%$, $+8\%$,
+$-2\%$ with the picture change; for ZORA (nuclear potential) by $+2.1\%$, $+13\%$, $+39\%$ without and $+1.5\%$,
+$+9.5\%$, $+26\%$ with it, the remainder being the intrinsic error of the ZORA orbital; the ZORA small-component
+weight agrees with the Dirac value $(1-\gamma)/2$. The picture-changed dipole operator reproduces the dipole of
+the four-component density to $10^{-9}$~au (X2C-1e, sfX2C-1e, DKH2; HI)
+(\cli{tests/unit/test\_picture\_change.py}).
+\end{note}
+
+\paragraph{Pauli.} The Pauli terms (mass--velocity and Darwin) are evaluated only as first-order energy
+corrections on a nonrelativistic density (\cli{catrina-scf -{}-pauli}); there is no Pauli Hamiltonian, state or
+density in CATRINA (the variational Pauli Hamiltonian is unbounded from below).
+
+\paragraph{Factorial decomposition of relativistic effects.} \cli{catrina.decomposition} computes an observable
+at NR, sfX2C-1e, X2C-1e, X2C-1e+SNSO, DC, DC+Gaunt and DC+Breit with the same geometry, basis, nuclear model and
+convergence, and separates scalar, one-electron spin--orbit, two-electron spin--orbit (SNSO model), the
+four-component remainder (exact two-electron spin--orbit and two-electron picture change), Gaunt and gauge
+(retardation) contributions, which add up to DCB$-$NR exactly; with correlated observables at the
+two-component levels it also gives the non-additive relativity--correlation interaction of each step.
+
+\section{Which one to choose in the Generate dialog}
+\begin{table}[h]\centering\small
+\caption{The Hamiltonians offered by \ui{Generate} and the basis-set families that go with them.}\label{tab:hamchoice}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+Hamiltonian & Use it when & Basis families\\
+\midrule
+X2C (recommended) & always, if the elements are H--Rn; it is ORCA's recommended method & x2c-SVPall,
+x2c-TZVPall, x2c-TZVPPall, x2c-QZVPall, x2c-QZVPPall; cc-pV$n$Z-DK; ANO-RCC\\
+DKH2 & you need actinides (SARC-DKH covers Ac--Lr) or Dunning/ANO sets & DKH-def2-SVP\ldots QZVPP
+(H--Kr) with SARC-DKH-TZVP(P) (Rb--Rn, Ac--Lr) or SARC2-DKH-QZVP (La--Lu); cc-pV$n$Z-DK; ANO-RCC\\
+ZORA & you want to compare with a ZORA study (ADF-like) & ZORA-def2-\ldots (H--Kr),
+SARC-ZORA-TZVP(P), SARC2-ZORA-QZVP\\
+None & only light elements (up to Ar), as a test & def2-SVP\ldots, cc-pV$n$Z\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{example}[An ORCA input for gold hydride written by CATRINA]
+With DKH2 and SARC-DKH-TZVP selected, the SARC set exists only for the heavy element, so CATRINA uses
+the matching DKH-def2 set for hydrogen and adds the heavy element with \cli{NewGTO}:
+\begin{lstlisting}
+! HF DKH DKH-def2-TZVP TightSCF
+%rel
+  FiniteNuc true
+end
+%basis
+  NewGTO Au "SARC-DKH-TZVP" end
+end
+* xyz 0 1
+  Au   0.0000000000   0.0000000000   0.0000000000
+  H    0.0000000000   0.0000000000   1.5200000000
+*
+\end{lstlisting}
+With X2C and x2c-TZVPall one keyword covers both atoms:
+\verb|! HF X2C x2c-TZVPall TightSCF|.
+\end{example}

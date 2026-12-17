@@ -107,6 +107,101 @@ def uehling_finite(r, z, rho_r, rho, c=None):
     return -(2 * alpha * alpha * z / 3.0) * out / r
 
 
+# ------------------------------------------------------------------------------------------------ self-energy, WK
+# Effective QED potentials beyond the Uehling term, as electron potential energies (Hartree, r in bohr), written
+# with the potential of the finite nucleus Phi(r) = -U_nuc(r) in place of Z/r (as in DIRAC: Sunaga, Salman &
+# Saue, J. Chem. Phys. 157, 164101 (2022), following Thierfelder & Schwerdtfeger).
+#
+# Flambaum-Ginges radiative potential (Phys. Rev. A 72, 052115 (2005), eqs. 7-12; natural units there,
+# hbar = c = 1, 1/m = reduced Compton wavelength = alpha bohr):
+#   electric, high frequency  U_f = + A(Z,r) (alpha/pi) Phi(r) K_e(2cr)
+#       K_e(x) = int_1^inf dt e^{-xt}/sqrt(t^2-1) [ (1 - 1/(2t^2)) (ln(t^2-1) + 4 ln(1/(Z alpha) + 1/2)) - 3/2 + 1/t^2 ]
+#       A(Z,r) = (1.071 - 1.976 x^2 - 2.128 x^3 + 0.169 x^4) cr/(cr + 0.07 (Z alpha)^2),  x = (Z - 80) alpha
+#   electric, low frequency   U_l = + B(Z) Z^4 alpha^3 exp(-Z r),  B(Z) = 0.074 + 0.35 Z alpha
+#   magnetic form factor      V_g = -(alpha^2/4pi) i gamma . grad[ Phi(r) (K_m(2cr) - 1) ],
+#       K_m(x) = int_1^inf dt e^{-xt} / (t^2 sqrt(t^2-1))     (a 4x4 operator coupling large and small components)
+#   Wichmann-Kroll (simple form, eq. 12, taken with the factor 2/3 of eq. 11)
+#       U_WK = + (2/3) (2 alpha/3pi) Phi(r) 0.092 Z^2 alpha^2 / (1 + (1.62 c r)^4)
+# Signs: the electron potential energy is minus the electrostatic potential of FG; U_f, U_l and U_WK raise the
+# s levels (Lamb shift), the Uehling term lowers them.
+# Pyykko-Zhao model self-energy (J. Phys. B 36, 1469 (2003)): U_PZ = B(Z) exp(-beta(Z) r^2), Hartree and bohr,
+#   B = -48.6116 + 1.53666 Z + 0.0301129 Z^2,  beta = -12751.3 + 916.038 Z + 5.7797 Z^2, fitted for 29 <= Z <= 83.
+
+def _cosh_grid(xmin, n=4000):
+    """u grid for t = cosh(u) integrals: dense at u -> 0 (the 1/sqrt(t^2-1) end) and long enough that
+    exp(-x cosh u) < 1e-30 for the smallest x."""
+    umax = math.acosh(max(80.0 / max(xmin, 1e-12), 1.0 + 1e-9)) + 1.0
+    u = np.concatenate([np.geomspace(1e-12, 1e-2, n // 4, endpoint=False), np.linspace(1e-2, umax, 3 * n // 4)])
+    return u
+
+
+def kernel_ke(x, z, c=None):
+    """FG electric form-factor kernel K_e(x) (with t = cosh u: dt/sqrt(t^2-1) = du)."""
+    c = c or _c()
+    alpha = 1.0 / c
+    x = np.atleast_1d(np.asarray(x, float))
+    u = _cosh_grid(x.min())
+    t = np.cosh(u)
+    lt = 2.0 * np.log(np.sinh(u))                      # ln(t^2 - 1)
+    br = (1 - 0.5 / t ** 2) * (lt + 4 * math.log(1.0 / (z * alpha) + 0.5)) - 1.5 + 1 / t ** 2
+    out = np.empty(len(x))
+    for i, xi in enumerate(x):
+        out[i] = np.trapezoid(np.exp(-xi * t) * br, u)
+    return out
+
+
+def kernel_km(x):
+    """FG magnetic form-factor kernel K_m(x) = int_1^inf e^{-xt}/(t^2 sqrt(t^2-1)) dt (K_m(0) = 1)."""
+    x = np.atleast_1d(np.asarray(x, float))
+    u = _cosh_grid(x.min())
+    t = np.cosh(u)
+    return np.array([np.trapezoid(np.exp(-xi * t) / t ** 2, u) for xi in x])
+
+
+def fg_a(z, r, c=None):
+    c = c or _c()
+    alpha = 1.0 / c
+    x = (z - 80) * alpha
+    return (1.071 - 1.976 * x ** 2 - 2.128 * x ** 3 + 0.169 * x ** 4) * (c * r) / (c * r + 0.07 * (z * alpha) ** 2)
+
+
+def fg_b(z, c=None):
+    return 0.074 + 0.35 * z / (c or _c())
+
+
+def se_fg_electric(r, z, phi, c=None):
+    """U_f + U_l (Hartree) on r (bohr); phi = nuclear electrostatic potential Phi(r) (= Z/r for a point nucleus)."""
+    c = c or _c()
+    alpha = 1.0 / c
+    r = np.asarray(r, float)
+    uf = fg_a(z, r, c) * (alpha / math.pi) * phi * kernel_ke(2 * c * r, z, c)
+    ul = fg_b(z, c) * z ** 4 * alpha ** 3 * np.exp(-z * r)
+    return uf + ul
+
+
+def fg_magnetic_f(r, z, phi, c=None):
+    """F(r) = Phi(r) (K_m(2cr) - 1) of the FG magnetic term (V_g = -(alpha^2/4pi) i gamma . grad F)."""
+    c = c or _c()
+    return phi * (kernel_km(2 * c * np.asarray(r, float)) - 1.0)
+
+
+def wichmann_kroll_simple(r, z, phi, c=None):
+    """(2/3) x FG simple Wichmann-Kroll potential energy (Hartree)."""
+    c = c or _c()
+    alpha = 1.0 / c
+    r = np.asarray(r, float)
+    return (2.0 / 3.0) * (2 * alpha / (3 * math.pi)) * phi * 0.092 * (z * alpha) ** 2 / (1 + (1.62 * c * r) ** 4)
+
+
+PZ_RANGE = (29, 83)
+
+
+def se_pyykko_zhao(r, z):
+    b = -48.6116 + 1.53666 * z + 0.0301129 * z * z
+    beta = -12751.3 + 916.038 * z + 5.7797 * z * z
+    return b * np.exp(-beta * np.asarray(r, float) ** 2)
+
+
 # ------------------------------------------------------------------------------------------------ fitting
 def fit_erf_expansion(r, rU, total, zetas=None, positive=False):
     """Coefficients c_k with sum_k c_k erf(sqrt(zeta_k) r) ~= -rU(r) and sum_k c_k = total.
@@ -138,9 +233,19 @@ def fit_erf_expansion(r, rU, total, zetas=None, positive=False):
 class NuclearModel:
     """Per-element Fermi and/or Uehling expansions for a molecule (Gaussian rms radii of catrina.nuclear)."""
 
-    def __init__(self, mol, fermi=True, uehling=False, mass_numbers=None, r_rms_fm=None):
+    def __init__(self, mol, fermi=True, uehling=False, mass_numbers=None, r_rms_fm=None, self_energy=None,
+                 wichmann_kroll=False, magnetic=True):
+        """self_energy: None, 'fg' (Flambaum-Ginges: electric + magnetic form factors) or 'pz' (Pyykko-Zhao);
+        wichmann_kroll: add the simple FG Wichmann-Kroll potential; magnetic=False drops the FG magnetic term."""
         self.mol, self.fermi, self.uehling = mol, fermi, uehling
+        self.self_energy = (self_energy or "").lower() or None
+        if self.self_energy not in (None, "fg", "pz"):
+            raise ValueError("self_energy must be None, 'fg' or 'pz'")
+        self.wichmann_kroll = bool(wichmann_kroll)
+        self.magnetic = bool(magnetic) and self.self_energy == "fg"
         self.terms = {}            # atom index -> (zetas, coeffs): U(r) = -Z sum c erf()/r (total model)
+        self.mag_terms = {}        # atom index -> (zetas, coeffs, exact F/Z callable): FG magnetic F(r) = -Z sum c erf()/r
+        self.r_cut = {}
         self.exact, self.r_nuc = {}, {}
         self.report = []
         bohr_fm = nuclear.PYSCF_BOHR_IN_FM
@@ -202,23 +307,65 @@ class NuclearModel:
                 _su = _CS(np.log(ru), ru * uu)
                 exact.append(lambda x, _su=_su, r0=ru[0], r1=ru[-1]: np.where(
                     x < r1, _su(np.log(np.clip(x, r0, r1))) / np.maximum(x, 1e-300), 0.0))
+            r_cut = 0.05
+            phi_of = (lambda x, f0=exact[0]: -float(z) * f0(np.asarray(x, float)))     # Phi(r) of the finite nucleus
+            extra = []
+            if self.self_energy == "fg":
+                extra.append(("self_energy_fg_electric", lambda x: se_fg_electric(x, z, phi_of(x)), min(40.0 / z, 5.0)))
+            elif self.self_energy == "pz":
+                if not PZ_RANGE[0] <= z <= PZ_RANGE[1]:
+                    entry["self_energy_pz"] = (f"not applied: the Pyykko-Zhao fit covers {PZ_RANGE[0]} <= Z <= "
+                                               f"{PZ_RANGE[1]}")
+                else:
+                    beta = -12751.3 + 916.038 * z + 5.7797 * z * z
+                    extra.append(("self_energy_pz", lambda x: se_pyykko_zhao(x, z), 8.0 / math.sqrt(beta)))
+            if self.wichmann_kroll:
+                extra.append(("wichmann_kroll", lambda x: wichmann_kroll_simple(x, z, phi_of(x)), 0.15))
+            for label, fun, rmax in extra:
+                rq = np.geomspace(1e-9, rmax, 600)
+                uq = fun(rq) / z                                                    # unit-charge convention
+                zq, cq, eq = fit_erf_expansion(rq, rq * uq, 0.0,
+                                               zetas=np.geomspace(min(1e1, 0.05 / rmax ** 2), 1e14, 72))
+                zs_all += list(zq); cf_all += list(cq)
+                entry[label + "_fit_max_rel_error"] = eq
+                from scipy.interpolate import CubicSpline as _CS
+                _sq = _CS(np.log(rq), rq * uq)
+                exact.append(lambda x, _sq=_sq, r0=rq[0], r1=rq[-1]: np.where(
+                    x < r1, _sq(np.log(np.clip(x, r0, r1))) / np.maximum(x, 1e-300), 0.0))
+                r_cut = max(r_cut, rmax)
+            if self.magnetic:
+                rm = np.geomspace(1e-9, 2.0, 900)
+                fm = fg_magnetic_f(rm, z, phi_of(rm)) / z
+                zm, cm, em = fit_erf_expansion(rm, rm * fm, 1.0, zetas=np.geomspace(1e1, 1e14, 72))
+                from scipy.interpolate import CubicSpline as _CS
+                _sm = _CS(np.log(rm), rm * fm)
+                fexact = (lambda x, _sm=_sm, r0=rm[0], r1=rm[-1]: np.where(
+                    x < r1, _sm(np.log(np.clip(x, r0, r1))) / np.maximum(x, 1e-300), -1.0 / np.maximum(x, 1e-300)))
+                self.mag_terms[ia] = (zm, cm, fexact)
+                entry["self_energy_fg_magnetic_fit_max_rel_error"] = em
+            if self.self_energy:
+                entry["self_energy"] = self.self_energy
+            if self.wichmann_kroll:
+                entry["wichmann_kroll"] = "FG simple form x 2/3"
             self.terms[ia] = (np.array(zs_all), np.array(cf_all))
             self.exact[ia] = exact
             self.r_nuc[ia] = rrms / bohr_fm
+            self.r_cut[ia] = r_cut
             self.report.append(entry)
 
     def exact_potential(self, ia, r):
         r = np.asarray(r, float)
         return self.mol.atom_charge(ia) * sum(f(r) for f in self.exact[ia])
 
-    def _correction(self, ia, r_cut=0.05):
+    def _correction(self, ia, r_cut=None):
         """Matrix elements of (exact - fitted) potential of atom ia by direct quadrature (piecewise Gauss-Legendre
         radial x Lebedev 302): V (n, n) and W4 (4, n, n) in the scalar AO basis. The difference is confined to the
         nucleus and the Compton-wavelength region, so the fit error does not reach the integrals."""
         from pyscf.dft import LebedevGrid, numint
         mol = self.mol
         R = self.r_nuc[ia]
-        edges = [0.0, 0.5 * R, 1.5 * R, 3 * R, 10 * R, 1e-3, 5e-3, r_cut]
+        r_cut = self.r_cut.get(ia, 0.05) if r_cut is None else r_cut
+        edges = [0.0, 0.5 * R, 1.5 * R, 3 * R, 10 * R, 1e-3, 5e-3, 0.02, 0.05, 0.15, 0.4, 1.0, 2.5, 5.0, r_cut]
         edges = sorted(set(e for e in edges if e <= r_cut))
         xg, wg = np.polynomial.legendre.leggauss(64)
         rs, ws = [], []
@@ -265,7 +412,7 @@ class NuclearModel:
                         else:
                             V -= z * ck * mol.intor("int1e_rinv")
                             W -= z * ck * mol.intor("int1e_sprinvsp")
-        if self.fermi or self.uehling:
+        if self.fermi or self.uehling or self.self_energy or self.wichmann_kroll:
             for ia in self.terms:
                 dV, dW4 = self._correction(ia)
                 if spinor:
@@ -279,3 +426,73 @@ class NuclearModel:
                     V += dV
                     W += dW4
         return V, W
+
+    # ---------------------------------------------------------------- FG magnetic form-factor term
+    def magnetic_m(self):
+        """M[k, l] = int mu (d_k F)(d_l nu) (3, 3, n, n), F = sum_A F_A(|r - R_A|) of the FG magnetic term, in the
+        scalar AO basis: analytic erf-expansion part (by parts: -<d_k mu|F|d_l nu> - <mu|F|d_k d_l nu>) plus the
+        quadrature correction of the fit near each nucleus."""
+        mol = self.mol
+        n = mol.nao_nr()
+        M = np.zeros((3, 3, n, n))
+        for ia, (zs, cf, fexact) in self.mag_terms.items():
+            z = mol.atom_charge(ia)
+            with mol.with_rinv_at_nucleus(ia):
+                for zeta, ck in zip(zs, cf):
+                    if ck == 0:
+                        continue
+                    with mol.with_rinv_zeta(zeta):
+                        a = mol.intor("int1e_iprinvip").reshape(3, 3, n, n)
+                        b = mol.intor("int1e_ipiprinv").reshape(3, 3, n, n)
+                    # F = -Z c erf/r  ->  M += Z c (<d mu|R|d nu> + <mu|R|dd nu>)
+                    M += z * ck * (a + b.transpose(0, 1, 3, 2))
+            M += self._magnetic_correction(ia)
+        return M
+
+    def _magnetic_correction(self, ia, r_cut=0.05):
+        from pyscf.dft import LebedevGrid, numint
+        from scipy.special import erf
+        mol = self.mol
+        zs, cf, fexact = self.mag_terms[ia]
+        z = mol.atom_charge(ia)
+        R = self.r_nuc[ia]
+        edges = sorted(set(e for e in [0.0, 0.5 * R, 1.5 * R, 3 * R, 10 * R, 1e-3, 5e-3, 0.02, r_cut] if e <= r_cut))
+        xg, wg = np.polynomial.legendre.leggauss(64)
+        rs, ws = [], []
+        for a, b in zip(edges[:-1], edges[1:]):
+            rs.append(0.5 * (b - a) * xg + 0.5 * (b + a)); ws.append(0.5 * (b - a) * wg)
+        rs, ws = np.concatenate(rs), np.concatenate(ws)
+        h = 1e-6 * rs
+        def dF(x):                                       # d/dr [ z * (fexact - fit) ]
+            fit = lambda y: -(erf(np.sqrt(zs)[None, :] * y[:, None]) @ cf) / y
+            return z * ((fexact(x + h) - fit(x + h)) - (fexact(x - h) - fit(x - h))) / (2 * h)
+        ang = LebedevGrid.MakeAngularGrid(302)
+        P = (rs[:, None, None] * ang[None, :, :3]).reshape(-1, 3) + mol.atom_coord(ia)
+        W = ((4 * math.pi * rs ** 2 * ws) * dF(rs))[:, None] * ang[None, :, 3]
+        rhat = np.broadcast_to(ang[None, :, :3], (len(rs), len(ang), 3)).reshape(-1, 3)
+        ao = numint.eval_ao(mol, P, deriv=1)
+        wd = W.reshape(-1)
+        return np.einsum("g,gk,gi,lgj->klij", wd, rhat, ao[0], ao[1:4])
+
+    def magnetic_ls(self, spinor=False, spin_free=False):
+        """Large-small block of the FG magnetic operator V_g = -(alpha^2/4pi) i gamma.grad F in the restricted
+        kinetic-balance basis chi^S = (sigma.p) chi / (2c):
+            <chi^L| V_g |chi^S> = -(alpha^2 / 8 pi c) [ tr M  +  i sigma . (eps M) ],   (eps M)_j = eps_jkl M_kl.
+        Returns the spin-orbital matrix (2n x 2n, alpha block first), the j-adapted spinor matrix (spinor=True)
+        or only the spin-free part -(alpha^2/8 pi c) tr M (spin_free=True, n x n). The small-large block is its
+        adjoint."""
+        from catrina.scf_native import _sigma_dot
+        c = _c()
+        pref = -1.0 / (8 * math.pi * c ** 3)                     # alpha^2/(8 pi c) with alpha = 1/c
+        M = self.magnetic_m()
+        m0 = pref * (M[0, 0] + M[1, 1] + M[2, 2])
+        if spin_free:
+            return m0
+        mj = pref * np.array([M[1, 2] - M[2, 1], M[2, 0] - M[0, 2], M[0, 1] - M[1, 0]])
+        so = _sigma_dot(np.array([mj[0], mj[1], mj[2], m0]))
+        if not spinor:
+            return so
+        from pyscf.symm import sph
+        ca, cb = sph.sph2spinor_coeff(self.mol)
+        U = np.vstack([ca, cb])
+        return U.conj().T @ so @ U

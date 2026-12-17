@@ -1,0 +1,1892 @@
+{
+ "schema": "catrina-research-register-v1",
+ "generated": "2026-12-01",
+ "status_vocabulary": {
+  "VERIFIED": "URL/DOI and metadata confirmed in this session",
+  "VERIFIED-CORRECTED": "blueprint URL/DOI/date wrong; corrected one confirmed",
+  "PARTIAL": "exists; part of the metadata or content not confirmed",
+  "UNVERIFIED": "could not be confirmed",
+  "RESEARCH-LINE": "topic, not a single reference",
+  "NOT-CHECKED": "not checked in this session"
+ },
+ "entries": [
+  {
+   "blueprint_ref": 1,
+   "title": "DIRAC features and release notes",
+   "status": "PARTIAL",
+   "url_verified": "https://diracprogram.org/doku.php?id=features",
+   "url_in_blueprint": "https://diracprogram.org/doku.php?id=features",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official software page",
+   "version": "DIRAC26 (announced 2026-02-25)",
+   "license": "free for academic users; terms in the LICENCE file of the distribution",
+   "date_accessed": "2026-12-01",
+   "notes": "The page is named as the feature list by the official DIRAC26 announcement (dirac-users group, 2026-02-25), but its content could not be read from this session (not on the fetch allow-list). Versioned docs: http://diracprogram.org/doc/release-26/.",
+   "catrina_relevance": "4c/2c reference engine for cross-code benchmarks (DHF, X2C, amfX2C, CC, KRCI, QED).",
+   "tags": [
+    "relativistic",
+    "engine"
+   ]
+  },
+  {
+   "blueprint_ref": 2,
+   "title": "DIRAC documentation (readthedocs)",
+   "status": "PARTIAL",
+   "url_verified": "https://diracprogram-documentation.readthedocs.io/en/latest/",
+   "url_in_blueprint": "https://diracprogram-documentation.readthedocs.io/en/latest/",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official manual",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Domain confirmed (development/documentation_howto page found by search). Index page not read. Cite versioned release docs (diracprogram.org/doc/release-26/) for reproducibility.",
+   "catrina_relevance": "",
+   "tags": [
+    "relativistic",
+    "manual"
+   ]
+  },
+  {
+   "blueprint_ref": 3,
+   "title": "DIRAC basis-set manual: 'Pick the right basis for your calculation'",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://diracprogram.org/doc/master/molecule_and_basis/basis.html",
+   "url_in_blueprint": "https://diracprogram.org/doc/release-25/manual/molecule_and_basis/basis.html",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official manual",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "The blueprint path (release-25/manual/...) was not found. Existing pages are at doc/<release>/molecule_and_basis/basis.html (master, release-12…22 found), without 'manual/'.",
+   "catrina_relevance": "",
+   "tags": [
+    "basis"
+   ]
+  },
+  {
+   "blueprint_ref": 4,
+   "title": "DIRAC X2C / local X2C / amfX2C / picture-change tutorials",
+   "status": "PARTIAL",
+   "url_verified": "https://diracprogram.org/doc/master/tutorials/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official tutorials",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Tutorial tree confirmed through specific pages (open_shell_scf/aoc.html, qed/effqed.html); X2C tutorial pages were not opened individually.",
+   "catrina_relevance": "",
+   "tags": [
+    "x2c"
+   ]
+  },
+  {
+   "blueprint_ref": 5,
+   "title": "PySCF Quickstart",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://pyscf.org/quickstart.html",
+   "url_in_blueprint": "https://pyscf.org/quickstart",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official manual",
+   "version": "PySCF 2.15.1 (PyPI)",
+   "license": "Apache-2.0",
+   "date_accessed": "2026-12-01",
+   "notes": "Verified with the .html suffix.",
+   "catrina_relevance": "",
+   "tags": [
+    "pyscf"
+   ]
+  },
+  {
+   "blueprint_ref": 6,
+   "title": "PySCF user guide: Self-consistent field (SCF) methods",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://pyscf.org/user/scf.html",
+   "url_in_blueprint": "https://pyscf.org/user/scf",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official manual",
+   "version": null,
+   "license": "Apache-2.0",
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "pyscf",
+    "scf"
+   ]
+  },
+  {
+   "blueprint_ref": 7,
+   "title": "PySCF user guide: How to use PySCF",
+   "status": "VERIFIED",
+   "url_verified": "https://pyscf.org/user/using.html",
+   "url_in_blueprint": "https://pyscf.org/user/using.html",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official manual",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "pyscf"
+   ]
+  },
+  {
+   "blueprint_ref": 8,
+   "title": "ORCA 6.0 manual §6.11 Relativistic calculations",
+   "status": "VERIFIED",
+   "url_verified": "https://www.faccts.de/docs/orca/6.0/manual/contents/typical/relativistic.html",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official manual",
+   "version": "ORCA 6.0",
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Covers X2C (scalar, DLU-X2C), DKH1/DKH2, ZORA/IORA, picture-change corrections (default on), Dyall–Visscher Gaussian finite nucleus.",
+   "catrina_relevance": "CATRINA's ORCA source Hamiltonians.",
+   "tags": [
+    "orca",
+    "relativistic"
+   ]
+  },
+  {
+   "blueprint_ref": 9,
+   "title": "ORCA 6.1 manual",
+   "status": "VERIFIED",
+   "url_verified": "https://www.faccts.de/docs/orca/6.1/manual/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official manual",
+   "version": "6.1 (6.1.0, 6.1.1 listed)",
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "No version newer than 6.1 was visible on the page.",
+   "catrina_relevance": "",
+   "tags": [
+    "orca"
+   ]
+  },
+  {
+   "blueprint_ref": 10,
+   "title": "ADF: Relativistic effects (ZORA, X2C, RA-X2C)",
+   "status": "VERIFIED",
+   "url_verified": "https://www.scm.com/doc/ADF/Input/Relativistic_effects.html",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official manual",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "relativistic"
+   ]
+  },
+  {
+   "blueprint_ref": 11,
+   "title": "M. Reiher, A. Wolf, Relativistic Quantum Chemistry: The Fundamental Theory of Molecular Science, 2nd ed.",
+   "status": "VERIFIED",
+   "url_verified": "https://wiley-vch.de/de/fachgebiete/naturwissenschaften/relativistic-quantum-chemistry-978-3-527-33415-5",
+   "url_in_blueprint": "https://www.wiley.com/en-jp/relativistic-quantum-chemistry-the-fundamental-theory-of-molecular-science-2nd-edition-p-9783527667581",
+   "doi": null,
+   "authors": "M. Reiher, A. Wolf",
+   "year": 2015,
+   "source_type": "book",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Print ISBN 978-3-527-33415-5 confirmed (publisher and library records); the blueprint URL uses the e-book ISBN and was not opened.",
+   "catrina_relevance": "",
+   "tags": [
+    "theory"
+   ]
+  },
+  {
+   "blueprint_ref": 12,
+   "title": "Chronus Quantum 1.0: A unified framework for relativistic, time-dependent, and multicomponent electronic structure theory",
+   "status": "PARTIAL",
+   "url_verified": null,
+   "url_in_blueprint": "https://doi.org/10.1063/5.0356458",
+   "doi": "10.1063/5.0356458 (NOT CONFIRMED)",
+   "authors": null,
+   "year": 2026,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Title confirmed (Hammes-Schiffer group publications). The DOI could not be confirmed by any index searched (exact-DOI search returned nothing). Earlier package paper confirmed: arXiv:1905.01381 (The Chronus Quantum software package).",
+   "catrina_relevance": "",
+   "tags": [
+    "relativistic",
+    "engine"
+   ]
+  },
+  {
+   "blueprint_ref": 13,
+   "title": "Exact two-component TDDFT with simple two-electron picture-change corrections: X-ray absorption spectra near L- and M-edges of four-component quality at two-component cost",
+   "status": "VERIFIED",
+   "url_verified": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9923756/",
+   "url_in_blueprint": null,
+   "doi": "10.1021/acs.jpca.2c08307",
+   "authors": "L. Konecny, S. Komorovsky, J. Vicha, K. Ruud, M. Repisky",
+   "year": 2023,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "J. Phys. Chem. A (2023).",
+   "catrina_relevance": "",
+   "tags": [
+    "x2c",
+    "response"
+   ]
+  },
+  {
+   "blueprint_ref": 14,
+   "title": "SAP-X2C: Optimally-simple two-component relativistic Hamiltonian with size-intensive picture change",
+   "status": "VERIFIED",
+   "url_verified": "https://pubs.acs.org/doi/10.1021/acs.jctc.6c00032",
+   "url_in_blueprint": null,
+   "doi": "10.1021/acs.jctc.6c00032",
+   "authors": null,
+   "year": 2026,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Also arXiv:2601.04174, PubMed 41886739, OSTI 3365551. Authors not retrieved. Follow-up: arXiv:2607.03814 (application to spectroscopy, comparison with SNSO).",
+   "catrina_relevance": "",
+   "tags": [
+    "x2c"
+   ]
+  },
+  {
+   "blueprint_ref": 15,
+   "title": "DIRAC effective QED potentials (tutorial) and K. Sunaga, M. Salman, T. Saue, 4-component relativistic Hamiltonian with effective QED potentials for molecular calculations",
+   "status": "VERIFIED",
+   "url_verified": "https://diracprogram.org/doc/master/tutorials/qed/effqed.html",
+   "url_in_blueprint": null,
+   "doi": "10.1063/5.0116140",
+   "authors": null,
+   "year": 2022,
+   "source_type": "official tutorial + primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "arXiv:2207.14101; J. Chem. Phys. (2022).",
+   "catrina_relevance": "",
+   "tags": [
+    "qed"
+   ]
+  },
+  {
+   "blueprint_ref": 16,
+   "title": "DIRAC high-order CC, CASPT2/RASPT2, EOM, 2-RDM features",
+   "status": "PARTIAL",
+   "url_verified": "https://diracprogram.org/doku.php?id=features",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official software page",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "See entry 1.",
+   "catrina_relevance": "",
+   "tags": [
+    "correlation"
+   ]
+  },
+  {
+   "blueprint_ref": 17,
+   "title": "Basis Set Exchange (website)",
+   "status": "VERIFIED",
+   "url_verified": "https://www.basissetexchange.org/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "database",
+   "version": "library 0.12",
+   "license": "BSD-3-Clause (library)",
+   "date_accessed": "2026-12-01",
+   "notes": "Coverage measured with the installed library: B register document, section 2.",
+   "catrina_relevance": "",
+   "tags": [
+    "basis"
+   ]
+  },
+  {
+   "blueprint_ref": 18,
+   "title": "Basis Set Exchange REST API",
+   "status": "PARTIAL",
+   "url_verified": "https://molssi-bse.github.io/basis_set_exchange-apidoc/",
+   "url_in_blueprint": "https://api.basissetexchange.org/",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "API documentation",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "API reference confirmed; the api.basissetexchange.org endpoint was not queried (blocked by the session network policy). The Python library gives the same data offline.",
+   "catrina_relevance": "",
+   "tags": [
+    "basis"
+   ]
+  },
+  {
+   "blueprint_ref": 19,
+   "title": "BSE library documentation",
+   "status": "VERIFIED",
+   "url_verified": "https://molssi-bse.github.io/basis_set_exchange/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "basis"
+   ]
+  },
+  {
+   "blueprint_ref": 20,
+   "title": "BSE source repository",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/MolSSI-BSE/basis_set_exchange",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository",
+   "version": null,
+   "license": "BSD-3-Clause",
+   "date_accessed": "2026-12-01",
+   "notes": "Last commit 2026-08-07.",
+   "catrina_relevance": "",
+   "tags": [
+    "basis"
+   ]
+  },
+  {
+   "blueprint_ref": 21,
+   "title": "Dyall relativistic basis sets",
+   "status": "VERIFIED",
+   "url_verified": "https://www.basissetexchange.org/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "basis family",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Present in BSE 0.12: dyall-v/cv/ae/aae/acv … 2z–5z.",
+   "catrina_relevance": "",
+   "tags": [
+    "basis"
+   ]
+  },
+  {
+   "blueprint_ref": 22,
+   "title": "M. L. Reitsma, E. H. Prinsen, J. D. Polet, A. Borschevsky, K. G. Dyall, Relativistic quintuple-zeta basis sets for the s block",
+   "status": "PARTIAL",
+   "url_verified": "https://arxiv.org/abs/2508.12144",
+   "url_in_blueprint": "https://doi.org/10.1063/5.0297009",
+   "doi": "10.1063/5.0297009",
+   "authors": null,
+   "year": 2025,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "DOI confirmed on the arXiv record; volume 163 / article 144116 stated in the blueprint not confirmed. Data on Zenodo (record 17088050, 2025-09-09; not opened).",
+   "catrina_relevance": "",
+   "tags": [
+    "basis"
+   ]
+  },
+  {
+   "blueprint_ref": 23,
+   "title": "Relativistic prolapse-free Gaussian basis sets of double- and triple-ζ quality for s- and p-block elements: (aug-)RPF-2Z and (aug-)RPF-3Z",
+   "status": "PARTIAL",
+   "url_verified": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11603607/",
+   "url_in_blueprint": "https://doi.org/10.1021/acs.jctc.4c01211",
+   "doi": "10.1021/acs.jctc.4c01211",
+   "authors": null,
+   "year": 2024,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "J. Chem. Theory Comput. (2024), USP group. Authors not retrieved (PMC page behind a browser check). d-block follow-up: PMC12392452. RPF sets are NOT in BSE 0.12.",
+   "catrina_relevance": "",
+   "tags": [
+    "basis"
+   ]
+  },
+  {
+   "blueprint_ref": 24,
+   "title": "Basis completeness, diffuse/polarization, core-valence, CBS",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "basis"
+   ]
+  },
+  {
+   "blueprint_ref": 25,
+   "title": "PySCF methods and modules",
+   "status": "VERIFIED",
+   "url_verified": "https://pyscf.org/user/using.html",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official manual",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Same as 7.",
+   "catrina_relevance": "",
+   "tags": [
+    "pyscf"
+   ]
+  },
+  {
+   "blueprint_ref": 26,
+   "title": "DIRAC CC/CI/KRCI/CASPT2/EOM/RDM manual sections",
+   "status": "PARTIAL",
+   "url_verified": "https://diracprogram-documentation.readthedocs.io/en/latest/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Same as 2.",
+   "catrina_relevance": "",
+   "tags": [
+    "correlation"
+   ]
+  },
+  {
+   "blueprint_ref": 27,
+   "title": "Chronus Quantum 1.0",
+   "status": "PARTIAL",
+   "url_verified": null,
+   "url_in_blueprint": "https://doi.org/10.1063/5.0356458",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Same as 12.",
+   "catrina_relevance": "",
+   "tags": [
+    "correlation"
+   ]
+  },
+  {
+   "blueprint_ref": 28,
+   "title": "PySCF source repository",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/pyscf/pyscf",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository",
+   "version": "2.15.1",
+   "license": "Apache-2.0",
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "pyscf"
+   ]
+  },
+  {
+   "blueprint_ref": 29,
+   "title": "R. Li, Q. Sun, X. Zhang, G. K.-L. Chan, Introducing GPU acceleration into the Python-based Simulations of Chemistry framework",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://pubs.acs.org/doi/10.1021/acs.jpca.4c05876",
+   "url_in_blueprint": "https://doi.org/10.1021/acs.jpcafh.4c05876",
+   "doi": "10.1021/acs.jpca.4c05876",
+   "authors": null,
+   "year": 2025,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "J. Phys. Chem. A 129, 1459 (2025) (ADS 2025JPCA..129.1459L). The blueprint DOI contains a typo ('jpcafh').",
+   "catrina_relevance": "",
+   "tags": [
+    "gpu"
+   ]
+  },
+  {
+   "blueprint_ref": 30,
+   "title": "GPU acceleration (GPU4PySCF) documentation",
+   "status": "VERIFIED",
+   "url_verified": "https://pyscf.org/user/gpu.html",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": "gpu4pyscf 1.9.3",
+   "license": "Apache-2.0",
+   "date_accessed": "2026-12-01",
+   "notes": "GPU: direct SCF, density fitting, LDA–hybrid DFT, unrestricted, gradients, Hessians, PCM/SMD; MP2/CCSD only SCF on GPU; ECP on CPU. CUDA 11/12 (NVIDIA) only. No DHF, X2C or spinor/GHF support.",
+   "catrina_relevance": "",
+   "tags": [
+    "gpu"
+   ]
+  },
+  {
+   "blueprint_ref": 31,
+   "title": "DMRG solvers: block2, CheMPS2, PySCF interfaces",
+   "status": "RESEARCH-LINE",
+   "url_verified": "https://github.com/block-hczhai/block2-preview",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": "block2 GPL-3.0-only; CheMPS2 GPL-2.0; QCMaquis BSD-3-Clause",
+   "date_accessed": "2026-12-01",
+   "notes": "CATRINA uses block2 as an optional runtime dependency; see licence note in §6.",
+   "catrina_relevance": "",
+   "tags": [
+    "dmrg",
+    "license"
+   ]
+  },
+  {
+   "blueprint_ref": 32,
+   "title": "Response theory and spectroscopy",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "response"
+   ]
+  },
+  {
+   "blueprint_ref": 33,
+   "title": "Multiwfn overview",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "http://sobereva.com/multiwfn/overview.html",
+   "url_in_blueprint": "https://www.umsyar.com/multiwfn/overview.html",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official software page",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "umsyar.com could not be found; the official overview is on sobereva.com (redirect loop https→http blocks reading it from this session).",
+   "catrina_relevance": "",
+   "tags": [
+    "analysis"
+   ]
+  },
+  {
+   "blueprint_ref": 34,
+   "title": "Multiwfn website and online manual",
+   "status": "VERIFIED",
+   "url_verified": "http://sobereva.com/multiwfn/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official software page",
+   "version": "3.8(dev)",
+   "license": "free; redistribution of original/modified code allowed; commercial sale of modified versions needs consent; citation of Lu & Chen, J. Comput. Chem. 33, 580 (2012) required",
+   "date_accessed": "2026-12-01",
+   "notes": "Licence text read from a third-party mirror (github.com/foxtran/MultiWFN) that links sobereva.com; confirm on the official download.",
+   "catrina_relevance": "",
+   "tags": [
+    "analysis"
+   ]
+  },
+  {
+   "blueprint_ref": 35,
+   "title": "T. Lu, A comprehensive electron wavefunction analysis toolbox for chemists, Multiwfn",
+   "status": "VERIFIED",
+   "url_verified": "https://doi.org/10.1063/5.0216272",
+   "url_in_blueprint": null,
+   "doi": "10.1063/5.0216272",
+   "authors": "T. Lu",
+   "year": 2024,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "J. Chem. Phys. 161 (8), 2024. Article number 082503 not confirmed.",
+   "catrina_relevance": "",
+   "tags": [
+    "analysis"
+   ]
+  },
+  {
+   "blueprint_ref": 36,
+   "title": "TopChem2",
+   "status": "VERIFIED",
+   "url_verified": "https://www.lct.jussieu.fr/pagesperso/pilme/topchempage.html",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official software page",
+   "version": "5.01 (2025)",
+   "license": "binary only, free for non-profit use; no redistribution, modification or reverse engineering",
+   "date_accessed": "2026-12-01",
+   "notes": "QTAIM, ELF (incl. degenerate attractors, saddles), MESP, NCI, Fukui/dual descriptor (Koopmans, Fukui-weighted), grid basins (Voronoi etc.), populations; Müller 2-RDM approximation for correlated wavefunctions; WFN/WFX and cube input (incl. DIRAC cubes); VMD/VESTA output. Cite Kozlowski & Pilmé, J. Comput. Chem. 32, 3207 (2011); Chevreau & Pilmé, J. Comput. Chem. 2023, doi:10.1002/jcc.27105.",
+   "catrina_relevance": "",
+   "tags": [
+    "analysis"
+   ]
+  },
+  {
+   "blueprint_ref": 37,
+   "title": "AIMAll",
+   "status": "VERIFIED",
+   "url_verified": "https://aim.tkgristmill.com/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official software page",
+   "version": "19.10.12",
+   "license": "commercial (Standard/Professional); Professional required above 12 atoms or 400 primitives",
+   "date_accessed": "2026-12-01",
+   "notes": "Topology, atomic properties, IQA (HF, LSDA, B3LYP, M06-2X), LI/DI, multiple integration algorithms, Laplacian topology, ECP with core density, AIMStudio (OpenGL). No relativistic support stated. WFX spec: https://aim.tkgristmill.com/wfxformat.html.",
+   "catrina_relevance": "",
+   "tags": [
+    "analysis",
+    "benchmark"
+   ]
+  },
+  {
+   "blueprint_ref": 38,
+   "title": "D. Koch, M. Pavanello, X. Shao, M. Ihara, P. W. Ayers, C. F. Matta, S. Jenkins, S. Manzhos, The analysis of electron densities: from basics to emergent applications",
+   "status": "VERIFIED",
+   "url_verified": "https://doi.org/10.1021/acs.chemrev.4c00297",
+   "url_in_blueprint": null,
+   "doi": "10.1021/acs.chemrev.4c00297",
+   "authors": null,
+   "year": 2024,
+   "source_type": "review",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Chem. Rev. Sections: QTAIM incl. LDMs, NG-QTAIM, redox, orbital-free DFT. ELF and NCI not covered.",
+   "catrina_relevance": "",
+   "tags": [
+    "analysis"
+   ]
+  },
+  {
+   "blueprint_ref": 39,
+   "title": "R. F. W. Bader, Atoms in Molecules: A Quantum Theory (Oxford, 1990)",
+   "status": "NOT-CHECKED",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": 1990,
+   "source_type": "book",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Standard reference, already cited in the CATRINA manual; bibliographic record not re-checked here.",
+   "catrina_relevance": "",
+   "tags": [
+    "qtaim"
+   ]
+  },
+  {
+   "blueprint_ref": 40,
+   "title": "IQA: M. A. Blanco, A. Martín Pendás, E. Francisco, J. Chem. Theory Comput. 1, 1096 (2005); review Molecules 25, 4028 (2020)",
+   "status": "VERIFIED",
+   "url_verified": "https://www.doi.org/10.3390/molecules25174028",
+   "url_in_blueprint": null,
+   "doi": "10.3390/molecules25174028",
+   "authors": null,
+   "year": null,
+   "source_type": "primary article + review",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-03",
+   "notes": "2005 title confirmed ('Interacting quantum atoms: a correlated energy decomposition scheme based on QTAIM'); review DOI confirmed. Relativistic state of the art (2026-12-03): ADF/AMS 2026.1 offers IQA with scalar ZORA, interatomic terms only ('due to gauge dependence with ZORA'), spin-orbit not allowed; no peer-reviewed derivation; its own 2026.1 tutorial still says 'Relativity None' only. No general 2c/4c (DC/DCG/DCB, no-pair, spinor RDM) IQA formulation found. CATRINA 1.0 implements nonrelativistic IQA (catrina.iqa, QTAIM and Becke partitions, HF/KS/correlated RDMs) and keeps relativistic IQA fail-closed.",
+   "catrina_relevance": "catrina.iqa (nonrelativistic); relativistic IQA research item",
+   "tags": [
+    "iqa"
+   ]
+  },
+  {
+   "blueprint_ref": 41,
+   "title": "ELF: A. D. Becke, K. E. Edgecombe, J. Chem. Phys. 92, 5397 (1990); B. Silvi, A. Savin, Nature 371, 683 (1994)",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://doi.org/10.1063/1.458517",
+   "url_in_blueprint": null,
+   "doi": "10.1063/1.458517; 10.1038/371683a0",
+   "authors": null,
+   "year": null,
+   "source_type": "primary articles",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "The blueprint dates Becke–Edgecombe 1989; the article was published in 1990 (J. Chem. Phys. 92, 5397).",
+   "catrina_relevance": "",
+   "tags": [
+    "elf"
+   ]
+  },
+  {
+   "blueprint_ref": 42,
+   "title": "NCI: E. R. Johnson et al., Revealing noncovalent interactions, J. Am. Chem. Soc. 132, 6498 (2010)",
+   "status": "VERIFIED",
+   "url_verified": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2864795/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": 2010,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "nci"
+   ]
+  },
+  {
+   "blueprint_ref": 43,
+   "title": "NG-QTAIM and localization–delocalization matrices",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Entry point: Koch et al. 2024 (entry 38), sections 3–4.",
+   "catrina_relevance": "",
+   "tags": [
+    "analysis"
+   ]
+  },
+  {
+   "blueprint_ref": 44,
+   "title": "AIMAll 17.01.25 manual and tutorials (MIT mirror)",
+   "status": "VERIFIED",
+   "url_verified": "https://stuff.mit.edu/afs/athena/software/aimall_v17.01.25/AIMAll/manual/tutorials/tutorials.html",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "manual mirror",
+   "version": "17.01.25",
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "benchmark"
+   ]
+  },
+  {
+   "blueprint_ref": 45,
+   "title": "Multiwfn quick start",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "http://sobereva.com/multiwfn/misc/Multiwfn%20quick%20start.pdf",
+   "url_in_blueprint": "https://wiki.srce.hr/download/attachments/165905817/Quick_start.pdf",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official guide",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Official copy (last update 2026-11-04) found on sobereva.com; the wiki.srce.hr copy was not found. Capability list read from a 2023 copy (manual 3.8 dev).",
+   "catrina_relevance": "",
+   "tags": [
+    "analysis"
+   ]
+  },
+  {
+   "blueprint_ref": 46,
+   "title": "libcint",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/sunqm/libcint",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository",
+   "version": null,
+   "license": "Apache-2.0",
+   "date_accessed": "2026-12-01",
+   "notes": "Last commit 2026-11-01. Spinor, Gaunt/Breit, GIAO and derivative integrals (already used by CATRINA through PySCF). SIMD fork qcint is GPL-3.0.",
+   "catrina_relevance": "",
+   "tags": [
+    "integrals"
+   ]
+  },
+  {
+   "blueprint_ref": 47,
+   "title": "Libint",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/evaleev/libint",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository",
+   "version": null,
+   "license": "LGPL-3.0 (library), GPL-3.0 (generator)",
+   "date_accessed": "2026-12-01",
+   "notes": "Last commit 2026-11-23.",
+   "catrina_relevance": "",
+   "tags": [
+    "integrals"
+   ]
+  },
+  {
+   "blueprint_ref": 48,
+   "title": "LibintX",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/ValeevGroup/libintx",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository",
+   "version": null,
+   "license": "LGPL-3.0",
+   "date_accessed": "2026-12-01",
+   "notes": "GPU ERIs; last commit 2025-09-28.",
+   "catrina_relevance": "",
+   "tags": [
+    "integrals",
+    "gpu"
+   ]
+  },
+  {
+   "blueprint_ref": 49,
+   "title": "Simint",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/simint-chem/simint-generator",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository",
+   "version": null,
+   "license": "BSD-3-Clause",
+   "date_accessed": "2026-12-01",
+   "notes": "Last commit 2022-04-14 (inactive).",
+   "catrina_relevance": "",
+   "tags": [
+    "integrals"
+   ]
+  },
+  {
+   "blueprint_ref": 50,
+   "title": "ReLibQC catalog of reusable quantum-chemistry libraries",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/ReLibQC/catalog",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "catalog",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Licences collected September 2026; last commit 2026-09-28. Added from it: libgrpp (MIT, GRPP incl. spin–orbit), Libecpint (MIT), QCMaquis (BSD-3), Libxc (MPL-2.0), GauXC (BSD-3).",
+   "catrina_relevance": "",
+   "tags": [
+    "integrals",
+    "license"
+   ]
+  },
+  {
+   "blueprint_ref": 51,
+   "title": "TBLIS",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://github.com/MatthewsResearchGroup/tblis",
+   "url_in_blueprint": "https://github.com/devangelista/tblis",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository",
+   "version": null,
+   "license": "BSD-3-Clause",
+   "date_accessed": "2026-12-01",
+   "notes": "The blueprint URL does not exist; the project is MatthewsResearchGroup/tblis (devinamatthews/tblis redirects). Last commit 2025-11-21.",
+   "catrina_relevance": "",
+   "tags": [
+    "tensors"
+   ]
+  },
+  {
+   "blueprint_ref": 52,
+   "title": "TiledArray",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/ValeevGroup/tiledarray",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository",
+   "version": null,
+   "license": "GPL-3.0",
+   "date_accessed": "2026-12-01",
+   "notes": "Last commit 2026-11-22.",
+   "catrina_relevance": "",
+   "tags": [
+    "tensors"
+   ]
+  },
+  {
+   "blueprint_ref": 53,
+   "title": "GPU4PySCF repository",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/pyscf/gpu4pyscf",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository",
+   "version": "1.9.3",
+   "license": "Apache-2.0",
+   "date_accessed": "2026-12-01",
+   "notes": "Last commit 2026-11-30.",
+   "catrina_relevance": "",
+   "tags": [
+    "gpu"
+   ]
+  },
+  {
+   "blueprint_ref": 54,
+   "title": "GPU4PySCF documentation",
+   "status": "VERIFIED",
+   "url_verified": "https://pyscf.org/user/gpu.html",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Same as 30.",
+   "catrina_relevance": "",
+   "tags": [
+    "gpu"
+   ]
+  },
+  {
+   "blueprint_ref": 55,
+   "title": "NVIDIA cuEST documentation",
+   "status": "VERIFIED",
+   "url_verified": "https://docs.nvidia.com/cuda/cuest/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "vendor docs",
+   "version": "0.1.0–0.2.1 documented",
+   "license": "proprietary NVIDIA Software License Agreement; NVIDIA GPUs/CPUs only; no modification or reverse engineering",
+   "date_accessed": "2026-12-01",
+   "notes": "Primitives for Gaussian-basis DFT: S, T, V, density-fitted J/K, range-separated K, Vxc, VV10, ECP, PCM and their gradients; C and Python APIs; no spinor/X2C mentioned; no individual ERIs exposed.",
+   "catrina_relevance": "",
+   "tags": [
+    "gpu",
+    "license"
+   ]
+  },
+  {
+   "blueprint_ref": 56,
+   "title": "NVIDIA cuEST developer overview",
+   "status": "VERIFIED",
+   "url_verified": "https://developer.nvidia.com/cuda/cuda-x-libraries/cuest",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "vendor page",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "gpu"
+   ]
+  },
+  {
+   "blueprint_ref": 57,
+   "title": "VTK scientific visualization solutions page",
+   "status": "UNVERIFIED",
+   "url_verified": "https://docs.vtk.org/en/latest/about.html",
+   "url_in_blueprint": "https://kitware.github.io/vtk-website/solutions/scientific.html",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "vendor page",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "The blueprint page could not be found; use docs.vtk.org (about) and vtk.org.",
+   "catrina_relevance": "",
+   "tags": [
+    "viz"
+   ]
+  },
+  {
+   "blueprint_ref": 58,
+   "title": "ParaView",
+   "status": "VERIFIED",
+   "url_verified": "https://docs.paraview.org/en/latest/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official docs",
+   "version": "docs 6.2.0; 6.1.0 released 2026-03-31",
+   "license": "BSD-3-Clause (paraview.org/license)",
+   "date_accessed": "2026-12-01",
+   "notes": "6.1: ANARI rendering option, USD scene export, selections in state files.",
+   "catrina_relevance": "",
+   "tags": [
+    "viz"
+   ]
+  },
+  {
+   "blueprint_ref": 59,
+   "title": "HDF5 / h5py",
+   "status": "PARTIAL",
+   "url_verified": "https://docs.h5py.org/en/stable/",
+   "url_in_blueprint": "https://www.hdfgroup.org/solutions/hdf5/",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": "h5py 3.16.0",
+   "license": "h5py BSD-3-Clause",
+   "date_accessed": "2026-12-01",
+   "notes": "hdfgroup.org/solutions/hdf5/ subpages exist; the landing page itself was not opened.",
+   "catrina_relevance": "",
+   "tags": [
+    "data"
+   ]
+  },
+  {
+   "blueprint_ref": 60,
+   "title": "BLAS / LAPACK (netlib)",
+   "status": "VERIFIED",
+   "url_verified": "https://netlib.org/lapack/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "reference implementation",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "numerics"
+   ]
+  },
+  {
+   "blueprint_ref": 61,
+   "title": "VTK",
+   "status": "VERIFIED",
+   "url_verified": "https://vtk.org/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software",
+   "version": "9.7.2 (PyPI)",
+   "license": "BSD-3-Clause",
+   "date_accessed": "2026-12-01",
+   "notes": "Tested headless in this session (EGL): flying-edges isosurface, probe colouring, volume rendering, glTF export (§5).",
+   "catrina_relevance": "",
+   "tags": [
+    "viz"
+   ]
+  },
+  {
+   "blueprint_ref": 62,
+   "title": "ParaView documentation",
+   "status": "VERIFIED",
+   "url_verified": "https://docs.paraview.org/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "Same as 58.",
+   "catrina_relevance": "",
+   "tags": [
+    "viz"
+   ]
+  },
+  {
+   "blueprint_ref": 63,
+   "title": "VMD",
+   "status": "VERIFIED",
+   "url_verified": "https://www.ks.uiuc.edu/Research/vmd/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "viz"
+   ]
+  },
+  {
+   "blueprint_ref": 64,
+   "title": "UCSF ChimeraX documentation",
+   "status": "VERIFIED",
+   "url_verified": "https://www.cgl.ucsf.edu/chimerax/docs/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": "1.13 (programming manual)",
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "viz"
+   ]
+  },
+  {
+   "blueprint_ref": 65,
+   "title": "Blender Python API",
+   "status": "VERIFIED",
+   "url_verified": "https://docs.blender.org/api/current/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "viz"
+   ]
+  },
+  {
+   "blueprint_ref": 66,
+   "title": "Plotly",
+   "status": "VERIFIED",
+   "url_verified": "https://plotly.com/python/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": "plotly.py 7.2.0",
+   "license": "MIT",
+   "date_accessed": "2026-12-01",
+   "notes": "plotly.js page not opened.",
+   "catrina_relevance": "",
+   "tags": [
+    "plots"
+   ]
+  },
+  {
+   "blueprint_ref": 67,
+   "title": "Matplotlib",
+   "status": "VERIFIED",
+   "url_verified": "https://matplotlib.org/stable/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": "3.11.2",
+   "license": "PSF-based (matplotlib licence)",
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "plots"
+   ]
+  },
+  {
+   "blueprint_ref": 68,
+   "title": "Vega-Lite",
+   "status": "VERIFIED",
+   "url_verified": "https://vega.github.io/vega-lite/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "plots"
+   ]
+  },
+  {
+   "blueprint_ref": 69,
+   "title": "glTF 2.0 (Khronos)",
+   "status": "VERIFIED",
+   "url_verified": "https://www.khronos.org/gltf/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "standard",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "glTF 2.0 is an ISO/IEC international standard.",
+   "catrina_relevance": "",
+   "tags": [
+    "formats"
+   ]
+  },
+  {
+   "blueprint_ref": 70,
+   "title": "Gaussian cube conventions",
+   "status": "RESEARCH-LINE",
+   "url_verified": "https://paulbourke.net/dataformats/cube/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "No formal specification exists; sources: Gaussian cubegen manual, Paul Bourke's description, h5cube-spec (h5cube-spec.readthedocs.io).",
+   "catrina_relevance": "",
+   "tags": [
+    "formats"
+   ]
+  },
+  {
+   "blueprint_ref": 71,
+   "title": "Molden format",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://www.theochem.ru.nl/molden/",
+   "url_in_blueprint": "https://www.cmbi.umcn.nl/molden/",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "official software page",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "The cmbi.umcn.nl address was not found; the current Molden site is theochem.ru.nl.",
+   "catrina_relevance": "",
+   "tags": [
+    "formats"
+   ]
+  },
+  {
+   "blueprint_ref": 72,
+   "title": "TREXIO",
+   "status": "VERIFIED",
+   "url_verified": "https://github.com/TREX-CoE/trexio",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "repository/format",
+   "version": "2.6.1",
+   "license": "BSD-3-Clause",
+   "date_accessed": "2026-12-01",
+   "notes": "Spinor/relativistic (complex, four-component) coverage not confirmed in the format specification: open item before adoption.",
+   "catrina_relevance": "",
+   "tags": [
+    "formats"
+   ]
+  },
+  {
+   "blueprint_ref": 73,
+   "title": "ASE",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://docs.ase-lib.org/",
+   "url_in_blueprint": "https://wiki.fysik.dtu.dk/ase/",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": "3.30.0",
+   "license": "LGPL-2.1-or-later",
+   "date_accessed": "2026-12-01",
+   "notes": "Documentation moved to docs.ase-lib.org.",
+   "catrina_relevance": "",
+   "tags": [
+    "workflow"
+   ]
+  },
+  {
+   "blueprint_ref": 74,
+   "title": "QCArchive / QCFractal",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://docs.qcarchive.molssi.org/",
+   "url_in_blueprint": "https://qcarchive.molssi.org/",
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": null,
+   "license": "BSD-3-Clause",
+   "date_accessed": "2026-12-01",
+   "notes": "Last commit 2026-11-13.",
+   "catrina_relevance": "",
+   "tags": [
+    "workflow",
+    "data"
+   ]
+  },
+  {
+   "blueprint_ref": 75,
+   "title": "MolSSI",
+   "status": "NOT-CHECKED",
+   "url_verified": "https://molssi.org/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "organisation",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "community"
+   ]
+  },
+  {
+   "blueprint_ref": 76,
+   "title": "FAIR principles (GO FAIR) and FAIR4RS",
+   "status": "VERIFIED-CORRECTED",
+   "url_verified": "https://www.go-fair.org/fair-principles/",
+   "url_in_blueprint": "https://fair4rs.org/",
+   "doi": "10.1038/s41597-022-01710-x",
+   "authors": null,
+   "year": null,
+   "source_type": "principles",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "fair4rs.org was not found; FAIR4RS = Barker et al., Sci. Data 9, 622 (2022) and Zenodo record 6623556.",
+   "catrina_relevance": "",
+   "tags": [
+    "provenance"
+   ]
+  },
+  {
+   "blueprint_ref": 77,
+   "title": "Workflow engines: Prefect, Snakemake, Nextflow, Parsl, Dask",
+   "status": "VERIFIED",
+   "url_verified": "https://docs.prefect.io/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": null,
+   "license": "Prefect Apache-2.0 (3.9.6); Snakemake MIT (9.27.2); Parsl Apache-2.0; Dask BSD-3-Clause; Nextflow (docs verified, licence not checked)",
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "workflow"
+   ]
+  },
+  {
+   "blueprint_ref": 78,
+   "title": "pytest and Hypothesis",
+   "status": "VERIFIED",
+   "url_verified": "https://docs.pytest.org/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": null,
+   "license": "pytest MIT (9.2.0); Hypothesis MPL-2.0 (6.170.27)",
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "testing"
+   ]
+  },
+  {
+   "blueprint_ref": 79,
+   "title": "Packaging: PyPA guide, conda, Docker",
+   "status": "VERIFIED",
+   "url_verified": "https://packaging.python.org/",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "software docs",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "packaging"
+   ]
+  },
+  {
+   "blueprint_ref": 80,
+   "title": "JSON Schema (2020-12) and HDF5",
+   "status": "VERIFIED",
+   "url_verified": "https://json-schema.org/draft/2020-12",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "standard",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "data"
+   ]
+  },
+  {
+   "blueprint_ref": 81,
+   "title": "Effective QED potentials (see 15)",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "frontier"
+   ]
+  },
+  {
+   "blueprint_ref": 82,
+   "title": "Nuclear models and finite nuclear size",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "frontier"
+   ]
+  },
+  {
+   "blueprint_ref": 83,
+   "title": "Magnetic fields, GIAO/London orbitals, relativistic response",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "frontier"
+   ]
+  },
+  {
+   "blueprint_ref": 84,
+   "title": "Nuclear quantum effects, multicomponent methods",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "frontier"
+   ]
+  },
+  {
+   "blueprint_ref": 85,
+   "title": "Periodic relativistic electronic structure",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "frontier"
+   ]
+  },
+  {
+   "blueprint_ref": 86,
+   "title": "Nonadiabatic dynamics, spin crossing, state tracking",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "frontier"
+   ]
+  },
+  {
+   "blueprint_ref": 87,
+   "title": "Quantum algorithms for chemistry",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "frontier"
+   ]
+  },
+  {
+   "blueprint_ref": 88,
+   "title": "Machine learning surrogates",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "frontier"
+   ]
+  },
+  {
+   "blueprint_ref": 89,
+   "title": "Automated research agents and scientific AI",
+   "status": "RESEARCH-LINE",
+   "url_verified": null,
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "research line",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-01",
+   "notes": "",
+   "catrina_relevance": "",
+   "tags": [
+    "frontier"
+   ]
+  },
+  {
+   "blueprint_ref": "added",
+   "title": "DIRAC26 release announcement",
+   "status": "VERIFIED",
+   "url_verified": "https://groups.google.com/g/dirac-users/c/fCNAibhpXPE",
+   "license": null,
+   "notes": "Released 2026-02-25; docs http://diracprogram.org/doc/release-26/.",
+   "date_accessed": "2026-12-01"
+  },
+  {
+   "blueprint_ref": "added",
+   "title": "Pilmé two-component (SODFT) ELF programs",
+   "status": "VERIFIED",
+   "url_verified": "https://www.lct.jussieu.fr/pagesperso/pilme/2c.html",
+   "license": null,
+   "notes": "ELF topology of 2c-DFT (NWChem SODFT) densities; available on request; page last updated 2012. Closest existing relativistic-ELF tool.",
+   "date_accessed": "2026-12-01"
+  },
+  {
+   "blueprint_ref": "added",
+   "title": "libgrpp (GRPP integrals incl. spin–orbit)",
+   "status": "PARTIAL",
+   "url_verified": "https://github.com/aoleynichenko/libgrpp",
+   "license": "MIT",
+   "notes": "From ReLibQC catalog; not cloned.",
+   "date_accessed": "2026-12-01"
+  },
+  {
+   "blueprint_ref": "added",
+   "title": "Libecpint",
+   "status": "PARTIAL",
+   "url_verified": "https://github.com/robashaw/libecpint",
+   "license": "MIT",
+   "notes": "From ReLibQC catalog.",
+   "date_accessed": "2026-12-01"
+  },
+  {
+   "blueprint_ref": "added",
+   "title": "QCMaquis DMRG",
+   "status": "PARTIAL",
+   "url_verified": "https://github.com/qcscine/qcmaquis",
+   "license": "BSD-3-Clause",
+   "notes": "Permissive alternative to block2 (from ReLibQC catalog).",
+   "date_accessed": "2026-12-01"
+  },
+  {
+   "blueprint_ref": "added",
+   "title": "pyvistaqt (VTK in Qt via QtPy, supports PySide6)",
+   "status": "VERIFIED",
+   "url_verified": "https://qt.pyvista.org/usage.html",
+   "license": "MIT",
+   "notes": "",
+   "date_accessed": "2026-12-01"
+  },
+  {
+   "blueprint_ref": "added",
+   "title": "Lu & Chen, Multiwfn: a multifunctional wavefunction analyzer, J. Comput. Chem. 33, 580 (2012)",
+   "status": "PARTIAL",
+   "url_verified": null,
+   "license": null,
+   "notes": "Mandatory citation per Multiwfn licence.",
+   "date_accessed": "2026-12-01"
+  },
+  {
+   "blueprint_ref": "added",
+   "title": "AIMAll .wfx format specification",
+   "status": "VERIFIED",
+   "url_verified": "https://aim.tkgristmill.com/wfxformat.html",
+   "license": null,
+   "notes": "",
+   "date_accessed": "2026-12-01"
+  },
+  {
+   "blueprint_ref": null,
+   "title": "ADF/AMS 2026.1: Interacting Quantum Atoms with scalar ZORA (interatomic terms only; no spin-orbit)",
+   "status": "VERIFIED",
+   "url_verified": "https://www.scm.com/doc.2026/ADF/Input/Bond_energy_analysis.html",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "vendor documentation",
+   "version": "ADF 2026.1",
+   "license": null,
+   "date_accessed": "2026-12-03",
+   "notes": "'Due to gauge dependence with ZORA, only interatomic interactions are calculated'; 'spin-orbit calculations are not allowed with IQA'. Release notes list 'IQA with ZORA' (2026.1), open shell (2023.1), intra-atomic terms and parallelization (2022.1). The 2026.1 tutorial still restricts IQA to 'Relativity None'; the official example switches ZORA off 'because the intra-atomic kinetic energy term is gauge-dependent'. Partition: QTAIM on the integration grid; KS interatomic xc = exact exchange of KS orbitals (Tognetti & Joubert).",
+   "catrina_relevance": "first (partial) relativistic IQA in software; limited external comparison for interatomic terms only",
+   "tags": [
+    "iqa",
+    "relativistic",
+    "zora"
+   ]
+  },
+  {
+   "blueprint_ref": null,
+   "title": "J. S. M. Anderson, P. W. Ayers, QTAIM: results for the SR-ZORA Hamiltonian, J. Phys. Chem. A 115, 13001 (2011)",
+   "status": "VERIFIED",
+   "url_verified": "https://experts.mcmaster.ca/display/publication62312",
+   "url_in_blueprint": null,
+   "doi": "10.1021/jp204558n",
+   "authors": null,
+   "year": null,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-03",
+   "notes": "Atoms defined with the SR-ZORA kinetic operator are bounded by zero-flux surfaces of rho.",
+   "catrina_relevance": "relativistic basin definitions",
+   "tags": [
+    "qtaim",
+    "relativistic",
+    "zora"
+   ]
+  },
+  {
+   "blueprint_ref": null,
+   "title": "P. Maxwell, A. Martin Pendas, P. L. A. Popelier, IQA at B3LYP level, Phys. Chem. Chem. Phys. 18, 20986 (2016)",
+   "status": "VERIFIED",
+   "url_verified": "https://pubs.rsc.org/en/content/articlehtml/2016/cp/c5cp07021j",
+   "url_in_blueprint": null,
+   "doi": "10.1039/c5cp07021j",
+   "authors": null,
+   "year": null,
+   "source_type": "primary article",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-03",
+   "notes": "'Amalgamated' KS-IQA: interatomic exchange from the HF expression with KS orbitals, intra-atomic xc closes the functional; closure within ~0.7 kJ/mol (AIMAll).",
+   "catrina_relevance": "xc partition used by catrina.iqa",
+   "tags": [
+    "iqa",
+    "dft"
+   ]
+  },
+  {
+   "blueprint_ref": null,
+   "title": "A. D. Zapata-Escobar, A. F. Maldonado, relativistic definitions of atoms in molecules with the modified Dirac equation, J. Chem. Phys. 163, 024310 (2025); 164, 024114 (2026); J. Comput. Chem. 47, e70538 (2026)",
+   "status": "BIBLIOGRAPHIC-RECORD-ONLY",
+   "url_verified": "https://ri.conicet.gov.ar/handle/11336/275656?show=full",
+   "url_in_blueprint": null,
+   "doi": "10.1063/5.0268552",
+   "authors": null,
+   "year": null,
+   "source_type": "primary articles",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-03",
+   "notes": "Basins from the Lagrangian density of the modified Dirac Hamiltonian (the Dirac one vanishes pointwise); reported population changes above 10% for heavy atoms (per the rev-3 audit; full text not read here).",
+   "catrina_relevance": "alternative relativistic basins to compare with rho_D basins; not implemented",
+   "tags": [
+    "qtaim",
+    "relativistic",
+    "mde"
+   ]
+  },
+  {
+   "blueprint_ref": null,
+   "title": "J. Cioslowski, J. Karwowski, Quantum-mechanical theory of atoms in molecules: a relativistic formulation (2001)",
+   "status": "BIBLIOGRAPHIC-RECORD-ONLY",
+   "url_verified": "https://www.researchgate.net/publication/261724440_Quantum-Mechanical_Theory_of_Atoms_in_Molecules_A_Relativistic_Formulation",
+   "url_in_blueprint": null,
+   "doi": null,
+   "authors": null,
+   "year": null,
+   "source_type": "book chapter",
+   "version": null,
+   "license": null,
+   "date_accessed": "2026-12-03",
+   "notes": "Relativistic QTAIM; not an IQA energy partition.",
+   "catrina_relevance": "relativistic basins",
+   "tags": [
+    "qtaim",
+    "relativistic"
+   ]
+  }
+ ]
+}

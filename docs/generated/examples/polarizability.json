@@ -1,0 +1,19 @@
+{
+ "id": "polarizability",
+ "command": "catrina-scf h2o.xyz --basis aug-cc-pVDZ --method rks --xc b3lyp --polarizability",
+ "returncode": 0,
+ "seconds": 20.2,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rks/nr it   1  E = -76.378810621899  dE = +0.00e+00  |g| = 1.67e+00",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rks/nr it   9  E = -76.444529490683  dE = -1.28e-12  |g| = 4.28e-08",
+  "static polarizability (isotropic) = 9.379508 au",
+  "E = -76.444529490683 Eh  converged=True  -> h2o_rks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rks_scf.json",
+  "h2o_scf.molden"
+ ]
+}

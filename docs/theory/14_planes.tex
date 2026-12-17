@@ -1,0 +1,127 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Maps on a plane: how they are computed}\label{ch:planes}
+
+\section{Defining the plane}\label{sec:planedef}
+A plane is an origin $\ve o$ and two orthonormal in-plane axes $\hat{\ve u}$, $\hat{\ve v}$; its normal is
+$\hat{\ve n}=\hat{\ve u}\times\hat{\ve v}$. A point with plane coordinates $(x,y)$ is
+\begin{equation}
+\ve r(x,y)=\ve o+x\,\hat{\ve u}+y\,\hat{\ve v},\qquad x=(\ve r-\ve o)\cdot\hat{\ve u},\quad y=(\ve r-\ve o)\cdot\hat{\ve v}.
+\end{equation}
+CATRINA accepts four definitions (the same grammar in the interface, \cli{-{}-laplacian-plane} and the
+analysis server); points can be coordinates (\AA, or bohr with the suffix \cli{@bohr}) or labels of atoms
+and critical points (\cli{O1}, \cli{BCP\_0001}):
+\begin{description}[style=nextline,nosep]
+\item[three points $\ve a,\ve b,\ve c$ (\cli{atoms:O1,H2,H3}, \cli{points:x,y,z;x,y,z;x,y,z})]
+\begin{equation}
+\hat{\ve u}=\frac{\ve b-\ve a}{|\ve b-\ve a|},\qquad
+\hat{\ve n}=\frac{\hat{\ve u}\times(\ve c-\ve a)}{|\hat{\ve u}\times(\ve c-\ve a)|},\qquad
+\hat{\ve v}=\hat{\ve n}\times\hat{\ve u},\qquad \ve o=\frac{\ve a+\ve b+\ve c}{3};
+\label{eq:plane3}
+\end{equation}
+collinear points are rejected.
+\item[a point and two vectors (\cli{vectors:o;u;v})] Gram--Schmidt:
+$\hat{\ve u}=\ve u/|\ve u|$, $\hat{\ve v}=(\ve v-(\ve v\cdot\hat{\ve u})\hat{\ve u})/|\ldots|$.
+\item[two points (a bond axis, \cli{atoms:C1,C2})] $\hat{\ve u}$ along the bond, $\hat{\ve v}$ towards the
+nearest nucleus off the line (or, for a linear molecule, the Cartesian axis most nearly perpendicular),
+origin at the midpoint.
+\item[\cli{auto}] the molecular plane of a planar molecule, or a mirror plane.
+\end{description}
+
+\begin{figure}[h]\centering
+\tdplotsetmaincoords{70}{125}
+\begin{tikzpicture}[tdplot_main_coords,scale=1.5,>={Stealth[length=2mm]}]
+\coordinate (O) at (0,0,0);
+\filldraw[fill=cdcyan!8,draw=cdcyan!60] (-1.6,-1.4,0)--(2.0,-1.4,0)--(2.0,1.8,0)--(-1.6,1.8,0)--cycle;
+\coordinate (a) at (-0.5,-0.6,0); \coordinate (b) at (1.4,-0.6,0); \coordinate (c) at (-0.9,1.2,0);
+\fill[red!70] (a) circle (1.6pt) node[below left,font=\scriptsize]{$\ve a$};
+\fill[black!50] (b) circle (1.4pt) node[below right,font=\scriptsize]{$\ve b$};
+\fill[black!50] (c) circle (1.4pt) node[above left,font=\scriptsize]{$\ve c$};
+\coordinate (o) at ($(a)!0.333!(b)!0.333!(c)$);
+\coordinate (o) at (0,0,0);
+\fill[ink] (o) circle (1.2pt) node[below,font=\scriptsize]{$\ve o$};
+\draw[->,thick,marigold] (o)--++(1,0,0) node[right,font=\scriptsize]{$\hat{\ve u}$};
+\draw[->,thick,marigold] (o)--++(0,1,0) node[above,font=\scriptsize]{$\hat{\ve v}$};
+\draw[->,thick,rosa] (o)--++(0,0,1) node[above,font=\scriptsize]{$\hat{\ve n}$};
+\end{tikzpicture}
+\caption{The frame of a plane through three points.}\label{fig:planeframe}
+\end{figure}
+
+\begin{example}[The frame of the molecular plane of water]\label{ex:planeframe}
+\cli{atoms:O1,H2,H3}, with the bohr coordinates of Example~\ref{ex:water-geometry}:
+$\ve b-\ve a=(0,1.430901,-1.108325)$, length $1.809934$, so
+$\hat{\ve u}=(0,\,0.790582,\,-0.612356)$. $\hat{\ve u}\times(\ve c-\ve a)$ points along $-x$:
+$\hat{\ve n}=(-1,0,0)$, and $\hat{\ve v}=\hat{\ve n}\times\hat{\ve u}=(0,\,-0.612356,\,-0.790582)$.
+The origin is the centroid $\ve o=(0,0,-0.517218)$. The nuclei have plane coordinates
+O1 $(-0.4525,\,-0.5842)$, H2 $(1.3575,\,-0.5842)$, H3 $(-0.9050,\,1.1683)$ bohr. These are the numbers in
+the CATRINA plane file of this map (\cli{origin\_bohr}, \cli{u}, \cli{v}, \cli{normal}).
+\end{example}
+
+\section{The grid}
+The map is evaluated on a square grid of $n\times n$ points (default 300; 24--1200). The automatic window
+contains the anchor points and every nucleus within 0.5~\AA{} of the plane, plus a margin of 2~\AA, and is
+made square:
+\begin{equation}
+x_{\min}=\min_kx_k-m,\quad x_{\max}=\max_kx_k+m,\quad\text{(same for $y$)},\qquad
+h=\tfrac12\max(x_{\max}-x_{\min},\,y_{\max}-y_{\min}),
+\end{equation}
+centred on the middle of the box; a half-width can also be given. After a zoom the visible rectangle
+$[x_0,x_1]\times[y_0,y_1]$ is evaluated again on $n$ points along its longer side, so the zoomed map has
+the full resolution.
+
+\begin{example}[The window of the water map]
+Margin $m=2/0.529177=3.7795\,a_0$. $x$: $-0.9050-3.7795=-4.6845$ to $1.3575+3.7795=5.1370$; $y$:
+$-4.3637$ to $4.9478$. The larger side is $9.8215\,a_0$, so $h=4.9107$ and the window is
+$x\in[-4.6845,5.1370]$, $y\in[-4.6186,5.2028]$ (the CATRINA file: \cli{x\_bohr[0]=-4.684466},
+\cli{y\_bohr[0]=-4.618623}). With $n=160$ the spacing is $0.0618\,a_0$.
+\end{example}
+
+\section{Contour maps}
+At every grid point the requested fields are evaluated analytically (Chapter~\ref{ch:density}). The
+contours follow the conventions of the QTAIM literature \cite{bader1990}:
+\begin{itemize}[nosep]
+\item $\rho$, $|\nabla\rho|$, $G$: $\{1,2,4,8\}\times10^{n}$ au, $n=-3,\ldots,3$;
+\item $\nabla^2\rho$ and $L$ in atomic units: $\pm\{2,4,8\}\times10^{n}$, $n=-3,\ldots,2$ (Bader's values);
+in $e$\,\AA$^{-5}$: 15 logarithmically spaced values per sign from $\pm0.1$ to $\pm1000$; solid lines
+for concentration, dashed for depletion, a thick line for zero;
+\item $K$, $V$, $H$: signed $\{1,2,4,8\}\times10^n$; ELF: every 0.05.
+\end{itemize}
+Colours: $\rho$ on a logarithmic scale (from $10^{-3}$ au); $\nabla^2\rho$ and $L$ on a symmetric
+logarithmic scale (linear within $\pm0.1\,e$\,\AA$^{-5}$, saturated at $\pm5\,e$\,\AA$^{-5}$ unless a limit is
+given); $K$, $V$, $H$ similarly; ELF linear from 0 to 1. A zoomed map keeps the colour scale of the whole
+map so that figures can be compared.
+
+\section{Vector maps: gradient paths and interatomic-surface traces}
+The analysis server returns, besides $\rho$, the two in-plane components of the gradient,
+$\partial_u\rho=\nabla\rho\cdot\hat{\ve u}$ and $\partial_v\rho=\nabla\rho\cdot\hat{\ve v}$, computed
+analytically. The paths are the trajectories of this in-plane field:
+\begin{itemize}[nosep]
+\item \textbf{basin paths}: from a circle of radius $r_0=\max(3\Delta,0.05~\text{\AA})$ ($\Delta$ the grid
+spacing) around every nucleus of the plane, $N$ equally spaced starting points (default 48), integrated
+downhill, away from the nucleus;
+\item \textbf{interatomic-surface traces}: from each BCP that lies in the plane (within $0.05\,a_0$),
+two starting points $\pm1.5\Delta$ along the in-plane direction of negative curvature, integrated
+downhill: the line where the zero-flux surface cuts the plane;
+\item \textbf{field lines of $\nabla L$}: seeded on a regular sub-grid where $\rho>2\times10^{-3}$, they run
+up to the maxima of $L$ (nuclei and charge concentrations).
+\end{itemize}
+The integration (matplotlib's streamline integrator on the analytic grid) follows the in-plane
+projection of $\nabla\rho$; for a plane that is a symmetry plane of the molecule the projection is the
+full gradient and the paths are true gradient paths of $\rho$.
+
+\section{Values at a point of a map}
+A click on a map in the 3D view reports every field of the map at that point, interpolated bilinearly
+from the four surrounding grid points:
+\begin{equation}
+f(x,y)\approx(1-t)(1-s)f_{ij}+t(1-s)f_{i+1,j}+(1-t)sf_{i,j+1}+tsf_{i+1,j+1},\qquad
+t=\frac{x-x_i}{\Delta},\ s=\frac{y-y_j}{\Delta}.
+\end{equation}
+The error is of order $\Delta^2|\partial^2f|$: small for a 300-point map in the valence region, larger near
+nuclei. Exact values at a point are given by the analysis server (\cli{/api/point}).
+
+\section{From the map to the 3D view}
+The picture of the map (contours and colours, or paths) is drawn without axes into an image whose
+corners are the plane points $(x_0,y_{\max})$, $(x_{\max},y_{\max})$, $(x_{\max},y_0)$, $(x_0,y_0)$. The 3D
+view cuts it into $12\times12$ tiles; each tile is mapped onto its projected quadrilateral with a
+projective transformation and drawn in depth order together with the nuclei, bond paths and critical
+points (painter's algorithm); objects within $0.6\,a_0$ of the plane are drawn on top of it. No OpenGL is
+used, so this works on every computer and in remote desktops.

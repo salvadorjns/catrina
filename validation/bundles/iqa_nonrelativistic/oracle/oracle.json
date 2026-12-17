@@ -1,0 +1,5 @@
+{
+ "values": {},
+ "source": "exact identities: PySCF energies, analytic J/K/T integrals of the same density matrices, isolated-atom UHF energy",
+ "independence": "E1/E2: closure and sums are identities of the partition; the analytic J and K come from libcint, independent of CATRINA's multicentre Poisson solver and QTAIM basin tracer. No published IQA table with the same basis and grid was available for an E3 comparison."
+}

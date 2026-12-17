@@ -1,0 +1,23 @@
+{
+ "auh_dc_dyallv2z_native": "PASS",
+ "bomd_water": "PASS",
+ "caspt2_water": "PASS",
+ "casscf_nevpt2_water": "PASS",
+ "ccsd_zvector_dipole_water": "PASS",
+ "dhf_gaunt_breit_water": "PASS",
+ "elf_basins_water": "PASS",
+ "eom_intensities_h2": "PASS",
+ "epr_g_hydrogenic": "PASS",
+ "hyperfine_hydrogenic": "PASS",
+ "iqa_nonrelativistic": "PASS",
+ "nmr_giao_water": "PASS",
+ "picture_change_density": "PASS",
+ "plot_studio_broadening": "PASS",
+ "properties_water": "PASS",
+ "qmmm_pcm_water": "PASS",
+ "recoil_h_he": "PASS",
+ "response_oh_uhf": "PASS",
+ "tddft_b3lyp_water": "PASS",
+ "uehling_hydrogenlike": "PASS",
+ "vtk_isosurface_gaussian": "PASS"
+}

@@ -1,0 +1,789 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Correlated relativistic QTAIM}\label{ch:corrqtaim}
+\sloppy
+The Dirac--Hartree--Fock (DHF) state is a single determinant. Its density $\rho$ and its
+electron-sharing indices are exact for that state, but the state itself lacks Coulomb correlation:
+electrons of opposite spin move independently of each other. This chapter describes how CATRINA
+computes and analyses \emph{correlated} densities on top of the four-component state, which
+quantities change, and how every step is checked. Each step follows published work; the references
+are given where the step is described.
+
+\section{What a correlated state needs}
+QTAIM partitions space with the topology of $\rho$ (Chapter~\ref{ch:basins}); everything that is an
+integral of $\rho$ or of a one-electron property density over a basin (population, charge, dipoles,
+kinetic energy, volume) needs only the one-particle reduced density matrix (1-RDM). The localization
+and delocalization indices are different: they count how the electron \emph{pairs} are distributed
+between the basins, and therefore need the two-particle reduced density matrix (2-RDM, the pair
+density) \cite{bader1975,fradera1999}. For a determinant the 2-RDM is an antisymmetrized product of
+1-RDMs and the indices can be written with the 1-RDM alone (Section~\ref{sec:lidi}); for a correlated
+state it cannot. CATRINA therefore computes, for each correlated method, both reduced density
+matrices, and uses
+\begin{itemize}[nosep]
+\item the 1-RDM for the density $\rho$ and every basin integral (exactly as for DHF);
+\item the 2-RDM for $\lambda(A)$, $\delta(A,B)$ and the fluctuation $\sigma^2(N_A)$.
+\end{itemize}
+
+\section{Reduced density matrices and their conditions}\label{sec:rdm}
+In an orthonormal basis of spinors $\{\phi_p\}$, with creation and annihilation operators
+$\hat a^\dagger_p$, $\hat a_p$, CATRINA uses the conventions of PySCF \cite{pyscf2020}:
+\begin{equation}
+\gamma_{pq}=\langle\hat a^\dagger_q\hat a_p\rangle,\qquad
+\Gamma_{pq,rs}=\langle\hat a^\dagger_p\hat a^\dagger_r\hat a_s\hat a_q\rangle ,
+\end{equation}
+so that
+\begin{equation}
+\rho(\ve r)=\sum_{pq}\gamma_{pq}\,\phi_q^\dagger(\ve r)\phi_p(\ve r),\qquad
+\rho_2(\ve r_1,\ve r_2)=\sum_{pqrs}\Gamma_{pq,rs}\,\phi_p^\dagger(\ve r_1)\phi_q(\ve r_1)\,
+\phi_r^\dagger(\ve r_2)\phi_s(\ve r_2),
+\end{equation}
+with all four components in every product $\phi^\dagger\phi$. The RDMs of an $N$-electron state
+satisfy necessary conditions (Coleman's $N$-representability conditions \cite{coleman1963}); CATRINA
+checks those that can be checked cheaply and writes them to \cli{x2c\_<method>\_correlation\_summary.json}:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Condition & Meaning & Gate\\
+\midrule
+$\gamma=\gamma^\dagger$, $\Gamma_{pq,rs}=\Gamma_{qp,sr}^*$ & Hermiticity & $10^{-8}$\\
+$\tr\gamma=N$ & electron number & $10^{-7}$\\
+$\sum_{pr}\Gamma_{pp,rr}=N(N-1)$ & number of pairs & $10^{-6}$\\
+$\sum_r\Gamma_{pq,rr}=(N-1)\gamma_{qp}$ & partial trace (contraction to the 1-RDM) & $10^{-6}$\\
+$0\le n_k\le1$ & natural spinor occupations (eigenvalues of $\gamma$) & reported\\
+$\lVert\gamma^2-\gamma\rVert$, $\sum_k n_k(1-n_k)$ & non-idempotency & reported\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The last line is \emph{not} an error: a correlated state is not a determinant, its natural spinors have
+fractional occupations, and $\gamma^2\ne\gamma$. The non-idempotency is a measure of how strongly the
+state is correlated. A density that violates $0\le n_k\le1$ is still analysed (unrelaxed or response
+densities of non-variational methods may do so slightly \cite{kurlancheek2009}); the violation is
+reported, never hidden.
+
+\section{The reference and the Hamiltonian of the correlation step}\label{sec:noparicorr}
+The correlated methods start from the converged four-component DCB state (Chapter~\ref{ch:scf}):
+\begin{enumerate}[nosep]
+\item \textbf{No-pair space.} Only the positive-energy (electronic) spinors of the converged DCB Fock
+operator are used, occupied and virtual; the negative-energy spinors are excluded. This is the
+no-pair approximation \cite{sucher1980}, the standard framework of relativistic correlated methods.
+\item \textbf{Orbital energies and Breit.} The spinors and orbital energies $\varepsilon_p$ are those
+of the DCB Fock operator, so the Gaunt and gauge (Breit) interactions always enter through the mean field.
+For the fluctuation potential, which drives the correlation, CATRINA offers two partitions
+(\cli{-{}-post-hf-interaction}):
+\begin{description}[style=nextline,nosep]
+\item[\cli{scf} (default)] the two-electron interaction of the SCF (Coulomb, Coulomb--Gaunt or
+Coulomb--Breit) in the correlation too. The spinor integrals are $(pq|rs)_{\rm C}+(pq|rs)_{\rm B}$, where
+the Breit (or Gaunt) part couples the large and small components of both electrons; the one-electron
+operator is the Dirac operator $h$ of the SCF. The reference determinant then has exactly the DHF energy
+(checked to $10^{-10}\,\Eh$ in every run), so that the correlated wavefunction and the reference are
+eigenfunctions of the same no-pair Hamiltonian, which a CASSCF or a full CI requires.
+\item[\cli{coulomb}] the instantaneous Coulomb interaction only, with $h=F-G_{\rm C}$: the partition of the
+relativistic coupled-cluster method of Visscher, Lee and Dyall \cite{visscher1996} and of the molecular
+mean-field approach \cite{sikkema2009}; Breit enters only through the orbitals.
+\end{description}
+The Gaunt and Breit integrals over spinors are built from the libcint integrals
+\cli{int2e\_ssp1ssp2\_spinor} and \cli{int2e\_ssp1sps2\_spinor} (Gaunt) and their \cli{breit} variants
+\cite{libcint}, assembled into the $(LS|LS)$, $(LS|SL)$, $(SL|LS)$ and $(SL|SL)$ blocks with the sign
+and the $1/2c$ scaling of the small component used by PySCF; their Coulomb-and-exchange mean field
+reproduces PySCF's four-component $J/K$ matrices to $10^{-15}$.
+\item \textbf{Two-electron integrals.} The Coulomb integrals over the spinors are computed from
+libcint integrals \cite{libcint} in the same basis as the SCF; no external integral file is needed.
+CATRINA offers two routes (\cli{-{}-post-hf-reference}):
+\begin{description}[style=nextline,nosep]
+\item[\cli{nopair4c} (default)] integrals over all four components,
+$(pq|rs)=(pq|rs)^{LL,LL}+(pq|rs)^{SS,LL}+(pq|rs)^{LL,SS}+(pq|rs)^{SS,SS}$: no picture-change
+approximation at all;
+\item[\cli{mmf2c}] the same spinors and orbital energies, but the integrals over the large components
+only. This is the X2Cmmf scheme of Sikkema et al.\ \cite{sikkema2009}, who showed that it reproduces
+four-component Fock-space coupled-cluster spin--orbit splittings to about 1\,cm$^{-1}$; it neglects
+the two-electron picture change of the fluctuation potential only, and costs less.
+\end{description}
+The older route \cli{x2c1e} (a separate X2C-1e GHF reference, without two-electron spin--orbit
+coupling in the reference and with ORCA's AO integrals) is kept for comparison.
+\end{enumerate}
+Atomic mean-field X2C Hamiltonians (amfX2C, eamfX2C) \cite{knecht2022} bring two-electron
+picture-change corrections into two-component calculations \emph{without} a molecular four-component
+SCF. CATRINA always has that SCF, so the correlation uses the exact molecular four-component operators;
+the atomic mean-field Hamiltonians are implemented for comparison and validation
+(Section~\ref{sec:amfx2c}).
+
+\begin{definition}[The integral certificate]
+Before any correlated calculation, the Coulomb mean field of the occupied spinors is built twice: from
+the transformed spinor integrals, $G_{pq}=\sum_i[(pq|ii)-(pi|iq)]$, and directly from the
+atomic-orbital integrals by PySCF's four-component Coulomb $J/K$ code \cite{pyscf2020}. The two must
+agree to $10^{-8}\,\Eh$ (in the validation runs they agree to $10^{-14}$). This proves that the
+integrals of the correlation step are those of the Hamiltonian of the SCF.
+\end{definition}
+
+The Hamiltonian of the correlation step is therefore
+\begin{equation}
+H=E_{\rm DHF}+\sum_{pq}f_{pq}\{\hat a_p^\dagger\hat a_q\}
++\frac14\sum_{pqrs}\langle pq||rs\rangle\{\hat a_p^\dagger\hat a_q^\dagger\hat a_s\hat a_r\},
+\qquad f_{pq}=\varepsilon_p\delta_{pq},
+\end{equation}
+($\{\ldots\}$ normal order with respect to the DHF determinant), and the total energy is
+$E=E_{\rm DHF}+E_{\rm corr}$. Core spinors can be frozen (\cli{-{}-post-hf-frozen}, two per closed
+shell) and high virtual spinors dropped (\cli{-{}-post-hf-virtual-cutoff}); frozen spinors stay fully
+occupied and enter both RDMs exactly.
+
+\section{The methods and their densities}\label{sec:corrmethods}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+Method & \cli{-{}-post-hf} & Wavefunction and reduced density matrices\\
+\midrule
+MP2 & \cli{gmp2} & unrelaxed MP2 1-RDM; 2-RDM of the first-order wavefunction through second order\\
+CISD & \cli{gcisd} & single-reference CISD (PySCF); expectation values\\
+CCSD & \cli{gccsd} & CATRINA's own spinor CCSD: $\Lambda$ (response) densities as exact derivatives of the Lagrangian (Section~\ref{sec:owncc})\\
+CCSD(T) & \cli{gccsd\_t} & $\Lambda$ 1-RDM of the (T)-corrected functional; its 2-RDM made contraction-consistent\\
+CIS & \cli{cis} & single excitations from DHF (GAS-CI), ground and excited roots\\
+CISD (CI) & \cli{cisd\_ci} & singles and doubles from DHF by GAS-CI, ground and excited roots\\
+CASCI & \cli{casci} & full CI in the active space (\cli{-{}-post-hf-cas $n_e$,$n_o$}), GAS-CI\\
+CASSCF & \cli{casscf} & CASCI with optimized spinors, state-averaged for several roots (Section~\ref{sec:casscf})\\
+MRCISD & \cli{mrcisd} & uncontracted singles and doubles from all CAS determinants (GAS-CI), $+Q$ correction\\
+Full CI & \cli{fci} & all determinants of the correlated spinors (small systems)\\
+DMRG & \cli{dmrg} & matrix-product state in the active space (block2), Section~\ref{sec:dmrg}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The first four are the generalized (spinor) single-reference solvers of PySCF \cite{pyscf2020,pyscf-doc},
+driven with the integrals and orbital energies of Section~\ref{sec:noparicorr}; they describe the ground
+state. The others are CATRINA's own relativistic configuration-interaction, CASSCF and DMRG codes; they give
+any number of roots (ground and excited states, Section~\ref{sec:states}) and work for closed and open
+shells (Section~\ref{sec:openshell}). Every method returns the 1- and 2-RDM of each root, and everything
+downstream (density, basins, properties, sharing indices, maps, cubes, wavefunction files) is the same for
+all of them.
+
+\paragraph{MP2.} The amplitudes $t_{ij}^{ab}$ define the first-order wavefunction
+$\Psi^{(1)}=\frac14\sum t_{ij}^{ab}\Phi_{ij}^{ab}$. The standard unrelaxed MP2 1-RDM,
+$\gamma_{ij}=\delta_{ij}-\frac12\sum_{kab}t_{ik}^{ab}t_{jk}^{ab*}$,
+$\gamma_{ab}=\frac12\sum_{ijc}t_{ij}^{ac*}t_{ij}^{bc}$, is the second-order part of
+$\langle\Psi^{(0)}+\Psi^{(1)}|\hat a_q^\dagger\hat a_p|\Psi^{(0)}+\Psi^{(1)}\rangle$. The 2-RDM that
+PySCF returns for MP2 is the \emph{energy} (Hylleraas-functional) density: it reproduces $E_{\rm MP2}$
+but its trace is $N(N-1)-2\sum_i\gamma^{(2)}_{ii}\ne N(N-1)$, so the sum rule of the sharing indices
+could not hold with it. CATRINA uses instead the 2-RDM of $\Psi^{(0)}+\Psi^{(1)}$ through the same
+(second) order. Its partial trace gives exactly the MP2 1-RDM (checked to $10^{-10}$ in every run),
+and its traces are exact; the MP2 energy is still the one of the amplitude equations, and the energy
+of the RDMs is written as a diagnostic (it contains part of the third-order energy).
+
+\paragraph{CISD and the CI methods.} These are variational wavefunctions; their RDMs are expectation
+values of an $N$-electron state, hence exactly $N$-representable, and the energy of the RDMs equals the
+correlated energy. For two electrons and all spinors active, CASCI, CISD, MRCISD and full CI coincide
+with CCSD (Table~\ref{tab:corrh2}).
+
+\paragraph{CCSD and CCSD(T).} The coupled-cluster wavefunction is not variational and has no
+expectation-value RDMs. The densities are those of the CC energy functional
+$\mathcal L=\langle\Phi_0|(1+\Lambda)e^{-T}He^{T}|\Phi_0\rangle$ (the $\Lambda$, response or
+Lagrangian densities), the densities that give the CC energy and its first-order properties
+\cite{bartlett2007}. They were used for QTAIM and IQA at the CC level by Holguín-Gallego et al.
+\cite{holguin2016} (nonrelativistic). They are Hermitized; their traces and partial traces are exact, and the energy
+of the RDMs equals the CCSD energy (to the convergence threshold). Like every CC density they are not
+guaranteed to be $N$-representable \cite{ruiz2016}, so their natural occupations are always checked.
+
+The CCSD(T) response densities reproduce the CCSD(T) energy, but their 2-RDM does not contract
+exactly to their 1-RDM: the (T) corrections of the occupied--occupied and virtual--virtual blocks of
+$\gamma$ enter the 2-RDM only through products with the reference, as in the energy density of MP2,
+and $\sum_r\Gamma_{pq,rr}-(N-1)\gamma_{qp}$ is of the order of the (T) correction to $\gamma$
+($10^{-4}$ for water). Without a repair the sum rule of the sharing indices would fail by that amount.
+The contraction of a 2-RDM depends only on its zero- and one-body parts in the unitary decomposition of
+two-body operators \cite{sun1984,mazziotti2002}; CATRINA replaces exactly these parts so that the 2-RDM
+contracts to the CCSD(T) 1-RDM, and leaves the contraction-free two-body part, which carries the
+correlation of the pairs, unchanged. With $E_{pq}=\sum_r\Gamma_{pq,rr}-(N-1)\gamma_{qp}$,
+$E^{(1)}=E-\frac{\tr E}{n}\mathbb 1$ and $n$ spinors,
+\begin{equation}
+\Delta\Gamma=-\frac{1}{n-2}\,E^{(1)}\wedge\mathbb 1-\frac{\tr E}{n(n-1)}\,\mathbb 1\wedge\mathbb 1,
+\qquad (B\wedge\mathbb 1)_{pq,rs}=B_{pq}\delta_{rs}+\delta_{pq}B_{rs}-B_{ps}\delta_{rq}-\delta_{ps}B_{rq},
+\end{equation}
+the correction of smallest norm with this property \cite{mazziotti2002}. Its norm and the energies of the
+RDMs before and after are written to the summary file (water, cc-pVDZ: defect $2.6\times10^{-4}$, correction norm $1.6\times10^{-4}$,
+energy of the RDMs changed by $-0.74\,m\Eh$ against a triples energy of $-3.04\,m\Eh$; the reported
+CCSD(T) energy is always the one of the amplitude equations). For CCSD and CISD the correction is zero to round-off
+and is not applied. Diagnostics written: $T_1$ \cite{lee1989}, $D_1$, the
+largest $|t_{ij}^{ab}|$ and the triples energy.
+
+\section{CATRINA's coupled-cluster code}\label{sec:owncc}
+CCSD is solved by CATRINA itself (\cli{engine/ccsd.py}; \cli{-{}-cc-engine pyscf} selects PySCF's GCCSD as
+an independent check). For complex spinors the wavefunction is $e^{T}|0\rangle$ with $T=T_1+T_2$, and the
+amplitudes solve the projected equations
+\begin{equation}
+R_i^a=\langle\Phi_i^a|e^{-T}\hat He^{T}|0\rangle=0,\qquad R_{ij}^{ab}=\langle\Phi_{ij}^{ab}|e^{-T}\hat He^{T}|0\rangle=0,
+\end{equation}
+written with the spin-orbital intermediates of Stanton, Gauss, Watts and Bartlett \cite{stanton1991} in the
+form of Crawford and Schaefer \cite{crawford2000}. With complex spinors one detail matters: the driver
+terms are $\langle\Phi_i^a|\hat H|0\rangle=f_{ai}$ and $\langle\Phi_{ij}^{ab}|\hat H|0\rangle=\langle ab\|ij\rangle$,
+the complex conjugates of the $f_{ia}$ and $\langle ij\|ab\rangle$ that real-orbital derivations write; with
+the latter the energy is wrong as soon as the orbitals are complex (found and fixed by the test with randomly
+rotated complex spinors). The equations are iterated with orbital-energy denominators and DIIS in
+semicanonical spinors.
+
+The left state and the densities come from the Lagrangian
+\begin{equation}
+\mathcal L(t,\lambda;h,V)=E(t;h,V)+\sum_\mu\lambda_\mu R_\mu(t;h,V).
+\end{equation}
+The $\Lambda$ equations $\partial\mathcal L/\partial t=0$ are solved iteratively, the products
+$\lambda\,\partial R/\partial t$ being exact reverse-mode derivatives (JAX \cite{jax2018}) of the same
+amplitude equations \cite{pavosevic2020ad}. Because $\mathcal L$ is linear in the Hamiltonian,
+$\mathcal L=\sum h_{pq}A_{pq}+\frac14\sum\langle pq\|rs\rangle B_{pq,rs}$, its derivatives with respect to the
+integrals are the unrelaxed response densities: $\gamma=(\partial\mathcal L/\partial h)^{\rm T}$ and
+$\Gamma_{pq,rs}=4\,\mathcal A\,\partial\mathcal L/\partial\langle pq\|rs\rangle$ ($\mathcal A$ the projection on
+antisymmetric pairs), and $E_{\rm CCSD}={\rm Tr}(h\gamma)+\frac12\sum(pq|rs)\Gamma_{pqrs}$ holds exactly; this
+is checked in every run, together with the partial trace. The analysed densities are the Hermitian parts
+of these (non-Hermitian) matrices.
+
+\paragraph{(T) for complex spinors.} The perturbative triples are computed by CATRINA as well
+(\cli{triples\_correction}); with \cli{gccsd\_t} they are compared in every run with PySCF's value and the run
+stops if the two differ by more than $10^{-8}\,\Eh$. With $P(i/jk)=1-P_{ij}-P_{ik}$ and $P(a/bc)$ likewise,
+\begin{align}
+W_{ijk}^{abc}&=P(i/jk)P(a/bc)\Big[\sum_e t_{jk}^{ae}\langle bc\|ei\rangle-\sum_m t_{im}^{bc}\langle ma\|jk\rangle\Big],\\
+V_{ijk}^{abc}&=P(i/jk)P(a/bc)\Big[t_i^a\langle bc\|jk\rangle+t_{ij}^{ab}f_{ck}\Big],\qquad
+E_{(T)}=\sum_{i<j<k}\sum_{abc}\frac{\overline{W_{ijk}^{abc}}\,(W_{ijk}^{abc}+V_{ijk}^{abc})}{6\,D_{ijk}^{abc}},
+\end{align}
+$D_{ijk}^{abc}=\varepsilon_i+\varepsilon_j+\varepsilon_k-\varepsilon_a-\varepsilon_b-\varepsilon_c$. The complex
+conjugate falls on the connected triples; the imaginary part of $E_{(T)}$ is zero for Hermitian $\hat H$ and is
+checked.
+
+\paragraph{EOM-CCSD excitation energies.} Excited states are the right eigenvectors of the CC Jacobian
+$\bar H_{\mu\nu}=\partial R_\mu/\partial t_\nu$ in the space of single and (antisymmetric) double
+excitations \cite{stanton1993}: $\bar H r=\omega r$. The products $\bar H r$ are exact forward-mode derivatives
+(JAX) of the same amplitude equations, so no separate EOM equations are coded; the lowest roots are found by a
+non-Hermitian Davidson method started from the largest $1/(\varepsilon_a-\varepsilon_i)$ single excitations.
+\cli{-{}-eom-ccsd-roots $n$} writes the $n$ lowest excitation energies (and the largest imaginary part, a check)
+in the method diagnostics of the CCSD run.
+
+\begin{note}[Checked against]
+Water (6-31G, generalized spin orbitals rotated by random complex unitaries): correlation energy equal to
+PySCF's GCCSD to $3\times10^{-11}\,\Eh$; Hermitian 1- and 2-RDMs equal to PySCF's element by element to
+$10^{-8}$; energy from the RDMs equal to $E_{\rm CCSD}$ to $4\times10^{-12}\,\Eh$; partial trace exact to
+$10^{-15}$; for two electrons CCSD equals full CI to $10^{-9}\,\Eh$; $E_{(T)}$ equal to PySCF's to
+$10^{-13}\,\Eh$; the lowest EOM-CCSD excitation energies ($0.28120639$ (three-fold) and $0.30825961\,\Eh$)
+equal to PySCF's EOM-EE-GCCSD to $2\times10^{-10}\,\Eh$ (\cli{tests/unit/test\_ccsd.py} and
+\cli{-{}-self-test}). The (T) densities still come from PySCF; relaxed (orbital-response)
+densities are not implemented.
+
+Full four-component check: water (cc-pVDZ, DCB, O~$1s$ frozen, native set-up) analysed with both solvers
+gives $E_{\rm CCSD}=-76.2853650892$ (CATRINA) and $-76.2853650900\,\Eh$ (PySCF), QTAIM charges equal to
+$5\times10^{-7}\,e$ and delocalization indices to $2\times10^{-7}$, both runs \cli{PASS\_INTERNAL\_QC}.
+\end{note}
+
+\section{Configuration interaction in general active spaces}\label{sec:gasci}
+CIS, CISD (CI), CASCI, MRCISD and full CI are one program: a determinant-based configuration interaction
+over complex spinors in a \emph{general active space} (GAS) \cite{olsen1988,fleig2001,fleig2003}. The
+correlated spinors are divided into ordered spaces, and a determinant belongs to the expansion if the
+accumulated number of electrons up to every space lies between a minimum and a maximum. Each method is a
+choice of spaces ($N_{\rm i}$ = electrons in the inactive spinors, $n_e$ active electrons):
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Method & Spaces and accumulated occupations\\
+\midrule
+CIS / CISD & occupied spinors $\ge N-1$ / $\ge N-2$; virtual spinors take the rest\\
+CASCI & inactive spinors folded into the core (exactly occupied); active spinors: all distributions of $n_e$\\
+MRCISD & inactive $\ge N_{\rm i}-2$; inactive + active $\ge N_{\rm i}+n_e-2$; virtual $\le2$ (uncontracted MRCISD)\\
+Full CI & one space\\
+\bottomrule
+\end{tabularx}
+\end{center}
+No spin or Kramers symmetry is imposed (only the electron number is conserved), so the same code
+serves closed shells, open shells and spin--orbit-coupled states. A determinant is a bit string of
+occupations (two 64-bit words, up to 128 correlated spinors); the Hamiltonian acts on a vector through
+the Slater--Condon rules for single and double replacements, with the fermionic sign of each replacement,
+in compiled (Numba) kernels. The lowest roots are found by the Davidson method \cite{davidson1975} with
+the diagonal as preconditioner and a residual threshold of $10^{-8}$; the 1- and 2-RDMs of each root are
+built by the same replacement lists. For MRCISD the size-extensivity correction of Langhoff and Davidson
+\cite{langhoff1974}, $E_{+Q}=(1-c_0^2)\,(E_{\rm MRCI}-E_{\rm ref})$ with $c_0^2$ the weight of the CAS
+space in the MRCI vector, is reported for each root (it changes the energy, not the density).
+\cli{-{}-post-hf-max-determinants} (default $2\times10^6$) stops expansions that would not fit.
+
+\begin{note}[Checked against]
+The GAS-CI full CI reproduces PySCF's relativistic full CI (\cli{fci\_dhf\_slow}) to $3\times10^{-15}\,\Eh$
+and the GAS CISD reproduces PySCF's generalized CISD; both checks are in the self-test
+(\cli{-{}-self-test}). CIS from a closed-shell DHF reference has the DHF energy as its lowest root
+(Brillouin's theorem: singles do not mix with the converged determinant), which every run shows.
+\end{note}
+
+\section{Relativistic CASSCF}\label{sec:casscf}
+CASSCF optimizes the spinors together with the CAS expansion. The spinors are rotated with
+$\exp(\kappa)$, $\kappa$ anti-Hermitian, among the inactive, active and virtual positive-energy spinors
+and between the occupied (inactive and active) spinors and the negative-energy spinors
+(electron--positron rotations) \cite{jensen1996,thyssen2008}. The energy of the CAS state is a
+\emph{minimum} with respect to the electronic rotations and a \emph{maximum} with respect to the
+electron--positron rotations: the no-pair projector is itself optimized, the minimax principle of
+four-component MCSCF \cite{jensen1996,bates2015}. With the generalized Fock matrix
+\begin{equation}
+F_{pq}=\sum_r\gamma_{pr}h_{qr}+\sum_{rst}\Gamma_{pr,st}(qr|st)
+\end{equation}
+(the inactive spinors with occupation one, every index running over the positive- and negative-energy
+spinors, the integrals of Section~\ref{sec:noparicorr} with one general index), the gradient is
+$g_{pq}=2(F_{pq}-F_{qp}^*)$. CATRINA uses a BFGS quasi-Newton step for the electronic rotations
+and a Newton step with the diagonal Hessian for the electron--positron rotations (whose diagonal,
+about $-2mc^2$, dominates), the separation of the two kinds of rotation used by Bates and Shiozaki
+\cite{bates2015} and by Reynolds, Yanai and Shiozaki \cite{reynolds2018}. Every macro-iteration solves the
+CAS problem in the current spinors by GAS-CI and rebuilds the integrals. Convergence:
+$\max|g|<10^{-6}$ (\cli{-{}-casscf-gtol}); \cli{-{}-no-casscf-ep-rotations} freezes the negative-energy
+space (the energy changes by $10^{-10}\,\Eh$ for the light molecules of the validation, much more for
+heavy elements \cite{bates2015}).
+
+Several roots are optimized together by \emph{state averaging}: the energy minimized is
+$\sum_kw_kE_k$ (equal weights by default, \cli{-{}-post-hf-state-weights}). The averaged set always
+contains complete multiplets: CASCI roots closer than \cli{-{}-casscf-sa-multiplet-tol} ($10^{-3}\,\Eh$,
+more than the spin--orbit splitting of a light-atom multiplet) are averaged together, because averaging
+over part of a multiplet breaks its symmetry during the optimization and makes the roots cross.
+
+\begin{note}[Checked against]
+The analytic gradient agrees with finite differences to $3\times10^{-9}$, and a CASSCF with all spinors
+active equals the full CI (self-test). The CASSCF density is analysed in the optimized spinors and with
+the X2C embedding of those spinors (the decoupling follows the electron--positron rotations).
+\end{note}
+
+\section{Relativistic DMRG}\label{sec:dmrg}
+For active spaces too large for a full CI, the density matrix renormalization group represents the
+wavefunction as a matrix-product state. CATRINA solves the active-space Hamiltonian of complex spinors
+(inactive spinors folded into the core) with block2 \cite{zhai2023} in its general-spin complex symmetry
+(one site per spinor, only the electron number conserved), the formulation of four-component DMRG of
+Knecht, Legeza and Reiher \cite{knecht2014,battaglia2018}. The bond dimension grows to
+\cli{-{}-dmrg-bond-dim} (default 500) through a schedule of sweeps with decreasing noise. Excited roots
+are optimized state by state with an energy penalty on the overlap with the lower roots. The 1- and
+2-RDMs of each root are converted to the conventions of Section~\ref{sec:rdm}, and the conversion is
+checked in every run: the energy of the RDMs must equal the DMRG energy and the 2-RDM must contract to
+the 1-RDM. DMRG needs the optional package \cli{block2} (installed by the installers on Linux and
+Windows); without it the other methods work as usual.
+
+\begin{note}[Checked against]
+In the self-test DMRG reproduces the GAS-CI energy of the same active space to $4\times10^{-16}\,\Eh$.
+\end{note}
+
+\section{Open shells}\label{sec:openshell}
+A Kramers-unrestricted DHF determinant of an open shell describes \emph{one} component of a degenerate
+level. For the $^2\Pi$ ground state of OH, for example, it has a net spin magnetization
+($|\ve M|=0.95$) and a density that is not symmetric about the molecular axis (it changes by 23\,\%
+under rotations about the axis). This is the correct density of that component, and the single-reference
+methods (MP2, CCSD, CCSD(T)) start from it.
+
+Multiconfigurational methods need spinors that do not prefer one component. With
+\cli{-{}-post-hf-orbitals aoc} (the default for open shells) CATRINA first computes
+\emph{average-of-configuration} spinors \cite{thyssen2001}: a DHF calculation in which the closed shells
+are fully occupied and the $n_e$ active electrons are spread evenly over the $n_o$ active spinors
+(occupation $n_e/n_o$). The resulting Fock operator is time-reversal symmetric and its spinors come in
+Kramers pairs. During these iterations the active spinors are followed by their overlap with those of
+the previous iteration (the maximum-overlap method \cite{barca2018}), so that the fractional occupation
+stays on the intended shell (without it a $\sigma$ and a $\pi$ shell can exchange). CASCI, CASSCF,
+MRCISD and DMRG then use these spinors.
+
+The active space (\cli{-{}-post-hf-cas $n_e$,$n_o$}) is chosen by Kramers pairs: spinors are paired with
+their time-reversal partners, the open (partly occupied) pairs are taken first and the others closest to
+the Fermi level; the choice is written to \cli{active\_space\_selection.json}.
+\cli{-{}-post-hf-active-spinors} gives the active spinors explicitly. For OH, CAS(3,4) over the $\pi$
+Kramers pairs gives an exactly degenerate $^2\Pi_{3/2}$ doublet ($2\times10^{-10}\,\Eh$) and a density with
+the axial symmetry restored to $10^{-8}$--$10^{-10}$ (Table~\ref{tab:corroh}).
+
+When \cli{-{}-post-hf-cas} is not given, the active space is chosen automatically: the $n_{\rm open}$ unpaired
+electrons in their $n_{\rm open}$ Kramers pairs, plus the doubly occupied pair below and the empty pair above the
+Fermi level, i.e.\ CAS($n_{\rm open}+2$, $2n_{\rm open}+4$): CAS(2,4) for a closed shell, CAS(3,6) for a doublet.
+The log says which space was taken.
+
+\paragraph{Checks before the SCF.} As soon as the molecule is built, and before the SCF and the QTAIM analysis
+of the reference, every requested correlated method is checked: unknown names and impossible active spaces stop
+the run at once; a method whose CI expansion exceeds \cli{-{}-post-hf-max-determinants}, whose integrals do not fit
+in the memory allowed, or that needs a missing package (block2 for DMRG) is removed with a warning that says why
+and how to make it fit (\cli{-{}-post-hf-frozen}, \cli{-{}-post-hf-virtual-cutoff}), and the other methods run.
+\cli{-{}-post-hf-strict} stops the run instead. A full CI of Al$_3$ (39 electrons in 108 spinors) is reported
+this way in the first seconds instead of failing after the SCF and the QTAIM analysis of the DHF state.
+
+\section{Excited and degenerate states}\label{sec:states}
+The CI, CASSCF and DMRG methods give any number of states (\cli{-{}-post-hf-roots}, the number of
+energy \emph{levels}: 1 is the ground state, 2 the ground and the first excited level). Roots closer
+than \cli{-{}-post-hf-degeneracy-tol} ($10^{-6}\,\Eh$) form one degenerate manifold; enough roots are
+computed to complete the last one. A degenerate level has no unique wavefunction (any rotation within
+the manifold is equally valid), but it has a unique \emph{ensemble} density, the equal-weight average
+\begin{equation}
+\gamma=\frac1g\sum_{k=1}^g\gamma^{(k)},\qquad \Gamma=\frac1g\sum_{k=1}^g\Gamma^{(k)} ,
+\end{equation}
+which is invariant under those rotations and has the full symmetry of the molecule; it is the density of
+the level without an external field. For a Kramers doublet the spin magnetization of the ensemble is
+zero. The ensemble is analysed by default (\cli{-{}-post-hf-state-analysis manifold}); \cli{roots}
+analyses every root separately (useful for a component with a definite magnetization, e.g. a level split
+by a field, but then the result depends on the arbitrary choice of the root within the manifold). Because
+the RDMs of the ensemble are averages of RDMs of $N$-electron states, all the conditions of
+Section~\ref{sec:rdm} and the sum rule of the sharing indices hold exactly.
+
+Each level becomes a QTAIM state: \cli{qtaim\_x2c\_<method>} for the lowest, \cli{qtaim\_x2c\_<method>\_ex1},
+\cli{\_ex2}, \ldots{} for the excited ones (\cli{\_root<k>} in \cli{roots} mode), all listed with their
+energies, excitation energies and degeneracies in \cli{correlated\_states\_index.json}. In the interface,
+the \ui{State} box of the toolbar selects the state shown; maps, cubes and Laplacian critical points are
+computed for the selected state (\cli{-{}-analysis-state}).
+
+\section{Spin magnetization}\label{sec:magnet}
+For an open shell the relevant spin quantity of a relativistic state is the spin magnetization density
+\begin{equation}
+\ve m(\ve r)=\sum_{pq}\gamma_{pq}\,\phi_q^\dagger(\ve r)\,\ve\Sigma\,\phi_p(\ve r),\qquad
+\ve\Sigma=\begin{pmatrix}\ve\sigma&0\\0&\ve\sigma\end{pmatrix},
+\end{equation}
+summed over the large and small components. It is a vector field: spin--orbit coupling mixes the spin
+directions, and $\ve m$ need not point the same way everywhere (the noncollinear description
+\cite{vanwullen2002}). In the nonrelativistic limit of an unrestricted determinant,
+$m_z=\rho_\alpha-\rho_\beta$. CATRINA reports
+\begin{itemize}[nosep]
+\item the atomic magnetization $\ve M(A)=\int_A\ve m\dd\ve r$ (columns $M_x$, $M_y$, $M_z$, $|\ve M(A)|$,
+and $M(A)$ along the direction $\hat{\ve M}$ of the molecular magnetization); the atomic values add up
+to the molecular $\ve M$, checked against an independent grid integral (closure in the log);
+\item $|\ve m|$ and $\ve m\cdot\hat{\ve M}$ at every critical point;
+\item the fields \cli{spin\_density} ($|\ve m|$), \cli{spin\_density\_axis} ($\ve m\cdot\hat{\ve M}$) and
+\cli{m\_x}, \cli{m\_y}, \cli{m\_z} for maps and cube files;
+\item the spin-polarized ELF: with the local spin axis $\hat{\ve n}=\ve m/|\ve m|$, the densities
+$\rho_\pm=\frac12(\rho\pm|\ve m|)$, the kinetic energy densities $\tau_\pm=\frac12(G\pm\hat{\ve n}\cdot\ve t)$
+($\ve t=\frac12\sum_d\partial_d\psi^\dagger\ve\Sigma\,\partial_d\psi$) and the gradients
+$\nabla\rho_\pm=\frac12(\nabla\rho\pm\nabla|\ve m|)$,
+\begin{equation}
+D=\sum_\pm\Big(\tau_\pm-\frac{|\nabla\rho_\pm|^2}{8\rho_\pm}\Big),\qquad
+D_h=\frac{3}{10}(6\pi^2)^{2/3}\sum_\pm\rho_\pm^{5/3},
+\end{equation}
+the form of Kohout and Savin \cite{kohout1996} with the spin axis taken locally. Where $\ve m=0$ it is
+identical to the closed-shell ELF of Section~\ref{sec:elf}.
+\end{itemize}
+For closed shells and for the ensemble of a Kramers doublet all these quantities are zero.
+
+\section{From the reduced density matrices to the analysed density}
+With the positive-energy spinors $C$ in the four-component spin-orbital basis of the QTAIM code, the
+correlated 4c density matrix is $D_4=C\gamma C^\dagger$. It is decoupled with \emph{the same}
+molecular mean-field X2C embedding $U$ of the DHF state (Section~\ref{sec:mmfx2c}):
+\begin{equation}
+d_2=S_2^{-1}U^\dagger S_4D_4S_4US_2^{-1},\qquad D_4'=Ud_2U^\dagger,
+\end{equation}
+and $\lVert D_4'-D_4\rVert$ must be below $10^{-8}$, which proves that the correlated density lies in
+the electronic (positive-energy) space. The density analysed is $\rho=\rho^L+\rho^S$ of $D_4'$, exactly
+as for DHF, and it passes the same density contract (field bytes identical to the certified matrix,
+positive-energy retention, $N^L+N^S=N$). Each correlated method becomes an additional QTAIM state with
+its own critical points, basins and properties: \cli{qtaim\_x2c\_gmp2/}, \cli{qtaim\_x2c\_gcisd/},
+\cli{qtaim\_x2c\_gccsd/}, \cli{qtaim\_x2c\_gccsd\_t/}, \cli{qtaim\_x2c\_casscf/}, \ldots{} (with
+\cli{\_mmf2c} appended for the cheaper route, and \cli{\_ex1}, \ldots{} for excited levels).
+
+\section{Electron sharing from the pair density}\label{sec:lidi2rdm}
+With the atomic overlap matrices of the spinors, $M^A_{pq}=\int_A\phi_p^\dagger\phi_q\dd\ve r$,
+\begin{align}
+N(A)&=\sum_{pq}\gamma_{pq}M^A_{qp}, &
+\langle N_AN_B\rangle_2&=\int_A\!\!\int_B\rho_2=\sum_{pqrs}\Gamma_{pq,rs}M^A_{pq}M^B_{rs},\\
+\delta(A,B)&=2\,\big[N(A)N(B)-\langle N_AN_B\rangle_2\big], &
+\lambda(A)&=N(A)^2-\langle N_AN_A\rangle_2 ,
+\end{align}
+and the fluctuation of the population, $\sigma^2(N_A)=\langle\hat N_A^2\rangle-\langle\hat N_A\rangle^2
+=N(A)-\lambda(A)$ \cite{bader1975,fradera1999}. For a determinant these reduce to the formulas of
+Section~\ref{sec:lidi}. Since $\sum_B M^B=\mathbb 1$ for basins that fill space and
+$\sum_r\Gamma_{pq,rr}=(N-1)\gamma_{qp}$,
+\begin{equation}
+\lambda(A)+\frac12\sum_{B\ne A}\delta(A,B)=N(A)\sum_BN(B)-\sum_B\langle N_AN_B\rangle_2=N(A),
+\end{equation}
+the same sum rule as for DHF, now exact for the correlated state. With a finite quadrature,
+$\sum_BM^B=\mathbb 1-\Delta M$, and the algebra gives the residual
+$\sum_{pqrs}\Gamma_{pq,rs}M^A_{pq}\Delta M_{rs}-N(A)\tr(\gamma\Delta M)$, which CATRINA compares with
+the observed closure (the algebraic identity to round-off) as for DHF.
+
+Two approximations are also reported, for comparison only, in the columns \emph{$\delta$, Müller}
+and \emph{$\delta$, 1-RDM formula}:
+\begin{itemize}[nosep]
+\item the Müller (natural-orbital) approximation
+$\delta_{\rm M}(A,B)=2\sum_{kl}\sqrt{n_kn_l}\,S_{kl}(A)S_{lk}(B)$ \cite{muller1984}, used when only the
+1-RDM is available \cite{wang2003}; Ruiz et al.\ found that it reproduces exact correlated DIs poorly
+\cite{ruiz2016};
+\item the single-determinant formula of Section~\ref{sec:lidi} applied to the correlated 1-RDM, which
+is what a program that only reads the 1-RDM would report; it overestimates electron sharing.
+\end{itemize}
+Neither satisfies the sum rule exactly. \cli{-{}-qtaim-correlated-sharing muller} or \cli{1rdm} makes
+one of them the reported value (the closure gate is then not applied, and the table says so).
+
+\section{Validation}\label{sec:corrvalid}
+The machinery was validated on H$_2$ (cc-pVDZ, $R=0.7414$\,\AA{} and the stretched $R=1.6$\,\AA),
+on water (cc-pVDZ, the test molecule of this manual) and on CH$_4$, with the
+Dirac--Coulomb--Breit Hamiltonian. For two electrons CISD, CCSD and full CI coincide, which tests the
+three codes against each other. Tables~\ref{tab:corrh2} and \ref{tab:corrh2o} were computed with the Coulomb
+fluctuation potential (\cli{-{}-post-hf-interaction coulomb}); with the default (Breit also in the
+correlation) the correlation energies change by a few $\mu\Eh$ (H$_2$ at 1.6\,\AA: $-0.065376$ instead of
+$-0.065370\,\Eh$) and the indices by less than $10^{-4}$.
+
+\begin{table}[h]\centering\small
+\caption{H$_2$, cc-pVDZ, DCB reference, route \cli{nopair4c}. $E_{\rm corr}$ in $\Eh$; $\lambda$,
+$\delta$ in electrons. CISD and CCSD are the full CI for two electrons.}\label{tab:corrh2}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & $E_{\rm corr}$ & $\lambda(\mathrm H)$ & $\delta(\mathrm{H,H})$ & $\sigma^2(N_{\rm H})$ & $\delta_{\rm M}$ & $\delta$ (1-RDM)\\
+\midrule
+\multicolumn{7}{@{}l}{$R=0.7414$\,\AA}\\
+DHF & 0 & 0.5000 & 1.0000 & 0.5000 & --- & ---\\
+MP2 & $-0.026383$ & 0.5507 & 0.8986 & 0.4493 & 0.8949 & 0.9750\\
+CISD = CCSD = FCI & $-0.034699$ & 0.5757 & 0.8487 & 0.4243 & 0.8442 & 0.9514\\
+CASCI(2,4) & $-0.002745$ & 0.5202 & 0.9597 & 0.4798 & 0.9597 & 0.9933\\
+\midrule
+\multicolumn{7}{@{}l}{$R=1.6$\,\AA}\\
+DHF & 0 & 0.5000 & 1.0000 & 0.5000 & --- & ---\\
+MP2 & $-0.037759$ & 0.6349 & 0.7303 & 0.3651 & 0.7278 & 0.8984\\
+CCSD = FCI & $-0.065370$ & 0.7674 & 0.4653 & 0.2326 & 0.4621 & 0.6395\\
+CASCI(2,4) & $-0.040830$ & 0.7278 & 0.5445 & 0.2722 & 0.5445 & 0.7115\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+What the table shows:
+\begin{itemize}[nosep]
+\item The DHF value $\delta=1$ is exact for a closed-shell determinant of two electrons, and stays 1 at
+any distance: a single determinant cannot describe a breaking bond.
+\item Correlation lowers $\delta$ to 0.849 at equilibrium, the full-CI value of about 0.85 known for
+H$_2$ \cite{fradera1999}; at 1.6\,\AA{} it falls to 0.465, on its way to 0 at dissociation, while
+$\lambda\to1$. The fluctuation $\sigma^2(N_{\rm H})$ falls with it: correlated electrons avoid each
+other.
+\item The single-determinant formula on the correlated 1-RDM (last column) misses most of the
+reduction; the Müller approximation is close here (for two electrons it is nearly exact) but not in
+general \cite{ruiz2016}.
+\item MP2 recovers about two thirds of the reduction at equilibrium and much less at 1.6\,\AA, as
+expected from perturbation theory near degeneracy; CASCI(2,4) captures the static (near-degeneracy)
+part, which grows with the distance.
+\item The \cli{mmf2c} route gives $\delta=0.8487$ for CCSD, identical to \cli{nopair4c} to four
+decimals.
+\item In every state the sum rule holds to $4\times10^{-8}$\,e (the quadrature level), the traces to
+$10^{-14}$, the partial traces to $10^{-16}$, the integral certificate to $10^{-14}\,\Eh$, and the
+positive-energy reconstruction to $10^{-14}$. The \cli{mmf2c} route gives correlation energies within
+$3\times10^{-6}\,\Eh$ of \cli{nopair4c} for H$_2$.
+\end{itemize}
+
+\begin{table}[h]\centering\small
+\caption{Water (cc-pVDZ, DCB reference, route \cli{nopair4c}, O $1s$ Kramers pair frozen). Charges and
+indices in electrons. The O--H values are the same for both bonds.}\label{tab:corrh2o}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & $E_{\rm corr}$ ($\Eh$) & $q(\mathrm O)$ & $\lambda(\mathrm O)$ & $\delta(\mathrm{O,H})$ & $\delta(\mathrm{H,H})$ &
+ $\delta_{\rm M}(\mathrm{O,H})$ & $\delta(\mathrm{O,H})$ 1-RDM\\
+\midrule
+DHF & 0 & $-1.2553$ & 8.6427 & 0.6126 & 0.0065 & --- & ---\\
+MP2 & $-0.201699$ & $-1.2262$ & 8.6555 & 0.5707 & 0.0216 & 0.5697 & 0.6030\\
+CCSD & $-0.211264$ & $-1.1756$ & 8.5848 & 0.5908 & 0.0202 & 0.5885 & 0.6289\\
+CCSD(T) & $-0.214304$ & $-1.1758$ & 8.5875 & 0.5883 & 0.0207 & 0.5876 & 0.6283\\
+\bottomrule
+\end{tabular}
+\end{table}
+For water, correlation moves about $0.08\,e$ back from the oxygen to the hydrogens (CCSD), in line with
+the charge shifts of order $0.1\,e$ found by Wiberg et al., who also noted that MP2 changes them
+differently from CISD \cite{wiberg1992}; it lowers the O--H delocalization index from 0.613 to 0.588
+(CCSD(T)), and raises the small H--H index from 0.007 to 0.021, a Coulomb-correlation effect that the
+one-matrix formulas (0.007) cannot show. The sum rule holds to $5\times10^{-6}\,e$ for every atom of every
+state, the quadrature accuracy of the DHF state ($1\times10^{-6}$ to $4\times10^{-6}$), and the run ends with
+\cli{PASS\_INTERNAL\_QC}. The integral certificate is $5\times10^{-14}\,\Eh$.
+
+For methane (cc-pVDZ, C $1s$ frozen, CCSD) the C--H delocalization index falls from 0.978 (DHF) to 0.795
+and the carbon charge from $+0.311$ to $+0.159$. Here the Müller approximation (0.846) and the 1-RDM
+formula (0.934) are far from the pair-density value, as Ruiz et al.\ observed for other molecules
+\cite{ruiz2016}: for correlated electron-sharing indices the pair density is not optional.
+
+
+\subsection*{Multiconfigurational methods and excited states: stretched H$_2$}
+For H$_2$ at 1.6\,\AA{} (cc-pVDZ, DCB, \cli{-{}-post-hf cis,casscf,mrcisd -{}-post-hf-cas 2,4
+-{}-post-hf-roots 2}) every method gives the ground state and the lowest excited level, the
+$^3\Sigma_u^+$ state. Spin--orbit coupling splits the triplet into an $\Omega=\pm1$ pair and an
+$\Omega=0$ component $1.8\times10^{-6}\,\Eh$ higher; the $\Omega=\pm1$ pair is the excited level ($g=2$)
+and, as an ensemble, has zero magnetization.
+\begin{table}[h]\centering\small
+\caption{H$_2$ at 1.6\,\AA{}, cc-pVDZ, DCB, fluctuation potential of the SCF. $\lambda$, $\delta$ in
+electrons. MRCISD is the full CI for two electrons (its $+Q$ correction is then meaningless).}\label{tab:corrh2mr}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+State & $E$ ($\Eh$) & $\Delta E$ (eV) & $g$ & $\lambda(\mathrm H)$ & $\delta(\mathrm{H,H})$\\
+\midrule
+DHF & $-0.984098$ & --- & 1 & 0.5000 & 1.0000\\
+CIS, ground (= DHF) & $-0.984098$ & 0 & 1 & 0.5000 & 1.0000\\
+CIS, $^3\Sigma_u^+$ & $-0.961984$ & 0.602 & 2 & 0.9222 & 0.1556\\
+SA-CASSCF(2,4), ground & $-1.040983$ & 0 & 1 & 0.7923 & 0.4153\\
+SA-CASSCF(2,4), $^3\Sigma_u^+$ & $-0.968871$ & 1.962 & 2 & 0.9335 & 0.1330\\
+MRCISD = FCI, ground & $-1.049474$ & 0 & 1 & 0.7674 & 0.4653\\
+MRCISD = FCI, $^3\Sigma_u^+$ & $-0.970211$ & 2.157 & 2 & 0.9333 & 0.1334\\
+\bottomrule
+\end{tabular}
+\end{table}
+The full-CI ground state has the same $\delta=0.4653$ as CCSD in Table~\ref{tab:corrh2}. In the triplet the
+two electrons have parallel spins and avoid each other almost completely ($\lambda\to1$,
+$\delta=0.13$); CASSCF, whose two-electron wavefunction in four spinors is already nearly exact for the
+triplet, agrees with the full CI to $4\times10^{-4}\,e$, while CIS from the closed-shell reference places
+the triplet far too low. The sum rule holds to $4\times10^{-8}\,e$ in every state.
+
+\subsection*{An open shell with spin--orbit coupling: OH}
+The OH radical ($^2\Pi$, cc-pVDZ, 0.9697\,\AA, DCB, O $1s$ frozen) tests open shells, degenerate
+levels and spin--orbit coupling together (\cli{-{}-post-hf casci,casscf,mrcisd -{}-post-hf-cas 3,4
+-{}-post-hf-roots 2}). The Kramers-unrestricted DHF determinant is one magnetized component; the
+multiconfigurational methods start from average-of-configuration spinors with the two $\pi$ Kramers pairs
+active (Section~\ref{sec:openshell}).
+\begin{table}[h]\centering\small
+\caption{OH: the $^2\Pi_{3/2}$ ground level and the $^2\Pi_{1/2}$ level, each a Kramers doublet analysed as
+an ensemble. Spin--orbit splitting $\Delta$ in cm$^{-1}$ (experiment: about 139\,cm$^{-1}$). Axial
+deviation: largest relative change of $\rho$ under rotations about the O--H axis.}\label{tab:corroh}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+State & $E$ ($\Eh$) & $\Delta$ & $|\ve M|$ & axial dev. & $q(\mathrm O)$ & $\delta(\mathrm{O,H})$\\
+\midrule
+DHF (one component) & $-75.441445$ & --- & 0.950 & 0.23 & $-0.6256$ & 0.6200\\
+CASCI(3,4), $^2\Pi_{3/2}$ & $-75.432780$ & & $8\times10^{-6}$ & $7\times10^{-8}$ & $-0.6585$ & 0.5771\\
+CASCI(3,4), $^2\Pi_{1/2}$ & $-75.432186$ & 130.4 & $8\times10^{-6}$ & $8\times10^{-8}$ & $-0.6585$ & 0.5771\\
+SA-CASSCF(3,4), $^2\Pi_{3/2}$ & $-75.437244$ & & $8\times10^{-8}$ & $4\times10^{-10}$ & $-0.6279$ & 0.6177\\
+SA-CASSCF(3,4), $^2\Pi_{1/2}$ & $-75.436669$ & 126.4 & $8\times10^{-8}$ & $4\times10^{-10}$ & $-0.6279$ & 0.6177\\
+MRCISD, $^2\Pi_{3/2}$ & $-75.600153$ & & $1\times10^{-6}$ & $9\times10^{-9}$ & $-0.5861$ & 0.6117\\
+MRCISD, $^2\Pi_{1/2}$ & $-75.599579$ & 125.8 & $1\times10^{-6}$ & $1\times10^{-8}$ & $-0.5863$ & 0.6115\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}[nosep]
+\item Each level is an exactly degenerate Kramers doublet ($10^{-10}\,\Eh$) and its ensemble density is
+axially symmetric and unmagnetized, as the density of a $^2\Pi$ level must be; the DHF component is not.
+\item The spin--orbit splittings, 126--130\,cm$^{-1}$, are 7--10\,\% below experiment, the expected
+accuracy of a double-zeta basis without core correlation; they come from the four-component DCB
+Hamiltonian with no spin--orbit approximation.
+\item The two spin--orbit levels differ in their QTAIM properties only in the fourth decimal: in a light
+molecule spin--orbit coupling changes the energy far more than the density. Dynamic correlation (MRCISD)
+moves $0.07\,e$ back to the hydrogen and doubles $\lambda(\mathrm H)$ relative to CASCI.
+\item Closure $\le6\times10^{-7}\,e$ in every state; the run ends with \cli{PASS\_INTERNAL\_QC}.
+\end{itemize}
+
+\subsection*{Excited states and multiconfigurational methods: water}
+Table~\ref{tab:corrh2oex} shows the lowest excited level of water from three methods, on the DCB
+reference (cc-pVDZ, O $1s$ frozen, active space CAS(4,6): the Kramers pairs of the $3a_1$ and $1b_1$ lone
+pairs and of the $4a_1$ virtual, chosen automatically; DMRG with bond dimension 200;
+\cli{-{}-post-hf cis,casscf,dmrg -{}-post-hf-roots 2}).
+\begin{table}[h]\centering\small
+\caption{Water, ground and lowest excited level ($^3B_1$, $1b_1\to4a_1$). $g$: number of roots in the level
+(the triplet is split by spin--orbit coupling into components $10^{-6}\,\Eh$ apart; those within
+\cli{-{}-post-hf-degeneracy-tol} are averaged). Charges and indices in electrons; closure: largest
+$|N(A)-\lambda(A)-\frac12\sum_B\delta(A,B)|$.}\label{tab:corrh2oex}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+State & $E$ ($\Eh$) & $\Delta E$ (eV) & $g$ & $q(\mathrm O)$ & $\delta(\mathrm{O,H})$ & $\delta(\mathrm{H,H})$ & closure\\
+\midrule
+DHF & $-76.074031$ & --- & 1 & $-1.2553$ & 0.6126 & 0.0065 & $2\times10^{-6}$\\
+CIS, ground & $-76.074031$ & 0 & 1 & $-1.2553$ & 0.6126 & 0.0065 & $1\times10^{-6}$\\
+CIS, $^3B_1$ & $-75.769779$ & 8.279 & 2 & $-0.6259$ & 0.8361 & 0.1266 & $7\times10^{-5}$\\
+DMRG (CAS), ground & $-76.074471$ & 0 & 1 & $-1.2534$ & 0.6132 & 0.0069 & $1\times10^{-6}$\\
+DMRG (CAS), $^3B_1$ & $-75.746425$ & 8.927 & 3 & $-0.7461$ & 0.8113 & 0.1219 & $2\times10^{-4}$\\
+SA-CASSCF, ground & $-76.049382$ & 0 & 1 & $-1.3932$ & 0.5140 & 0.0055 & $3\times10^{-6}$\\
+SA-CASSCF, $^3B_1$ & $-75.817977$ & 6.297 & 2 & $-0.9468$ & 0.6850 & 0.1105 & $2\times10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}[nosep]
+\item CIS reproduces DHF exactly for the ground state (Brillouin's theorem), a check of the whole chain
+(integrals, GAS-CI, RDMs, density, basins) on a state whose answer is known.
+\item In the excited level about $0.6\,e$ moves from the oxygen to the hydrogens and the H--H
+delocalization index grows twenty-fold: the $4a_1$ orbital is O--H antibonding with a large
+diffuse component on the hydrogens. The excitation energies bracket the experimental vertical value
+(about 7.0--7.2\,eV): CIS and a CAS-CI in DHF orbitals are too high, the state-averaged CASSCF is too low,
+as expected for a small active space without dynamic correlation.
+\item The state-averaged CASSCF ground state is a compromise: its orbitals are optimized for the average
+of the ground state and the three triplet components, so its energy is $0.025\,\Eh$ above the DHF
+energy and its density is more ionic. For ground-state properties use a single-state CASSCF
+(\cli{-{}-post-hf-roots 1}) or a dynamic-correlation method.
+\item The excited states are more diffuse; with the same quadrature the closure is $10^{-4}\,e$
+instead of $10^{-6}\,e$ (well within the production tolerance $5\times10^{-4}$), and the run ends with
+\cli{PASS\_INTERNAL\_QC}. Every state has exact traces and partial traces ($10^{-15}$) and zero
+magnetization ($10^{-8}$; the ensemble of the triplet components).
+\end{itemize}
+
+The same run compared the two-component Hamiltonians with the four-component DHF state: the total
+energy differs by $-7.7\,m\Eh$ for X2C-1e, AMFI and X2CAMF (missing two-electron scalar picture
+change), by $-63\,\mu\Eh$ for amfX2C and $-37\,\mu\Eh$ for eamfX2C; the largest occupied spinor-energy
+error falls from $5.5\,m\Eh$ (X2C-1e) to $21\,\mu\Eh$ (amfX2C) and $5\,\mu\Eh$ (eamfX2C), the
+$10^{-5}\,\Eh$ accuracy reported by Knecht et al.\ \cite{knecht2022}.
+
+\section{Two-component Hamiltonians with atomic mean-field corrections}\label{sec:amfx2c}
+Exact two-component (X2C) Hamiltonians built from the one-electron Dirac operator alone (X2C-1e,
+Section~\ref{sec:x2c}) miss the two-electron picture change: the two-electron spin--orbit interaction
+and the scalar two-electron relativistic corrections are lost or approximated. Several cures exist, and
+CATRINA implements five Hamiltonians to compare them with its own four-component state
+(\cli{-{}-x2c-amf-comparison all}, or a comma list):
+\begin{description}[style=nextline,nosep]
+\item[\cli{x2c1e}] the one-electron X2C Hamiltonian $h^{\rm X2C}=U^\dagger h_{4c}U$, with the decoupling $U$
+of the one-electron Dirac matrix; the two-electron interaction is the nonrelativistic Coulomb operator.
+\item[\cli{amfi}] X2C-1e plus the atomic mean-field spin--orbit operator (AMFI) of Hess, Marian, Wahlgren
+and Gropen \cite{hess1996}: the Breit--Pauli spin--same-orbit and spin--other-orbit mean field of one-centre
+atomic densities. In the form of Neese \cite{neese2005}, for an atomic density $P$,
+\begin{equation}
+z_k(pq)=\sum_{rs}P_{rs}\Big[(pq|g_k|rs)-\tfrac32(pr|g_k|sq)-\tfrac32(sq|g_k|pr)\Big],\qquad
+g_k=\frac{\alpha^2}{2}\big(\nabla_1\tfrac1{r_{12}}\times\ve p_1\big)_k ,
+\end{equation}
+added as $\sum_kz_k s_k$.
+\item[\cli{x2camf}] X2C-1e plus the spin-dependent part of the atomic four-component mean-field
+correction (X2CAMF of Liu and Cheng \cite{liu2018}, with Breit \cite{zhang2022}): the atomic correction
+$\Delta F_K$ below is split by the Pauli decomposition $A=A_0\otimes\mathbb1+\sum_kA_k\otimes\sigma_k$
+and only $\sum_kA_k\otimes\sigma_k$ is kept.
+\item[\cli{amfx2c}, \cli{eamfx2c}] the atomic and extended atomic mean-field X2C Hamiltonians of Knecht,
+Repisky, Jensen and Saue \cite{knecht2022} (their Algorithms 1 and 2). For each element $K$ an atomic
+four-component SCF with a spherical, fractionally occupied (average-of-configuration) density $D^{4c}_K$
+gives the two-electron picture-change correction
+\begin{equation}
+\Delta F_K=U_K^\dagger\,G^{4c}[D^{4c}_K]\,U_K-G^{2c}[d_K],\qquad d_K=\big[U_K^\dagger D^{4c}_KU_K\big],
+\end{equation}
+($G^{4c}$: the four-component two-electron Fock operator with the interaction of the SCF;
+$G^{2c}$: the two-component Coulomb operator). amfX2C adds the atomic blocks, $\Delta F=\bigoplus_K\Delta
+F_K$; eamfX2C evaluates the correction with the superposition of atomic densities in the molecule,
+$\Delta F=U^\dagger G^{4c}[\sum_KD^{4c}_K]U-G^{2c}[\sum_Kd_K]$. In both, the molecular decoupling $U$
+diagonalizes $h_{4c}+G^{4c}[\sum_KD^{4c}_K]$.
+\end{description}
+Each two-component SCF uses $F=h^{\rm X2C}+\Delta F+G^{2c}[d]$ and the energy
+$E=\tr(h^{\rm X2C}d)+\frac12\tr\big((G^{2c}[d]+\Delta F)\,d\big)+E_{\rm nuc}$. The comparison writes, for
+every Hamiltonian, the total energy, the occupied spinor energies and the picture-changed density
+against the four-component DHF state to \cli{two\_component\_hamiltonian\_comparison.json};
+\cli{-{}-x2c-amf-qtaim} also analyses each two-component density by QTAIM (states \cli{x2c\_<name>}),
+after the X2C picture-change transformation back to four components.
+
+\begin{table}[h]\centering\small
+\caption{Argon atom, cc-pVDZ, Dirac--Coulomb--Breit. Spin--orbit splittings of the $2p$ and $3p$
+spinors (cm$^{-1}$) and total-energy difference from four-component DHF ($\Eh$).}\label{tab:amfar}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Hamiltonian & $\Delta\varepsilon_{2p}$ & error & $\Delta\varepsilon_{3p}$ & error & $E-E_{4c}$\\
+\midrule
+4c DHF (DCB) & 16531.3 & --- & 1435.4 & --- & 0\\
+X2C-1e & 19732.7 & $+3201.4$ & 1727.7 & $+292.2$ & $-0.165$\\
+X2C-1e + AMFI & 16498.6 & $-32.7$ & 1428.9 & $-6.6$ & $-0.165$\\
+X2CAMF & 16532.6 & $+1.3$ & 1432.3 & $-3.1$ & $-0.165$\\
+amfX2C & 16531.2 & $-0.0$ & 1435.3 & $-0.1$ & $8\times10^{-11}$\\
+eamfX2C & 16531.2 & $-0.0$ & 1435.3 & $-0.1$ & $8\times10^{-11}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:amfar} reproduces the known hierarchy \cite{knecht2022,liu2018}: X2C-1e overestimates the
+spin--orbit splitting by about 20\,\% (the two-electron spin--orbit interaction screens the one-electron
+term), AMFI and X2CAMF recover it to about 0.2\,\% and 0.01\,\%, and amfX2C/eamfX2C reproduce the
+four-component spinor energies and, for an atom, the total energy exactly (the atomic correction is then
+the molecular one). X2C-1e, AMFI and X2CAMF lose the scalar two-electron picture change, $0.165\,\Eh$ for
+argon. For molecules amfX2C and eamfX2C differ by the interatomic picture change, small for light atoms.
+The self-test checks that amfX2C reproduces the four-component energy of an atom to $10^{-11}\,\Eh$.
+
+\section{Using correlated densities}
+\begin{itemize}[nosep]
+\item In the interface: \ui{Run \textrightarrow{} Method \textrightarrow{} Correlated densities}; tick
+one or more methods, and for the multiconfigurational ones give the active space, the number of
+\ui{Electronic levels} and how degenerate levels are analysed; the two-component Hamiltonians are ticked
+in the same tab. On the command line, for example
+\begin{center}\cli{-{}-post-hf gccsd,casscf,mrcisd -{}-post-hf-cas 3,4 -{}-post-hf-roots 2 -{}-post-hf-frozen 2}\end{center}
+or \cli{-{}-x2c-amf-comparison all -{}-x2c-amf-qtaim}.
+\item Open shells need nothing special: give the multiplicity in the ORCA input; CATRINA detects the open
+shell, builds the average-of-configuration spinors for the multiconfigurational methods and chooses the
+active Kramers pairs (Section~\ref{sec:openshell}).
+\item The \ui{State} box of the toolbar shows every analysed state (DHF, each method, each excited level,
+each two-component Hamiltonian) with its excitation energy and degeneracy; the 3D view, tables, maps and
+cubes follow the selected state.
+\item The DHF state is always analysed; every correlated state is analysed in the same run and reuses
+the cached DHF state (no SCF is repeated).
+\item Memory: the four-component integrals need about $2\times16\,n_{2c}^4$ bytes in the atomic basis
+($n_{2c}$ = number of two-component basis functions) and $3\times16\,n^4$ bytes over the $n$
+correlated spinors, plus the 2-RDM ($16\,n^4$ bytes). The run states the estimate and stops before
+starting if it does not fit in 70\,\% of the free memory (\cli{-{}-post-hf-max-memory-mb}). Freeze the
+core (\cli{-{}-post-hf-frozen}) and drop high virtuals to reduce both.
+\item Cost: CCSD scales as $n^6$, CCSD(T) as $n^7$, MP2 as $n^5$; spinor (generalized) methods cost
+about 16--32 times their nonrelativistic closed-shell counterparts. The CI methods grow with the number of
+determinants (CAS(10,20) has $1.8\times10^5$, MRCISD of a small molecule $10^5$--$10^6$); DMRG grows with
+the cube of the bond dimension. Use them for small molecules and modest active spaces.
+\end{itemize}
+
+\begin{note}[Relaxed and unrelaxed densities]
+The densities above are \emph{orbital-unrelaxed}: the spinors are those of DHF. A relaxed density also
+contains the response of the orbitals to the correlation (the relaxed MP2 density of Gaussian, for
+example). Wiberg et al.\ found that relaxation matters for MP2 densities and much less for CISD
+\cite{wiberg1992}. Relaxed four-component densities need the coupled-perturbed DHF equations and are
+not computed by CATRINA; the unrelaxed $\Lambda$ densities of CCSD are the ones used in the QTAIM/IQA
+literature \cite{holguin2016}. In the relativistic branch CATRINA uses these densities for QTAIM and the
+properties listed here; it does \emph{not} produce an IQA partition from them (relativistic IQA is not
+implemented). The nonrelativistic IQA of Section~\ref{sec:iqa} accepts CCSD $\Lambda$ RDMs.
+\end{note}
+\fussy

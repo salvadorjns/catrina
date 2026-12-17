@@ -1,0 +1,31 @@
+{
+ "id": "iqa-qtaim",
+ "command": "catrina-scf h2o.xyz --basis 6-31G --method rhf --iqa qtaim",
+ "returncode": 0,
+ "seconds": 153.0,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -75.834290539624  dE = +0.00e+00  |g| = 1.98e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -75.983961983684  dE = +7.11e-14  |g| = 8.94e-09",
+  "IQA/QTAIM: 57855 grid points traced to their attractors in 0.4 s (0 without an attractor -> nearest nucleus)",
+  "IQA: classical Coulomb by multicentre Poisson (143220 points, lmax 16) in 35.0 s",
+  "IQA (qtaim, Hartree-Fock determinant): E_IQA = -75.98398548 Eh, reference -75.98396198 Eh, closure error -2.35e-05 Eh",
+  "IQA (qtaim; Hartree-Fock determinant)",
+  "  atom          N         q              T          L           E_self",
+  "    O1    9.00386  -1.00386      75.153622   5.41e-04     -74.62945225",
+  "    H2    0.49807  +0.50193       0.420351  -2.61e-04      -0.31368103",
+  "    H3    0.49807  +0.50193       0.420351  -2.61e-04      -0.31368103",
+  "    pair          E_int   kcal/mol         V_cl         V_xc       DI",
+  "   O1-H2      -0.416045    -261.07     1.993495    -0.226589   0.7583",
+  "   O1-H3      -0.416045    -261.07     1.993495    -0.226589   0.7583",
+  "   H2-H3       0.104919      65.84     0.072285    -0.001425   0.0114",
+  "E_IQA = -75.98398548 Eh; reference -75.98396198 Eh; closure error -2.35e-05 Eh",
+  "E = -75.983961983684 Eh  converged=True  -> h2o_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "caspt2_water",
+ "created": "2026-12-03T22:14:29.007789+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 121.11,
+ "status": "PASS",
+ "system": "H2O 6-31G CAS(4,4), CASSCF orbitals of PySCF",
+ "observable": "IC-CASPT2 second-order energy (IPEA 0)",
+ "independence": "E2: shares libcint, basis and the CASSCF orbitals; different algorithm (RDM-based spin-adapted vs determinant-space spinor)",
+ "comparisons": [
+  {
+   "name": "E2",
+   "value": -0.0763949117861706,
+   "reference": -0.07639491471360518,
+   "tol": 1e-08,
+   "unit": "Eh",
+   "abs_error": 2.9274345864083173e-09,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

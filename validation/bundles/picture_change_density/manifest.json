@@ -1,0 +1,69 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "picture_change_density",
+ "created": "2026-12-03T22:30:15.909741+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 3.91,
+ "status": "PASS",
+ "system": "one-electron Ca19+, Sn49+, Hg79+, point nucleus, even-tempered s,p basis",
+ "observable": "density at the nucleus, DKH2 with and without picture change",
+ "independence": "E3 in the basis: the reference is the exact one-electron Dirac solution; shares the basis and libcint",
+ "comparisons": [
+  {
+   "name": "|rel. error| PC DKH2 (Z=20)",
+   "value": 0.0781172080420629,
+   "reference": 0.0,
+   "tol": 0.1,
+   "unit": "1",
+   "abs_error": 0.0781172080420629,
+   "pass": true
+  },
+  {
+   "name": "PC/noPC error ratio (Z=20)",
+   "value": 0.16651520488908636,
+   "reference": 0.0,
+   "tol": 0.25,
+   "unit": "1",
+   "abs_error": 0.16651520488908636,
+   "pass": true
+  },
+  {
+   "name": "|rel. error| PC DKH2 (Z=50)",
+   "value": 0.07505675423969715,
+   "reference": 0.0,
+   "tol": 0.1,
+   "unit": "1",
+   "abs_error": 0.07505675423969715,
+   "pass": true
+  },
+  {
+   "name": "PC/noPC error ratio (Z=50)",
+   "value": 0.0668097849106509,
+   "reference": 0.0,
+   "tol": 0.25,
+   "unit": "1",
+   "abs_error": 0.0668097849106509,
+   "pass": true
+  },
+  {
+   "name": "|rel. error| PC DKH2 (Z=80)",
+   "value": 0.021163871318083394,
+   "reference": 0.0,
+   "tol": 0.1,
+   "unit": "1",
+   "abs_error": 0.021163871318083394,
+   "pass": true
+  },
+  {
+   "name": "PC/noPC error ratio (Z=80)",
+   "value": 0.013438628816782303,
+   "reference": 0.0,
+   "tol": 0.25,
+   "unit": "1",
+   "abs_error": 0.013438628816782303,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

@@ -1,0 +1,42 @@
+{
+ "id": "qtaim-scf-states",
+ "command": "catrina-engine h2o.xyz --basis cc-pVDZ --scf-states rhf,rks/b3lyp",
+ "returncode": 0,
+ "seconds": 492.5,
+ "date": "2026-12-07",
+ "excerpt": [
+  "[2026-12-07 12:37:38][NATIVE] Native set-up: 3 atoms, charge 0, multiplicity 1, 10 electrons; basis 'cc-pVDZ'",
+  "[2026-12-07 12:37:38][NATIVE] Basis: 24 spherical functions; reference SCF (nonrelativistic, in-process) ...",
+  "[2026-12-07 12:37:38][NATIVE] Reference RHF E = -76.0267720534 Eh (0.1 s)",
+  "[2026-12-07 12:37:38][STATE] 4c production target: DIRAC-COULOMB-BREIT (DCB) [default; Gaunt + Breit gauge + SSSS] before any decoupling",
+  "[2026-12-07 12:38:30][OK] 4c RDHF production convergence PASS using guess='transferred', E=-76.074031336428 Ha; constrained-Kramers acceptance=True",
+  "[2026-12-07 12:39:32][OK] CATRINA SCF state rhf: E = -76.0267593132 Eh; electrons(4c) = 10.000000000000; picture change: none (no small component)",
+  "[2026-12-07 12:42:36][OK] CATRINA SCF state rks/b3lyp: E = -76.4203561622 Eh; electrons(4c) = 10.000000000000; picture change: none (no small component)",
+  "[2026-12-07 12:45:45][SUCCESS] FINAL SCIENTIFIC STATUS: PASS_INTERNAL_QC"
+ ],
+ "shown": {
+  "h2o_qtaim_properties_scf_rhf_nr.csv": [
+   "Atom,q(A),DelSqRho_IAS,N(A),LI(A),%Loc(A),\"%Deloc(A,A')\",\"DI(A,A')/2\",|Mu_Intra(A)|,|Mu_Bond(A)|,|Mu(A)|,K(A),T(A)",
+   "O1,-1.2556042421,0.0000427880,9.2556042421,8.6431664853,93.3830602433,6.6169577523,0.6124394224,0.3856664176,1.1384502497,0.7527838339,75.3508549847,0.0000000000",
+   "H2,0.6278030212,-0.0000248617,0.3721969788,0.0627309721,16.8542400046,83.1455633747,0.3094652748,0.1573682086,0.2136440319,0.0567558778,0.3179409869,0.0000000000",
+   "H3,0.6277992032,-0.0000357972,0.3722007968,0.0627322472,16.8544096960,83.1458816811,0.3094696341,0.1573786063,0.2136427326,0.0567451283,0.3179421983,0.0000000000",
+   "Total,-0.0000020177,-0.0000178709,10.0000020177,8.7686297046,,,1.2313743314,,,,75.9867381699,0.0000000000"
+  ],
+  "h2o_qtaim_properties_scf_rks_b3lyp_nr.csv": [
+   "Atom,q(A),DelSqRho_IAS,N(A),LI(A),%Loc(A),\"%Deloc(A,A')\",\"DI(A,A')/2\",|Mu_Intra(A)|,|Mu_Bond(A)|,|Mu(A)|,K(A),T(A)",
+   "O1,-1.1846473408,0.0000501083,9.1846473408,8.5265963370,92.8353155063,7.1646884122,0.6580513637,0.3387130865,1.0677527025,0.7290396179,75.3870021670,0.0000000000",
+   "H2,0.5923216289,-0.0000425439,0.4076783711,0.0746794847,18.3182356504,81.6816752308,0.3329985230,0.1772515676,0.2070795764,0.0310600134,0.3372931531,0.0000000000",
+   "H3,0.5923252154,-0.0000101902,0.4076747846,0.0746780723,18.3180503599,81.6820723965,0.3329972127,0.1772416131,0.2070808303,0.0310717327,0.3372874522,0.0000000000",
+   "Total,-0.0000004964,-0.0000026259,10.0000004964,8.6759538940,,,1.3240470994,,,,76.0615827723,0.0000000000"
+  ]
+ },
+ "produced": [
+  "h2o.json",
+  "h2o_calc",
+  "h2o_catrina_v1.0.0_artifacts",
+  "h2o_qtaim_properties_scf_rhf_nr.csv",
+  "h2o_qtaim_properties_scf_rks_b3lyp_nr.csv",
+  "h2o_qtaim_properties_x2c_projected_dhf.csv",
+  "h2o_wavefunction"
+ ]
+}

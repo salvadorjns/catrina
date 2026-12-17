@@ -1,0 +1,299 @@
+% ------------------------------------------------------------------------------------------
+\chapter{The electron density and the other scalar fields}\label{ch:density}
+
+\section{The density of a four-component state}\label{sec:rho4c}
+The electron density is the probability of finding an electron at $\ve r$, summed over all
+electrons. For a determinant of occupied four-component spinors $\psi_i$, or for a correlated state
+with natural spinors $\psi_k$ and occupations $n_k$,
+\begin{equation}
+\boxed{\;\rho(\ve r)=\sum_k n_k\,\psi_k^\dagger(\ve r)\psi_k(\ve r)
+=\underbrace{\sum_k n_k\,\psi_k^{L\dagger}\psi_k^{L}}_{\rho^L(\ve r)}
++\underbrace{\sum_k n_k\,\psi_k^{S\dagger}\psi_k^{S}}_{\rho^S(\ve r)}\;}
+\label{eq:rho4c}
+\end{equation}
+($n_k=1$ for the occupied spinors of a determinant). This is the time component of the Dirac
+four-current, the charge density of the electrons: it is the density that QTAIM partitions. In terms
+of the basis and the density matrix $D$ (Chapter~\ref{ch:scf}),
+$\rho(\ve r)=\sum_{\mu\nu}F_\mu^\dagger(\ve r)D_{\mu\nu}F_\nu(\ve r)$ with the four-component basis
+functions $F$ below. Its integral over all space is the number of electrons, $\int\rho\dd\ve r=N$.
+
+\begin{example}[How much of the density is in the small component?]
+For water the small component holds $2.02\times10^{-3}$ of the 10 electrons, almost all of it within
+$0.1\,a_0$ of the oxygen nucleus. At the O--H bond critical point $\rho^S=1.85\times10^{-6}$ of
+$\rho=0.362256\,e\,a_0^{-3}$ (5 parts per million; columns $\rho_L$, $\rho_S$ of the critical-point
+table). For a gold or mercury compound the small component near the heavy nucleus is a few percent of
+the density, and leaving it out (a ``picture-change error'') would change the atomic populations.
+\end{example}
+
+\section{Spinor basis functions}
+At a point $\ve r$ the basis functions of the four spinor components are
+\begin{equation}
+F(\ve r)=\begin{pmatrix}\chi(\ve r)&0&0&0\\0&\chi(\ve r)&0&0\\
+0&0&\chi^S_{\uparrow\alpha}&\chi^S_{\uparrow\beta}\\0&0&\chi^S_{\downarrow\alpha}&\chi^S_{\downarrow\beta}\end{pmatrix},\qquad
+\chi^S=-\frac{i}{2c}\begin{pmatrix}\partial_z&\partial_x-i\partial_y\\ \partial_x+i\partial_y&-\partial_z\end{pmatrix}\chi ,
+\end{equation}
+so the small-component values need the first derivatives of the scalar AOs, their gradients the
+second derivatives, and their Hessians the third derivatives (PySCF \code{eval_ao} up to order 3).
+
+\section{Density and derivatives}
+With $F_p$ the four component rows,
+\begin{align}
+\rho&=\re\sum_p F_p^\dagger D F_p,\qquad
+\partial_i\rho=2\re\sum_p(\partial_iF_p)^\dagger DF_p,\\
+\partial_i\partial_j\rho&=2\re\sum_p\left[(\partial_i\partial_jF_p)^\dagger DF_p+(\partial_iF_p)^\dagger D(\partial_jF_p)\right],
+\qquad \nabla^2\rho=\sum_i\partial_i^2\rho .
+\end{align}
+$D$ is the full complex Hermitian matrix. The imaginary parts of these contractions vanish
+analytically; their numerical size is recorded in a forensic ledger as a check of the complex algebra.
+
+\section{Fast evaluation with occupied spinors and Kramers pairs}
+Since $D=CC^\dagger$ with $N$ occupied spinors $C$,
+$\rho=\sum_i|\psi_i|^2$ with $\psi_i=F c_i$, which costs $O(n_{\rm pts}\,n\,N)$ instead of
+$O(n_{\rm pts}\,n^2)$. The factor $C$ is obtained from $D$ and certified
+($\lVert CC^\dagger-D\rVert$ in the metric and point by point on real quadrature points).
+For a closed shell the occupied spinors come in Kramers pairs $(\psi,\bar\psi)$ with
+$\bar\psi=\hat T\psi$, $\hat T(c_\alpha,c_\beta)=(-c_\beta^*,c_\alpha^*)$; $\psi$ and $\bar\psi$ give
+the same density, gradient, Hessian and kinetic densities point by point, so only one member of
+each pair is evaluated and the results are doubled (the atomic overlap matrices, which need both
+members, are rebuilt exactly from the same values). The complex products are computed as one real
+matrix product on interleaved $[\re,\im]$ coefficient blocks.
+
+\section{Kinetic-energy densities}
+\begin{align}
+G(\ve r)&=\tfrac12\sum_i\nabla\psi_i^\dagger\cdot\nabla\psi_i \quad\text{(all four components; positive definite)},\\
+K(\ve r)&=-\tfrac12\re\sum_i\psi_i^\dagger\nabla^2\psi_i=G(\ve r)-\tfrac14\nabla^2\rho(\ve r),\\
+T_D(\ve r)&=2c\,\re\sum_i\psi_{S,i}^\dagger(\ve\sigma\cdot\ve p\,\psi_{L,i})-2c^2\rho_S(\ve r)
+\quad\text{(Dirac kinetic energy } c\ve\alpha\cdot\ve p+(\beta-1)c^2).
+\end{align}
+Their all-space integrals are checked against the analytic matrix traces
+$G_{\rm tot}=K_{\rm tot}=\re\tr(D_{LL}T)+\re\tr(D_{SS}P_4)/8c^2$ (with $P_4=\langle\chi|p^4|\chi\rangle$)
+and $T_{D,\rm tot}=2\re\tr(D_{LS}T)-\re\tr(D_{SS}T)$.
+
+
+\begin{example}[The kinetic energies of water, integrated atom by atom]
+The run log of water reports
+\begin{lstlisting}
+QTAIM KINETIC ENERGY TOTALS: sum_G=76.1968382015 sum_K=76.1968429982
+analytic_G=K=76.1968394865 sum_T(Dirac)=75.9469664339
+analytic_T(Dirac)=75.9469677212 rel_err_G=1.69e-08 rel_err_T=1.70e-08
+\end{lstlisting}
+The sum of the atomic $G(\Omega)$ reproduces the analytic trace to $1.7\times10^{-8}$ (relative): the
+basins fill space and the quadrature is accurate. $T_D$ is smaller than $G$ by $0.2499\,\Eh$: the
+relativistic lowering of the kinetic energy (the mass--velocity correction), almost all of it in the
+oxygen core.
+\end{example}
+
+\section{Potential and total energy densities}\label{sec:virial}
+Two more energy densities are reported at the critical points and on maps. They come from the
+\emph{local virial theorem} of the nonrelativistic theory \cite{bader1990},
+\begin{equation}
+\tfrac14\nabla^2\rho(\ve r)=2G(\ve r)+V(\ve r)\quad\Longrightarrow\quad
+V(\ve r)=\tfrac14\nabla^2\rho-2G,\qquad H(\ve r)=G+V=\tfrac14\nabla^2\rho-G=-K .
+\end{equation}
+$V$ (the virial field, the potential energy density) is negative everywhere; $H$ is the total energy
+density of Cremer and Kraka \cite{cremer1984}: $H<0$ where the potential energy dominates (shared,
+covalent interactions). CATRINA evaluates $G$ with the four-component spinors and $\nabla^2\rho$ of the
+four-component density; the virial relation itself is the nonrelativistic one, so $V$ and $H$ are the
+conventional descriptors and are labelled ``local virial NR'' in the files.
+
+\begin{example}[Checking the energy densities at the O--H bond critical point]\label{ex:virialbcp}
+CATRINA reports at BCP\_0001 of water: $\rho=0.362256$, $\nabla^2\rho=-2.365510$,
+$G=0.069739$ (all au). Then
+\begin{align*}
+V&=\tfrac14(-2.365510)-2(0.069739)=-0.591378-0.139477=-0.730855\ \Eh a_0^{-3},\\
+H&=G+V=0.069739-0.730855=-0.661116\ \Eh a_0^{-3},\qquad K=G-\tfrac14\nabla^2\rho=0.661116=-H,\\
+|V|/G&=10.48,\qquad G/\rho=0.1925\ \Eh/e,\qquad H/\rho=-1.8250\ \Eh/e,
+\end{align*}
+exactly the values of \cli{critical\_point\_properties.csv}. $\nabla^2\rho<0$, $H<0$ and $|V|/G\gg2$:
+a shared-shell (covalent) interaction (Chapter~\ref{ch:cpdesc}).
+\end{example}
+
+\section{The electron localization function}\label{sec:elf}
+ELF \cite{becke1990,savin1997} compares the local excess kinetic energy due to the Pauli principle
+with that of the uniform electron gas of the same density:
+\begin{equation}
+\mathrm{ELF}(\ve r)=\frac{1}{1+\big(D/D_h\big)^2},\qquad
+D=G-\frac{|\nabla\rho|^2}{8\rho},\qquad D_h=\frac{3}{10}(3\pi^2)^{2/3}\rho^{5/3}.
+\end{equation}
+$|\nabla\rho|^2/8\rho$ is the von Weizsäcker kinetic energy density (exact for a single orbital, or a
+pair of electrons in one orbital): $D=0$ and ELF $=1$ where the electrons are paired in one localized
+orbital; ELF $=\frac12$ in a homogeneous gas. CATRINA uses this closed-shell form with the
+four-component $G$; it is not drawn where $\rho<10^{-4}$~au, where it tends to meaningless values.
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=1 by 3,vertical sep=4mm,xticklabels at=edge bottom},
+  catrina,width=13cm,height=3.9cm,xmin=-1.5,xmax=3.3,
+  extra x ticks={0,1.80993},extra x tick labels={O,H},extra x tick style={grid=major,grid style={rosa!60,thick}}]
+\nextgroupplot[ymode=log,ylabel={$\rho$ (au)},ymin=0.005,ymax=400]
+\addplot[very thick,ink] table[x=s,y=rho] {data/h2o_OH_profile.dat};
+\nextgroupplot[ylabel={$\nabla^2\rho$ (au)},ymin=-6,ymax=6,restrict y to domain=-50:50]
+\addplot[very thick,cdmin,unbounded coords=jump] table[x=s,y=lap] {data/h2o_OH_profile.dat};
+\addplot[thin,black!50] coordinates {(-1.5,0) (3.3,0)};
+\nextgroupplot[ylabel={ELF},ymin=0,ymax=1.05,xlabel={distance from O along the O--H line ($a_0$)}]
+\addplot[very thick,bcpgreen] table[x=s,y=elf] {data/h2o_OH_profile.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{The density, its Laplacian and ELF along the O--H line of water, from a CATRINA plane map
+(160$\times$160 points, interpolated; near the nuclei the grid is too coarse for the peak values).
+$\rho$ has its maxima at the nuclei and a minimum along the line at the BCP ($s=1.470\,a_0$). The
+Laplacian is negative (concentration) in the core and valence shells of O and in the bonding region,
+positive (depletion) between the shells. ELF shows the core shell of O, the O--H bond pair and the
+outer region.}\label{fig:profile}
+\end{figure}
+
+\section{Topology of ELF: attractors, basins and populations}\label{sec:elftopo}
+\cli{catrina-scf -{}-elf-basins} partitions space into the basins of the ELF attractors
+\cite{silvi1994} for any state of the own SCF programs: NR, DKH, X2C with picture change, or four
+components (\cli{elf\_topology.py}). The steps are:
+\begin{enumerate}
+\item ELF (closed-shell form, $\rho$, $\nabla\rho$ and $G$ of all four components) is evaluated on a
+uniform grid.
+\item Every grid point is assigned to an attractor by on-grid steepest ascent \cite{henkelman2006}.
+Attractors with $\rho<10^{-3}$ (vacuum noise) and basins with fewer than $0.05$ electrons (shallow
+secondary maxima) join their largest neighbour.
+\item The density is integrated with the molecular Becke quadrature. Each quadrature point follows the
+interpolated ELF gradient until it reaches the interior of a basin, which removes the directional bias
+of the grid. Points on a dividing surface (for example a mirror plane) are followed from two copies
+displaced by $\pm10^{-4}\,a_0$ and count half for each side.
+\item A basin is a core basin C(A) when its attractor lies at a nucleus with $Z>2$. Otherwise it is a
+valence basin V(A,B,\dots): the atoms are those whose core basins it touches, plus the hydrogen
+nuclei it contains, and their number is the synaptic order.
+\end{enumerate}
+
+\begin{note}[Checked against]
+Water, B3LYP/cc-pVDZ: C(O) 2.17, V(O) 2.26 (two equal lone-pair basins) and V(O,H) 1.66 (two)
+electrons; the total is 10 to $10^{-7}$. The topological ELF literature gives C(O) $\approx2.1$--$2.2$,
+V(O) $\approx2.25$--$2.3$ and V(O,H) $\approx1.65$--$1.7$ \cite{silvi1994}
+(\cli{tests/unit/test\_elf\_topology.py}).
+\end{note}
+
+\section{LOL, NCI, IRI, IGMH, the electrostatic potential and Fukui functions}\label{sec:descriptors}
+These descriptors are computed from the same analytic $\rho$, $\nabla\rho$, Hessian and $G$ as the other
+fields (\cli{engine/density\_descriptors.py}). They are available for maps, cubes and isosurfaces:
+\cli{-{}-cube-properties LOL,RDG,sign\_lambda2\_rho,IRI,IGMH,ESP}, and the same names in the
+\ui{Maps} and \ui{Isosurfaces} panels.
+
+\paragraph{LOL} \cite{schmider2000}. With $t=D_0/G$ and $D_0=\frac3{10}(3\pi^2)^{2/3}\rho^{5/3}$,
+\[
+\mathrm{LOL}=\frac{t}{1+t}\in[0,1).
+\]
+LOL is $\frac12$ for the homogeneous gas and large where $G$ is small, which is where one orbital
+dominates. For an open shell the spin-polarized form uses $\rho_\pm=(\rho\pm|\mathbf m|)/2$, as for ELF.
+
+\paragraph{NCI} \cite{johnson2010}. The reduced density gradient
+\[
+s=\frac{|\nabla\rho|}{2(3\pi^2)^{1/3}\rho^{4/3}}
+\]
+drops to small values at the critical points of $\rho$, including the weak ones of noncovalent
+contacts. ${\rm sign}(\lambda_2)\rho$, with $\lambda_2$ the middle eigenvalue of the density Hessian,
+tells attractive contacts ($\lambda_2<0$) from steric ones ($\lambda_2>0$).
+
+\paragraph{IRI} \cite{lu2021iri}. $\mathrm{IRI}=|\nabla\rho|/\rho^{1.1}$ shows covalent bonds and
+weak interactions in one isosurface.
+
+\paragraph{IGMH} \cite{lu2022igmh}. Hirshfeld atomic densities $\rho_A=w_A\rho$, with
+$w_A=\rho_A^0/\sum_B\rho_B^0$ and spherically averaged free-atom densities $\rho^0$ \cite{hirshfeld1977},
+give
+\[
+\delta g=\sum_A|\nabla(w_A\rho)|-|\nabla\rho|\ge0 .
+\]
+$\delta g$ vanishes where all atomic gradients point the same way (for instance, inside an
+isolated atom) and is large where they oppose each other, in the interaction regions. The gradients
+of the weights are analytic and are checked against finite differences. The free atoms are
+spherically averaged nonrelativistic Hartree--Fock atoms in the molecular basis. For heavy elements
+the weights are therefore nonrelativistic; they affect only how $\rho$ is shared among the atoms,
+not $\rho$ itself.
+
+\paragraph{Molecular electrostatic potential.}
+\[
+V(\ve r)=\sum_AZ_Af_A(|\ve r-\ve R_A|)-\int\frac{\rho(\ve r')}{|\ve r-\ve r'|}\,d\ve r',
+\]
+with $f_A(r)={\rm erf}(\sqrt{\zeta_A}r)/r$ for the Gaussian nucleus. $V$ is finite at the nuclei. For
+the four-component density the electronic part is
+\[
+\tr[D_{LL}\langle\chi^L|\tfrac1{|\ve r-\ve C|}|\chi^L\rangle]
++\tfrac1{4c^2}\tr[D_{SS}\langle\boldsymbol\sigma\cdot\mathbf p\chi^L|\tfrac1{|\ve r-\ve C|}|\boldsymbol\sigma\cdot\mathbf p\chi^L\rangle],
+\]
+the small component entering exactly through the RKB relation. It is checked against the spinor
+integrals of a four-component DHF density to $10^{-10}$ and against direct quadrature of
+$\rho/|\ve r-\ve C|$.
+
+\paragraph{Fukui functions} \cite{parr1984}. These are finite differences at fixed geometry:
+\[
+f^+=\rho_{N+1}-\rho_N,\quad f^-=\rho_N-\rho_{N-1},\quad f^0=\tfrac12(f^++f^-),\quad f^{(2)}=f^+-f^-
+\]
+(the last is the dual descriptor). Condensed values are $f_A=\int w_Af$. The integrals of $f^\pm$ are 1
+and that of $f^{(2)}$ is 0; the tests check these to $10^{-4}$, the quadrature error. For water,
+$f^-$ is 0.6 or more on oxygen.
+
+\section{What CATRINA evaluates, and how fast}
+Every field is evaluated analytically from the basis functions and the density matrix: no finite
+differences (except the Hessian of $L$ in the Laplacian critical-point search, Chapter~\ref{ch:lapl}).
+For a block of points the basis functions and their derivatives up to third order are computed by
+PySCF (\cli{eval\_ao}), multiplied by the occupied-spinor coefficients in one matrix product per
+derivative, and combined into $\rho$, $\nabla\rho$, the Hessian, $\nabla^2\rho$, $G$ and $t_D$. These
+matrix products are the part that a graphics card can accelerate (Section~\ref{sec:hardware}); the
+results are the same to double-precision rounding.
+
+\begin{table}[h]\centering\small
+\caption{The scalar fields of CATRINA (keys of the Plane maps, Isosurfaces and the analysis server).}\label{tab:fields}
+\begin{tabularx}{\linewidth}{@{}llXl@{}}
+\toprule
+Key & Symbol & Definition & Unit\\
+\midrule
+\cli{rho} & $\rho$ & Eq.~\eqref{eq:rho4c} & $e\,a_0^{-3}$\\
+\cli{laplacian} & $\nabla^2\rho$ & $\partial_x^2\rho+\partial_y^2\rho+\partial_z^2\rho$ & $e\,a_0^{-5}$\\
+\cli{neg\_laplacian} & $L$ & $-\nabla^2\rho$ & $e\,a_0^{-5}$\\
+\cli{grad\_norm} & $|\nabla\rho|$ & & $e\,a_0^{-4}$\\
+\cli{G} & $G$ & $\frac12\sum_kn_k\nabla\psi_k^\dagger\cdot\nabla\psi_k$ (four components) & $\Eh a_0^{-3}$\\
+\cli{K} & $K$ & $G-\frac14\nabla^2\rho$ & $\Eh a_0^{-3}$\\
+\cli{V} & $V$ & $\frac14\nabla^2\rho-2G$ & $\Eh a_0^{-3}$\\
+\cli{H} & $H$ & $G+V=\frac14\nabla^2\rho-G$ & $\Eh a_0^{-3}$\\
+\cli{ELF} & ELF & Section~\ref{sec:elf} & ---\\
+\cli{grad\_vec} & $\partial_u\rho,\partial_v\rho$ & in-plane components of $\nabla\rho$ (vector maps) & $e\,a_0^{-4}$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Localized orbitals, sharing and aromaticity indices, source function and stress tensor}\label{sec:indices}
+\paragraph{Intrinsic atomic and bond orbitals} \cite{knizia2013}. With the AO basis $B_1$, the free-atom
+minimal basis $B_2$ (MINAO), $P_{12}=S_1^{-1}S_{12}$, the depolarized occupied orbitals
+$\tilde C=\mathrm{orth}(S_1^{-1}S_{12}S_2^{-1}S_{21}C)$ and the projectors $O=CC^\dagger S_1$,
+$\tilde O=\tilde C\tilde C^\dagger S_1$, the IAOs are the L\"owdin-orthonormalized columns of
+$A=P_{12}+2O\tilde OP_{12}-OP_{12}-\tilde OP_{12}$. The IBOs maximize $\sum_i\sum_A(n^i_A)^4$ (IAO
+populations) by $2\times2$ Jacobi sweeps followed by quasi-Newton steps on $U=e^{\kappa}U_0$. For
+generalized spinors the same formulas hold in the spin-orbital AO basis and the rotations are complex,
+so IBOs are available for spin--orbit (X2C) states (\cli{orbital\_analysis.py}).
+
+\paragraph{Sharing and multicenter indices} \cite{giambiagi2000,bultinck2005}. With atomic overlap
+matrices $S_A$ (QTAIM basins or fuzzy Becke/Hirshfeld atoms) and the spin-orbital AO density $D$,
+$M_A=DS_A$:
+\[
+\mathrm{LI}(A)=\mathrm{Tr}\,M_AM_A,\quad \mathrm{DI}(A,B)=2\,\mathrm{Re\,Tr}\,M_AM_B,\quad
+I_{\rm ring}=2^{n-2}\,\mathrm{Re\,Tr}(M_{A_1}\cdots M_{A_n}),\quad
+\mathrm{MCI}=\frac1{2n}\sum_{P\in S_n}I_{\rm ring}(P),
+\]
+which reduce to the usual closed-shell formulas ($2^{n-1}$ on doubly occupied spatial orbitals) and
+apply unchanged to spinor densities. PDI \cite{poater2003}, FLU \cite{matito2005} and HOMA
+\cite{krygowski1993} complete the aromaticity set (\cli{chemical\_indices.py}).
+
+\paragraph{Source function} \cite{bader1998sf}. $\mathrm{SF}_A(\ve r_0)=-\frac1{4\pi}\int w_A(\ve r)\nabla^2\rho(\ve r)/|\ve r-\ve r_0|\,\mathrm d\ve r$,
+with $\sum_A\mathrm{SF}_A=\rho(\ve r_0)$; a ghost atomic grid is centred at $\ve r_0$ for the singular
+integrand.
+
+\paragraph{Stress tensor and NG-QTAIM descriptors.} $\sigma_{ij}=\tfrac14[(\partial_i\partial_j+\partial'_i\partial'_j)
+-(\partial_i\partial'_j+\partial'_i\partial_j)]\gamma(\ve r,\ve r')|_{\ve r'=\ve r}$, whose trace is the potential
+energy density $V=\tfrac14\nabla^2\rho-2G$. At a bond critical point CATRINA reports its eigenvalues
+and eigenvectors, the stress-tensor stiffness $|\lambda_1|/|\lambda_3|$ and ellipticity $|\lambda_1|/|\lambda_2|-1$
+used in next-generation QTAIM.
+
+\begin{note}[Checked against]
+IAOs equal PySCF's to $10^{-10}$ and the IBO functional equals that of PySCF's IBOs to $10^{-8}$ (water,
+cc-pVDZ); GHF spinors give the closed-shell IAO charges and twice the IBO functional; $I_{\rm ring}$ equals
+the textbook occupied-orbital formula to $10^{-12}$ and MCI the brute-force sum over $n!$ orderings;
+$\sum_A\mathrm{LI}+\frac12\sum\mathrm{DI}=N$; $\sum_A\mathrm{SF}_A=\rho$ to $10^{-5}$ relative; $\mathrm{Tr}\,\sigma=V$
+to $10^{-10}$ (\cli{tests/unit/test\_orbital\_analysis.py}, \cli{test\_chemical\_indices.py}). The
+relativistic IQA remains closed (Chapter~\ref{ch:interpretation}); the nonrelativistic IQA is in
+Section~\ref{sec:iqa}.
+\end{note}

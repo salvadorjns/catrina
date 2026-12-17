@@ -1,0 +1,1363 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{mathpazo}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,longtable}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{pdfpages}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{listings}
+\usepackage{bm,mathtools,array,multirow}
+\usepackage[version=4]{mhchem}
+\usepackage{siunitx}
+\sisetup{separate-uncertainty,detect-all}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathmorphing,decorations.markings,decorations.pathreplacing,
+  shapes.geometric,shapes.misc,positioning,patterns,fit,backgrounds,shadings,3d,matrix,intersections}
+\usepackage{tikz-3dplot}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18,every axis/.append style={font=\small},
+  catrina/.style={axis lines=left,grid=major,grid style={black!8},tick label style={font=\footnotesize}}}
+\usepgfplotslibrary{fillbetween,colormaps,groupplots}
+
+\definecolor{marigold}{HTML}{E07B00}
+\definecolor{rosa}{HTML}{E4007C}
+\definecolor{cdcyan}{HTML}{00B3C7}
+\definecolor{sad1}{HTML}{FF8A1F}
+\definecolor{sad3}{HTML}{8E7CFF}
+\definecolor{ringol}{HTML}{B9A23A}
+\definecolor{cdmin}{HTML}{4C6EF5}
+\definecolor{bcpgreen}{HTML}{2FB344}
+\definecolor{ink}{HTML}{1E1B2E}
+
+\titleformat{\chapter}[display]{\normalfont\sffamily\huge\bfseries\color{ink}}{\color{marigold}\chaptertitlename\ \thechapter}{12pt}{\Huge}
+\titleformat{\section}{\normalfont\sffamily\Large\bfseries\color{ink}}{\color{marigold}\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\sffamily\large\bfseries\color{ink}}{\color{marigold}\thesubsection}{0.8em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{marigold}CATRINA 1.0}
+\fancyhead[R]{\sffamily\small\leftmark}
+\fancyfoot[C]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox{note}[1][Note]{colback=marigold!6,colframe=marigold,fonttitle=\sffamily\bfseries,title={#1},boxrule=0.6pt,arc=2mm}
+\newtcolorbox{warn}[1][Caution]{colback=rosa!5,colframe=rosa!80!black,fonttitle=\sffamily\bfseries,title={#1},boxrule=0.6pt,arc=2mm}
+\newtcolorbox[auto counter,number within=chapter]{example}[1][]{enhanced,breakable,colback=cdcyan!4,
+  colframe=cdcyan!70!black,fonttitle=\sffamily\bfseries,boxrule=0.6pt,arc=2mm,
+  title={Example~\thetcbcounter\ifx\relax#1\relax\else\ --- #1\fi}}
+\newtcolorbox{definition}[1][]{enhanced,breakable,colback=ink!3,colframe=ink!70,fonttitle=\sffamily\bfseries,
+  boxrule=0.6pt,arc=2mm,title={Definition\ifx\relax#1\relax\else\ --- #1\fi}}
+\newcommand{\ve}[1]{\bm{#1}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\tr}{\operatorname{Tr}}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\im}{\operatorname{Im}}
+\newcommand{\sigp}{\ve{\sigma}\!\cdot\!\ve{p}}
+\newcommand{\au}{\,\text{au}}
+\newcommand{\Eh}{E_{\mathrm h}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\opt}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\ui}[1]{\textsf{\textbf{#1}}}
+\newcommand{\cli}[1]{\texttt{#1}}
+\newcommand{\cpdot}[1]{\textcolor{#1}{\large$\bullet$}}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,breaklines=true,frame=single,rulecolor=\color{black!25},backgroundcolor=\color{black!3}}
+
+\hypersetup{pdftitle={CATRINA 1.0 user manual},pdfauthor={CATRINA developers},pdfsubject={Relativistic QTAIM}}
+
+\input{generated/counts}
+\begin{document}
+
+% ------------------------------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{1.2cm}
+\includegraphics[width=6.2cm]{../src/catrina/resources/catrina_512.png}\\[1.0cm]
+{\sffamily\fontsize{46}{50}\selectfont\bfseries\color{ink} CATRINA}\\[0.35cm]
+{\sffamily\Large\color{marigold}\textbf{C}hemical \textbf{A}toms via \textbf{T}opology:\\[2pt] \textbf{R}elativistic \textbf{I}ntegration and \textbf{N}umerical \textbf{A}nalysis}\\[0.6cm]
+{\large\itshape Relativistic quantum chemistry, elegantly drawn}\\[1.4cm]
+{\sffamily\LARGE User manual --- version 1.0}\\[0.3cm]
+{\sffamily\large Four-component Dirac--Coulomb--Breit QTAIM with a desktop interface}\\
+\vfill
+{\sffamily\small Part I: the CATRINA program and its interface. \quad Part II: theory and implementation of the engine.}\\[0.2cm]
+{\sffamily\small November 2026}
+\end{titlepage}
+
+\tableofcontents
+
+% ==========================================================================================
+\part{The CATRINA program}
+
+\chapter{What CATRINA is}
+
+CATRINA computes the electron density of a molecule with the four-component (4c) Dirac--Hartree--Fock
+method and the Dirac--Coulomb--Breit Hamiltonian, so that spin--orbit coupling and every other
+relativistic effect of the one-electron level are part of the orbitals, isolates the electronic
+(positive-energy) part of that density by a molecular-mean-field exact two-component (MMF-X2C)
+decoupling \cite{sikkema2009}, and analyses it with the Quantum Theory of Atoms in Molecules (QTAIM)
+\cite{bader1990}: critical points, bond paths and the molecular graph, atomic basins, charges,
+localization and delocalization indices, energies and the Laplacian of the density. Correlated
+densities (X2C-MP2, CCSD and CCSD(T), spin--orbit included) can be analysed instead of the
+Dirac--Hartree--Fock one.
+
+The only input is an ordinary ORCA \cite{orca5} calculation (the \cli{.gbw} file); CATRINA can
+prepare it for you from XYZ coordinates. Everything else --- the 4c SCF, the decoupling, the
+topology, the integration and the properties --- is computed by CATRINA with PySCF \cite{pyscf2020}
+and the quaternion eigensolver zquatev \cite{shiozaki2017}.
+
+The program has two parts:
+\begin{itemize}[nosep]
+\item the \textbf{engine} (\cli{catrina-engine}), a command-line program that performs the
+calculation. It is the program formerly distributed as \cli{qtaim\_soc.py}, revision 118.2.2,
+with the additions described in this manual. Its theory, algorithms, numerical certificates and
+output files are described in Part~II;
+\item the \textbf{interface} (\cli{catrina}), a desktop application in the spirit of AIMAll
+\cite{aimall} that prepares wavefunctions, runs the engine on one or many files, shows the
+progress of every stage and lets you explore the results in 3D, on planes and as isosurfaces.
+\end{itemize}
+
+\section{The name}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{C}hemical \textbf{A}toms via \textbf{T}opology: & \textbf{R}elativistic \textbf{I}ntegration and \textbf{N}umerical \textbf{A}nalysis\\
+\midrule
+Spanish translation: & \emph{Átomos químicos vía topología: integración relativista y análisis numérico}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\emph{La Calavera Catrina} is one of the best-known images of Mexico. The engraver José Guadalupe
+Posada (1852--1913) drew an elegant female skeleton in a wide hat decorated with flowers, a satire
+of those who pretended to be what they were not, under the name \emph{La Calavera Garbancera}
+(about 1912). Diego Rivera gave her the name \emph{Catrina} --- from \emph{catrín}, a dandy ---
+and the dress in which she is known today when he painted her at the centre of his mural
+\emph{Sueño de una tarde dominical en la Alameda Central} (1947), holding the arm of Posada
+himself. She is now part of every Day of the Dead.
+
+A molecular graph is the skeleton of a molecule: nuclei joined by bond paths. CATRINA dresses that
+skeleton with the full relativistic electron density, and the logo says it literally: the eyes of
+the calavera are two nuclei joined by a bond path with its bond critical point (green), crowned
+with \emph{cempasúchil} (marigold) petals and a flower in \emph{rosa mexicano}, the two colours
+of the interface.
+
+\section{What is new in version 1.0}
+\begin{itemize}[nosep]
+\item The desktop interface: wavefunction generator, run dialog for many files, progress window,
+3D viewer, Laplacian critical points, contour maps, vector maps, isosurfaces, image export.
+\item Engine additions: the \emph{analysis server} (one density kept in memory and queried by the
+interface), atomic Laplacian critical points with ring detection for linear molecules, property
+grids on arbitrary planes (nine properties), in-plane gradient vectors, Gaussian cube files,
+progress events, and a new internal test (54 tests in total).
+\item Installers for Linux and for Windows (native, no administrator rights) that install every
+dependency and a desktop launcher.
+\item A 3D view drawn like the engine's HTML viewer without OpenGL (it works on any computer), with
+lists to choose single atoms and critical points, the gradient-field layers, Cartesian axes and a
+View \textrightarrow{} Appearance window; a molecule builder; zoomable maps that are computed again
+for the zoomed region; an explanation for every property; and Help \textrightarrow{} How to cite.
+\item The Tables window (Chapter~\ref{ch:tables}); export of plane maps (plane file, CSV, gnuplot, cube)
+and cubes (CSV, NumPy), and plane maps placed in the 3D view (Sections~\ref{sec:planeexport},
+\ref{sec:plane3d}); Bader's atomic volume $V_{0.001}$ (Section~\ref{sec:volume}).
+\item Adaptation to the computer: thread and memory budgets with a reserve for the desktop, low
+priority, memory foresight, optional GPU acceleration with a precision self-test
+(Section~\ref{sec:hardware}); a two-stage Windows installer with diagnostics.
+\item This manual: Part~\ref{part:examples} gives a worked, ready-to-run example of every kind of
+calculation, with its recorded output and how to read it (the same examples are in
+\ui{Help \textrightarrow{} Examples gallery} and \cli{catrina-examples}); Part~\ref{part:theory} explains and
+works out every quantity CATRINA computes.
+\end{itemize}
+
+% ------------------------------------------------------------------------------------------
+\chapter{Installation}
+
+CATRINA has two light installers, one for each way of working; each carries only the CATRINA source it needs
+(a few MB) and downloads Python and the libraries when it runs:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{CATRINA-desktop} & \cli{CATRINA\_v1.0\_desktop.sh} (Linux, macOS), & the interface on your computer\\
+ & \cli{CATRINA\_v1.0\_desktop\_windows.bat} (Windows) & \\
+\textbf{CATRINA-cluster} & \cli{CATRINA\_v1.0\_cluster.sh} & the folder \cli{catrina-cluster/} for clusters
+(Chapter~\ref{ch:cluster})\\
+\bottomrule
+\end{tabular}
+\end{center}
+The desktop installer installs, updates and checks CATRINA on any computer: it does not use the Python of the
+system, conda, a virtual-environment module or administrator rights, so the installation does not depend on
+what is (or is not) already installed.
+
+\section{Linux and macOS}
+Download \cli{CATRINA\_v1.0\_desktop.sh} and run it in a terminal:
+\begin{lstlisting}
+bash CATRINA_v1.0_desktop.sh
+\end{lstlisting}
+The file contains the whole program (and its manual) and the precompiled four-component eigensolver
+zquatev for Linux (x86\_64 and aarch64, any distribution with glibc 2.17 or newer) and macOS (Intel and
+Apple silicon, 11 or newer); nothing is compiled. The installer
+\begin{enumerate}[nosep]
+\item unpacks the program into \cli{\textasciitilde/.local/share/catrina/source};
+\item gets \emph{uv} (a single self-contained program, downloaded from GitHub) and with it a private Python~3.12, independent of the Python
+of the system, of conda and of any active environment (they are ignored on purpose);
+\item creates the environment \cli{\textasciitilde/.local/share/catrina/venv} (re-created if a previous
+attempt left it broken) and installs CATRINA and its libraries: numpy, scipy, PySCF, zquatev, h5py,
+psutil, threadpoolctl, matplotlib, PySide6, scikit-image, RDKit, cclib, Numba and, if available for the
+computer, the optional VTK viewer and DMRG library block2 (with an NVIDIA card also CuPy);
+\item \emph{checks} the installation: every module imports, zquatev diagonalizes a test matrix, the
+installed files are byte-identical to the ones in the installer, and the Qt window libraries are
+present (if a system library for the window is missing, it says which one and offers to install it,
+which is the only step that may ask for a password);
+\item links the commands (\cli{catrina}, \cli{catrina-engine}, \cli{catrina-scf}, \ldots) into
+\cli{\textasciitilde/.local/bin} and adds CATRINA to the applications menu and the desktop (on macOS,
+\cli{\textasciitilde/Applications/CATRINA.app}).
+\end{enumerate}
+Everything the installer prints is also in \cli{\textasciitilde/.local/share/catrina/install.log}.
+Running the file again updates CATRINA in place. Options: \cli{-{}-prefix DIR} (another location),
+\cli{-{}-no-desktop}, \cli{-{}-no-optional}, \cli{-{}-offline WHEELHOUSE} (no internet, see
+section~\ref{sec:tools}), \cli{-{}-yes} (no questions), \cli{-{}-uninstall} (removes the program and
+its launchers; results are never touched). From an unpacked source folder,
+\cli{bash installer/install\_linux.sh} does the same with the files of that folder.
+
+\section{Windows}
+CATRINA runs natively on Windows 10 (version 1809 or newer) and Windows 11, 64-bit. Download
+\cli{CATRINA\_v1.0\_desktop\_windows.bat} and double-click it: it unpacks the program (contained in
+the file itself) into \cli{\%LOCALAPPDATA\%\textbackslash CATRINA\textbackslash source} and runs the
+installer of that folder. PySCF publishes Windows builds, and the quaternion eigensolver zquatev, which
+has none, is shipped with CATRINA as a Windows build (\cli{installer/windows\_wheels}, cross-compiled
+with MinGW-w64 against the OpenBLAS library of the PySCF Windows build).
+No administrator rights are needed: everything goes to \cli{\%LOCALAPPDATA\%\textbackslash CATRINA}
+for the current user. The installer works in two stages so that every step can be checked:
+\begin{enumerate}[nosep]
+\item \cli{install\_windows.bat} obtains a private Python~3.12: it downloads the official python.org
+installer with \cli{curl.exe} (built into Windows 10/11), or with PowerShell, or with \cli{bitsadmin}
+if \cli{curl.exe} is blocked, and installs it silently for the current user; if that installer is
+blocked by the computer's policy, a portable Python is unpacked instead. A Python that already
+works in that folder is reused.
+\item \cli{windows\_setup.py}, run by that Python, checks the system (64-bit Windows~10 build 17763
+or newer, 2.5~GB of free disk), creates the CATRINA environment (re-created if a previous attempt
+left it broken), installs CATRINA and its libraries with up to three attempts per step (about 1~GB is
+downloaded; 5--20 minutes), installs the bundled zquatev and the optional DMRG library block2, and then \emph{checks} the installation:
+every module imports, Qt can draw a window, the interface modules load, and the analysis self-test
+passes. Finally it creates the \ui{CATRINA} shortcuts with the CATRINA icon on the desktop and in the
+Start menu, plus \ui{CATRINA (with console)}, which shows every message, and
+\ui{CATRINA diagnose}.
+\end{enumerate}
+The window never closes on its own: it ends with \emph{Installation finished} or with the reason of
+the failure, and the full log is in \cli{\%LOCALAPPDATA\%\textbackslash CATRINA\textbackslash
+install.log} (the detailed pip log in \cli{pip.log}). To install somewhere else, run
+\cli{CATRINA\_v1.0\_install\_windows.bat -{}-root D:\textbackslash CATRINA} from a command prompt.
+From an extracted source ZIP, \cli{installer\textbackslash install\_windows.bat} does the same.
+
+\begin{note}[If the Windows installation fails]
+Double-click \ui{CATRINA diagnose} on the desktop (or run the installer again: a
+working Python and environment are reused, so a second attempt is fast). It writes
+\cli{catrina\_diagnose.txt} with the versions of Windows, Python and every library, the result of the
+Qt test and of the self-test, and the last lines of \cli{crash.log} and \cli{install.log}. Inside
+CATRINA the same report is made by \ui{Help \textrightarrow{} Diagnose this installation}. The
+typical causes are a computer without internet access to \cli{pypi.org} and \cli{python.org}
+(university proxies; ask for both to be allowed), an antivirus that quarantines \cli{python.exe}
+in a fresh folder (allow \cli{\%LOCALAPPDATA\%\textbackslash CATRINA}), and Windows versions older than
+10~(1809), on which Qt~6 cannot run.
+\end{note}
+
+\section{ORCA}
+ORCA is free for academic use but has to be downloaded personally from the ORCA forum
+(\url{https://orcaforum.kofo.mpg.de}). Install the version for your system and choose its folder in
+\ui{File \textrightarrow{} Settings}. ORCA is only needed to \emph{make} \cli{.gbw} files from
+coordinates. CATRINA reads a \cli{.gbw} of ORCA~5 or~6 by itself (geometry, basis set and orbitals,
+module \cli{catrina.orca\_gbw}), so a \cli{.gbw} computed on a cluster can be analysed on a computer
+without ORCA. When ORCA is installed (folder in \ui{Settings}, on the \cli{PATH}, or the variable
+\cli{ORCA\_2JSON}), its \cli{orca\_2json} is used instead, which adds ORCA's own relativistic
+one-electron matrices (and, on request, two-electron integrals) to the cross-checks.
+\begin{note}
+The native reader was verified against the \cli{orca\_2json} export of ORCA~6.0.0 for the same file:
+coordinates, basis coefficients and orbital coefficients identical to the last bit, overlap matrix
+equal to ORCA's to $9\times10^{-16}$. Every run also checks that ORCA's orbitals are orthonormal in the
+basis read (to about $10^{-13}$; a wrong order, phase or normalization of a single type of function
+gives errors of order~1), and stops otherwise. \cli{catrina-gbw file.gbw} prints what the file
+contains. Files with effective core potentials are refused (CATRINA needs all-electron bases), and
+ORCA~4 files are not supported.
+\end{note}
+
+\section{If something does not start}
+\begin{description}[style=nextline,nosep]
+\item[Qt: \emph{could not load the Qt platform plugin ``xcb''}] the X11 libraries are missing:
+run the installer again (it lists them and offers to install them), or install \cli{libxcb-cursor0} and
+\cli{libxkbcommon-x11-0}.
+\item[The installation stopped] the reason is at the end of the window and in \cli{install.log};
+running the installer again continues from what is already there. Behind a proxy, set
+\cli{HTTPS\_PROXY} first.
+\item[CATRINA closes or shows an error] the details are written to \cli{crash.log} in
+\cli{\%LOCALAPPDATA\%\textbackslash CATRINA} (Windows) or \cli{\textasciitilde/.catrina} (Linux); the
+3D view needs no OpenGL, so it also works in remote desktops and virtual machines.
+\end{description}
+
+% ------------------------------------------------------------------------------------------
+\chapter{A first calculation}
+
+The home page (Fig.~\ref{fig:home}) shows the three steps and the recently opened results. The
+toolbar is always visible; from left to right: \ui{Calculate} (every calculation CATRINA can do, one
+button each, Chapter~\ref{ch:hub}), \ui{Generate}, \ui{Run}, \ui{Open} and then the
+analysis tools \ui{Viewer}, \ui{Contour maps}, \ui{Vector maps}, \ui{Isosurfaces},
+\ui{Laplacian CPs}, \ui{Tables}, \ui{Progress} (the progress window of the QTAIM runs), \ui{Examples}
+and \ui{Cite} (how to cite CATRINA). The large button \ui{Calculate\ldots} of the home page and the
+shortcut \ui{Ctrl+K} open the same hub.
+Every selector has a short explanation of what the property is and how to read it: hover over it,
+or read the line under it.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/01_home.png}
+\caption{The home page.}\label{fig:home}
+\end{figure}
+
+\begin{enumerate}
+\item \ui{Generate} --- give the coordinates (an \cli{.xyz} file, pasted text, SMILES, or a molecule
+drawn in \ui{Draw / build\ldots}), the charge and the multiplicity, and press
+\ui{Calculate in CATRINA (no ORCA)}: the structure is saved as \cli{.xyz} and the run dialog opens
+(Chapter~\ref{ch:native}). With ORCA installed, \ui{Run ORCA} makes a \cli{.gbw} instead.
+\item \ui{Run} --- add one or more structure files (\cli{.xyz}, \cli{.mol}, \cli{.sdf}, \cli{.pdb}) or
+\cli{.gbw} files (from any folders), choose the basis set (structures), the options, and press
+\ui{Run}. The progress window follows every stage; the files are computed one after another.
+\item \ui{Open} --- or \ui{Open results} in the progress window: the molecular graph appears in the
+3D viewer and all the analysis tools become available.
+\end{enumerate}
+To learn the program by doing, open \ui{Help \textrightarrow{} Examples gallery} (\ui{F2}): every kind of
+calculation CATRINA performs is there as a ready-to-run example with its explanation and the output it gives.
+Part~\ref{part:examples} of this manual walks through all of them.
+
+% ------------------------------------------------------------------------------------------
+\input{generated/calculations_part}
+
+% ------------------------------------------------------------------------------------------
+\input{generated/other_programs}
+
+% ------------------------------------------------------------------------------------------
+\chapter{Calculations without ORCA}\label{ch:native}
+CATRINA runs a complete calculation from a structure alone:
+\[
+\text{structure}\ \rightarrow\ \text{basis set}\ \rightarrow\ \text{reference orbitals}\ \rightarrow\
+\text{4c DCB DHF}\ \rightarrow\ \text{X2C density}\ \rightarrow\ \text{QTAIM and the rest},
+\]
+with nothing but the Python packages installed with it.
+\begin{description}[style=nextline,nosep]
+\item[Structure] \cli{.xyz} (an optional comment \cli{charge=1 multiplicity=2} is read), \cli{.mol} and
+\cli{.sdf} (V2000 and V3000), \cli{.pdb}, or \cli{smiles:...} (RDKit 3D embedding; a starting geometry,
+not an optimized one, and the provenance says so). Every element from H to Og ($Z=1$--118).
+\item[Basis set] from the Basis Set Exchange library that is installed with CATRINA (no internet):
+one name for every element, or a default with per-element choices, e.g.
+\cli{"cc-pVDZ; Au=dyall-v3z"}; \cli{:uncontracted} removes the contraction. Bases with an ECP are refused
+(the four-component calculation is all-electron). The Dyall families cover H--Og; ANO-RCC, cc-pV$n$Z-DK
+and -X2C, x2c-$n$all and SARC are also available. The references of every basis (with DOIs) are written
+to the provenance.
+\item[Reference orbitals] a nonrelativistic SCF inside CATRINA (PySCF): RHF for closed shells, UHF for
+open shells (\cli{-{}-reference-scf}). They are only the starting guess and the audit reference of the
+4c calculation, exactly as the ORCA orbitals are for a \cli{.gbw}.
+\item[Nucleus] the Gaussian nucleus with explicit mass numbers for every element
+(Section~\ref{sec:finitenuc}).
+\end{description}
+On the command line:
+\begin{lstlisting}
+catrina-engine h2o.xyz --basis cc-pVDZ
+catrina-engine auh.xyz --basis dyall-v2z
+catrina-engine ogh.xyz --basis "dyall-v2z" --multiplicity 2
+catrina-engine "smiles:O=C=O" --basis "dyall-v2z"
+\end{lstlisting}
+The set-up writes \cli{<name>.json} next to the structure (the source container read by the engine)
+and \cli{native\_source\_provenance.json} in the results. Water in cc-pVDZ from an \cli{.xyz} gives the
+same DCB energy as through ORCA to $2\times10^{-10}\,\Eh$ (the difference is the bohr conversion
+factor: CATRINA uses CODATA 2018, ORCA an older value) and the same QTAIM charges to $4\times10^{-9}\,e$
+(\cli{tests/unit/test\_native.py}).
+
+\section{Other SCF states in the same run}\label{sec:scfstates}
+The Dirac--Hartree--Fock state is always computed and analysed. \cli{-{}-scf-states} (run dialog:
+\ui{Method} \textrightarrow{} \ui{Other SCF states}) adds states of CATRINA's own SCF programs
+(Section~\ref{sec:ownscf}): any of \cli{rhf}, \cli{uhf}, \cli{ghf}, \cli{rks}, \cli{uks}, \cli{gks} with the
+\cli{nr}, \cli{sfx2c1e} or \cli{x2c1e} Hamiltonian, and the four-component \cli{dhf} and \cli{dks}.
+\begin{lstlisting}
+catrina-engine h2o.xyz --basis cc-pVDZ --scf-states "rks/b3lyp,gks/pbe0/x2c1e,dks/b3lyp,rhf"
+\end{lstlisting}
+Each state is computed in the basis and with the nuclear model of the run. Its density is written in
+the common four-component layout of the engine, so the same code computes the critical points,
+basins, properties, sharing indices, maps and cubes of every state, and the results are stored side by
+side (\cli{<name>\_qtaim\_properties\_scf\_<state>.csv}). How each density reaches that layout:
+\begin{itemize}
+\item Nonrelativistic states have no small component.
+\item X2C states are picture-changed with their own one-electron decoupling:
+$C_L=RC_{2c}$ and $C_S=XRC_{2c}$.
+\item Four-component states are transformed from the spinor basis exactly.
+\end{itemize}
+Each state is also saved as \cli{<state>\_electronic\_state.h5}. This file holds the method, Hamiltonian,
+energies, orbitals, densities, electron-number certificate and provenance; its schema is
+\cli{catrina-electronic-state-v1}. \cli{catrina\_scf\_states.json} compares the states with the DHF state.
+
+Combinations that are not implemented are refused before the calculation starts, by the dialog and
+by the engine. For example, \cli{rhf/x2c1e} is refused because spin--orbit coupling needs a
+two-component state. The legacy X2C-1e correlation Hamiltonian (\cli{-{}-post-hf-reference x2c1e}) is
+also refused for a structure input, because it needs the AO integrals of an ORCA \cli{.gbw}.
+
+\begin{note}[Checked against]
+Water (cc-pVDZ), in one run: DHF plus RKS/B3LYP, X2C-1e GKS/PBE0, DKS/B3LYP and RHF. Every state
+converged with an exact electron number, and the run reached \cli{PASS\_INTERNAL\_QC}. The QTAIM
+charge of O is $-1.2556$ (RHF) against $-1.2553\,e$ (4c DHF), $-1.1846$ (RKS/B3LYP) against
+$-1.1845\,e$ (DKS/B3LYP), and $-1.1992\,e$ for X2C-1e GKS/PBE0 (\cli{tests/unit/test\_native.py},
+\cli{tests/unit/test\_electronic\_state.py}).
+\end{note}
+
+\paragraph{What still needs ORCA.} Nothing in this workflow. A \cli{.gbw} remains a supported input
+(next chapter), for example to start from DFT or ZORA orbitals or from an optimized
+geometry computed with ORCA. \cli{catrina-scf -{}-optimize} optimizes geometries by BFGS with finite-difference
+(not analytic) gradients; the QTAIM engine takes the geometry as given.
+
+% ------------------------------------------------------------------------------------------
+\chapter{Generating a wavefunction with ORCA}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{figures/13_generate.png}
+\caption{\ui{Generate}: the ORCA input is built from the choices on the left and can be edited
+before it is run.}\label{fig:generate}
+\end{figure}
+
+ORCA accepts \emph{one} keyword of each category on its simple-input line, so the dialog has one
+choice per category (Fig.~\ref{fig:generate}):
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Category & Choices \\
+\midrule
+Relativistic Hamiltonian & \cli{X2C} (exact two-component; recommended), \cli{DKH} (second-order
+Douglas--Kroll--Hess), \cli{ZORA}, or none (light elements only). The finite (Gaussian) nuclear
+model is requested with \cli{\%rel FiniteNuc true end}.\\
+Basis set (all-electron) & filtered by the Hamiltonian: \cli{x2c-SVPall}, \cli{x2c-TZVPall},
+\cli{x2c-TZVPPall} (X2C); \cli{DKH-def2-SVP/TZVP}, \cli{SARC-DKH-TZVP} (DKH); \cli{ZORA-def2-SVP/TZVP},
+\cli{SARC-ZORA-TZVP} (ZORA); \cli{cc-pVDZ-DK}, \cli{cc-pVTZ-DK}, \cli{cc-pwCVTZ-DK},
+\cli{ANO-RCC-VDZP/VTZP} (DKH or X2C); any other name can be typed.\\
+Method & HF, MP2, CID, CISD, CCD (ORCA's \cli{AUTOCI-CID}, \cli{AUTOCI-CISD}, \cli{AUTOCI-CCD}),
+CCSD, CCSD(T).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The dialog warns when the basis set is not defined for an element (for example def2 basis sets
+beyond Kr use effective core potentials, which a relativistic all-electron analysis cannot use;
+x2c-*all sets end at Rn) and when the number of electrons and the multiplicity are incompatible.
+
+\section{The molecule builder}
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{figures/15_builder.png}
+\caption{\ui{Draw / build\ldots}: a molecule drawn (or typed as SMILES) on the left, its 3D structure on
+the right.}\label{fig:builder}
+\end{figure}
+\ui{Draw / build\ldots} in the \ui{Generate} window opens the molecule builder (Fig.~\ref{fig:builder}).
+Pick an element and click on the left panel to place an atom; drag from an atom to draw a bond to a
+new or an existing atom; click a bond to change it to double or triple; right click an atom for its
+formal charge, to change its element or to delete it. Instead of drawing, type a SMILES (for
+example \cli{c1ccccc1}, \cli{F[U](F)(F)(F)(F)F}) or open a \cli{.mol}, \cli{.sdf}, \cli{.pdb} or
+\cli{.xyz} file. \ui{Make 3D} adds the hydrogens and builds the 3D structure with RDKit (ETKDG
+embedding, then MMFF94 or UFF optimisation); the charge and a multiplicity compatible with the
+number of electrons are filled in. This is a \emph{starting} geometry: the builder adds \cli{Opt} to
+the ORCA keywords so that ORCA optimises it before the wavefunction used by CATRINA is written.
+
+\begin{note}[What the ORCA method does]
+CATRINA reads from the \cli{.gbw} the geometry, the basis set and the orbitals, and recomputes the
+density itself with the four-component Dirac--Hartree--Fock method. The ORCA method only prepares
+the orbitals that start that calculation. Correlated densities are chosen in
+\ui{Run \textrightarrow{} Method} (MP2, CISD, CCSD, CCSD(T) or CASCI, computed by CATRINA on the
+four-component state, Chapter~\ref{ch:corrqtaim}), not here.
+\end{note}
+
+% ------------------------------------------------------------------------------------------
+\chapter{Running the analysis}
+
+\section{The run dialog}
+\begin{figure}[h]\centering
+\includegraphics[width=0.62\linewidth]{figures/14_run.png}
+\caption{\ui{Run}: the list of wavefunctions and the option tabs.}\label{fig:run}
+\end{figure}
+
+\begin{description}[style=nextline]
+\item[Wavefunctions] add \cli{.gbw} files from any folders; each one is computed separately, in
+order, and writes its results next to its \cli{.gbw}.
+\item[Atoms] every atom is always integrated (the sum of the atomic populations must give the
+number of electrons, and that check certifies the result); here you choose the atoms that get the
+detailed extra outputs (basin paths and envelopes), the atoms whose Laplacian critical points are
+searched during the run (default: none; they can always be computed later from the viewer) and
+whether the inner shells are searched too.
+\item[Method] the two-electron interaction of the 4c Hamiltonian (Dirac--Coulomb--Breit,
+recommended; Dirac--Coulomb--Gaunt; Dirac--Coulomb); the correlated densities analysed in addition
+to the 4c Dirac--Hartree--Fock one (MP2, CISD, CCSD, CCSD(T), CASCI with its active space), the
+Hamiltonian of the correlation step, the frozen core spinors and the method of the
+localization/delocalization indices (Chapter~\ref{ch:corrqtaim}); and the quality:
+\begin{itemize}[nosep]
+\item \emph{Topology only (fast)}: critical points, molecular graph, maps and Laplacian critical
+points, no basin integration;
+\item \emph{Standard (certified)}: production integration with the adaptive, certified grids of the
+engine (recommended);
+\item \emph{Fine}: starts on a finer grid and allows two more refinement levels.
+\end{itemize}
+\item[Properties] Laplacian maps written during the run (planes separated by \cli{|}), cube files
+of chosen properties, and the wavefunction folder (WFX/Molden files of the 4c spinors).
+\item[Other] threads, the fraction of the memory the integration may use, cleaning of temporary
+files, and extra engine options for experts.
+\end{description}
+
+\paragraph{Other: threads, memory, priority and the graphics card.} CATRINA adapts itself to the
+computer: it uses all processors but keeps a reserve for the desktop, plans its memory with what is free,
+runs at a low priority so that the computer stays responsive (the run is not slower when the computer is
+otherwise idle), and uses an NVIDIA graphics card if CuPy is installed and the card passes a
+double-precision self-test and is faster than the processor. The tab shows what CATRINA found on this
+computer; \ui{Graphics card} and \ui{Priority} can be changed there. Details in
+Section~\ref{sec:hardware}.
+
+\section{The progress window}
+\begin{figure}[h]\centering
+\includegraphics[width=0.9\linewidth]{figures/12_progress_done.png}
+\caption{The progress window at the end of a run: the queue on the left, the stages with their
+state and details, and the log of the important lines.}\label{fig:progress}
+\end{figure}
+
+The progress window (Fig.~\ref{fig:progress}) shows the queue, the elapsed time and the ten stages
+of a run, each with an icon (waiting, running, done, skipped or failed) and a short live detail:
+\begin{center}\small
+\begin{tabular}{@{}rll@{}}
+\toprule
+& Stage & Live detail\\
+\midrule
+1 & Reading the ORCA files & \\
+2 & Transferring the orbitals & \\
+3 & Four-component Dirac--Hartree--Fock & cycle, energy, energy change\\
+4 & Electronic density (X2C decoupling) & \\
+5 & Wavefunction folder & \\
+6 & Critical points and molecular graph & counts of critical points\\
+7 & Maps, Laplacian critical points and cubes & the last file written\\
+8 & Atomic basins & integration grid level\\
+9 & Correlated densities & method and correlation energy, state being analysed\\
+& & (only when correlated densities are requested)\\
+10 & Final quality checks & final status\\
+\bottomrule
+\end{tabular}
+\end{center}
+The log shows the important lines in colour (\ui{Show all lines} shows everything); the complete
+log of each run is saved in \cli{<name>\_catrina\_logs/}. \ui{Stop this calculation} ends the current calculation
+(the next one in the queue starts), \ui{Open results} opens the finished molecule, and a desktop
+notification is shown when a calculation ends.
+
+\section{Where the results are}
+For \cli{molecule.gbw}:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Folder & Contents\\
+\midrule
+\cli{molecule\_calc/} & the 4c SCF and the other expensive intermediate results. They are
+identified by the molecule, basis and Hamiltonian, never by the program version, and are reused by
+every later run and by the analysis server: an SCF is never computed twice.\\
+\cli{molecule\_catrina\_v1.0.0\_artifacts/} & the results: molecular graph, critical points,
+atomic properties (\cli{atomic\_properties.csv}, \cli{pair\_DI.csv}), Laplacian critical points
+(\cli{laplacian\_cps/}), cubes (\cli{cubes/}), maps, certificates and the engine log.\\
+\cli{\ldots/images/} & every figure saved from the interface.\\
+\cli{molecule\_catrina\_logs/} & the full log of each run, with date and time.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{The output files: \texttt{.log}, \texttt{.err} and \texttt{.bibtex}}\label{sec:outputfiles}
+Like ORCA, every calculation leaves a readable output file next to its input, with everything about
+the calculation, and the list of papers to cite for exactly the methods that were used.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+File & Contents\\
+\midrule
+\cli{molecule\_electronic.log} & the four-component electronic structure of an analysis run: the input,
+the coordinates, the basis, every stage of the Dirac--Coulomb(--Breit) SCF with its cycles (energy,
+energy change, gradient), the converged energy, the X2C decoupling, the checks, the warnings and
+the timings. It also holds, in a section of its own, the Dirac--Hartree--Fock output \emph{in
+PySCF's format}: the header that PySCF prints (versions, \texttt{[INPUT]} block, geometry, basis set,
+nuclear repulsion, shells), PySCF's own SCF flags (method, DIIS, convergence thresholds, Gaunt/Breit
+flags, speed of light), the cycles as \cli{cycle= n E= \ldots{} delta\_E= \ldots{} |g|= \ldots{}
+|ddm|= \ldots}, \cli{converged SCF energy}, the \cli{**** SCF Summaries ****} block (total, nuclear
+repulsion, one- and two-electron energies; the one- and two-electron terms add up to the total to
+$10^{-14}$ Eh) and \cli{**** MO energy ****} with every spinor, the negative-energy branch first.\\
+\cli{molecule\_qtaim.log} & the QTAIM part, written in the layout of AIMAll's \cli{.sum} file (every
+block has AIMAll's heading and definitions, and the numbers use the same \cli{1.2345678901E+00} format): the
+density that was partitioned, nuclear charges and coordinates, atomic properties ($q$, $L$, $K$,
+$K_\mathrm{Scaled}$, $|\mu_\mathrm{Intra}|$), the integration checks, the critical points in AIMAll's
+order (NACP, BCP, RCP, CCP) with $\rho$, the Hessian eigenvalues and eigenvectors, $\nabla^2\rho$,
+ellipticity, $V$, $G$, $K$, $L$, the nuclear potential, BPL and GBL\_I--IV, the Poincar\'e--Hopf
+count, the bond path angles BPA and GBA\_I--IV, $N$, LI, \%Loc, DI/2, \%Deloc, DI$_\mathrm{Bond}$ and
+DI$_\mathrm{NonBond}$, $D_2(A,A)$, $D_2(A,A')$, $2D_2(A,B)$ and DI$(A,B)$ with the bonded pairs marked,
+interatomic-surface areas, volumes inside the 0.001 a.u. isosurface, atomic dipoles (and, with the
+extended suite, quadrupoles with their eigensystem and the radial moments), spin populations of
+closed shells, the scientific status, the methods ledger and the timings. What AIMAll prints and the
+four-component branch does not validate (IQA and virial atomic energies, Feynman and Ehrenfest forces,
+isodensity-surface potentials, $q(A|B)$ and $\mu_\mathrm{Bond}(A|B)$, density-thresholded surface areas,
+$R_{-1}$, $R_{-2}$) is printed under its AIMAll heading as \emph{not available}, with the reason, and a
+checklist at the end compares every AIMAll section with this run. Quadrupoles follow AIMAll's
+convention $Q=-(3M-\mathbf{1}\,\mathrm{tr}M)$; add \cli{--qtaim-property-suite extended
+--qtaim-atomic-multipoles --qtaim-multipole-max-rank 2} to obtain them.\\
+\cli{molecule\_\textit{method}.log} & a calculation of \cli{catrina-scf} (\ui{Calculate} without
+QTAIM): input echo, Cartesian coordinates in \AA{} and bohr, geometry analysis (point group, bonds,
+angles, rotational constants), basis-set contraction patterns, SCF settings, the iteration table,
+the energy components and the virial ratio, $\langle S^2\rangle$, orbital (or spinor) energies and the
+HOMO--LUMO gap, Mulliken and L\"owdin charges with reduced orbital charges, Mayer valences and bond
+orders, the dipole moment, and every property computed (excited states, NMR, polarizability, IQA,
+\ldots). A section in PySCF's format (header, flags, cycles, \cli{SCF Summaries}, \cli{MO energy})
+follows the iterations, for every method including the four-component ones.\\
+\cli{\ldots.bibtex} & the papers of the \emph{Suggested citations} section of each \cli{.log}, as
+BibTeX, ready for \LaTeX{} or a reference manager.\\
+\cli{molecule.err}, \cli{molecule\_\textit{method}.err} & only when something went wrong (a crash, an
+SCF that did not converge, a wrong option): what happened, what to try, where (the traceback), the
+input files with their checksums, the versions of every library, the computer, and the last lines of
+the output. The \cli{.log} then ends with \cli{****CATRINA TERMINATED WITH AN ERROR****}.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+A run that worked ends with \cli{****CATRINA TERMINATED NORMALLY****} and the total run time. The
+\emph{Suggested citations} section is divided as ORCA's: the essential papers (CATRINA, PySCF,
+libcint, and zquatev for four-component runs), the high-priority ones (the methods that produced the
+numbers: Hamiltonian, functional---with the reference that Libxc gives for it---, solvent model,
+response, QTAIM, correlated method, \ldots), the references of the basis set as given by the Basis Set
+Exchange for the elements of the molecule, and suggested ones (DIIS, the grids, the population
+analyses). The numbers of the \cli{.log} are the ones of the JSON/CSV files; for instance the
+Mulliken charges and the dipole moment of a test with water agree with PySCF's own to $10^{-6}$.
+
+% ------------------------------------------------------------------------------------------
+\chapter{The 3D viewer}\label{ch:viewer}
+
+The 3D view draws the molecular graph as the engine's HTML viewer does --- shaded spheres, thin bond
+paths, small critical points --- with Qt alone, without OpenGL, so it works on any computer, in
+remote desktops and in virtual machines.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/03_selection_bcp.png}
+\caption{A bond critical point of water clicked in the 3D view: every computed value is listed in
+\ui{Selection}, with an explanation of the row under the cursor.}\label{fig:viewer}
+\end{figure}
+
+\begin{description}[nosep]
+\item[Rotate] left drag (or the arrow keys). \textbf{Zoom}: mouse wheel, towards the cursor (or $+$ and
+$-$). \textbf{Move}: right drag, middle drag or Shift + left drag. \textbf{Initial view}: R.
+\item[Left click] an atom, a critical point of $\rho$, a critical ring or a Laplacian critical
+point: a tooltip shows its coordinates and main values, and the \ui{Selection} tab lists all of them
+(Fig.~\ref{fig:viewer}): for an atom its charge, population, localization and delocalization indices,
+volume and kinetic energy and the delocalization indices with the other atoms; for a critical point
+$\rho$, $\nabla^2\rho$, $\varepsilon$, $G$, $K$, $V$, $H$, $|V|/G$, the curvatures and the type of
+interaction. \ui{Copy x, y, z} and \ui{Copy all values} put them on the clipboard; \ui{Use in a plane}
+sends the point to the plane maps.
+\item[Right click] the same from a menu, plus \emph{centre the view here}, \emph{hide this critical
+point} and \emph{show only the Laplacian CPs of this atom}.
+\end{description}
+
+\section{What is shown}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/04_gradient_field.png}
+\caption{\ui{Display}: the atomic basin paths, interatomic-surface paths and $\rho=0.001$ envelopes
+of water.}\label{fig:flow}
+\end{figure}
+The \ui{Display} tab (Fig.~\ref{fig:flow}) lists only what exists for the molecule: atoms (each one can
+be hidden), atom labels, bond paths; the critical points of $\rho$ by type --- bond, ring and cage
+critical points, non-nuclear attractors and critical rings appear only when the molecule has them ---
+each type expandable to its single critical points; the \emph{gradient field} (atomic basin paths,
+interatomic-surface paths and atomic envelopes at $\rho=0.001$~au, for the atoms ticked under
+\emph{Atoms shown in these layers}); the atomic Laplacian critical points by type and by atom; the
+isosurface; and the guides (Cartesian axes, orientation axes). Hover over any item for an explanation.
+A \emph{critical ring} occurs only in exactly linear molecules: there a critical point off the axis
+repeats all around it and is a whole circle (Chapter~\ref{ch:props}).
+
+\section{View \textrightarrow{} Appearance}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/07_appearance_axes.png}
+\caption{View \textrightarrow{} Appearance: larger atoms and the Cartesian axes (ticks every 1~Å).}\label{fig:appearance}
+\end{figure}
+The \ui{View} menu holds everything about the picture: the \ui{Appearance} window (sizes of atoms,
+bond paths, critical points, Laplacian CPs and labels; background colour --- white for papers;
+style of the atomic envelopes; perspective), the Cartesian axes $x$, $y$, $z$ through the origin
+with ticks every 1~Å, the small orientation axes, the labels, the standard views, and
+\ui{Save image} (Ctrl+S): a PNG at three times the screen resolution (300~dpi) in \cli{images/},
+as shown on the screen after rotating and zooming. Atoms keep their size whatever else is shown.
+
+Critical points of $\rho$: \cpdot{bcpgreen} (3,$-$1) bond, \textcolor{red}{$\bullet$} (3,+1) ring,
+\textcolor{blue}{$\bullet$} (3,+3) cage, \textcolor{yellow!70!black}{$\bullet$} (3,$-$3)
+non-nuclear attractor; a circle is a critical ring of a linear molecule.
+
+% ------------------------------------------------------------------------------------------
+\chapter{Atomic Laplacian critical points}
+
+\section{What they show}
+The Laplacian of the electron density, $\nabla^2\rho$, tells where electronic charge is locally
+concentrated ($\nabla^2\rho<0$) or depleted ($\nabla^2\rho>0$) \cite{bader1984,bader1990}. With
+$L(\mathbf r)=-\nabla^2\rho(\mathbf r)$, the radial profile of $L$ around a nucleus reproduces the
+shell structure of the atom: a pair of shells (a region of concentration followed by a region of
+depletion) for each principal quantum number. The outermost shell of concentration is the
+\emph{valence-shell charge concentration} (VSCC). In a molecule the VSCC is no longer uniform: its
+critical points form the \emph{atomic graph} of the atom: the concentrations (3,$-$3) are its
+vertices, the (3,$-$1) saddles its edges and the (3,+1) holes its faces, so that for one valence shell
+$V-E+F=2$ \cite{bader1990,gillespie2001}.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}clX@{}}
+\toprule
+& Type & Meaning\\
+\midrule
+\cpdot{rosa} & \textbf{CC}, (3,$-$3) of $L$ & charge concentration: a maximum of $L$ (a vertex of the
+atomic graph). A \emph{bonded} CC lies within 30° of a bond path of the atom; a \emph{nonbonded} CC is
+a lone pair of the Lewis and VSEPR models. CCs are the Lewis base sites of the atom, where
+electrophiles attack \cite{bader1984,bader1990}.\\
+\cpdot{cdcyan} & \textbf{hole}, (3,+1) of $L$ & charge depletion on the valence shell: a minimum of
+$L$ on the VSCC surface (a face of the atomic graph). Holes are the Lewis acid sites, along which
+nucleophiles attack (e.g.\ above and below a carbonyl carbon) \cite{bader1984,bader1990,gillespie2001}.\\
+\cpdot{sad1} & \textbf{saddle}, (3,$-$1) of $L$ & joins two charge concentrations along the valence shell (an
+edge of the atomic graph).\\
+\cpdot{cdmin} & \textbf{minimum}, (3,+3) of $L$ & a local minimum of $L$ in three dimensions: the strongest
+local depletion, usually just outside the valence shell, behind a hole or opposite a bond.\\
+\textcolor{rosa}{$\circ$}\,\textcolor{cdmin}{$\circ$}\,\textcolor{ringol}{$\circ$} & rings & in a
+linear molecule a critical point of $L$ off the axis is a whole circle: a ring of concentration,
+of minima or of saddles. It is drawn as a circle and listed once.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{How to compute them}
+Press \ui{Laplacian CPs} in the toolbar (Fig.~\ref{fig:lcp}), tick the atoms (\ui{All}, \ui{None},
+\ui{Heavy atoms}, or any one, two or three of them) and press \ui{Find}. The ticked atoms are also the
+ones shown --- in the table, in the 3D view and on the plane maps --- so the critical points of one
+atom can be examined alone (Fig.~\ref{fig:lcponly}). Only the valence shell is searched unless
+\ui{Also search the inner shells} is ticked. Clicking a row of the table selects the point in the 3D
+view and lists its values. The results are saved in \cli{laplacian\_cps/laplacian\_cps.json}.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/05_lcp_all.png}
+\caption{Laplacian critical points of water (4c DHF/cc-pVDZ): the two nonbonded charge
+concentrations of oxygen (lone pairs, \textcolor{rosa}{magenta}) at 0.618 bohr from the nucleus,
+the holes (cyan), saddles (orange) and minima (blue).}\label{fig:lcp}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/06_lcp_only_O.png}
+\caption{Only the oxygen ticked: its critical points alone; a lone-pair concentration is selected.}\label{fig:lcponly}
+\end{figure}
+
+\section{Algorithm}
+For each atom $A$, $L$ is evaluated (analytically from the 4c density) along 194 directions of a
+Fibonacci sphere on a geometric radial grid of 140 points out to 0.75 of the distance to the nearest
+nucleus. The local maxima and minima of $L$ along each ray in the valence shell (the outermost
+maximum and the minima beyond it) seed Newton iterations on $\nabla L=0$, with $\nabla L$ and the
+Hessian of $L$ from central differences (19-point stencil, step $10^{-3}r$) of the analytic
+Laplacian. Each Newton step is taken in the eigenbasis of the Hessian, ignoring directions of
+vanishing curvature (along a ring), and is limited to 15\% of the distance to the nucleus. A point
+is kept when the gradient has converged, it lies inside the scanned sphere, and a steepest ascent of
+$\rho$ from it ends at $A$ (it belongs to the basin of $A$). The type follows from the signs of the
+three eigenvalues. Points whose smallest curvature vanishes and which lie, three or more, on one
+circle (algebraic circle fit in their plane \cite{kasa1976}) are merged into one ring record with
+its centre, radius and normal; isolated points of a flat region of $L$ that do not lie on a circle
+keep their own type.
+
+\begin{note}[Good to know]
+The atomic graph depends on the basis set: in small basis sets bonded concentrations can appear as
+saddles. Use at least triple-zeta all-electron basis sets with polarization functions for a
+chemical interpretation. For water with cc-pVDZ the two O--H bonded concentrations of the
+literature appear as (3,$-$1) saddles.
+\end{note}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/17_hcn_laplacian_rings.png}
+\caption{HCN, a linear molecule: charge concentrations (magenta) and minima of $L$ (blue) on the axis, and rings of minima
+(blue) and of saddles (olive) of $L$ around it.}\label{fig:rings}
+\end{figure}
+
+% ------------------------------------------------------------------------------------------
+\chapter{Maps on a plane}\label{ch:mapsui}
+
+\ui{Contour maps} and \ui{Vector maps} open the \ui{Plane maps} page with the corresponding map type;
+both share the plane definition, the grid and the saving.
+
+\section{The plane}
+\begin{description}[nosep]
+\item[Three points] any three non-collinear points (Å or bohr).
+\item[A point and two vectors] an origin and two directions in the plane.
+\item[Labels] two or three labels of atoms or critical points (\cli{O1, H2, H3}, \cli{C1, BCP\_0003,
+H5}); two labels give the plane that contains that axis and the most atoms.
+\end{description}
+In the 3D viewer, right click an atom or critical point and choose \ui{Use as plane point 1/2/3},
+or copy its coordinates and press \ui{Paste} next to a field. The window is a square that contains
+the anchors and the nuclei near the plane plus 2~Å, or a half-width you give; 300 points per side
+is the default (90\,000 points take about one second).
+
+\section{Contour maps}
+\begin{figure}[h]\centering
+\includegraphics[width=0.8\linewidth]{figures/fig_h2o_L_lcps.pdf}
+\caption{$L=-\nabla^2\rho$ of water in the molecular plane with the Laplacian critical points that lie
+on it. Red: concentration; blue: depletion; thick line: $\nabla^2\rho=0$.}\label{fig:Lmap}
+\end{figure}
+
+Properties: $\nabla^2\rho$, $L=-\nabla^2\rho$, $\rho$, $|\nabla\rho|$, ELF, $G$, $K$, $V$, $H$
+(definitions in Chapter~\ref{ch:props}). Styles: colour with dark contours, colour with white
+contours, contour lines only, colour only. Units: Å-based (e\,Å$^{-5}$, \ldots) or atomic units.
+
+Contour levels follow the AIM literature. For the Laplacian: $\pm 0.1$ to $\pm 1000$ e\,Å$^{-5}$ in
+15 logarithmic steps per sign (or $\pm2,4,8\times10^n$ au \cite{bader1990}); solid lines are charge
+concentration, dashed lines depletion, and the thick line is the zero contour; the colour scale is
+symmetric-logarithmic. For $\rho$, $|\nabla\rho|$ and $G$: $1,2,4,8\times10^n$. ELF: every 0.05; it
+is not drawn where $\rho<10^{-4}$ au, where it tends artificially to one.
+
+\ui{Show}: atoms (in the plane: white discs; near it: dashed circles), critical points, bond paths
+and Laplacian critical points. \ui{Labels}: atom labels and title are on; the values of the
+Laplacian at the critical points (\ui{CP values}) are off by default and can be switched on.
+
+\section{Vector maps}
+\begin{figure}[h]\centering
+\includegraphics[width=0.8\linewidth]{figures/fig_h2o_gradient_paths.pdf}
+\caption{Gradient paths of $\rho$ in the plane of water (48 per nucleus, coloured by atom), the
+traces of the interatomic surfaces (orange) and the bond paths (black).}\label{fig:grad}
+\end{figure}
+
+\begin{description}[style=nextline]
+\item[Gradient of $\rho$, gradient paths] the trajectories of $\nabla\rho$ in the plane
+(Fig.~\ref{fig:grad}): from a circle around each nucleus in the plane, following $-\nabla\rho$, coloured
+by atom (or all dark). The traces of the interatomic surfaces are the gradient paths that end at each
+bond critical point in the plane, started along the direction in which $\rho$ is a maximum across the
+bond. The in-plane components of $\nabla\rho$ are analytic (the projection of the 3D gradient on the
+plane), so the map is exact in planes of symmetry, where the gradient paths lie in the plane.
+\item[Gradient of $L$] the field lines of $\nabla L$ (from finite differences of the analytic $L$ on
+the map grid). They run up to the maxima of $L$: the nuclei and the charge concentrations.
+\item[Arrows] unit arrows of the gradient direction, coloured by $\log_{10}$ of its norm.
+\end{description}
+Options: paths per nucleus, faint contours of $\rho$ or $L$ behind, interatomic surfaces, colour
+by atom.
+
+\section{Zooming and saving}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/10_contour_zoomed.png}
+\caption{The Laplacian map of water zoomed with the mouse wheel on the O--H bond: the zoomed region
+was computed again at full resolution, with the colour scale of the whole map.}\label{fig:zoom}
+\end{figure}
+Every map zooms with the mouse wheel, towards the cursor, and moves with a left drag; a double click
+returns to the whole map. After each zoom or move the visible region is \emph{computed again} on the
+same number of points (\ui{Re-compute when zoomed}), so a zoomed map is as sharp as the whole one,
+and the colour scale and contour levels of the whole map are kept, so zoomed figures can be compared
+(Fig.~\ref{fig:zoom}). \ui{Save figure} saves the figure \emph{as shown}. Every figure is written to the
+\cli{images} folder of the result as PNG (300 dpi), PDF and SVG (vector, for publication) together
+with the grid (\cli{.npz}: the grids in atomic units, the plane origin and axes) so that it can be
+redrawn with any program.
+
+\section{Exporting the numbers of a map}\label{sec:planeexport}
+\ui{Export data} writes the numbers of the map shown (the zoomed region if the map is zoomed) in the
+\cli{planes} folder of the result, in one of four formats (their exact layout is in
+Chapter~\ref{ch:files}):
+\begin{description}[style=nextline,nosep]
+\item[CATRINA plane file (\cli{.cplane.npz})] every property computed on the plane, in double
+precision, with the plane frame (origin, axes $\hat{\ve u}$, $\hat{\ve v}$, normal), the grid
+coordinates and the annotations (nuclei, critical points and bond paths near the plane). It is the
+format to keep: it is re-opened by \ui{Open\ldots} in the \ui{Plane maps} tab, without the
+analysis engine, and redrawn with any style, or placed in the 3D view.
+\item[CSV] one row per grid point: the in-plane coordinates $u$, $v$, the Cartesian coordinates
+$x$, $y$, $z$ in bohr and in \AA{}, and every property in atomic units. For Excel, Origin, pandas.
+\item[gnuplot (\cli{.dat})] blocks of $u\ v\ f(u,v)$ of the property shown, one block per row
+(\cli{splot 'file.dat' with pm3d}).
+\item[Gaussian cube, one layer (\cli{.cube})] the plane as a cube file with $n_3=1$ whose first
+two axes are the plane axes: VMD, Avogadro, Multiwfn and CATRINA place it exactly where it is in
+the molecule.
+\end{description}
+
+\section{Plane maps in the 3D view}\label{sec:plane3d}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/11b_vector_in_3d.png}
+\caption{The Laplacian map of the molecular plane of water placed in the 3D view (\ui{Show in the
+3D viewer}). The nuclei, the bond paths, the BCPs and the Laplacian critical points of the plane are
+drawn over it; the Laplacian critical points above and below the plane (the holes of the oxygen
+valence shell) stay visible in front of it or are hidden behind it.}\label{fig:plane3d}
+\end{figure}
+\ui{Show in the 3D viewer} places the map, drawn exactly as on the screen (contours and colours, or
+gradient paths and interatomic-surface traces), in its plane in the 3D view of the molecule, as in
+AIMStudio (Fig.~\ref{fig:plane3d}). The molecule can then be rotated around the map; atoms and
+critical points that lie in the plane are drawn over it, everything else is hidden behind it or seen
+in front of it. Several maps can be shown at once (for example two perpendicular planes through a
+bond); \ui{Display \textrightarrow{} Plane maps} lists them, each with its check box, and a right
+click on a map removes it. \textbf{A left click on a map shows the values of every property of the
+map at that point} in the \ui{Selection} panel (interpolated bilinearly between the four nearest grid
+points, Fig.~\ref{fig:planeclick}), with its Cartesian and in-plane coordinates. \ui{File
+\textrightarrow{} Open a plane map or cube file in the 3D viewer} places a saved \cli{.cplane.npz}
+or one-layer cube in the view; a three-dimensional cube file is opened as an isosurface instead.
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{figures/11c_plane_click.png}
+\caption{A gradient-path map in the 3D view; the click on the map gave $\rho$ and the two in-plane
+components of $\nabla\rho$ at that point (right).}\label{fig:planeclick}
+\end{figure}
+
+% ------------------------------------------------------------------------------------------
+\chapter{Isosurfaces and cube files}\label{ch:isoui}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/08_isosurface.png}
+\caption{Isosurface $\rho=0.05$~au of water with the Laplacian critical points.}\label{fig:iso}
+\end{figure}
+Press \ui{Isosurfaces} in the toolbar: choose the property (an explanation appears under it), the grid
+spacing (0.15~bohr by default) and press \ui{Compute}; the Gaussian cube file is written in
+\cli{cubes/} and can be opened by any program (VMD, Avogadro, VESTA, Chimera). \ui{Open a cube file}
+loads any cube file. Choose the iso value (field and logarithmic slider), the negative value too
+(for $\nabla^2\rho$, $L$, $K$, $V$, $H$), opacity and colour, and press \ui{Show}. The surface is
+built by marching cubes (scikit-image) and drawn in the 3D view with the molecular graph; it can be
+rotated, zoomed and saved with the rest of the picture. Cube files can also be written during a run
+(\ui{Run \textrightarrow{} Properties}). Under \ui{3. The numbers of the cube}, \ui{Export CSV}
+writes every point of the cube with its $x$, $y$, $z$ (bohr and \AA) and value, and \ui{Export NumPy}
+a compressed array with the origin and the axis vectors. How the grid is built and the exact file
+layout are in Section~\ref{sec:cubes}.
+
+% ------------------------------------------------------------------------------------------
+\chapter{Tables}\label{ch:tables}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/16_tables_atoms.png}
+\caption{The Tables window: objects on the left, properties in the middle, units and number format on
+the right, the tables below.}\label{fig:tables}
+\end{figure}
+\ui{Tools \textrightarrow{} Tables} (toolbar \ui{Tables}, \cli{Ctrl+T}) builds tables of any of the
+quantities CATRINA computes, for the objects you choose (Fig.~\ref{fig:tables}):
+\begin{enumerate}[nosep]
+\item \textbf{What to tabulate.} A tree with the atoms (and non-nuclear attractors), the critical
+points of $\rho$ grouped by type (nuclear, bond, ring, cage), the atomic Laplacian critical points
+grouped by atom and type (those found so far, in the run or with the Laplacian CP tool), the
+critical rings of linear molecules and every atom pair. Tick single objects or whole groups. With
+\ui{Add by clicking in the 3D view} ticked, every atom or critical point clicked in the 3D viewer is
+added to (or removed from) the table.
+\item \textbf{Which properties.} One list per kind of object (Atoms, CPs of $\rho$, Laplacian CPs,
+Rings, Pairs) with its unit; hover a property, or select it, for its definition. \ui{Defaults} ticks
+the usual ones (charge, population, localization and delocalization, $V_{0.001}$ for the atoms;
+$\rho$, $\nabla^2\rho$, $\varepsilon$, $G$, $V$, $H$ for the critical points; \ldots).
+\item \textbf{Units and numbers.} Lengths in bohr or \AA; volumes in bohr$^3$ or \AA$^3$; atomic
+energies in $\Eh$, kJ/mol, kcal/mol or eV; dipoles in atomic units or debye (the conversion factors
+are those of CODATA 2018, Table~\ref{tab:constants}); fixed decimals, significant digits or
+scientific notation; properties as columns or as rows.
+\end{enumerate}
+\ui{Make tables} makes one table per kind of object. Click a column header to sort by it. Then:
+\begin{description}[nosep]
+\item[Copy (Excel / Word)] copies the table, or the selected cells, both as tab-separated text and as
+an HTML table: it pastes as a table in Excel, LibreOffice and Word (also \cli{Ctrl+C}).
+\item[Copy LaTeX / Save LaTeX] a \cli{booktabs} table with the column headers in mathematical form
+and the units under them (Example~\ref{ex:latextable}).
+\item[Save CSV] full double precision whatever is shown, for further calculations.
+\item[Save Markdown] for notes, wikis and GitHub.
+\item[Save all tables (CSV)] one CSV file per table, in the \cli{tables} folder of the result.
+\end{description}
+Every property is defined in Part~\ref{part:theory}, and the complete list, with keys and units, is
+in Chapter~\ref{ch:catalog}.
+
+\begin{example}[A table of the critical points of water, for a paper]\label{ex:latextable}
+Tick \ui{Critical points of $\rho$ \textrightarrow{} Bond critical points}, keep the default
+properties, choose \AA{} and 4 decimals, \ui{Make tables}, \ui{Copy LaTeX}. Pasted in a document with
+\verb|\usepackage{booktabs}| it gives:
+\begin{center}\small
+\begin{tabular}{lllrrrrrr}
+\toprule
+CP & Type & Atoms & $\rho$ & $\nabla^2\rho$ & $\varepsilon$ & $G$ & $V$ & $H$ \\
+ &  &  & ($e\,a_0^{-3}$) & ($e\,a_0^{-5}$) &  & ($E_\mathrm{h}\,a_0^{-3}$) & ($E_\mathrm{h}\,a_0^{-3}$) & ($E_\mathrm{h}\,a_0^{-3}$) \\
+\midrule
+BCP\_0001 & BCP & O1-H3 & 0.3623 & $-$2.3655 & 0.0251 & 0.0697 & $-$0.7309 & $-$0.6611 \\
+BCP\_0002 & BCP & O1-H2 & 0.3623 & $-$2.3655 & 0.0251 & 0.0697 & $-$0.7309 & $-$0.6611 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The same numbers are checked by hand in Example~\ref{ex:virialbcp}.
+\end{example}
+
+% ------------------------------------------------------------------------------------------
+\chapter{Property definitions}\label{ch:props}
+This chapter is a summary. Every quantity is defined, derived and worked out with numbers in
+Part~\ref{part:theory}: the fields in Chapter~\ref{ch:density}, the critical points in
+Chapters~\ref{ch:topology} and \ref{ch:cpdesc}, the atomic properties (charges, populations,
+localization and delocalization indices, volumes, dipoles, energies) in Chapter~\ref{ch:atomic}, the
+Laplacian critical points in Chapter~\ref{ch:lapl}; the complete list with units is in
+Chapter~\ref{ch:catalog}. \textbf{The atomic charges are QTAIM (Bader) charges}, integrated over
+zero-flux basins of the four-component density, not Hirshfeld or Mulliken charges
+(Section~\ref{sec:charges}).
+
+All properties are those of the analysed density: the positive-energy electronic 4c density
+$\rho=\rho^L+\rho^S$ (large plus small components) of the Dirac--Hartree--Fock state, or the
+correlated densities chosen in the run (one state folder each; their localization and delocalization
+indices come from the pair density, Chapter~\ref{ch:corrqtaim}).
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Symbol & Definition & Unit (au)\\
+\midrule
+$\rho$ & electron density & e\,$a_0^{-3}$\\
+$\nabla^2\rho$ & Laplacian of $\rho$; $<0$: concentration, $>0$: depletion & e\,$a_0^{-5}$\\
+$L$ & $-\nabla^2\rho$; $L>0$: concentration & e\,$a_0^{-5}$\\
+$|\nabla\rho|$ & norm of the density gradient & e\,$a_0^{-4}$\\
+$G$ & Lagrangian (positive-definite) kinetic energy density,
+$G=\tfrac12\sum_i n_i\,|\nabla\psi_i|^2$ summed over the four components of each spinor & $E_h\,a_0^{-3}$\\
+$K$ & Hamiltonian kinetic energy density, $K=G-\tfrac14\nabla^2\rho$ & $E_h\,a_0^{-3}$\\
+$V$ & potential energy density from the local virial theorem, $V=\tfrac14\nabla^2\rho-2G$
+\cite{bader1990} & $E_h\,a_0^{-3}$\\
+$H$ & total energy density, $H=G+V=\tfrac14\nabla^2\rho-G$ \cite{cremer1984} & $E_h\,a_0^{-3}$\\
+ELF & electron localization function \cite{becke1990,savin1997}, closed-shell form
+$1/(1+(D/D_h)^2)$ with $D=G-|\nabla\rho|^2/(8\rho)$ and
+$D_h=\tfrac{3}{10}(3\pi^2)^{2/3}\rho^{5/3}$, evaluated with the 4c $G$ & ---\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The local virial theorem and the closed-shell ELF are non-relativistic relations; with a 4c density
+they are used as the conventional descriptors and are labelled so. At bond critical points the
+viewer also reports the ellipticity and $|V|/G$ \cite{espinosa2002}.
+
+% ------------------------------------------------------------------------------------------
+\chapter{Command line and scripting}
+\section{The engine}
+\begin{lstlisting}
+catrina-engine molecule.xyz --basis dyall-v2z    # native: no ORCA
+catrina-engine molecule.gbw                       # full analysis (4c DCB DHF)
+catrina-engine molecule.gbw --post-hf gccsd_t     # analyse the X2C-CCSD(T) density
+catrina-engine water.xyz --post-hf gccsd --eom-ccsd-roots 5   # CCSD density + 5 EOM-CCSD excitation energies
+catrina-engine water.xyz --post-hf gccsd --post-hf-eri cd      # Cholesky-decomposed 4c integrals
+catrina-engine molecule.gbw --stop-after topology # topology, maps, no integration
+catrina-engine molecule.gbw --laplacian-cps-atoms all --cube-properties rho,laplacian
+catrina-engine molecule.gbw --laplacian-plane "atoms:O1,H2,H3"
+catrina-engine --self-test                        # internal contract tests
+catrina-engine --help                             # every option
+\end{lstlisting}
+
+\section{AIMAll-style programs}\label{sec:aimstyle}
+AIMAll comes as a set of programs: \cli{aimqb} runs the whole analysis and opens the graphical
+\cli{aimstudio} when it is done, \cli{aimsum} writes the summary, \cli{aimext} the critical points,
+\cli{aimint} the atomic integrations and \cli{aimutil} the utilities. CATRINA offers the same family:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Command & What it does\\
+\midrule
+\cli{catrina-qb} \textit{file} & runs \cli{catrina-engine} on the file (same options) and, when the run is
+done, opens the graphical interface on the results. \cli{-nogui} keeps it headless. With no file it opens the
+interface.\\
+\cli{catrina-studio} & the graphical interface (also \cli{catrina}); it takes input files and result folders.\\
+\cli{catrina-sum} \textit{run} & writes \cli{molecule.sum}, the AIMAll-style summary of a finished run, without
+recomputing; \cli{--stdout} prints it, \cli{-o} names the file.\\
+\cli{catrina-ext} \textit{run} & prints the critical points, bond paths and bond path angles of a finished run.\\
+\cli{catrina-int} \textit{run} & prints the atomic integration data (populations, LI/DI, pair counts, dipoles,
+multipoles).\\
+\cli{catrina-util} & \cli{convert}, \cli{geom}, \cli{gbw}, \cli{examples}: the conversion, geometry and ORCA-file tools.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textit{run} is the results folder (\cli{molecule\_catrina\_v1.0.0\_artifacts}), a state folder
+(\cli{qtaim\_\ldots}), the input file or its name. \cli{catrina-sum}, \cli{catrina-ext} and \cli{catrina-int} only read
+the artifacts that the run left.
+
+\paragraph{When the interface opens.} The commands \cli{catrina-qb}, \cli{catrina-studio}, and
+\cli{catrina-engine} and \cli{catrina-scf} when started \emph{without arguments} (a double click, or a
+command typed in a remote window), open the graphical interface if the session has a display: on Linux an
+X11 or Wayland session, also through \cli{ssh -X}; on Windows and macOS the desktop. On a machine
+without a display they never try: \cli{catrina-qb} runs as \cli{-nogui}, and \cli{catrina-studio} says that no
+display was found. \cli{CATRINA\_NO\_GUI=1} disables the interface everywhere. \cli{catrina-engine} and
+\cli{catrina-scf} \emph{with} arguments stay headless, so that scripts and queues are not affected.
+
+\section{CATRINA's own SCF: \cli{catrina-scf}}
+For calculations that are not four-component DCB, \cli{catrina-scf} reads a structure and runs
+CATRINA's own SCF (Section~\ref{sec:ownscf}). The method is HF or Kohn--Sham, restricted,
+unrestricted or generalized; the one-electron Hamiltonian is nonrelativistic, spin-free X2C or X2C
+with spin--orbit coupling; the two-electron integrals are exact, Cholesky-decomposed or density-fitted.
+Four-component Dirac--Hartree--Fock and Dirac--Kohn--Sham are also available. The results are written
+to \cli{<name>\_<method>\_scf.json}, the ORCA-style output \cli{<name>\_<method>.log} with its
+\cli{.bibtex} (and \cli{.err} if something went wrong; section~\ref{sec:outputfiles}) and, for
+one-component methods, a Molden file.
+\begin{lstlisting}
+catrina-scf water.xyz --basis cc-pVDZ --method rks --xc b3lyp
+catrina-scf water.xyz --basis cc-pVDZ --method rhf --eri cd --cd-tau 1e-6
+catrina-scf water.xyz --basis cc-pVDZ --method rks --xc pbe0 --eri df --auxbasis cc-pvdz-jkfit
+catrina-scf auh.xyz --basis "dyall-v2z; H=cc-pVDZ" --method gks --xc pbe0 --hamiltonian x2c1e
+catrina-scf water.xyz --basis 6-31G --method dks --xc b3lyp     # four-component DKS
+catrina-scf water.xyz --basis "6-31G*" --method rhf --fukui     # + Fukui functions (cubes, condensed)
+catrina-scf hgh2.xyz --basis "dyall-v2z; H=cc-pVDZ" --method rhf --hamiltonian dkh2
+catrina-scf water.xyz --basis cc-pVDZ --method rks --xc b3lyp --optimize --frequencies   # finite-difference gradients
+catrina-scf water.xyz --basis 6-31G --method rhf --iqa qtaim                  # IQA (nonrelativistic)
+catrina-scf lih.xyz --basis 6-31G --method rhf --iqa qtaim --iqa-wavefunction fci
+catrina-scf water.xyz --basis cc-pVDZ --method rks --xc camb3lyp --excited 10   # TDDFT + UV-Vis spectrum
+catrina-scf u.xyz --basis dyall-v3z --charge 91 --multiplicity 2 --method dhf --nucleus fermi --uehling
+catrina-scf water.xyz --basis cc-pVDZ --method dhf --interaction breit
+catrina-scf water.xyz --basis cc-pVDZ --method rks --xc b3lyp --elf-basins
+catrina-scf water.xyz --basis cc-pVDZ --method rhf --polarizability --efg --nmr
+catrina-scf water.xyz --basis 6-31G --method rhf --frequencies --raman
+catrina-scf water.xyz --basis cc-pVDZ --method ghf --hamiltonian x2c1e --point-charges mm.txt
+catrina-scf li.xyz --basis "cc-pVTZ:uncontracted" --multiplicity 2 --method dhf --gtensor
+\end{lstlisting}
+Molecular properties (Section~\ref{sec:properties} of the theory part):
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\cli{-{}-polarizability} & static polarizability: analytic for \cli{rhf}/\cli{rks}, finite field
+for every other state\\
+\cli{-{}-efg} & traceless electric field gradients at all nuclei (all Hamiltonians, 4c included)\\
+\cli{-{}-nmr} & GIAO NMR shielding tensors and isotropic shieldings (nonrelativistic \cli{rhf}/\cli{rks})\\
+\cli{-{}-gtensor} & EPR $g$ tensor of a Kramers doublet (four-component \cli{dhf}/\cli{dks})\\
+\cli{-{}-ibo} & IAO charges and intrinsic bond orbitals (closed-shell and generalized spinor states)\\
+\cli{-{}-aromaticity 1,2,3,4,5,6} & $I_{\rm ring}$, MCI, PDI, HOMA, LI/DI of a ring with fuzzy atoms
+(\cli{-{}-partition becke|hirshfeld})\\
+\cli{-{}-iqa qtaim|becke} & interacting quantum atoms: self and pair energies, closure and checks
+(nonrelativistic \cli{rhf}/\cli{uhf}/\cli{rks}/\cli{uks}; \cli{-{}-iqa-grid coarse|normal|fine};
+\cli{-{}-iqa-wavefunction fci|casscf|ccsd|mp2} with \cli{-{}-iqa-cas NORB,NELEC}); refused for relativistic
+Hamiltonians (Section~\ref{sec:iqa})\\
+\cli{-{}-pcm MODEL} & implicit solvation (\cli{C-PCM}, \cli{COSMO}, \cli{IEF-PCM}, \cli{SS(V)PE}) with
+\cli{-{}-solvent NAME} or \cli{-{}-eps}\\
+\cli{-{}-md STEPS} & Born--Oppenheimer dynamics (\cli{-{}-dt}, \cli{-{}-temperature}, \cli{-{}-thermostat} \cli{bussi}$|$\cli{berendsen}, \cli{-{}-tau});
+writes \cli{<name>\_md.xyz}\\
+\cli{-{}-raman} & Raman activities of the normal modes (with \cli{-{}-frequencies})\\
+\cli{-{}-field Fx,Fy,Fz} & uniform electric field (au) inside the Hamiltonian, before decoupling\\
+\cli{-{}-point-charges FILE} & lines \cli{q x y z} (\AA): electrostatic QM/MM embedding\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Orbital-relaxed MP2/CCSD dipoles are available from Python:
+\cli{catrina.correlated\_properties.relaxed\_dipole(mol, "ccsd", hamiltonian="x2c1e")}; EOM-CCSD
+excitation energies with oscillator strengths from
+\cli{catrina.correlated\_properties.eom\_ccsd\_spectrum(mol, nroots=5)}.
+
+Multiconfigurational and higher-order methods on the own GHF spinors (any two-component Hamiltonian; see
+Section~\ref{sec:mrmethods} of the theory part) are called from Python:
+\begin{lstlisting}
+from catrina.mcscf2c import GASSCF, ras_spaces
+from catrina.nevpt2 import nevpt2_from_gasscf
+g = GASSCF(mol, ncore=6, ncas=8, necas=4, hamiltonian="x2c1e")     # CASSCF (spinors)
+g.kernel()
+print(nevpt2_from_gasscf(g)["E_total"])                               # SC-NEVPT2
+r = GASSCF(mol, 6, 12, 4, spaces=ras_spaces(4, 4, 4, 4, 2, 1)); r.kernel()   # RASSCF
+from catrina.selected_ci import HeatBathCI                           # selected CI + PT2
+from catrina.engine.eom_properties import eom_ip_ea                  # IP/EA-EOM-CCSD
+from catrina.engine.cc_general import GeneralCC                      # CCSDT, CCSDTQ (small systems)
+\end{lstlisting}
+New options of version 1.0:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\cli{-{}-laplacian-cps-atoms LIST} & atoms (\cli{all}, \cli{none}, labels or indices) whose Laplacian
+critical points are searched during the run\\
+\cli{-{}-laplacian-cps-include-core} & also search the inner shells\\
+\cli{-{}-cube-properties LIST} & cube files written during the run (\cli{rho,laplacian,ELF,\ldots})\\
+\cli{-{}-cube-spacing H}, \cli{-{}-cube-padding P} & cube grid spacing and margin (bohr; 0.2 and 4.0)\\
+\cli{-{}-analysis-server} & keep the density in memory and answer the requests of the interface\\
+\cli{-{}-viewer-port N} & port of the server (0: any free port)\\
+\cli{-{}-laplacian-map-label-cps} & write the value of $\nabla^2\rho$ at the critical points of the
+Laplacian maps (off by default)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The engine writes one line \cli{@@CATRINA \{json\}} for the events the interface follows
+(\cli{run\_start}, \cli{server\_ready}, \cli{laplacian\_cps}, \cli{cube}).
+
+\section{Viewer, Plot Studio, campaigns and offline installation}\label{sec:tools}
+\paragraph{VTK viewer.} \emph{Tools > VTK viewer} (or \cli{catrina-view} without a window) draws
+isosurfaces (one sign or both), volume renderings and cut planes of cube files together with the
+molecule, and animates normal modes from a \cli{catrina-scf -{}-frequencies} result:
+\begin{lstlisting}
+catrina-view --cube water_rho.cube --iso 0.05 0.3 --volume --png rho.png
+catrina-view --cube orbital.cube --iso 0.05 --both-signs --plane 0,0,1 --png mo.png
+catrina-view --frequencies-json water_scf.json --mode 2 --gif stretch.gif
+\end{lstlisting}
+VTK (BSD-3) is optional (\cli{pip install catrina[viz]}); without it CATRINA's own viewer is used.
+Non-orthogonal (sheared or rotated) cube grids are drawn exactly: isosurfaces and cut planes are computed
+on the structured grid of the true grid points; volume rendering resamples them onto an axis-aligned grid.
+The viewers only read cube files: smoothing, decimation, interpolation, resampling and clipping change the
+picture, never the values used for integrals, critical points or certificates, which come from the analytic
+density of the state.
+
+\paragraph{Plot Studio.} \emph{Tools > Plot Studio} (or \cli{catrina-plot}) makes figures for journals
+(one or two columns) or slides from any \cli{catrina-scf} result: UV-Vis, IR and Raman spectra with
+Gaussian or Lorentzian broadening and stick lines, SCF convergence and MD energies; PNG, SVG or PDF:
+\begin{lstlisting}
+catrina-plot water_scf.json --kind ir --style journal-1col --fwhm 15 --out ir.pdf
+catrina-plot nr.json x2c.json dc.json --kind uvvis --panels --labels NR,X2C,DC --out uv.pdf
+catrina-plot nr.json x2c.json --kind uvvis --overlay --out uv_overlay.svg
+\end{lstlisting}
+Several files give one panel each (shared axis, letters (a), (b), \ldots) or, with \cli{-{}-overlay}, one
+series each in a fixed colour order. Every figure carries its provenance (CATRINA version, settings and the
+SHA-256 of each input file) inside the file (PNG text chunk, PDF keywords, SVG description) and in
+\cli{<figure>.meta.json}.
+
+\paragraph{Campaigns.} \cli{catrina-campaign campaign.json} runs a set of jobs with dependencies
+(\cli{"after"}), several at a time (\cli{-{}-workers}) or over MPI ranks (\cli{-{}-mpi}, needs mpi4py),
+keeps a manifest with return codes and times, skips the jobs that depend on a failed one and reuses
+the jobs whose command and dependencies did not change (\cli{-{}-force} reruns everything).
+MPI here is task-level parallelism: whole jobs are distributed over ranks; no single calculation in CATRINA
+is split across MPI ranks (the numerical kernels use threads, BLAS and Numba within one node).
+
+On a cluster, \cli{-{}-scheduler slurm} or \cli{-{}-scheduler pbs} writes one batch script per job
+(\cli{runs/<id>/job.sh}, with \cli{\#SBATCH} or \cli{\#PBS} directives from the \cli{"resources"} of the job
+or of the campaign: \cli{cpus}, \cli{mem}, \cli{time}, \cli{partition}/\cli{queue}, \cli{account} and
+\cli{setup} lines such as module loads) and \cli{runs/submit.sh}, which submits them in order with the
+dependencies handed to the scheduler (\cli{sbatch -{}-dependency=afterok:...}, \cli{qsub -W
+depend=afterok:...}). \cli{-{}-submit} also runs \cli{submit.sh}; after the jobs finish,
+\cli{-{}-collect} reads their exit codes into the manifest, so a later submission leaves out the jobs that
+already succeeded.
+
+\paragraph{Offline installation.} On a computer with internet access,
+\cli{python tools/build\_wheelhouse.py -{}-dest wheelhouse} collects CATRINA and all its libraries as
+wheels with SHA-256 checksums; on the target computer \cli{bash installer/install\_linux.sh -{}-offline
+wheelhouse} (or \cli{install\_windows.bat -{}-offline wheelhouse}) verifies them and installs without any
+network access. For Windows build the wheelhouse with \cli{-{}-platform win\_amd64 -{}-python-version 3.12}.
+The correct statement is therefore: \emph{CATRINA supports a fully disconnected installation from a wheelhouse
+that has been generated and verified beforehand.} The distributed ZIP is not a universal offline installer:
+the wheelhouse must be built for the target operating system, Python version and architecture on a machine
+with network access, and packages without binary wheels for that platform must be compiled on the target.
+The wheelhouse uses the tested versions of \cli{constraints/tested-versions.txt} (pass \cli{-{}-constraints ''}
+for the newest versions allowed by \cli{pyproject.toml}, which gives every dependency an upper bound at the
+first untested release) and carries \cli{LICENSE}, \cli{THIRD\_PARTY\_LICENSES.md} and the CycloneDX SBOM.
+\cli{python tools/clean\_install\_check.py} repeats the whole procedure in an empty environment with the
+network blocked for pip (import, \cli{-{}-self-test}, a short calculation, the GUI import, uninstallation) and
+writes \cli{validation/install/clean\_install\_report.json}.
+
+\section{The analysis server}
+\cli{catrina-engine molecule.gbw --analysis-server --viewer-port 0} reuses the cached SCF and
+critical points, keeps the density in memory and listens on \cli{127.0.0.1} only. Requests are
+JSON over HTTP:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\cli{GET /api/status} & state of the server\\
+\cli{POST /api/plane} & \cli{\{"spec": "atoms:O1,H2,H3", "properties": ["rho","laplacian","grad\_vec"],
+"grid": 300, "extent": "auto"\}} (or \cli{"window": [x0, x1, y0, y1]} in bohr, plane coordinates)
+$\to$ grids (base64 float32, au), plane frame, annotations\\
+\cli{POST /api/cube} & \cli{\{"property": "rho", "spacing": 0.2, "padding": 4.0\}} $\to$ path of the cube\\
+\cli{POST /api/laplacian\_cps} & \cli{\{"atoms": "all", "include\_core": false\}} $\to$ critical points of $L$\\
+\cli{POST /api/point} & \cli{\{"points\_bohr": [[x,y,z], \ldots]\}} $\to$ $\rho$, gradient, Hessian,
+$\nabla^2\rho$, $G$, $K$, $V$, $H$\\
+\cli{POST /api/shutdown} & stop the server\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\input{inputfiles}
+\input{cluster}
+
+% ------------------------------------------------------------------------------------------
+\chapter{How to cite}
+If you publish results obtained with CATRINA, please cite the software release:
+\begin{quote}
+Rosas, S., \& Anderson, J.~S. (2026). \emph{CATRINA: Chemical Atoms via Topology---Relativistic
+Integration and Numerical Analysis} (Version 1.0.0) [Computer software].
+\end{quote}
+No journal article about CATRINA has been published yet. A reference distributed with an earlier build
+(J.\ Chem.\ Theory Comput.\ 21(24), 12508) belongs to a different article (Barrera et al., DOI
+10.1021/acs.jctc.5c00849) and was withdrawn; the article reference and a software DOI will be added when
+they exist, and the author list must be confirmed by the authors before a public release.
+\ui{Help \textrightarrow{} How to cite CATRINA}, the \ui{Cite} button of the toolbar and the home page
+give this reference ready to copy, as APA text (with italics when pasted into Word or Google Docs) or
+as BibTeX for \LaTeX{}, and save a \cli{.bib} file. Every results folder contains
+\cli{HOW\_TO\_CITE.txt}, and the engine prints the reference at the end of every run. CATRINA is built
+on PySCF \cite{pyscf2020} and libcint, zquatev \cite{shiozaki2017}, the molecular mean-field X2C
+approach \cite{sikkema2009}, Libxc, QTAIM \cite{bader1990} and, only when ORCA files are used, ORCA \cite{orca5}; the same dialog lists their
+references, which should be cited as well. In addition, every calculation writes its own list of
+papers to cite, chosen for the methods of that run, at the end of its \cli{.log} and in a
+\cli{.bibtex} file next to it (section~\ref{sec:outputfiles}).
+
+% ------------------------------------------------------------------------------------------
+\chapter{Validation}
+\cli{catrina-engine --self-test} runs \catrinaNselftest{} internal tests (\catrinaNselftestpass/\catrinaNselftest{} PASS for this release); the pytest suite in \cli{tests/} has \catrinaNtests{} tests in \catrinaNtestfiles{} files, \catrinaNslow{} of them slow (\cli{-{}-run-slow}). These numbers are generated by \cli{tools/sync\_docs.py}. Among the internal tests,
+\cli{\_catrina\_analysis\_selftest} checks, on an RHF/6-31G* water density computed by PySCF:
+the property values against PySCF ($\rho$, $\nabla\rho$, $\nabla^2\rho$, $G$ to $10^{-12}$), the
+identities of $K$, $V$, $H$ and $L$, ELF in $[0,1]$; the in-plane gradient components of a plane
+grid against the analytic gradient; a cube file written and read back; the Laplacian critical points
+of oxygen (two mirror-symmetric nonbonded CCs between 0.45 and 0.85 bohr, every point a zero of
+$\nabla L$ by an independent finite-difference check, the Hessian signature equal to the type); and
+the merging of a degenerate ring of $L$. The engine tests of earlier revisions are described in
+Part~II.
+
+\section{Every calculation on one file}\label{sec:matrix}
+\cli{python tools/h2\_matrix.py -{}-gbw validation/h2.gbw -{}-out h2\_matrix} runs every calculation that CATRINA offers
+on one ORCA file and writes \cli{matrix.md}, \cli{matrix.json} and \cli{matrix.tex}: every entry of the
+Calculations hub (with its default options, the molecule replaced by the file and the extra files it needs written
+next to it), the QTAIM engine with each option family (the four integration algorithms of
+Section~\ref{sec:ladder}, the legacy grid backend, the Coulomb, Gaunt and Breit interactions, the CATRINA SCF states,
+each of the eleven correlated methods with the automatic active space, the two-component comparison, maps and cubes,
+the Run QTAIM dialog presets and the complete production command of a user report) and the AIMAll-style programs.
+Each case runs in its own folder; the engine cases reuse the SCF cache of the first one. \cli{-{}-only} reruns some
+cases and keeps the others. The table below is the run on the H$_2$ test file (cc-pVDZ, from ORCA) of this release;
+the defects that the first run found (IBO with one occupied orbital, an $O(M^2)$ merge of ELF maxima that made the
+ELF basins of H$_2$ run for more than half an hour, the picture size of \cli{catrina-view}, input files of
+campaigns, the finer levels of the legacy grid backend, and the energy of runs that reuse the SCF cache in the
+AIMAll-style summary) are corrected.
+
+\input{generated/h2_matrix}
+
+\section{The interface, driven button by button}\label{sec:guidrive}
+\cli{xvfb-run python tools/gui\_drive.py -{}-gbw validation/h2.gbw} opens the real CATRINA window (on a virtual
+screen) and uses it as a person would, filming every step (\cli{gui\_drive.mp4}): it triggers every menu action
+(each dialog or window must open and close without an error); fills the form of every calculation of the hub with
+the H$_2$ file, presses \ui{Run}, waits for the end and opens the result file, which must contain the property that
+the button promises and \emph{none} of the properties of the other buttons (nothing is computed that was not
+selected); toggles every check box, list and number of \ui{Run QTAIM} and checks that the engine command changes and
+comes back (controls that only matter for a selected method are greyed out until it is selected, and are then
+tested with it); writes the cluster commands for two selected calculations and submits them with \ui{Submit now}
+to a test Slurm (only the job with NMR computes NMR); runs a QTAIM job from the dialog through the job queue (only
+the selected correlated state is computed); and types, checks and runs a two-step input file in the input window.
+
+\input{generated/gui_drive}
+
+The Windows build was validated by running the Windows versions of Python 3.11, PySCF 2.15 and of
+the bundled zquatev on Windows binaries (Wine): the quaternion eigenvalues agree with
+\cli{numpy.linalg.eigvalsh} to $4\times10^{-14}$, the Dirac--Hartree--Fock energy of HF agrees with
+Linux to $10^{-13}$~E$_h$, and the complete analysis of water gives \cli{PASS\_INTERNAL\_QC} with
+atomic charges, localization and delocalization indices identical to the Linux run to $10^{-6}$. The
+whole package is checked to compile with Python 3.10.
+
+
+
+% ==========================================================================================
+\input{generated/examples_part}
+
+% ==========================================================================================
+\part{Theory: what CATRINA computes, and how}\label{part:theory}
+\input{theory/00_intro}
+\input{theory/01_units}
+\input{theory/02_hamiltonian}
+\input{theory/03_dirac}
+\input{theory/04_twocomponent}
+\input{theory/05_basis}
+\input{theory/06_scf}
+\input{theory/07_correlation}
+\input{theory/08_density}
+\input{theory/09_topology}
+\input{theory/10_basins}
+\input{theory/11_atomic}
+\input{theory/11b_corrqtaim}
+\input{theory/12_cpdescriptors}
+\input{theory/13_laplacian}
+\input{theory/14_planes}
+\input{theory/15_cubes}
+\input{theory/16_numerics}
+\input{theory/17_interpretation}
+
+% ==========================================================================================
+\part{Reference}\label{part:reference}
+\input{reference/catalog}
+\input{reference/files}
+\input{reference/cli}
+
+\appendix
+\input{generated/scientists}
+
+\chapter{Historical appendix: the engine reference of revision 118.2.2}\label{app:engref}
+\emph{This appendix is a historical document. It describes the predecessor program as it was at revision 118.2.2 (ORCA-based workflow); it is not a description of CATRINA 1.0, whose options and theory are given in Parts~\ref{part:theory} and~\ref{part:reference}. Where they differ, those parts prevail.}
+
+
+The following pages are the theory, implementation and user manual of the engine at revision
+118.2.2, when it was distributed as \cli{qtaim\_soc.py}. Everything in them applies to CATRINA's
+engine, and Part~\ref{part:theory} contains and extends their theory: \cli{python qtaim\_soc.py} is
+now \cli{catrina-engine}, and the default folder of the results is
+\cli{<name>\_catrina\_v1.0.0\_artifacts} instead of \cli{<name>\_qtaim\_v\ldots\_artifacts} (older
+result folders are still recognised). They are kept because they document the numerical
+certificates of every stage in the words of the log files. The page numbers of the following pages
+are those of the original document.
+
+\includepdf[pages=-,pagecommand={\thispagestyle{empty}}]{HISTORICAL_engine_reference_v118.2.2.pdf}
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\input{theory/bibliography}
+
+\end{document}

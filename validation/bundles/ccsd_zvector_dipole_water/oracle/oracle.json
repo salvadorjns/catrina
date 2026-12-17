@@ -1,0 +1,9 @@
+{
+ "values": {
+  "mu_z": -0.9941878792384765,
+  "ff_h1e-3": -0.9941849677375103,
+  "ff_h5e-4": -0.994187151363235
+ },
+ "source": "PySCF RCCSD with the field in the one-electron Hamiltonian, Richardson-extrapolated central differences",
+ "independence": "E2: shares libcint and basis; different algorithm (finite field vs Z-vector)"
+}

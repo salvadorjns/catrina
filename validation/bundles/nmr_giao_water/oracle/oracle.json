@@ -1,0 +1,9 @@
+{
+ "values": [
+  347.64866150120696,
+  31.359807849890018,
+  31.359807849890288
+ ],
+ "source": "pyscf-properties prop.nmr.rhf (GIAO), through input/oracle_pyscf_nmr.py (batched-vind fix for PySCF 2.15)",
+ "independence": "E2: shares libcint London integrals, basis"
+}

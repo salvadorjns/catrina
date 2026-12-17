@@ -1,0 +1,18 @@
+{
+ "id": "uhf-oh",
+ "command": "catrina-scf oh.xyz --basis cc-pVDZ --method uhf --multiplicity 2",
+ "returncode": 0,
+ "seconds": 0.6,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF uhf/nr it   1  E = -75.128101739449  dE = +0.00e+00  |g| = 3.78e-01",
+  "   ... 10 more SCF iterations ...",
+  "native SCF uhf/nr it  12  E = -75.393833259729  dE = -4.48e-12  |g| = 7.17e-08",
+  "E = -75.393833259729 Eh  converged=True  -> oh_uhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "oh_scf.molden",
+  "oh_uhf_scf.json"
+ ]
+}

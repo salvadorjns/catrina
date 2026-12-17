@@ -1,0 +1,9 @@
+{
+  "cache_dir": "/home/claude/work/auh_work/auh_calc/SCF/DCB",
+  "compatibility": {},
+  "reasons": [
+    "manifest_missing"
+  ],
+  "schema": "qtaim-dcb-scf-cache-v2",
+  "status": "MISS"
+}

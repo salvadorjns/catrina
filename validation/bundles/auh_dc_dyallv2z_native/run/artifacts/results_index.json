@@ -1,0 +1,49 @@
+{
+  "analysis_entry_point": "qtaim_<state>/atomic_properties.json",
+  "artifact_root": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts",
+  "input": "/home/claude/work/auh_work/auh.json",
+  "input_sha256": "361b81fde21486df76f3f10354b915f344ca419449a76d2f00f43de906e06c77",
+  "release_revision": "qtaim-soc-118.2.2-dcb-mmfx2c-positive-energy-4c-qtaim",
+  "schema": "qtaim-results-index-v1",
+  "script_version": "118.2.2",
+  "states": {
+    "qtaim_x2c_projected_dhf": {
+      "atomic_properties": {
+        "exists": true,
+        "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/atomic_properties.json",
+        "sha256": "959d5b5b99d0f566603bbcbc81ac49ddde97c661ab8f6f22b774a7ea73686bc4",
+        "size_bytes": 39488
+      },
+      "atomic_table": {
+        "exists": true,
+        "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/atomic_properties.csv",
+        "sha256": "f7df0aca697920154c06e958398882ecbd4fb8e555ee33576c57a2a47d54a754",
+        "size_bytes": 2911
+      },
+      "occupied_spinor_crosscheck": {
+        "baseline_status": "NOT_RUN",
+        "convergence_levels_status": "NOT_RUN",
+        "meaning": "AOM occupied-spinor cross-check is not executed on intermediate convergence levels unless explicitly requested."
+      },
+      "pair_table": {
+        "exists": true,
+        "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/delocalization_pairs.csv",
+        "sha256": "24d3608c92ab2dbfbba1d426ad5cef7a9f51834805fdf4270c3bbe41274a7a40",
+        "size_bytes": 331
+      },
+      "results_manifest": {
+        "exists": true,
+        "path": "/home/claude/work/auh_work/auh_catrina_v1.0.0_artifacts/qtaim_x2c_projected_dhf/results_manifest.json",
+        "sha256": "480dcb3e812ab33818163c608c581b109d92d404ad832a6c5428100d86ea72d2",
+        "size_bytes": 14426
+      },
+      "scientific_status": "PASS_INTERNAL_QC",
+      "state": "qtaim_x2c_projected_dhf",
+      "state_fingerprint": "e2f960526fb9b57952cef27b8708c284c8808ed1e61f1324d603f9537581f4a8"
+    }
+  },
+  "tabular_entry_points": [
+    "qtaim_<state>/atomic_properties.csv",
+    "qtaim_<state>/delocalization_pairs.csv"
+  ]
+}

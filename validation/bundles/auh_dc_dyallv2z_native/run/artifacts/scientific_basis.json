@@ -1,0 +1,300 @@
+{
+  "citations": {
+    "REF-AIMALL-BASIN-INTEGRATION": {
+      "citation": "AIMAll AIMQB manual (version 19.10.12): Auto/Proaim/Promega (1st and 5th order) basin integration, IAS mesh (maximum spacing 10 % above target), Beta sphere inner region, outer angular quadrature Auto (GS4 start), maximum integration radius (default 13 au) and problem-atom recalculation.",
+      "type": "official_software_documentation",
+      "url": "https://aim.tkgristmill.com/manual/aimqb/aimqb.html",
+      "used_for": [
+        "IAS-first basin integration architecture",
+        "ray/IAS intersections",
+        "Beta-sphere inner region",
+        "Auto per-atom escalation",
+        "Promega problem-atom fallback",
+        "atomic Lagrangian L(A) quadrature/zero-flux convergence"
+      ]
+    },
+    "REF-AIMALL-CPSEARCH": {
+      "citation": "AIMAll version history and AIMQB manual (version 19.10.12): CP connectivity search options and robustness improvements of the CP/RCP-to-BCP searches; the pair-directed seed stages here are our design, guided by AIMAll CP-search output.",
+      "type": "official_software_documentation",
+      "urls": [
+        "https://aim.tkgristmill.com/versionhistory.html",
+        "https://aim.tkgristmill.com/manual/aimqb/aimqb.html"
+      ],
+      "used_for": [
+        "pair-directed BCP recovery seeds",
+        "damped Newton CP-search robustness",
+        "CP-search diagnostics"
+      ]
+    },
+    "REF-BADER-1990": {
+      "citation": "R. F. W. Bader, Atoms in Molecules: A Quantum Theory, Oxford University Press (1990).",
+      "doi": "10.1093/oso/9780198551683.001.0001",
+      "type": "book",
+      "used_for": [
+        "QTAIM basin/critical-point conceptual definitions"
+      ]
+    },
+    "REF-BECKE-1988": {
+      "citation": "A. D. Becke, A multicenter numerical integration scheme for polyatomic molecules, J. Chem. Phys. 88, 2547-2553 (1988).",
+      "doi": "10.1063/1.454033",
+      "type": "journal_article",
+      "used_for": [
+        "fuzzy-cell partition of the all-space molecular grid of the label-PROAIM closure completion"
+      ]
+    },
+    "REF-CHENG-2026": {
+      "citation": "X. Wang, S. Wang, Y. Wu, L. Cheng, Relativistic complete active space self-consistent-field method with a hierarchy of exact two-component Hamiltonians, J. Chem. Theory Comput. 22(8), 3988 (2026); arXiv:2602.24236.",
+      "type": "journal_article",
+      "url": "https://arxiv.org/abs/2602.24236",
+      "used_for": [
+        "X2C hierarchy (X2C-1e, X2CMMF, X2CMP, X2CAMF, X2Ccorr)",
+        "2e-SOC/picture-change roadmap"
+      ]
+    },
+    "REF-CHEVREAU-PILME-2023": {
+      "citation": "H. Chevreau, J. Pilm\u00e9, Promising insights in parallel grid-based algorithms for quantum chemical topology, J. Comput. Chem. 44, 1505-1516 (2023), DOI 10.1002/jcc.27105.",
+      "type": "journal_article",
+      "url": "https://onlinelibrary.wiley.com/doi/10.1002/jcc.27105",
+      "used_for": [
+        "density-ordered near-grid acceleration",
+        "mixed-near-grid basin assignment",
+        "local-neighbor acceleration with off-grid boundary treatment"
+      ]
+    },
+    "REF-DORMAND-PRINCE-1980": {
+      "citation": "J. R. Dormand, P. J. Prince, J. Comput. Appl. Math. 6, 19-26 (1980), DOI 10.1016/0771-050X(80)90013-3.",
+      "type": "journal_article",
+      "url": "https://doi.org/10.1016/0771-050X(80)90013-3",
+      "used_for": [
+        "embedded RK5(4) reference validation of adaptive gradient-path integration"
+      ]
+    },
+    "REF-H5PY-MULTIPROCESS": {
+      "citation": "h5py documentation: parallel read access should open files independently in each process; opening before fork may cause issues.",
+      "type": "official_software_documentation",
+      "url": "https://docs.h5py.org/en/stable/mpi.html",
+      "used_for": [
+        "HDF5 pre-fork safety guard",
+        "process-local cache reads"
+      ]
+    },
+    "REF-HELLMANN-FEYNMAN-2025": {
+      "citation": "Hellmann-Feynman theorem: R. P. Feynman, Forces in molecules, Phys. Rev. 56, 340 (1939). (The key keeps its historical name.)",
+      "type": "journal_article",
+      "url": "https://doi.org/10.1103/PhysRev.56.340",
+      "used_for": [
+        "interpretation of the lambda-scaled SOC response scan (diagnostic only)"
+      ]
+    },
+    "REF-HUTCHEON-TEALE-2022": {
+      "citation": "M. J. Hutcheon, A. M. Teale, J. Chem. Theory Comput. 18, 6077-6091 (2022), DOI 10.1021/acs.jctc.2c00649.",
+      "type": "journal_article",
+      "url": "https://pubs.acs.org/doi/10.1021/acs.jctc.2c00649",
+      "used_for": [
+        "arbitrary-grid neighborhood graph acceleration",
+        "O(N log N) graph topology strategy"
+      ]
+    },
+    "REF-KNECHT-2022": {
+      "citation": "S. Knecht et al., J. Chem. Phys. 157, 114106 (2022), DOI 10.1063/5.0095112.",
+      "type": "journal_article",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36137811/",
+      "used_for": [
+        "amfX2C/eamfX2C",
+        "two-electron picture-change corrections"
+      ]
+    },
+    "REF-LI-JIAO-2023": {
+      "citation": "Y. Li, X. Jiao, ARPIST: Provably accurate and stable numerical integration over spherical triangles, J. Comput. Appl. Math. 420, 114822 (2023).",
+      "doi": "10.1016/j.cam.2022.114822",
+      "type": "journal_article",
+      "used_for": [
+        "radial projection of flat triangles onto spherical triangles and its solid-angle Jacobian"
+      ]
+    },
+    "REF-LINUX-CGROUP-MEMORY": {
+      "citation": "Linux kernel proc/cgroup memory controls: memory.max and memory.current for cgroup v2, with analogous cgroup v1 memory limits/usage.",
+      "type": "official_os_documentation",
+      "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+      "used_for": [
+        "job/container memory budget hardening"
+      ]
+    },
+    "REF-LINUX-PSS": {
+      "citation": "Linux kernel proc filesystem documentation: PSS and /proc/PID/smaps_rollup.",
+      "type": "official_os_documentation",
+      "url": "https://docs.kernel.org/filesystems/proc.html",
+      "used_for": [
+        "proportional memory accounting under fork/CoW",
+        "worker residency telemetry"
+      ]
+    },
+    "REF-LIU-CHENG-2018": {
+      "citation": "J. Liu, L. Cheng, J. Chem. Phys. 148, 144108 (2018), DOI 10.1063/1.5023750.",
+      "type": "journal_article",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29655325/",
+      "used_for": [
+        "SOX2CAMF",
+        "AMF two-electron SOC strategy",
+        "mean-field 2e-SOC without molecular relativistic 2e integrals"
+      ]
+    },
+    "REF-LIU-SHEN-ASTHANA-CHENG-2018": {
+      "citation": "J. Liu, Y. Shen, A. Asthana, L. Cheng, J. Chem. Phys. 148, 034106 (2018), DOI 10.1063/1.5009177.",
+      "type": "journal_article",
+      "url": "https://doi.org/10.1063/1.5009177",
+      "used_for": [
+        "two-component SO-CCSD/CCSD(T) roadmap",
+        "mean-field spin-orbit integrals in correlated calculations"
+      ]
+    },
+    "REF-LOWDIN-1956": {
+      "citation": "P.-O. L\u00f6wdin and H. Shull, Phys. Rev. 101, 1730 (1956), Natural Orbitals in the Quantum Theory of Two-Electron Systems, DOI 10.1103/PhysRev.101.1730.",
+      "type": "journal_article",
+      "url": "https://doi.org/10.1103/PhysRev.101.1730",
+      "used_for": [
+        "natural-orbital definition",
+        "natural occupation eigenvalues of the first-order density matrix"
+      ]
+    },
+    "REF-NATURAL-ORBITAL-METRIC": {
+      "citation": "P.-O. L\u00f6wdin, On the non-orthogonality problem connected with the use of atomic wave functions in the theory of molecules and crystals, J. Chem. Phys. 18, 365-375 (1950): symmetric orthogonalization S^(-1/2); natural orbitals of an AO density matrix follow from S^(1/2) D S^(1/2).",
+      "type": "journal_article",
+      "url": "https://doi.org/10.1063/1.1747632",
+      "used_for": [
+        "AO metric transformation of the 1-RDM",
+        "S^(1/2) D S^(1/2) natural-orbital construction"
+      ]
+    },
+    "REF-NONORTHOGONAL-METRIC-PROJECTION": {
+      "citation": "Metric-orthogonal projectors in a non-orthogonal basis: P = C C^\u2020 S with C^\u2020 S C = 1 satisfies P^2 = P and S P = P^\u2020 S (elementary linear algebra); projections and partitioning in non-orthogonal bases are discussed by M. Soriano and J. J. Palacios, Phys. Rev. B 90, 075128 (2014).",
+      "type": "mathematical_method",
+      "url": "https://doi.org/10.1103/PhysRevB.90.075128",
+      "used_for": [
+        "positive-energy 4c->2c projector construction",
+        "S-metric projection diagnostics",
+        "retained-subspace electron-number invariant"
+      ]
+    },
+    "REF-ORCA-2JSON": {
+      "citation": "ORCA 6.0 Manual, \u00a77.58 orca_2json.",
+      "type": "official_software_documentation",
+      "urls": [
+        "https://www.faccts.de/docs/orca/6.0/manual/contents/detailed/orca_2json.html"
+      ],
+      "used_for": [
+        "integral export profiles",
+        "1elIntegralsRel semantics",
+        "AO_PQRS/RI representations",
+        "FullTrafo/OrbWin isolation"
+      ]
+    },
+    "REF-PYSCF-GCCSD": {
+      "citation": "PySCF GCCSD/GCCSD-RDM documented implementation.",
+      "type": "official_software_source",
+      "urls": [
+        "https://pyscf.org/_modules/pyscf/cc/gccsd.html",
+        "https://pyscf.org/_modules/pyscf/cc/gccsd_rdm.html"
+      ],
+      "used_for": [
+        "correlated 1-RDM AO representation",
+        "GCCSD/GCCSD(T) foundation"
+      ]
+    },
+    "REF-PYSCF-GMP2": {
+      "citation": "PySCF GMP2/GHF interface.",
+      "type": "official_software_source",
+      "url": "https://pyscf.org/_modules/pyscf/mp.html",
+      "used_for": [
+        "GMP2 foundation"
+      ]
+    },
+    "REF-PYSCF-GTO-GRID": {
+      "citation": "PySCF eval_gto API and source: derivative component layouts and non0tab shell screening for grid AO evaluation.",
+      "type": "official_software_documentation",
+      "urls": [
+        "https://pyscf.org/pyscf_api_docs/pyscf.gto.html",
+        "https://pyscf.org/_modules/pyscf/gto/eval_gto.html"
+      ],
+      "used_for": [
+        "AO evaluation on QTAIM grids and rays"
+      ]
+    },
+    "REF-PYSCF-SPINOR-GRAD-KERNEL": {
+      "citation": "PySCF eval_gto source: spinor evaluators return (2,*,N,nao); GTOval_spinor_deriv1 has components [value,x,y,z], GTOval_ipsp_spinor three Cartesian derivative components.",
+      "type": "official_software_source",
+      "url": "https://pyscf.org/_modules/pyscf/gto/eval_gto.html",
+      "used_for": [
+        "4c fused-gradient kernel layout contract"
+      ]
+    },
+    "REF-PYSCF-X2C": {
+      "citation": "PySCF X2C API and source: SpinOrbitalX2CHelper, xuncontract/get_xmol, get_hcore, get_jk.",
+      "type": "official_software_documentation",
+      "urls": [
+        "https://pyscf.org/pyscf_api_docs/pyscf.x2c.html",
+        "https://pyscf.org/_modules/pyscf/x2c/x2c.html"
+      ],
+      "used_for": [
+        "x2c contracted/uncontracted audit",
+        "spin-free/SOC decomposition",
+        "lambda scaling Hamiltonian construction"
+      ]
+    },
+    "REF-RADON-1948": {
+      "citation": "J. Radon, Zur mechanischen Kubatur, Monatsh. Math. 52, 286-300 (1948).",
+      "doi": "10.1007/BF01525334",
+      "type": "journal_article",
+      "used_for": [
+        "7-point degree-5 triangle rule of the adaptive spherical-triangle angular quadrature (label-PROAIM)"
+      ]
+    },
+    "REF-RODRIGUEZ-2009": {
+      "citation": "J. I. Rodr\u00edguez et al., J. Comput. Chem. 30, 1082\u20131092 (2009), DOI 10.1002/jcc.21134.",
+      "type": "journal_article",
+      "url": "https://onlinelibrary.wiley.com/doi/10.1002/jcc.21134",
+      "used_for": [
+        "steepest-ascent grid basin assignment",
+        "cellular/off-grid acceleration"
+      ]
+    },
+    "REF-SIKKEMA-2009": {
+      "citation": "J. Sikkema et al., J. Chem. Phys. 131, 124116 (2009), DOI 10.1063/1.3239505.",
+      "type": "journal_article",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19791861/",
+      "used_for": [
+        "4c-reference-first molecular mean-field philosophy",
+        "correlated relativistic roadmap"
+      ]
+    },
+    "REF-TANG-2009": {
+      "citation": "W. Tang, E. Sanville, G. Henkelman, J. Phys.: Condens. Matter 21, 084204 (2009), DOI 10.1088/0953-8984/21/8/084204.",
+      "type": "journal_article",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21817356/",
+      "used_for": [
+        "grid-point ascent terminated at previously assigned seeds",
+        "linear-scaling grid-based basin assignment",
+        "continuous/off-grid path representation"
+      ]
+    },
+    "REF-TREUTLER-AHLRICHS-1995": {
+      "citation": "O. Treutler, R. Ahlrichs, Efficient molecular numerical integration schemes, J. Chem. Phys. 102, 346-354 (1995).",
+      "doi": "10.1063/1.469408",
+      "type": "journal_article",
+      "used_for": [
+        "radial grids of the PySCF molecular grid used by the closure completion"
+      ]
+    },
+    "REF-ZHANG-2024": {
+      "citation": "C. Zhang, K. A. Peterson, K. G. Dyall, L. Cheng, A new computational framework for spinor-based relativistic exact two-component calculations using contracted basis functions, J. Chem. Phys. 161(5), 054105 (2024); arXiv:2405.04008.",
+      "type": "journal_article_preprint_record",
+      "url": "https://arxiv.org/abs/2405.04008",
+      "used_for": [
+        "spin-orbit-adapted j-contracted X2C basis strategy"
+      ]
+    }
+  },
+  "release_revision": "qtaim-soc-118.2.2-dcb-mmfx2c-positive-energy-4c-qtaim",
+  "schema": "scientific-citation-ledger-v1",
+  "script_version": "118.2.2"
+}

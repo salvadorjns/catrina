@@ -1,0 +1,19 @@
+{
+ "id": "aromaticity",
+ "command": "catrina-scf benzene.xyz --basis 6-31G --method rhf --aromaticity 1,2,3,4,5,6 --partition becke",
+ "returncode": 0,
+ "seconds": 15.8,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -232.323852743931  dE = +0.00e+00  |g| = 3.88e+00",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rhf/nr it   9  E = -230.623487459585  dE = -6.82e-12  |g| = 8.82e-08",
+  "aromaticity (becke atoms): Iring = 0.01208, MCI = 0.01813, PDI = 0.08002, HOMA = 0.9791",
+  "E = -230.623487459585 Eh  converged=True  -> benzene_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "benzene_rhf_scf.json",
+  "benzene_scf.molden"
+ ]
+}

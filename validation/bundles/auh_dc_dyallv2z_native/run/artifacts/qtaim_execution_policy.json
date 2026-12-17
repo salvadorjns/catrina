@@ -1,0 +1,161 @@
+{
+  "overrides": {
+    "export_natural_orbitals": {
+      "from": true,
+      "to": false
+    },
+    "orca_integral_reference_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_dhf_gradient_kernel_audit_enabled": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_diatomic_ias_partition_witness": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_field_injection_witness_samples": {
+      "from": 48,
+      "to": 16
+    },
+    "qtaim_ias_auto_open_ray_local_probe_enabled": {
+      "from": null,
+      "to": true
+    },
+    "qtaim_independent_grid_mass_witness_force_after_ray_failure": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_parallel_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_physical_spinor_density_certification": {
+      "from": null,
+      "to": true
+    },
+    "qtaim_physical_spinor_density_certification_strict": {
+      "from": null,
+      "to": true
+    },
+    "qtaim_property_aom_gemm_equivalence_probe": {
+      "from": true,
+      "to": false
+    },
+    "qtaim_property_equivalence_probe": {
+      "from": true,
+      "to": false
+    },
+    "qtaim_ray_cellular_open_ray_challenge": {
+      "from": true,
+      "to": true
+    },
+    "qtaim_ray_detailed_radial_rule_contract_all_stages": {
+      "from": null,
+      "to": false
+    },
+    "qtaim_ray_endpoint_audit_all_convergence_stages": {
+      "from": null,
+      "to": false
+    },
+    "qtaim_ray_forensic_crosscheck_all_convergence_stages": {
+      "from": null,
+      "to": false
+    },
+    "qtaim_ray_forensic_dump_all_problem_rays_all_stages": {
+      "from": null,
+      "to": false
+    },
+    "qtaim_ray_frontier_endpoint_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_ray_frontier_endpoint_authority_in_convergence": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_ray_laplacian_audit_scope": {
+      "from": null,
+      "to": "final_only"
+    },
+    "qtaim_ray_run_final_endpoint_certification": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_ray_small_system_full_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_ray_tail_density_diagnostic_all_stages": {
+      "from": null,
+      "to": false
+    },
+    "qtaim_ray_zero_hit_batched_tail_witness": {
+      "from": null,
+      "to": false
+    },
+    "qtaim_tail_full_fd_oracle_enabled": {
+      "from": true,
+      "to": false
+    },
+    "qtaim_x2c_density_contract_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_forensic_common_space_lambda_scan": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_forensic_component_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_forensic_eigenvalue_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_forensic_lambda_scan": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_forensic_operator_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_forensic_operator_strict": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_forensic_reference_expectation": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_forensic_store_operators": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_forensic_time_reversal_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_property_audit": {
+      "from": false,
+      "to": false
+    },
+    "qtaim_x2c_representation_audit": {
+      "from": false,
+      "to": false
+    },
+    "x2c_density_audit_preflight_enabled": {
+      "from": false,
+      "to": false
+    },
+    "x2c_density_audit_samples": {
+      "from": 4000,
+      "to": 64
+    }
+  },
+  "profile": "production"
+}

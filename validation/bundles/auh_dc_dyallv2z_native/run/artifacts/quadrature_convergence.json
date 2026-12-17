@@ -1,0 +1,70 @@
+[
+  {
+    "PASS": true,
+    "angular_convergence_history": [
+      {
+        "angular_points_actual": 1800,
+        "delta_N": null,
+        "delta_N_max_per_atom": null,
+        "electron_number": 79.9441937152803,
+        "endpoint_unresolved": 0,
+        "hard_failures": 0,
+        "ias_coverage_pass": true,
+        "inner_electron_total": 70.23176781189889,
+        "inner_outer_reconstruction_error": 8.526512829121202e-14,
+        "mesh_misses": 0,
+        "nazimuth": 60,
+        "npolar": 30,
+        "outer_electron_total": 9.712425903381495,
+        "parity_failures": 0,
+        "production_witness": true,
+        "ray_classification_structural_pass": true,
+        "ray_count_per_atom": 1800,
+        "shell_sanity_pass": true,
+        "stage_cache_hit": false,
+        "target_electron_error": 0.05580628471969362,
+        "target_electron_tolerance": 2e-06
+      }
+    ],
+    "checks": {
+      "adaptive_ray_contract_pass": true,
+      "angular_production_certified": true,
+      "angular_resolution_ready": true,
+      "domain_converged": true,
+      "electron_closure_pass": true,
+      "radial_resolution_ready": true
+    },
+    "convergence_basis": "IAS_FIRST_INTERNAL_RADIAL_ANGULAR_DOMAIN",
+    "domain_convergence_history": [],
+    "duplicate_outer_grid_sweep_skipped": true,
+    "electron_closure": {},
+    "fixed_resolution": {
+      "inner_radial_order": 32,
+      "nazimuth": 60,
+      "npolar": 30,
+      "outer_radial_order": 32
+    },
+    "legacy_quadrature_convergence_status": "SKIPPED_AS_REDUNDANT",
+    "property_convergence_gate": "not_applicable; properties were computed after the production IAS surface certificate",
+    "property_snapshot": {},
+    "radial_convergence_history": [
+      {
+        "delta_N": null,
+        "delta_N_max_per_atom": null,
+        "electron_number": 79.9441937152803,
+        "inner_electron_total": 70.23176781189889,
+        "inner_outer_reconstruction_error": 8.526512829121202e-14,
+        "nin": 32,
+        "nout": 32,
+        "outer_electron_total": 9.712425903381495,
+        "outer_panel_order_effective": 32,
+        "shell_sanity_pass": true,
+        "stage_cache_hit": false,
+        "target_electron_error": 0.05580628471969362,
+        "target_electron_tolerance": 2e-06
+      }
+    ],
+    "schema": "qtaim-ias-internal-convergence-record-v1",
+    "status": "PASS"
+  }
+]

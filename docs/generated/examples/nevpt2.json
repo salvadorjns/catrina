@@ -1,0 +1,24 @@
+{
+ "id": "nevpt2",
+ "command": "catrina-scf h2o.xyz --basis cc-pVDZ --method rhf --correlation nevpt2 --cas 4,4",
+ "returncode": 0,
+ "seconds": 1.9,
+ "date": "2026-12-11",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -75.856730340969  dE = +0.00e+00  |g| = 1.41e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -76.026759313156  dE = -1.71e-13  |g| = 2.52e-08",
+  "correlation NEVPT2: E(ref) = -76.026759313156  E(corr) = -0.200504678634  E(total) = -76.227263991790 Eh",
+  "checkpoint (restart file): h2o_rhf.cchk",
+  "E = -76.026759313156 Eh  converged=True  -> h2o_rhf_scf.json",
+  "  output: h2o_rhf.log  citations: h2o_rhf.bibtex"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf.bibtex",
+  "h2o_rhf.cchk",
+  "h2o_rhf.log",
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

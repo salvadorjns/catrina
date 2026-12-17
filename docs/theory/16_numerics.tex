@@ -1,0 +1,90 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Numerical control, computers big and small, validation}\label{ch:numerics}
+
+\section{The gates of a run}
+A run ends with \cli{FINAL SCIENTIFIC STATUS: PASS\_INTERNAL\_QC} only if every mandatory gate passes; any
+failure is named in the log and in \cli{results\_manifest.json}:
+\begin{enumerate}[nosep]
+\item the basis functions of PySCF reproduce ORCA's overlap matrix (Section~\ref{sec:integrals});
+\item the SCF converged; electron number, Hermiticity and Kramers symmetry of the density;
+\item MMF-X2C: metric $U^\dagger S_4U=S_2$, projector idempotency, positive-energy retention, negative-energy
+electrons below $2\times10^{-8}$ (Section~\ref{sec:mmfx2c});
+\item density provenance: the analysed density is byte-identical to the certified one (Section~\ref{sec:provenance});
+\item topology: every CP converged ($|\nabla\rho|$ below threshold), Poincaré--Hopf, every BCP connected to two attractors;
+\item interatomic surfaces: zero-flux residual and geometric spacing within targets;
+\item quadrature: $\sum_\Omega N(\Omega)=N$ within $5\times10^{-4}\,e$, $|L(\Omega)|$ small, radial, angular and
+domain convergence;
+\item the sum rules $N=\lambda+\frac12\sum\delta$ for every atom;
+\item the kinetic-energy totals against the analytic traces;
+\item the closure of the atomic dipoles on the molecular dipole;
+\item for each correlated state (Chapter~\ref{ch:corrqtaim}): the integral certificate (Coulomb mean
+field from the spinor integrals equal to PySCF's $J/K$ to $10^{-8}\,\Eh$), the traces and partial
+trace of the reduced density matrices, the positive-energy reconstruction of the correlated density
+($10^{-8}$), the same density contract as DHF, and the pair-density sum rule.
+\end{enumerate}
+
+\section{Computers big and small}\label{sec:hardware}
+CATRINA is meant to run both on a laboratory workstation with many cores and a recent graphics card and
+on an old laptop with two cores and 8~GB of memory, without ever making the computer unresponsive and
+without changing a single number of the results. At start-up the engine describes the computer in its log;
+the water run of this manual, on a small two-core virtual machine, wrote
+\begin{lstlisting}
+Computer: Intel(R) Xeon(R) Processor @ 2.30GHz, 2 cores / 2 threads; RAM 7.8 GB
+(6.7 GB free); GPU: none found; Linux 6.18 (x86_64); class 'modest'; running at
+nice 10, I/O best-effort 7 so that the desktop stays responsive
+Density products: CuPy not installed (ModuleNotFoundError); CPU only
+\end{lstlisting}
+(on Windows the priority line reads \emph{Windows priority BELOW\_NORMAL})
+and adapts:
+\begin{description}[style=nextline,nosep]
+\item[threads] all logical processors that this process may use, minus a reserve of two (one on a
+two-processor machine) for the desktop; on Linux and macOS, processors already busy with other jobs
+(load average) are left to them. An explicit \ui{Threads} setting is an upper limit.
+\item[priority] the calculation runs below the desktop (\ui{Run \textrightarrow{} Other
+\textrightarrow{} Priority}: \emph{low} by default; \emph{idle} runs only when nothing else wants the
+processor). On an idle computer this costs nothing; on a busy one the mouse, the windows and the
+CATRINA interface stay fluid.
+\item[memory] PySCF plans its integral batches with the memory that is free when the run starts minus a
+reserve for the desktop (1.5~GB, or 15\,\% of a large machine), never more than 80\,\% of the total; the
+parallel QTAIM workers are limited by the free memory and throttled at run time if it gets low
+(\emph{dynamic memory guard}); batch-scheduler (cgroup) limits are respected. Before the SCF the engine
+estimates the memory of the four-component matrices and warns if the molecule is too large for the
+free memory.
+\item[graphics card] with an NVIDIA card and CuPy \cite{cupy} (installed automatically by the installers
+when \cli{nvidia-smi} reports a CUDA~11 or 12 driver), the dense matrix products of the density
+evaluation run on the card. They are enabled only after a double-precision self-test against NumPy
+(relative difference $\le10^{-12}$) and, in the default \emph{automatic} mode, only if a benchmark shows
+the card at least 1.3 times faster than the processor (consumer cards are slow in double precision);
+any error on the card falls back to the processor for that product, and after three errors the card is
+not used again in the run. The end of the log says how many products ran on the card. AMD and Intel
+cards are reported but not used.
+\end{description}
+None of these settings enters the cache identity (Section~\ref{sec:caches}): a calculation started on a
+laptop and continued on a workstation reuses every cached stage.
+
+\begin{note}[Graphics cards and reproducibility]
+The card adds the same numbers in a different order than the processor's BLAS library, as two BLAS
+libraries do; results agree to double-precision rounding ($\sim10^{-15}$ relative), far below every
+reported digit. To exclude the card, choose \ui{Never} in \ui{Run \textrightarrow{} Other}
+(\cli{-{}-gpu off}).
+\end{note}
+
+\section{Validation}
+\cli{catrina-engine -{}-self-test} runs the internal tests (\catrinaNselftest{} in this release, all passing; the last three check the reduced density
+matrices and pair-density sharing indices of every correlated method on a complex-spinor water model, and the
+multireference and two-component codes: the DCB reference energy, GAS-CI against PySCF's full CI and CISD,
+the CASSCF gradient against finite differences, CASSCF with all spinors active against full CI, DMRG against
+GAS-CI, and amfX2C against the four-component energy of an atom; and the native set-up and the finite nucleus: the Gaussian exponents of PySCF for $Z\le109$, the mass numbers for $Z=110$--118, the Og$^{117+}$ 1s energy against the radial Dirac equation and the native water container; and CATRINA's own CCSD, $\Lambda$ densities, (T) and EOM-CCSD, and its own SCF programs and low-rank integrals, against PySCF). The pytest suite in \cli{tests/} (\cli{python -m pytest tests}, \catrinaNtests{} tests, \catrinaNslow{} of them slow; \cli{-{}-run-slow} adds a complete native water calculation) checks the same contracts and the structure readers. The analysis
+self-test checks, on an RHF/6-31G* water density computed by PySCF, every field against PySCF
+($\rho$, $\nabla\rho$, $\nabla^2\rho$, $G$ to $10^{-12}$), the identities of $K$, $V$, $H$ and $L$, ELF in
+$[0,1]$, the in-plane gradient of a plane grid against the analytic gradient, a cube written and read
+back, and the Laplacian critical points of oxygen (mirror-symmetric nonbonded CCs, every point a zero of
+$\nabla L$ by an independent finite-difference check, Hessian signature equal to the type). The engine's
+validation campaign of earlier revisions (light and heavy molecules, cations, anions, open shells,
+non-nuclear attractors, linear molecules, cages) is documented in Appendix~\ref{app:engref}.
+
+The Windows build was validated by running the Windows versions of Python, PySCF and the bundled zquatev
+on Windows binaries: the Dirac--Hartree--Fock energy of HF agrees with Linux to $10^{-13}\,\Eh$ and the
+analysis of water gives \cli{PASS\_INTERNAL\_QC} with charges and electron-sharing indices identical to
+the Linux run to $10^{-6}$. The GPU code path was validated with a NumPy-backed stand-in for CuPy: the water
+analysis run through it gives atomic properties identical to the processor run.

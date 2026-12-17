@@ -1,0 +1,69 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "elf_basins_water",
+ "created": "2026-12-03T22:21:21.966755+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 140.59,
+ "status": "PASS",
+ "system": "H2O cc-pVDZ B3LYP",
+ "observable": "ELF basin populations",
+ "independence": "E3 (ranges): different programs, bases and functionals in the literature; a range, not a value",
+ "comparisons": [
+  {
+   "name": "C(O1)[0]",
+   "value": 2.1673,
+   "reference": 2.15,
+   "tol": 0.10000000000000009,
+   "unit": "e",
+   "abs_error": 0.017300000000000093,
+   "pass": true
+  },
+  {
+   "name": "V(O1)[0]",
+   "value": 2.2572,
+   "reference": 2.25,
+   "tol": 0.10000000000000009,
+   "unit": "e",
+   "abs_error": 0.007200000000000095,
+   "pass": true
+  },
+  {
+   "name": "V(O1)[1]",
+   "value": 2.2571,
+   "reference": 2.25,
+   "tol": 0.10000000000000009,
+   "unit": "e",
+   "abs_error": 0.007099999999999884,
+   "pass": true
+  },
+  {
+   "name": "V(O1,H2)[0]",
+   "value": 1.6598,
+   "reference": 1.65,
+   "tol": 0.09999999999999998,
+   "unit": "e",
+   "abs_error": 0.009800000000000031,
+   "pass": true
+  },
+  {
+   "name": "V(O1,H3)[0]",
+   "value": 1.6585,
+   "reference": 1.65,
+   "tol": 0.09999999999999998,
+   "unit": "e",
+   "abs_error": 0.008500000000000174,
+   "pass": true
+  },
+  {
+   "name": "total electrons",
+   "value": 9.999999937917229,
+   "reference": 10.0,
+   "tol": 0.02,
+   "unit": "e",
+   "abs_error": 6.208277092412118e-08,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

@@ -1,0 +1,42 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "hyperfine_hydrogenic",
+ "created": "2026-12-03T22:21:43.721770+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 1.35,
+ "status": "PASS",
+ "system": "hydrogen-like 1s ions, point nucleus, g_N = 1, even-tempered basis 0.02*2^k",
+ "observable": "hyperfine constant (4c, first order)",
+ "independence": "E3: analytic formula; basis-set error only (the point-nucleus Dirac 1s is singular at r = 0)",
+ "comparisons": [
+  {
+   "name": "A/A_exact(Z=1)",
+   "value": 0.9999782647827014,
+   "reference": 1.0,
+   "tol": 0.0001,
+   "unit": "1",
+   "abs_error": 2.1735217298646248e-05,
+   "pass": true
+  },
+  {
+   "name": "A/A_exact(Z=20)",
+   "value": 0.9994764657041374,
+   "reference": 1.0,
+   "tol": 0.002,
+   "unit": "1",
+   "abs_error": 0.0005235342958626044,
+   "pass": true
+  },
+  {
+   "name": "A/A_exact(Z=50)",
+   "value": 0.9968744257266906,
+   "reference": 1.0,
+   "tol": 0.01,
+   "unit": "1",
+   "abs_error": 0.003125574273309395,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

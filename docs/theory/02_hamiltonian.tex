@@ -1,0 +1,156 @@
+% ------------------------------------------------------------------------------------------
+\chapter{The molecular Hamiltonian}\label{ch:hamiltonian}
+
+\section{Nuclei and electrons}\label{sec:distances}
+A molecule of $M$ nuclei and $N$ electrons is described, in the Born--Oppenheimer approximation, by
+the nuclei fixed at the positions $\ve R_A$ ($A=1,\ldots,M$) with charges $Z_A$, and the electrons
+at the positions $\ve r_i$ ($i=1,\ldots,N$). Three kinds of distance appear
+(Fig.~\ref{fig:distances}):
+\begin{align}
+r_{iA}&=|\ve r_i-\ve R_A|=\sqrt{(x_i-X_A)^2+(y_i-Y_A)^2+(z_i-Z_A)^2}
+&&\text{electron $i$ -- nucleus $A$},\label{eq:riA}\\
+r_{ij}&=|\ve r_i-\ve r_j| &&\text{electron $i$ -- electron $j$},\label{eq:rij}\\
+R_{AB}&=|\ve R_A-\ve R_B| &&\text{nucleus $A$ -- nucleus $B$}.\label{eq:RAB}
+\end{align}
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[scale=1.15,>={Stealth[length=2.4mm]}]
+\shade[ball color=red!75] (0,0) circle (0.34); \node[white,font=\bfseries\sffamily] at (0,0) {O};
+\shade[ball color=gray!20] (3.4,0.9) circle (0.22); \node[font=\bfseries\sffamily\small] at (3.4,0.9) {H};
+\fill[cdcyan!80!black] (1.6,2.2) circle (0.09); \node[above] at (1.6,2.25) {$e_1$};
+\fill[cdcyan!80!black] (2.9,-1.3) circle (0.09); \node[below] at (2.9,-1.35) {$e_2$};
+\draw[->,thick,ink!60] (-1.2,-1.6)--(0,0) node[pos=0.5,left]{$\ve R_A$};
+\draw[->,thick,ink!60] (-1.2,-1.6)--(3.4,0.9) node[pos=0.55,below right]{$\ve R_B$};
+\draw[->,thick,cdcyan!70!black] (-1.2,-1.6)--(1.6,2.2) node[pos=0.35,left]{$\ve r_1$};
+\fill[ink] (-1.2,-1.6) circle (0.04) node[below left]{origin};
+\draw[thick,marigold,dashed] (0,0)--(1.6,2.2) node[midway,left]{$r_{1A}$};
+\draw[thick,marigold,dashed] (3.4,0.9)--(1.6,2.2) node[midway,above right]{$r_{1B}$};
+\draw[thick,marigold,dashed] (0,0)--(2.9,-1.3) node[midway,below left]{$r_{2A}$};
+\draw[thick,marigold,dashed] (3.4,0.9)--(2.9,-1.3) node[midway,right]{$r_{2B}$};
+\draw[thick,rosa] (1.6,2.2)--(2.9,-1.3) node[pos=0.4,right]{$r_{12}$};
+\draw[thick,ink] (0,0)--(3.4,0.9) node[pos=0.6,above]{$R_{AB}$};
+\end{tikzpicture}
+\caption{The distances of the molecular Hamiltonian, for two nuclei and two of the electrons.}
+\label{fig:distances}
+\end{figure}
+
+\section{The nonrelativistic electronic Hamiltonian}
+In atomic units the electronic Hamiltonian is
+\begin{equation}
+\boxed{\;\hat H_{\rm el}=
+\underbrace{-\frac12\sum_{i=1}^{N}\nabla_i^2}_{\hat T\ \text{kinetic}}
+\;\underbrace{-\sum_{i=1}^{N}\sum_{A=1}^{M}\frac{Z_A}{r_{iA}}}_{\hat V_{\rm ne}\ \text{attraction}}
+\;+\underbrace{\sum_{i=1}^{N}\sum_{j>i}^{N}\frac{1}{r_{ij}}}_{\hat V_{\rm ee}\ \text{repulsion}}
+\;+\underbrace{\sum_{A=1}^{M}\sum_{B>A}^{M}\frac{Z_AZ_B}{R_{AB}}}_{V_{\rm NN}\ \text{constant}}\;}
+\label{eq:Hel}
+\end{equation}
+The first three terms act on the electrons; the last one is a number for a given geometry. The
+relativistic Hamiltonian that CATRINA actually uses (Chapter~\ref{ch:dirac}) replaces the kinetic
+term by the Dirac operator, the point charges $Z_A/r_{iA}$ by finite nuclei, and adds magnetic and
+retardation corrections to $1/r_{ij}$; the structure of Eq.~\eqref{eq:Hel} (a sum of one-electron
+terms, a sum of two-electron terms and the nuclear repulsion) stays the same:
+\begin{equation}
+\hat H=\sum_{i}\hat h(i)+\sum_{i<j}\hat g(i,j)+V_{\rm NN}.
+\label{eq:Hgeneric}
+\end{equation}
+
+\begin{example}[The nuclear repulsion energy of water]\label{ex:vnn}
+With the distances of Example~\ref{ex:water-geometry} (bohr):
+\[
+V_{\rm NN}=\frac{8\cdot1}{1.809934}+\frac{8\cdot1}{1.809934}+\frac{1\cdot1}{2.861801}
+=4.420048+4.420048+0.349431=9.189527\ \Eh .
+\]
+(The program value, with unrounded distances, is $9.189534\,\Eh$.) It is the only term that does not
+depend on the electrons; it is added to the electronic energy to give the total energy.
+\end{example}
+
+\section{How the terms are computed}\label{sec:integrals}
+The electrons are never placed at points: the wavefunction is written in terms of one-electron
+functions (orbitals or spinors) expanded in Gaussian basis functions $\chi_\mu(\ve r)$
+(Chapter~\ref{ch:basis}), and every term of Eq.~\eqref{eq:Hel} becomes a sum of \emph{integrals} over
+these functions. The distances $r_{iA}$ and $r_{ij}$ therefore enter through integrals that are
+evaluated \emph{analytically}; only the nuclear positions $\ve R_A$ (hence the $R_{AB}$) are explicit
+numbers.
+
+\paragraph{One-electron integrals.} For each pair of basis functions
+\begin{align}
+S_{\mu\nu}&=\int\chi_\mu(\ve r)\chi_\nu(\ve r)\dd\ve r &&\text{overlap},\\
+T_{\mu\nu}&=-\frac12\int\chi_\mu(\ve r)\nabla^2\chi_\nu(\ve r)\dd\ve r
+=\frac12\int\nabla\chi_\mu\cdot\nabla\chi_\nu\dd\ve r &&\text{kinetic energy},\\
+V_{\mu\nu}&=-\sum_A Z_A\int\frac{\chi_\mu(\ve r)\chi_\nu(\ve r)}{|\ve r-\ve R_A|}\dd\ve r &&\text{nuclear attraction}.
+\label{eq:Vmn}
+\end{align}
+
+\paragraph{Two-electron integrals.} For each quartet
+\begin{equation}
+(\mu\nu|\kappa\lambda)=\iint\frac{\chi_\mu(\ve r_1)\chi_\nu(\ve r_1)\,\chi_\kappa(\ve r_2)\chi_\lambda(\ve r_2)}
+{|\ve r_1-\ve r_2|}\dd\ve r_1\dd\ve r_2 .
+\label{eq:eri}
+\end{equation}
+There are about $n^4/8$ distinct integrals for $n$ basis functions; they are the most expensive part of
+any calculation.
+
+\paragraph{Why Gaussians.} A Cartesian Gaussian centred at $\ve A$ is
+$x_A^{l}y_A^{m}z_A^{n}e^{-\alpha|\ve r-\ve A|^2}$. The product of two Gaussians on centres $\ve A$
+and $\ve B$ is one Gaussian on the point between them (Gaussian product theorem):
+\begin{equation}
+e^{-\alpha|\ve r-\ve A|^2}e^{-\beta|\ve r-\ve B|^2}=e^{-\frac{\alpha\beta}{\alpha+\beta}|\ve A-\ve B|^2}\,
+e^{-(\alpha+\beta)|\ve r-\ve P|^2},\qquad \ve P=\frac{\alpha\ve A+\beta\ve B}{\alpha+\beta}.
+\label{eq:gpt}
+\end{equation}
+The Coulomb operator $1/r$ is handled through
+$\frac1r=\frac{2}{\sqrt\pi}\int_0^\infty e^{-t^2r^2}\dd t$, and every Coulomb integral over $s$
+Gaussians reduces to the Boys function
+\begin{equation}
+F_0(T)=\int_0^1e^{-Tt^2}\dd t=\frac12\sqrt{\frac{\pi}{T}}\operatorname{erf}\sqrt T ,
+\end{equation}
+with $T=(\alpha+\beta)|\ve P-\ve R_A|^2$ for the nuclear attraction and
+$T=\frac{pq}{p+q}|\ve P-\ve Q|^2$ for the electron repulsion ($p$, $q$ the exponents of the two
+product Gaussians). Higher angular momenta give the functions $F_m(T)$ and recursion relations. This
+is how the electron--nucleus distance $r_{iA}$ and the electron--electron distance $r_{ij}$ enter the
+calculation: averaged analytically over the basis functions, with the distances between
+\emph{centres} ($|\ve P-\ve R_A|$, $|\ve P-\ve Q|$) as the only explicit numbers.
+
+\begin{example}[The attraction between an $s$ Gaussian density and a nucleus]
+Take the normalized $s$ Gaussian density $\rho_g(\ve r)=(\gamma/\pi)^{3/2}e^{-\gamma|\ve r-\ve P|^2}$
+(one electron) and a nucleus of charge $Z$ at distance $d=|\ve P-\ve R|$. Then
+\[
+\int\frac{\rho_g(\ve r)}{|\ve r-\ve R|}\dd\ve r=\frac{\operatorname{erf}(\sqrt\gamma\,d)}{d}
+\;\xrightarrow{d\gg\gamma^{-1/2}}\;\frac1d ,
+\]
+so the attraction energy is $-Z\operatorname{erf}(\sqrt\gamma d)/d$: far away it is the point-charge
+value $-Z/d$; when the charge cloud sits on the nucleus ($d\to0$) it is finite,
+$-2Z\sqrt{\gamma/\pi}$. For $\gamma=1\,a_0^{-2}$, $Z=8$, $d=1.8\,a_0$:
+$\operatorname{erf}(1.8)=0.98909$, energy $=-8\times0.98909/1.8=-4.3960\,\Eh$, against $-4.4444\,\Eh$ for a
+point electron. The same formula, with $\gamma$ the width of a nuclear charge distribution, is the
+finite-nucleus potential of Section~\ref{sec:finitenuc}.
+\end{example}
+
+\paragraph{Who computes them.} CATRINA's engine obtains all integrals from PySCF \cite{pyscf2020},
+which calls the integral library libcint \cite{libcint}: Rys quadrature and Obara--Saika/Head-Gordon--Pople
+recursions over the Boys function, for Cartesian or spherical Gaussians, including the
+spin-dependent integrals of the four-component theory ($\langle\sigp\chi|V|\sigp\chi\rangle$, the
+small-component and Breit integrals). The basis set and the geometry are taken from ORCA, and the
+overlap matrix computed by PySCF is compared with ORCA's element by element before anything else is
+done (a mismatch stops the run: the two programs would not describe the same functions).
+
+\section{Distances in the analysis}
+After the wavefunction is known, the QTAIM analysis evaluates the density and its derivatives at
+millions of points $\ve r$ in space (Chapters~\ref{ch:density}--\ref{ch:atomic}). There the
+distances are explicit: each basis function is evaluated at $\ve r$ from
+$\ve r-\ve A$, the integration grids are built in spherical coordinates
+$\ve r=\ve R_A+r\hat{\ve u}$ around each nucleus, and reported distances (bond-path lengths,
+distances of critical points to nuclei, radii of Laplacian critical points) are Euclidean
+distances in bohr, converted to \AA{} for display.
+
+\section{The energy of a determinant}
+For a single Slater determinant of orthonormal spin-orbitals (or spinors) $\phi_i$ the expectation
+value of Eq.~\eqref{eq:Hgeneric} is
+\begin{equation}
+E=\sum_i\langle\phi_i|\hat h|\phi_i\rangle+\frac12\sum_{ij}\Big[(ii|jj)-(ij|ji)\Big]+V_{\rm NN},
+\label{eq:Edet}
+\end{equation}
+the one-electron energy, the Coulomb repulsion $J$ and the exchange $K$ (which cancels the
+self-interaction $i=j$). In the basis, with the density matrix $D_{\mu\nu}=\sum_iC_{\mu i}C^*_{\nu i}$:
+$E=\tr(Dh)+\frac12\tr(D[J(D)-K(D)])+V_{\rm NN}$. Chapter~\ref{ch:scf} explains how the orbitals
+that minimise it are found.

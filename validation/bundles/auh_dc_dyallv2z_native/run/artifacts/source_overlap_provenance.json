@@ -1,0 +1,16 @@
+{
+  "candidate_count": 1,
+  "candidates": [
+    {
+      "path": "Molecule.S-Matrix",
+      "sha256": "39593b443f317ee33277e0a967d20520d4463391d4e0929ebd52eb3985fb9b82",
+      "shape": [
+        213,
+        213
+      ]
+    }
+  ],
+  "generic_key_S_rejected": true,
+  "selected_path": "Molecule.S-Matrix",
+  "selected_sha256": "39593b443f317ee33277e0a967d20520d4463391d4e0929ebd52eb3985fb9b82"
+}

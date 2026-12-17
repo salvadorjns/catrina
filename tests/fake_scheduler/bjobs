@@ -1,0 +1,2 @@
+#!/bin/bash
+echo "JOBID   USER    STAT  QUEUE      FROM_HOST   EXEC_HOST   JOB_NAME"; echo "$1   user    DONE  q_hpc      login       fake        catrina"

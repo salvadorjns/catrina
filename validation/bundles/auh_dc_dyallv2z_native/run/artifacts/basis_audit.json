@@ -1,0 +1,27 @@
+{
+  "basis_source_path": "Molecule.Atoms.Basis",
+  "coordinate_convention": "orca",
+  "coordinate_factor_to_bohr": 1.0,
+  "coordinate_units": "bohr",
+  "orca_geometry_frame_binding": {
+    "production_geometry_mutated": false,
+    "production_geometry_source": "orca_2json Molecule.Atoms / GBW serialized geometry",
+    "role": "provenance_only",
+    "selection_by_overlap_improvement": false,
+    "status": "FORENSIC_ONLY"
+  },
+  "orca_version": "unknown",
+  "pyscf_ao_count": 213,
+  "shell_ao_count": {
+    "per_atom": {
+      "0": 204,
+      "1": 9
+    },
+    "total": 213
+  },
+  "source_mo_ao_count": 213,
+  "source_overlap_shape": [
+    213,
+    213
+  ]
+}

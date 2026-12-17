@@ -1,0 +1,33 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "recoil_h_he",
+ "created": "2026-12-03T22:30:34.393367+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 1.29,
+ "status": "PASS",
+ "system": "H atom (aug-cc-pV5Z), He atom (cc-pVTZ, full CI)",
+ "observable": "recoil corrections",
+ "independence": "E3: analytic and published values; basis-set incompleteness is the remaining error",
+ "comparisons": [
+  {
+   "name": "H recoil",
+   "value": 0.00027229782415034753,
+   "reference": 0.00027216029147991705,
+   "tol": 5.443205829598341e-07,
+   "unit": "Eh",
+   "abs_error": 1.375326704304851e-07,
+   "pass": true
+  },
+  {
+   "name": "He <p1.p2>",
+   "value": 0.15941451434614468,
+   "reference": 0.1590706,
+   "tol": 0.003,
+   "unit": "au",
+   "abs_error": 0.0003439143461446692,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

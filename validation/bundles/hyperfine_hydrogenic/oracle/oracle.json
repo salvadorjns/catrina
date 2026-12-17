@@ -1,0 +1,9 @@
+{
+ "values": {
+  "1": 254.44875203707628,
+  "20": 2102482.9302775594,
+  "50": 39621520.259554215
+ },
+ "source": "Breit (1930): A = (4/3) alpha^2 g_N Z^3/m_p / (gamma(2 gamma - 1))",
+ "independence": "E3: analytic formula; basis-set error only (the point-nucleus Dirac 1s is singular at r = 0)"
+}

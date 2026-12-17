@@ -1,0 +1,18 @@
+{
+  "checkpoint_guess_time_reversal_residual": 0.0,
+  "checkpoint_projection_roundtrip_residual": 7.953162502887142e-17,
+  "direct_projected_4c_electron_count": 80.00000000000004,
+  "direct_projected_4c_electron_error": 4.263256414560601e-14,
+  "direct_projection_time_reversal_residual": 0.0,
+  "full_4c_guess_electron_count": 80.00000000000004,
+  "full_4c_guess_electron_error": 4.263256414560601e-14,
+  "full_4c_guess_idempotency_diagnostic": 6.4950595955126124e-15,
+  "old_naive_LL_slice_metric_removed": true,
+  "projection_reference": "pyscf.scf.addons.project_mo_nr2r + DHF time-reversal symmetrization",
+  "qc_note": "No scalar LL block residual or idempotency equality is used as a gate; PySCF's NR->4c projection uses a spherical-spinor basis and time-reversal symmetrization.",
+  "source_density_metadata": {
+    "spin_resolved": false
+  },
+  "source_scalar_electron_count": 80.00000000000001,
+  "source_scalar_electron_error": 1.4210854715202004e-14
+}

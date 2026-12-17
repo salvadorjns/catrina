@@ -1,0 +1,102 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Files}\label{ch:files}
+
+\section{Folders}
+For \cli{molecule.gbw} CATRINA writes, next to it:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\cli{molecule\_calc/SCF/ORCA/} & the \cli{orca\_2json} export and the integral cache, or \cli{<name>\_gbw\_native.json} (the .gbw read by CATRINA)\\
+\cli{molecule\_calc/SCF/DCB/} & the converged four-component state (density, Fock matrix, spinors, energies,
+certificates)\\
+\cli{molecule\_calc/QTAIM/INPUT/} & the decoupled positive-energy density and the X2C matrices $U$, $X$, $R$, $S_2$, $S_4$\\
+\cli{molecule\_catrina\_v1.0.0\_artifacts/} & results; \cli{HOW\_TO\_CITE.txt}; \cli{images/}, \cli{planes/},
+\cli{tables/} (written by the interface)\\
+\quad\cli{qtaim\_x2c\_projected\_dhf/} & QTAIM of the DHF density (one folder per analysed state; correlated
+states: \cli{qtaim\_x2c\_<method>/} for \cli{gmp2}, \cli{gcisd}, \cli{gccsd}, \cli{gccsd\_t}, \cli{cis},
+\cli{cisd\_ci}, \cli{casci}, \cli{casscf}, \cli{mrcisd}, \cli{fci}, \cli{dmrg}, with \cli{\_mmf2c} appended for
+that route, \cli{\_ex1}, \cli{\_ex2}, \ldots{} for excited levels and \cli{\_root<k>} for single roots;
+two-component Hamiltonians: \cli{qtaim\_x2c\_amfx2c/} etc.)\\
+\quad\cli{correlated\_states\_index.json} & every correlated state of the last run: method, energy, excitation
+energy, degeneracy, molecular magnetization (the interface hides state folders of earlier runs not listed
+here)\\
+\quad\cli{x2c\_<state>\_state\_density.npz} & the analysed 4c and 2c density matrices, the X2C embedding and the
+1-RDM of a correlated state (read by the analysis server for maps and cubes)\\
+\quad\cli{active\_space\_selection.json} & the active spinors (Kramers pairs, energies, open pairs) and the
+average-of-configuration reference of open shells\\
+\quad\cli{open\_shell\_magnetization.json} & magnetization and axial symmetry of the DHF density\\
+\quad\cli{two\_component\_hamiltonian\_comparison.json} & X2C-1e, AMFI, X2CAMF, amfX2C, eamfX2C against the 4c
+state: energies, spinor energies, density differences (Section~\ref{sec:amfx2c})\\
+\quad\cli{x2c\_<method>\_correlation\_summary.json} & correlated state: method, route, energies, frozen and
+correlated spinors, RDM diagnostics (traces, natural occupations), integral certificate, method diagnostics
+($T_1$, $D_1$, triples, CI weights); \cli{x2c\_<method>\_natural\_occupations.npy};
+\cli{x2c\_<method>\_decoupled\_density\_contract.json}\\
+\cli{molecule\_wavefunction/} & WFX, Molden and the spinors (\ui{Run \textrightarrow{} Properties})\\
+\cli{molecule\_catrina\_logs/} & the complete log of every run\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Result files of a state folder}
+\begin{center}\small
+\begin{longtable}{@{}p{0.36\linewidth}p{0.58\linewidth}@{}}
+\toprule File & Contents\\ \midrule\endhead
+\cli{atomic\_properties.csv/.json} & one row per atom: every column of Section~\ref{ch:catalog}~(Atoms), plus
+status and error columns; \cli{N\_variance}, \cli{LI\_DI\_method} and, for correlated states,
+\cli{LI\_2rdm}, \cli{LI\_muller}, \cli{LI\_1rdm}; atomic spin magnetization \cli{M\_x}, \cli{M\_y},
+\cli{M\_z}, \cli{M\_norm}, \cli{M\_axis} (Section~\ref{sec:magnet})\\
+\cli{pair\_DI.csv} & one row per atom pair: \cli{atom\_i}, \cli{atom\_j} (0-based), elements, distance (bohr),
+\cli{DI}, \cli{DI\_over\_2}, \cli{percent\_deloc\_i/j}, \cli{definition}; for correlated states also
+\cli{DI\_2rdm}, \cli{DI\_muller}, \cli{DI\_1rdm} (Section~\ref{sec:lidi2rdm})\\
+\cli{critical\_point\_properties.csv/.json} & one row per critical point: Table~\ref{tab:cpdesc}, positions in
+bohr and \AA, interaction class and bond-path style\\
+\cli{critical\_points.xyz} & the CPs as an XYZ file (\AA): nuclei with their symbols, Bc, Rc, Cc, Nn for
+bond, ring, cage CPs and non-nuclear attractors\\
+\cli{molecular\_graph.json/.html/.png/.xyz} & nodes, CPs, bond paths (points in bohr), critical rings,
+gradient-path layers; the HTML file is a stand-alone viewer\\
+\cli{laplacian\_cps/laplacian\_cps.json} & per atom: scan radius, seeds, counts by type, and every LCP
+(Chapter~\ref{ch:lapl})\\
+\cli{laplacian\_maps/} & the automatic Laplacian maps (PNG, PDF, data)\\
+\cli{cubes/*.cube} & cube files (Section~\ref{sec:cubes})\\
+\cli{integral\_qc.json}, \cli{flux\_validation.json}, \cli{quadrature\_convergence.json} & quality control\\
+\cli{results\_manifest.json} & every file with its SHA-256 digest, and the final status\\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{The CATRINA plane file (\cli{.cplane.npz})}
+A NumPy \cli{.npz} archive (open it with \cli{numpy.load}):
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\cli{x\_bohr} ($n_x$), \cli{y\_bohr} ($n_y$) & plane coordinates of the grid lines\\
+\cli{grid\_<key>} ($n_y\times n_x$) & one array per field (keys of Table~\ref{tab:fields}), atomic units;
+element $[j,i]$ is the point $\ve o+x_i\hat{\ve u}+y_j\hat{\ve v}$\\
+\cli{meta} & UTF-8 JSON: schema \cli{catrina-plane-v1}, definition, spec, \cli{origin\_bohr}, \cli{u}, \cli{v},
+\cli{normal}, anchors, annotations (nuclei, CPs and bond paths near the plane, in plane coordinates), units,
+molecule, atoms, creation time\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{example}[Reading a plane file in Python]
+\begin{lstlisting}[language=Python]
+import json, numpy as np
+z = np.load("h2o_plane_20261130_133700.cplane.npz")
+meta = json.loads(bytes(z["meta"]).decode())
+o, u, v = (np.array(meta[k]) for k in ("origin_bohr", "u", "v"))
+x, y, lap = z["x_bohr"], z["y_bohr"], z["grid_laplacian"]
+j, i = np.unravel_index(np.argmin(lap), lap.shape)      # most negative Laplacian
+print("min lap", lap[j, i], "at", o + x[i] * u + y[j] * v, "bohr")
+\end{lstlisting}
+\end{example}
+
+\section{CSV exports of planes and cubes}
+Plane CSV: \cli{u\_bohr, v\_bohr, x\_bohr, y\_bohr, z\_bohr, x\_angstrom, y\_angstrom, z\_angstrom} and one
+column per field (\cli{rho (e bohr\^{}-3)}, \ldots), one row per grid point, rows of constant $v$ one after
+the other. Cube CSV: \cli{x\_bohr, y\_bohr, z\_bohr, x\_angstrom, y\_angstrom, z\_angstrom, value}.
+
+\section{Tables}
+CSV files of the Tables window have one header row (\emph{name (unit)}) and full double precision; LaTeX
+files are \cli{booktabs} tables in a \cli{table} environment with caption and label; Markdown files are
+pipe tables.

@@ -1,0 +1,231 @@
+% ==========================================================================================
+\chapter{CATRINA on a cluster}\label{ch:cluster}
+
+On a cluster CATRINA works as a \emph{brain}: it is installed once in your home folder, and from then on
+every calculation is one command that says what to compute and with how many cores and how much memory.
+CATRINA writes the batch script for the scheduler, submits it, and inside the job fixes the cores and the
+memory of every program, copies the inputs to the scratch disk, runs the steps and copies the results back.
+Nothing has to be installed by the administrators, no root access is needed, and neither the Python nor the
+libraries of the cluster are used. There are two ways to work: an input file and a job script, exactly as with
+ORCA (Section~\ref{sec:jobscript}), or \cli{catrina-submit}, which writes and submits the script itself.
+
+\section{CATRINA-cluster: the folder \texttt{catrina-cluster} (once)}\label{sec:portable}
+\cli{CATRINA\_v1.0\_cluster.sh} is a 3~MB file. Run on any x86-64 Linux computer with internet (the login node
+of the cluster if it has internet, as Nibi does, or your own Linux computer), it downloads, as native binaries
+for Linux with glibc~2.17 or newer (\emph{manylinux2014}: CentOS/RHEL~7 and anything later), its own
+Python~3.12 (python-build-standalone), NumPy, SciPy, PySCF, h5py, JAX, Numba, RDKit, matplotlib,
+scikit-image, the Basis Set Exchange library (every basis set, offline), cclib, block2 (DMRG) with Intel MKL
+and the precompiled zquatev, and builds the folder \cli{catrina-cluster/} (about 2.9~GB, a few minutes) with
+CATRINA, one launcher per program in \cli{bin/}, \cli{catrina-env.sh}, a \cli{README.txt} and test files
+(\cli{examples/h2.cin}, \cli{h2\_miztli.sh}, \cli{h2\_nibi.sh}). No graphical interface is included.
+\begin{lstlisting}
+# on the login node (internet needed only now):
+bash CATRINA_v1.0_cluster.sh --dir $HOME/catrina-cluster
+# or on your Linux computer, then upload one file:
+bash CATRINA_v1.0_cluster.sh --pack                    # catrina-cluster/ and catrina-cluster.tar.gz (~0.8 GB)
+scp catrina-cluster.tar.gz user@cluster:
+ssh user@cluster 'tar xzf catrina-cluster.tar.gz'
+# then, on the cluster:
+echo 'source $HOME/catrina-cluster/catrina-env.sh' >> ~/.bashrc
+source $HOME/catrina-cluster/catrina-env.sh
+catrina-pack            # what is installed: Python, glibc, libraries, cores and memory seen
+\end{lstlisting}
+The folder is relocatable (it can live anywhere and be moved). It does not touch \cli{module} environments;
+\cli{catrina-env.sh} only puts its \cli{bin} first on \cli{PATH}. Every program is a small script that starts
+the bundled Python with \cli{-E -s}, so the \cli{PYTHONPATH}, \cli{PYTHONHOME} and user packages of the
+cluster are ignored. \cli{-{}-wheels DIR} keeps the downloaded libraries for an offline rebuild.
+
+\paragraph{What the cluster already has is used.} On a cluster with \cli{module} (Nibi, Miztli and most others)
+the installer first looks at the modules: it loads the newest Python~3.12 (or 3.11, 3.13, 3.10) module and, where
+they exist, \cli{scipy-stack} and \cli{rdkit} (the Alliance clusters), builds a light environment on top of them
+(\cli{catrina-cluster/venv}) and installs only what those modules do not provide (PySCF, Basis Set Exchange,
+block2, zquatev, \ldots; first from the cluster's own wheel collection, then from PyPI). The modules used are
+written in \cli{catrina-cluster/catrina-modules.sh}, which \cli{catrina-env.sh} and every CATRINA program load
+by themselves. Only when no suitable Python module exists (or with \cli{-{}-standalone}, or \cli{-{}-pack} to
+build for another machine) is the self-contained folder with its own Python built. Placeholder packages of a
+cluster (the Alliance installs \cli{rdkit-noinstall} instead of RDKit and asks for \cli{module load}) are
+recognized and replaced.
+
+\section{Running an input with a job script, as with ORCA}\label{sec:jobscript}
+The usual way on Miztli and Nibi: an input file (Chapter~\ref{ch:inputfiles}) and a job script that runs it.
+Nothing is loaded with \cli{module}; the script only sources \cli{catrina-env.sh} and runs
+\cli{catrina h2.cin > h2.log}.
+\begin{lstlisting}
+#!/bin/bash
+# Miztli (LSF):  bsub < h2_miztli.sh
+#BSUB -J h2
+#BSUB -o h2.%J.out
+#BSUB -e h2.%J.err
+#BSUB -n 16
+#BSUB -R "span[ptile=16]"
+#BSUB -M 64000        # 64 GB per node (in MB)
+#BSUB -q q_htc
+#BSUB -wa USR1        # 5 minutes before the time limit CATRINA saves and stops cleanly
+#BSUB -wt 5
+cd $LS_SUBCWD
+source $HOME/catrina-cluster/catrina-env.sh
+export CATRINA_NPROCS=16
+export CATRINA_MEMORY=57GB                   # LSF does not tell the memory: ~90 % of -M
+exec catrina h2.cin > h2.log
+\end{lstlisting}
+\begin{lstlisting}
+#!/bin/bash
+# Nibi (Slurm):  sbatch h2_nibi.sh
+#SBATCH --job-name=h2
+#SBATCH --account=def-yourpi
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=64G
+#SBATCH --time=12:00:00
+#SBATCH --output=h2.%j.out
+#SBATCH --error=h2.%j.err
+#SBATCH --signal=B:USR1@300
+cd $SLURM_SUBMIT_DIR
+source $HOME/catrina-cluster/catrina-env.sh
+exec catrina h2.cin > h2.log                 # cores and memory come from Slurm
+\end{lstlisting}
+\noindent Both scripts are in \cli{catrina-cluster/examples}. Both ran with the test schedulers of
+\cli{tests/fake\_scheduler} (the H$_2$ input: PBE0 optimization, CCSD(T)/DKH2 and MP2 natural orbitals) from a
+\cli{catrina-cluster} built by the installer and unpacked into another folder. On 11 December 2026 the Miztli
+script ran the H$_2$ input on a compute node (\cli{q\_residual}, 8 cores) and terminated normally in 56~s; the
+Nibi job was waiting in the queue when this manual was built.
+
+While the job runs, \cli{h2.log} and the files of every step are written in the folder where the job was
+submitted, line by line as the calculation produces them: follow it with \cli{tail -f h2.log}, as with ORCA.
+
+\section{Cores and memory of a calculation}\label{sec:resources}
+Every CATRINA program accepts
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\cli{-{}-nprocs N} (or \cli{-{}-cores N}) & cores for the whole run\\
+\cli{-{}-memory 16GB} (or \cli{-{}-ram 16GB}) & memory for the whole run (MB, GB, TB)\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent The cores set the threads of PySCF, BLAS/MKL/OpenBLAS, Numba and the number of QTAIM workers; the
+memory sets PySCF's \cli{max\_memory} (85\,\%), the QTAIM memory guard and the memory of the correlated
+methods. When the options are not given, CATRINA takes, in this order, the variables
+\cli{CATRINA\_NPROCS} / \cli{CATRINA\_MEMORY}, then what the scheduler granted to the job (Slurm
+\cli{SLURM\_CPUS\_PER\_TASK}, \cli{SLURM\_MEM\_PER\_NODE}, \cli{SLURM\_MEM\_PER\_CPU}; LSF
+\cli{LSB\_DJOB\_NUMPROC}; PBS \cli{PBS\_NP}, \cli{NCPUS}; SGE \cli{NSLOTS}), then the CPUs that the process
+may use (affinity and cgroup limits) and the memory of the machine. It never uses more than the machine
+has. The first lines of every log say what was used and why, e.g.
+\begin{lstlisting}
+Resources: 8 cores, 30 GB (cores: slurm allocation; memory: slurm allocation)
+\end{lstlisting}
+In the interface the same two numbers are \ui{Cores} and \ui{RAM} in the \ui{Other} tab of
+\ui{Run QTAIM} (\emph{automatic} = take them from the machine or the job).
+
+\section{One command per calculation, or an input file}\label{sec:submit}
+An input file (Chapter~\ref{ch:inputfiles}) is submitted as it is; cores and memory come from
+\cli{\%pal}/\cli{\%maxcore}, and the job from a \cli{\%cluster} block (\cli{cluster account queue time email}),
+unless the command line says otherwise:
+\begin{lstlisting}
+catrina-submit h2.cin
+catrina-submit h2.cin --cluster nibi --account def-myprof --time 48:00:00
+\end{lstlisting}
+Files that the input names (\cli{* xyzfile}, \cli{\%moinp}, basis files, point charges, FDE environments) are
+copied to the scratch disk with it.
+\cli{catrina-submit} takes the resources and, after \cli{-{}-}, the CATRINA command to run:
+\begin{lstlisting}
+# Nibi (Alliance Canada, Slurm): the account is required
+catrina-submit --cluster nibi --account def-myprof --cores 32 --memory 120GB --time 24:00:00 \
+    -- catrina-engine al3.gbw --post-hf gccsd
+
+# Miztli (UNAM, LSF): a queue is required
+catrina-submit --cluster miztli --queue q_hpc --cores 32 --memory 120GB --time 72:00:00 \
+    -- catrina-engine al3.gbw --post-hf gccsd
+
+# any Slurm, LSF or PBS cluster
+catrina-submit --cluster slurm --partition compute --cores 16 --memory-per-core 4GB --time 12:00:00 \
+    -- catrina-scf h2o.xyz --method dks --xc pbe0 --basis dyall-v2z --nmr
+\end{lstlisting}
+\noindent The command writes a small job card \cli{<name>.cjob} and a batch script \cli{<name>.job.sh},
+checks both (the program exists, every option is accepted by that program, every input file exists, the
+account or the queue is there when the cluster needs it), submits the script and prints the job number.
+The input files named in the command are found automatically; others are added with \cli{-{}-files}.
+Several steps in one job are written one per line in a plain bash file and given instead of the command:
+\begin{lstlisting}
+cat > steps.sh <<'EOF'
+catrina-scf al3.xyz --method dhf --basis dyall-v2z --charge 0 --spin 1
+catrina-engine al3_dhf.chk --post-hf gccsd
+catrina-sum al3_catrina_v1.0.0_artifacts
+EOF
+catrina-submit --cluster nibi --account def-myprof --cores 32 --memory 120GB --time 48:00:00 -- steps.sh
+\end{lstlisting}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\textbf{Option} & \textbf{Meaning}\\
+\midrule
+\cli{-{}-cluster} & \cli{nibi}, \cli{miztli}, \cli{slurm}, \cli{lsf}, \cli{pbs} or \cli{local} (run here)\\
+\cli{-{}-account} & Slurm/PBS account; on the Alliance clusters \cli{def-<PI>}, \cli{rrg-\ldots}\\
+\cli{-{}-queue}, \cli{-{}-partition} & LSF/PBS queue or Slurm partition\\
+\cli{-{}-cores}, \cli{-{}-memory}, \cli{-{}-memory-per-core} & resources of the job (all in one node)\\
+\cli{-{}-time} & time limit, \cli{hh:mm:ss} or \cli{d-hh:mm:ss}\\
+\cli{-{}-name}, \cli{-{}-email} & job name; e-mail when the job ends\\
+\cli{-{}-files} & extra files to copy to the scratch disk\\
+\cli{-{}-dry-run} & write and check the script, do not submit\\
+\cli{-{}-check} & only check\\
+\cli{-{}-local} & run the job now on this computer (tests)\\
+\cli{<name>.cjob -{}-status} & state of the job (\cli{squeue}/\cli{sacct}, \cli{bjobs}, \cli{qstat})\\
+\cli{<name>.cjob -{}-cancel} & cancel it (\cli{scancel}, \cli{bkill}, \cli{qdel})\\
+\cli{-{}-remote user@host:folder} & from your computer: copy with \cli{scp}, submit there with \cli{ssh}\\
+\cli{<name>.cjob -{}-fetch} & bring the results of a \cli{-{}-remote} job back (\cli{rsync} or \cli{scp})\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{What the batch script does.} It asks for a warning signal five minutes before the time limit;
+when it arrives CATRINA stops the running program, copies everything back and the job can simply be submitted
+again to continue (Section~\ref{sec:cchk}).
+For Slurm it requests \cli{-{}-nodes=1 -{}-ntasks=1 -{}-cpus-per-task=N -{}-mem=M} (or
+\cli{-{}-mem-per-cpu}) and \cli{-{}-time}, plus \cli{-{}-account}, \cli{-{}-partition} and
+\cli{-{}-mail-type=END} when given; for LSF \cli{-n N -R "span[hosts=1]" -W} and the queue; for PBS
+\cli{-l select=1:ncpus=N:mem=M}. The memory is always written explicitly, because Nibi otherwise gives
+only 256~MB per core. Inside the job it exports \cli{CATRINA\_NPROCS} and \cli{CATRINA\_MEMORY} (90\,\% of
+the requested memory, to leave room for the operating system), switches the interface and the pictures to
+off-screen mode, and calls \cli{catrina-run}, which copies the inputs to
+\cli{<scratch>/catrina\_jobs/<name>\_<job>} (\cli{\$SCRATCH} on Nibi, \cli{\$TMPU} on Miztli, where jobs
+may only write), runs the steps, writes each step's output to \cli{<name>.stepNN.out}, stops at the first
+step that fails, and copies everything back next to the card with a summary \cli{<name>.catrina\_job.log}.
+
+\paragraph{Job cards.}
+For long lists of calculations a card can be written by hand and submitted with
+\cli{catrina-submit job.cjob}; \cli{catrina-submit -{}-example} prints one. Its blocks are \cli{\%job}
+(the options above: \cli{cluster}, \cli{account}, \cli{queue}, \cli{cores}, \cli{memory},
+\cli{memory\_per\_core}, \cli{time}, \cli{name}, \cli{email}, \cli{scratch}), \cli{\%files} (inputs),
+\cli{\%setup} (shell lines run first, e.g. \cli{module load}) and \cli{\%run} (one CATRINA command per
+line). \cli{end} after a block is optional.
+
+\section{The window ``CATRINA on a cluster''}\label{sec:clusterwindow}
+\ui{Run \textrightarrow{} CATRINA on a cluster (commands)\ldots}, and the button \ui{Send to a cluster\ldots}
+of \ui{Run QTAIM}, open a window that writes every command for you. Choose the cluster, your login
+(\cli{user@host}; empty if you are already on the cluster), the folders, the account or queue, cores, RAM
+and time, the input file, and tick any calculations of the list, which contains \emph{every} calculation of
+CATRINA (SCF, relativistic, Dirac properties, geometry, spectra, properties, analyses, IQA, environments,
+dynamics, QTAIM runs, maps, tools) and, when it is opened from \ui{Run QTAIM}, the QTAIM run exactly as it
+is configured there. The window shows a bash recipe: (1)~install once, (2)~copy the input, (3)~one
+\cli{catrina-submit} line per calculation with your cores and memory, (4)~watch the jobs, (5)~bring the
+results back. \ui{Copy} and \ui{Save as .sh} keep it; \ui{Submit now} runs steps 2--3 directly, on this
+computer when it has the scheduler, or through \cli{ssh} when a login is given.
+
+\section{What has and has not been tested}
+The commands, scripts and resource handling were tested on a Linux computer with test versions of
+\cli{sbatch}, \cli{squeue}, \cli{bsub} and \cli{bjobs} that run the job at once with the environment
+variables of Slurm and LSF (\cli{tests/fake\_scheduler}), and the folder built by CATRINA-cluster was unpacked elsewhere and run in an
+empty environment (no \cli{PYTHONPATH}, no Python of the system). They have not yet been run on Nibi
+or Miztli themselves, nor through a real \cli{ssh} connection, nor on a system with glibc as old as~2.17.
+For LSF the memory is requested per core with \cli{-R "rusage[mem=\ldots]"}; Miztli's public guide does not
+document a memory directive, so there CATRINA also limits itself (\cli{CATRINA\_MEMORY}) and the queue and node
+type decide the memory available; if Miztli moves to Slurm, use \cli{-{}-cluster slurm}.
+
+\section{The log files}
+Every CATRINA log now begins with a banner in the spirit of Gaussian and ORCA: the Catrina, the name in
+block letters, the version, the build and the program, the references to cite for that program, and the
+computer, cores, memory limit and batch job. Sections are framed titles, and the log ends with
+\cli{CATRINA TERMINATED NORMALLY} (or \cli{\ldots WITH ERRORS}) and the total run time, so
+\cli{grep "TERMINATED NORMALLY" *.log} checks a whole campaign.

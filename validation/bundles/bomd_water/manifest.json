@@ -1,0 +1,78 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "bomd_water",
+ "created": "2026-12-03T22:12:27.600547+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 23.45,
+ "status": "PASS",
+ "system": "H2O STO-3G RHF, 5 steps of 10 au",
+ "observable": "trajectory and energy conservation",
+ "independence": "E2: shares libcint and basis; finite-difference vs analytic gradients",
+ "comparisons": [
+  {
+   "name": "max|dx| frame 0",
+   "value": 0.0,
+   "reference": 0.0,
+   "tol": 1e-07,
+   "unit": "bohr",
+   "abs_error": 0.0,
+   "pass": true
+  },
+  {
+   "name": "max|dx| frame 1",
+   "value": 3.988872565585666e-09,
+   "reference": 0.0,
+   "tol": 1e-07,
+   "unit": "bohr",
+   "abs_error": 3.988872565585666e-09,
+   "pass": true
+  },
+  {
+   "name": "max|dx| frame 2",
+   "value": 1.5813834020050876e-08,
+   "reference": 0.0,
+   "tol": 1e-07,
+   "unit": "bohr",
+   "abs_error": 1.5813834020050876e-08,
+   "pass": true
+  },
+  {
+   "name": "max|dx| frame 3",
+   "value": 3.5064405823348466e-08,
+   "reference": 0.0,
+   "tol": 1e-07,
+   "unit": "bohr",
+   "abs_error": 3.5064405823348466e-08,
+   "pass": true
+  },
+  {
+   "name": "max|dx| frame 4",
+   "value": 6.10539161449708e-08,
+   "reference": 0.0,
+   "tol": 1e-07,
+   "unit": "bohr",
+   "abs_error": 6.10539161449708e-08,
+   "pass": true
+  },
+  {
+   "name": "max|dx| frame 5",
+   "value": 9.288399227536104e-08,
+   "reference": 0.0,
+   "tol": 1e-07,
+   "unit": "bohr",
+   "abs_error": 9.288399227536104e-08,
+   "pass": true
+  },
+  {
+   "name": "Etot drift",
+   "value": 1.5311665620743042e-05,
+   "reference": 0.0,
+   "tol": 2e-05,
+   "unit": "Eh",
+   "abs_error": 1.5311665620743042e-05,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

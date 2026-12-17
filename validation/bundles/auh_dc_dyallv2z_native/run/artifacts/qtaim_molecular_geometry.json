@@ -1,0 +1,44 @@
+{
+  "bbox_center": [
+    0.0,
+    0.0,
+    1.439971306964837
+  ],
+  "bbox_diagonal": 2.879942613929674,
+  "bbox_max": [
+    0.0,
+    0.0,
+    2.879942613929674
+  ],
+  "bbox_min": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "bbox_span_xyz": [
+    0.0,
+    0.0,
+    2.879942613929674
+  ],
+  "coords_bohr": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      2.879942613929674
+    ]
+  ],
+  "natm": 2,
+  "orca_frame_contract": {
+    "production_geometry_mutated": false,
+    "production_geometry_source": "orca_2json Molecule.Atoms / GBW serialized geometry",
+    "role": "provenance_only",
+    "selection_by_overlap_improvement": false,
+    "status": "FORENSIC_ONLY"
+  },
+  "schema": "qtaim-molecular-geometry-binding-v1"
+}

@@ -1,0 +1,87 @@
+{
+  "density_hash": "fd164385000fac74ee28477134fef3777462697a82d244b1f27f009012d96bd6",
+  "electron_number_2c": 79.9999999999995,
+  "electron_number_4c": 80.00000000000023,
+  "hermiticity_2c": 0.0,
+  "hermiticity_4c": 0.0,
+  "idempotency_4c": 8.378077498399047e-14,
+  "manifest": {
+    "U_hash": "1a06d7d852bb5d714a969b0432e3bbeac437aca823f976724f73534240e027d8",
+    "cache_identity": "058ee2f6a1f86d5429f09b8ee4c687de093401353fc8eb12d87d97fca2e20433",
+    "cache_schema": "qtaim-authoritative-positive-energy-input-v2",
+    "dcb_interaction": "coulomb",
+    "density_contract_revision": "physical-4c-charge-density-v1",
+    "density_definition": "Re(Psi^dagger D4 Psi)",
+    "density_picture_change_mode": "reconstructed_4c_physical_density",
+    "dm2_hash": "e02e27d235c0b0ed43ac66ca49b8c0efe99f43ac83f2b972edcf172b3f75cb1c",
+    "dm4_hash": "fd164385000fac74ee28477134fef3777462697a82d244b1f27f009012d96bd6",
+    "electron_error_2c": 4.973799150320701e-13,
+    "electron_error_4c": 2.5579538487363607e-13,
+    "files": {
+      "projection_diagnostics": "projection_diagnostics.json",
+      "state": "authoritative_positive_energy_density.npz"
+    },
+    "hashes": {
+      "R": "bbad2d436cc056d2c218bb39010c2b20e5f6685209d0c123742af64be22cee8a",
+      "S2": "d29a1d26b0104b62d292dd414b1f3614eaeee0586105a6796d049ceeefebfd36",
+      "S4": "a8dcb3f3e4f52308600358b202459aa635a2d6c4f3c306678c972bfe4f11dfd2",
+      "U": "1a06d7d852bb5d714a969b0432e3bbeac437aca823f976724f73534240e027d8",
+      "X": "930c8ca59edb26b6e0057336317cdf0606862eb9945bd1d158d5c106f4f2d91b",
+      "contraction": "ef2c78044c2472a4e527633c6763ece4e5c6ce178a32354d37b0610bac44936b",
+      "dm2": "e02e27d235c0b0ed43ac66ca49b8c0efe99f43ac83f2b972edcf172b3f75cb1c",
+      "dm4": "fd164385000fac74ee28477134fef3777462697a82d244b1f27f009012d96bd6"
+    },
+    "hermiticity_error_2c": 0.0,
+    "hermiticity_error_4c": 0.0,
+    "idempotency_error_4c": 8.378077498399047e-14,
+    "legacy_hash_repair_reason": "array_hash_mismatch_but_matrix_invariants_pass",
+    "legacy_hash_repaired": true,
+    "matrix_shapes": {
+      "R": [
+        426,
+        426
+      ],
+      "S2": [
+        426,
+        426
+      ],
+      "S4": [
+        852,
+        852
+      ],
+      "U": [
+        852,
+        426
+      ],
+      "X": [
+        426,
+        426
+      ],
+      "contraction": [
+        426,
+        426
+      ],
+      "dm2": [
+        426,
+        426
+      ],
+      "dm4": [
+        852,
+        852
+      ]
+    },
+    "metric_error": 1.3047048533904961e-14,
+    "molecule_fingerprint": "586cb15f7eb18b706c3a3673a6f6e00bfb717a3e0e4a7928b15a3b0120e50cb5",
+    "nao_u": 213,
+    "numpy_version": "2.5.3",
+    "parent_dcb_cache_identity": "72379a23f8eb8d5d11bf7ff38f2fc59462641628fda9e3a104c9b4fdb2b9c030",
+    "pyscf_version": "2.15.0",
+    "qtaim_script_version_at_creation": "118.2.2",
+    "reuse_policy": "independent_of_qtaim_motor_version_when_x2c_signature_matches",
+    "schema": "qtaim-authoritative-positive-energy-input-v2",
+    "scipy_version": "1.18.1",
+    "x2c_engine_source_signature": "542c093b0b091d547a854e0febf456e459cb8b84a8eb0cadfc075dba5ac46028"
+  },
+  "projection_reloaded": true,
+  "status": "PASS"
+}

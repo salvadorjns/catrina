@@ -1,0 +1,18 @@
+{
+ "id": "gtensor-li",
+ "command": "catrina-scf li.xyz --basis 6-31G --method dhf --multiplicity 2 --gtensor",
+ "returncode": 0,
+ "seconds": 0.7,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native 4c DHF it   1 E = -14.837122352022 |g| = 3.09e+02",
+  "   ... 5 more SCF iterations ...",
+  "native 4c DHF it   7 E = -7.432038250275 |g| = 8.69e-09",
+  "g tensor principal values: 2.0000027, 2.0000027, 2.0000042",
+  "E = -7.432038250275 Eh  converged=True  -> li_dhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "li_dhf_scf.json"
+ ]
+}

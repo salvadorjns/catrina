@@ -1,0 +1,18 @@
+#!/bin/bash
+# Fake Slurm sbatch for the CATRINA tests: runs the job script at once with the variables Slurm would set.
+script="$1"; dir="$PWD"
+cpus=$(sed -n 's/^#SBATCH --cpus-per-task=\([0-9]*\).*/\1/p' "$script" | head -1)
+mem=$(sed -n 's/^#SBATCH --mem=\([0-9]*\)M.*/\1/p' "$script" | head -1)
+id=$((RANDOM + 10000))
+out=$(sed -n 's/^#SBATCH --output=\(.*\)/\1/p' "$script" | head -1); out=${out//%j/$id}
+err=$(sed -n 's/^#SBATCH --error=\(.*\)/\1/p' "$script" | head -1); err=${err//%j/$id}
+echo "Submitted batch job $id"
+env SLURM_JOB_ID=$id SLURM_CPUS_PER_TASK=${cpus:-1} SLURM_NTASKS=1 SLURM_MEM_PER_NODE=${mem:-1024} \
+    SLURM_SUBMIT_DIR="$dir" bash "$script" > "$dir/${out:-slurm-$id.out}" 2> "$dir/${err:-slurm-$id.err}" &
+pid=$!
+if [ -n "${FAKE_SLURM_SIGNAL_AFTER:-}" ]; then
+    # simulate the time limit: Slurm's --signal=B:USR1 reaches the batch shell (here: the exec'ed runner)
+    ( sleep "$FAKE_SLURM_SIGNAL_AFTER"; kill -USR1 $pid 2>/dev/null ) &
+fi
+wait $pid
+echo "$id $?" >> "$dir/.fake_sbatch_jobs"

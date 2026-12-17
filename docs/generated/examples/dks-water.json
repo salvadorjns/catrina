@@ -1,0 +1,17 @@
+{
+ "id": "dks-water",
+ "command": "catrina-scf h2o.xyz --basis 6-31G --method dks --xc b3lyp",
+ "returncode": 0,
+ "seconds": 4.3,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native 4c DKS b3lyp it   1 E = -152.119398322939 |g| = 9.75e+02",
+  "   ... 7 more SCF iterations ...",
+  "native 4c DKS b3lyp it   9 E = -76.439814839321 |g| = 5.41e-09",
+  "E = -76.439814839321 Eh  converged=True  -> h2o_dks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_dks_scf.json"
+ ]
+}

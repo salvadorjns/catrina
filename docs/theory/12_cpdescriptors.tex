@@ -1,0 +1,93 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Descriptors of the critical points and of the bonds}\label{ch:cpdesc}
+At every critical point CATRINA evaluates, in one call of the density field, the quantities of
+Table~\ref{tab:cpdesc} (file \cli{critical\_point\_properties.csv}, Selection panel, Tables window).
+
+\begin{table}[h]\centering\small
+\caption{Descriptors at a critical point $\ve r_c$ (atomic units).}\label{tab:cpdesc}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+Symbol & column & definition and use\\
+\midrule
+$\rho$ & \cli{rho} & density; at a BCP it grows with the bond order (C--C 0.24, C=C 0.33, C$\equiv$C 0.39 au)\\
+$\rho_L$, $\rho_S$ & \cli{rho\_large/small\_component} & the two parts of Eq.~\eqref{eq:rho4c}\\
+$\nabla^2\rho$ & \cli{laplacian} & $\lambda_1+\lambda_2+\lambda_3$; sign: concentration ($<0$) or depletion ($>0$)\\
+$\lambda_{1,2,3}$, $\ve e_{1,2,3}$ & \cli{eigenvalues}, \cli{eigenvectors\_columns} & curvatures and principal axes\\
+$\varepsilon$ & \cli{ellipticity} & $\lambda_1/\lambda_2-1$ ($|\lambda_1|\ge|\lambda_2|$): anisotropy of the density across the bond\\
+$|\lambda_1|/\lambda_3$ & \cli{lambda1\_over\_lambda3} & perpendicular contraction over parallel depletion: $>1$ shared, $\ll1$ closed shell\\
+$G$, $K$, $t_D$ & \cli{G\_lagrangian\_kinetic}, \ldots & kinetic energy densities (Section~\ref{sec:virial})\\
+$V$, $H$ & \cli{V\_potential\_local\_virial\_NR}, \cli{H\_total\_energy\_\ldots} & $V=\frac14\nabla^2\rho-2G$, $H=G+V$\\
+$|V|/G$, $G/\rho$, $H/\rho$ & & ratios used to classify interactions\\
+$R_{\rm bp}$, $R_{AB}$ & \cli{bond\_path\_length\_bohr}, \ldots & Section~\ref{sec:bondpaths}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Ellipticity}
+The two negative curvatures at a BCP measure how fast the density falls off perpendicular to the bond
+in the two principal directions $\ve e_1$, $\ve e_2$. Their ratio,
+\begin{equation}
+\varepsilon=\frac{\lambda_1}{\lambda_2}-1\ge0,
+\end{equation}
+is zero for a cylindrical bond ($\sigma$ single bonds, triple bonds) and grows with $\pi$ character
+(ethane 0.0, benzene 0.23, ethylene 0.30--0.45 depending on the basis) \cite{bader1990}; $\ve e_2$ (the
+direction of the \emph{softer} curvature) points along the $\pi$ cloud. A large ellipticity in a
+strained ring signals structural instability (the BCP is close to an RCP).
+
+\begin{example}[Ellipticity of the O--H bond]
+$\lambda_1=-1.901544$, $\lambda_2=-1.854980$: $\varepsilon=1.901544/1.854980-1=0.0251$. The bond is
+almost cylindrical; the small anisotropy follows the plane of the molecule.
+\end{example}
+
+\section{Classifying interactions}\label{sec:classify}
+Bader and Essén distinguished \emph{shared-shell} interactions ($\nabla^2\rho<0$ at the BCP: charge
+concentrated between the nuclei, covalent bonds) from \emph{closed-shell} ones ($\nabla^2\rho>0$: charge
+depleted between the nuclei and concentrated in each atom: ionic bonds, hydrogen bonds, van der Waals
+contacts). Bonds to heavy atoms and polar or dative bonds often have $\nabla^2\rho>0$ although they are
+partly covalent; Cremer and Kraka's criterion $H<0$ \cite{cremer1984} and Espinosa's ratio $|V|/G$
+\cite{espinosa2002} resolve this intermediate region. CATRINA classifies every BCP as follows (column
+\cli{interaction\_class}; the rule is applied in this order):
+\begin{enumerate}[nosep]
+\item a bond to a non-nuclear attractor: \emph{non-nuclear attractor bond};
+\item $\nabla^2\rho<0$: \emph{shared shell (covalent)};
+\item an H$\cdots$X bond path ($X\in\{$N, O, F, P, S, Cl, Se, Br, Te, I$\}$) with
+$0.002\le\rho\le0.05$~au (Koch--Popelier ranges, widened to strong H bonds \cite{koch1995}):
+\emph{hydrogen bond};
+\item $H<0$ ($1<|V|/G<2$): \emph{intermediate (polar / dative / metal--ligand)};
+\item $\rho<0.05$: \emph{weak closed shell} (H$\cdots$H, halogen contacts, dispersion);
+\item otherwise: \emph{closed shell (ionic)}.
+\end{enumerate}
+Hydrogen bonds and weak closed-shell contacts are drawn with dashed bond paths.
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}
+\begin{axis}[width=11cm,height=6cm,xmin=0,xmax=4,ymin=-1,ymax=1,axis lines=middle,
+  xlabel={$|V|/G$},ylabel={$H/\rho$},ticks=none,xlabel style={at={(1,0.5)},anchor=west},clip=false]
+\fill[bcpgreen!14] (axis cs:2,-1) rectangle (axis cs:4,1);
+\fill[marigold!14] (axis cs:1,-1) rectangle (axis cs:2,1);
+\fill[cdcyan!14] (axis cs:0,-1) rectangle (axis cs:1,1);
+\draw[dashed] (axis cs:1,-1)--(axis cs:1,1); \draw[dashed] (axis cs:2,-1)--(axis cs:2,1);
+\node[align=center,font=\scriptsize] at (axis cs:0.5,0.6) {closed shell\\ $\nabla^2\rho>0$, $H>0$\\ ionic, H bond, vdW};
+\node[align=center,font=\scriptsize] at (axis cs:1.5,0.6) {intermediate\\ $\nabla^2\rho>0$, $H<0$\\ polar, dative, M--L};
+\node[align=center,font=\scriptsize] at (axis cs:3,0.6) {shared shell\\ $\nabla^2\rho<0$, $H<0$\\ covalent};
+\node[font=\scriptsize,below] at (axis cs:1,-1) {1}; \node[font=\scriptsize,below] at (axis cs:2,-1) {2};
+\draw[thick,ink] plot[domain=0:4,samples=40] (axis cs:\x,{(1-\x)/(1+0.3*\x)*0.7});
+\end{axis}
+\end{tikzpicture}
+\caption{The regions of Espinosa's classification. $|V|/G=1$ is $H=0$; $|V|/G=2$ is $\nabla^2\rho=0$
+(from $V=\frac14\nabla^2\rho-2G$). The curve is schematic.}\label{fig:espinosa}
+\end{figure}
+
+\begin{example}[Classifying the O--H bond]
+$\nabla^2\rho=-2.37<0$: shared shell (covalent), as \cli{interaction\_class} says. Also $H=-0.661<0$,
+$|V|/G=10.5\gg2$, $|\lambda_1|/\lambda_3=1.37>1$, $G/\rho=0.19<1$: every indicator agrees. For a hydrogen
+bond of the water dimer one expects $\rho\approx0.02$--$0.03$, $\nabla^2\rho\approx+0.1$, $H\approx0$
+and $|V|/G\approx1$.
+\end{example}
+
+\begin{warn}[Indicators, not definitions]
+The classification uses local values at one point; it never changes a QTAIM quantity. Interactions of
+heavy atoms with diffuse valence shells (Au--Au, Hg--Hg, metal--ligand) often fall in the intermediate
+region; read them together with the delocalization index $\delta(A,B)$, which counts the shared
+electron pairs.
+\end{warn}

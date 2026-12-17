@@ -1,0 +1,169 @@
+{
+  "ao_order": "container order (p: z,x,y; l>=2: m=0,+1,-1,...); coordinates in bohr",
+  "basis": {
+    "bse_library_version": "0.12",
+    "elements": {
+      "Au": {
+        "Z": 79,
+        "basis": "dyall-v2z",
+        "bse_data_version": "1",
+        "family": "dyall",
+        "function_types": [
+          "gto",
+          "gto_spherical"
+        ],
+        "lmax": 3,
+        "n_shells": 64,
+        "references": [
+          {
+            "authors": [
+              "Dyall, Kenneth G."
+            ],
+            "doi": "10.1007/s00214-004-0607-y",
+            "journal": "Theor. Chem. Acc.",
+            "key": "dyall2004a",
+            "pages": "403--409",
+            "title": "Relativistic double-zeta, triple-zeta, and quadruple-zeta basis sets for the 5d elements Hf\u2013Hg",
+            "volume": "112",
+            "year": "2004"
+          },
+          {
+            "authors": [
+              "Dyall, Kenneth G."
+            ],
+            "doi": "10.1007/s00214-009-0717-7",
+            "journal": "Theor. Chem. Acc.",
+            "key": "dyall2010a",
+            "pages": "97--100",
+            "title": "Revised relativistic basis sets for the 5d elements Hf\u2013Hg",
+            "volume": "125",
+            "year": "2010"
+          },
+          {
+            "authors": [
+              "Dyall, Kenneth G."
+            ],
+            "doi": "10.5281/zenodo.7574629",
+            "journal": null,
+            "key": "dyall2023b",
+            "pages": null,
+            "title": "Dyall dz, tz, and qz basis sets for relativistic electronic structure calculations",
+            "volume": null,
+            "year": "2023"
+          }
+        ],
+        "role": "orbital",
+        "sha256": "743e24b8aa5e4fc88cf588b2ecbc08b3a252b9e1789222738c28476f220212a6",
+        "uncontracted": false
+      },
+      "H": {
+        "Z": 1,
+        "basis": "dyall-v2z",
+        "bse_data_version": "1",
+        "family": "dyall",
+        "function_types": [
+          "gto",
+          "gto_spherical"
+        ],
+        "lmax": 1,
+        "n_shells": 7,
+        "references": [
+          {
+            "authors": [
+              "Dyall, Kenneth G."
+            ],
+            "doi": "10.1007/s00214-012-1172-4",
+            "journal": "Theor. Chem. Acc.",
+            "key": "dyall2012a",
+            "pages": "1172",
+            "title": "Relativistic double-zeta, triple-zeta, and quadruple-zeta basis sets for the 7p elements, with atomic and molecular applications",
+            "volume": "131",
+            "year": "2012"
+          },
+          {
+            "authors": [
+              "Dyall, Kenneth G."
+            ],
+            "doi": "10.5281/zenodo.7574629",
+            "journal": null,
+            "key": "dyall2023b",
+            "pages": null,
+            "title": "Dyall dz, tz, and qz basis sets for relativistic electronic structure calculations",
+            "volume": null,
+            "year": "2023"
+          }
+        ],
+        "role": "orbital",
+        "sha256": "925c8601f0f81c012245f49b751d6156200008f632e86f98d8598f054ce9f0f1",
+        "uncontracted": false
+      }
+    },
+    "license_library": "BSD-3-Clause",
+    "provider": "Basis Set Exchange (MolSSI), offline library",
+    "spec": "dyall-v2z"
+  },
+  "created": "2026-12-03T20:08:49-0600",
+  "molecule": {
+    "charge": 0,
+    "coords_bohr": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.879942613929674
+      ]
+    ],
+    "geometry_sha256": "73fd691bee6516df81f5b74a83fff355b9dc035d0afdc994298268189667c0ad",
+    "mass_numbers": {},
+    "multiplicity": 1,
+    "schema": "catrina-molecule-v1",
+    "source": "auh.xyz (sha256 ddf9327bd30eb426)",
+    "symbols": [
+      "Au",
+      "H"
+    ],
+    "title": "AuH, r=1.524 A (exp. re)"
+  },
+  "nuclear_model_target": [
+    {
+      "Z": 79,
+      "atom": 0,
+      "label": "Au",
+      "mass_number": 197,
+      "model": "gaussian",
+      "r_rms_fm": 5.43438961722746,
+      "reference": "Visscher & Dyall, At. Data Nucl. Data Tables 67, 207 (1997)",
+      "zeta_bohr-2": 142230273.06749776
+    },
+    {
+      "Z": 1,
+      "atom": 1,
+      "label": "H",
+      "mass_number": 1,
+      "model": "gaussian",
+      "r_rms_fm": 1.406,
+      "reference": "Visscher & Dyall, At. Data Nucl. Data Tables 67, 207 (1997)",
+      "zeta_bohr-2": 2124823917.0513487
+    }
+  ],
+  "reference_scf": {
+    "conv_tol": 1e-10,
+    "converged": true,
+    "energy_hartree": -17865.893721148386,
+    "hamiltonian": "nonrelativistic (Schroedinger), point nucleus",
+    "method": "RHF",
+    "role": "starting guess and audit reference of the 4c DHF calculation only",
+    "seconds": 27.95427398099946
+  },
+  "schema": "catrina-native-source-v1",
+  "software": {
+    "numpy": "2.5.3",
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "pyscf": "2.15.0",
+    "python": "3.13.18"
+  }
+}

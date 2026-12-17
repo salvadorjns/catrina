@@ -1,0 +1,171 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Atomic properties}\label{ch:atomic}
+An atomic property is the integral of a property density over the atomic basin $\Omega$
+(Chapter~\ref{ch:basins}). Because the basins are bounded by zero-flux surfaces, the atomic values
+of an additive property add up to the molecular value, and the atom is a proper open quantum
+system \cite{bader1990}. Every value below is in \cli{atomic\_properties.csv} and can be tabulated in
+the Tables window; the worked numbers are those of water (Example~\ref{ex:water-geometry}).
+
+\section{Population and charge}\label{sec:charges}
+\begin{equation}
+N(\Omega)=\int_\Omega\rho(\ve r)\dd\ve r,\qquad q(\Omega)=Z_\Omega-N(\Omega).
+\end{equation}
+
+\begin{note}[Which charges are these? QTAIM charges --- not Hirshfeld, not Mulliken]
+CATRINA's atomic charges are \textbf{QTAIM (Bader) charges}: the nuclear charge minus the number of
+electrons integrated over the atomic basin bounded by zero-flux surfaces of the gradient of the
+\emph{relativistic four-component} density. No basis function is assigned to an atom and no reference
+(promolecule) density is used. They are \emph{not}:
+\begin{description}[nosep,style=nextline]
+\item[Mulliken / Löwdin \cite{mulliken1955}] which divide the basis-function populations
+$(DS)_{\mu\mu}$ between atoms by the centre of each function; they depend strongly on the basis set and
+have no basis-set limit;
+\item[Hirshfeld \cite{hirshfeld1977}] which share the density at every point between the atoms in
+proportion to the densities of free (spherical) atoms: $w_A(\ve r)=\rho_A^0(\ve r)/\sum_B\rho_B^0(\ve r)$;
+the atoms overlap and the charges are small;
+\item[CM5 \cite{marenich2012}] Hirshfeld charges corrected empirically to reproduce dipole moments;
+\item[NPA \cite{reed1985}] natural population analysis, from orthogonalized natural atomic orbitals.
+\end{description}
+QTAIM charges are exact properties of the density, change little with the basis set once it is
+adequate, add up to the molecular charge, and are larger in magnitude than the other schemes because
+the atoms do not overlap.
+\end{note}
+
+\begin{example}[The charges of water]
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+& O1 & H2 & H3\\
+\midrule
+$N(\Omega)$ ($e$) & 9.255331 & 0.372333 & 0.372337\\
+$q(\Omega)=Z-N$ ($e$) & $-1.255331$ & $+0.627667$ & $+0.627663$\\
+\bottomrule
+\end{tabular}
+\end{center}
+$\sum q=-5\times10^{-7}\,e$. For comparison, typical values for water near this level of theory are
+$q_{\rm O}\approx-0.3$ (Hirshfeld), $-0.6$ to $-0.7$ (Mulliken, basis dependent), $-0.9$ (NPA). The QTAIM
+value $-1.2$ to $-1.3$ is the largest, as expected for non-overlapping atoms. Note: the hydrogen
+populations of this example are affected by the small basis (Example~\ref{ex:ncpshift}).
+\end{example}
+
+\section{Localization and delocalization indices}\label{sec:lidi}
+How many of the $N(\Omega)$ electrons of an atom belong to it alone, and how many does it share? The
+answer needs the exchange-correlation part of the pair density. For a single determinant of spinors
+$\psi_i$ it is expressed through the \emph{atomic overlap matrix} (AOM) of the occupied spinors,
+\begin{equation}
+S_{ij}(\Omega)=\int_\Omega\psi_i^\dagger(\ve r)\psi_j(\ve r)\dd\ve r\qquad(\text{all four components}),
+\end{equation}
+and \cite{bader1990,fradera1999}
+\begin{align}
+N(\Omega)&=\tr S(\Omega),\\
+\lambda(\Omega)&=\tr\big[S(\Omega)S(\Omega)\big]=\sum_{ij}|S_{ij}(\Omega)|^2 &&\text{localization index},\\
+\delta(\Omega,\Omega')&=2\,\re\tr\big[S(\Omega)S(\Omega')\big] &&\text{delocalization index}.
+\end{align}
+In the AO representation used by CATRINA, $\lambda=\re\tr[(DS_\Omega)^2]$ and
+$\delta=2\re\tr[(DS_\Omega)(DS_{\Omega'})]$, with $D$ the 4c density matrix and $S_\Omega$ the basin
+overlap of the 4c basis functions. Since the basins fill space, $\sum_{\Omega'}S(\Omega')=\mathbb 1$ and
+\begin{equation}
+N(\Omega)=\lambda(\Omega)+\frac12\sum_{\Omega'\ne\Omega}\delta(\Omega,\Omega'),
+\end{equation}
+which CATRINA checks for every atom (column \emph{$|\lambda+\frac12\sum\delta-N|$}). Derived values:
+$\%\text{loc}=100\,\lambda/N$, $\%\text{deloc}=100\cdot\frac12\sum\delta/N$ (they add up to 100\,\%),
+and for each pair the shares $100\cdot\frac12\delta(A,B)/N(A)$.
+
+\begin{note}[Spinors and spin]
+In the nonrelativistic closed-shell limit (real orbitals, each doubly occupied) these formulas reduce
+to the familiar $\lambda=2\sum_{ij}S_{ij}^2$ and $\delta=4\sum_{ij}S_{ij}(A)S_{ij}(B)$ over spatial
+orbitals. With spin--orbit coupling the spinors mix $\alpha$ and $\beta$, and the spinor formulas are
+the correct generalization; CATRINA uses them always.
+\end{note}
+
+\begin{note}[Correlated states]
+These formulas hold for a single determinant. For a correlated state (MP2, CISD, CCSD, CCSD(T),
+CASCI) the localization and delocalization indices are computed from the pair density, which keeps the
+sum rule exact; the one-matrix formula is then reported only as a labelled approximation
+(Chapter~\ref{ch:corrqtaim}).
+\end{note}
+
+\begin{example}[Electron sharing in water]
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& $\lambda(\Omega)$ & \%loc & $\sum\delta$ & \%deloc & closure error\\
+\midrule
+O1 & 8.642714 & 93.38 & 1.225235 & 6.62 & $1.2\times10^{-6}$\\
+H2 & 0.062774 & 16.86 & 0.619117 & 83.14 & $8\times10^{-7}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Check for O1: $8.642714+\frac12\times1.225235=9.255332$, against $N=9.255331$. The pairs
+(\cli{pair\_DI.csv}): $\delta(\text{O1},\text{H2})=0.6126$, $\delta(\text{H2},\text{H3})=0.0065$. An
+O--H bond of water shares about $0.61$ electron pairs, well below the value 1 of a nonpolar single
+bond: the bond is polar, and the hydrogen keeps only 17\,\% of its 0.37 electrons to itself.
+\end{example}
+
+\section{Atomic volume}\label{sec:volume}
+A basin extends to infinity on the outer side of the molecule, so its total volume is infinite. Bader's
+atomic volume \cite{bader1987} is the volume of the part of the basin inside the $\rho=0.001$~au envelope,
+which contains about 98\,\% of the electrons and matches the van der Waals size of molecules in the gas
+phase:
+\begin{equation}
+V_{0.001}(\Omega)=\int_\Omega\Theta\big(\rho(\ve r)-0.001\big)\dd\ve r,
+\end{equation}
+($\Theta$ the step function), evaluated with the same basin quadrature as the population. CATRINA also
+reports the volume of the basin inside the finite integration domain (column
+\cli{volume\_grid\_domain\_bohr3}); it depends on where the grid stops and is only a diagnostic. The
+volume of an atom in contact with others on all sides (an interior atom) is finite even without the
+envelope.
+
+\begin{example}[Volumes of water]
+$V_{0.001}(\text{O1})=132.69\,a_0^3=19.66$~\AA$^3$, $V_{0.001}(\text{H})=19.05$ and $19.09\,a_0^3$
+($2.82$~\AA$^3$); the molecular volume is $170.8\,a_0^3=25.3$~\AA$^3$. The negatively charged oxygen is
+large; the hydrogens, which have given away most of their electron, are small. The two hydrogen values
+differ by $0.2\,\%$: the envelope cuts the basin on a coarser part of the grid than the population.
+\end{example}
+
+\section{Atomic dipoles}\label{sec:dipoles}
+The molecular dipole moment of a neutral molecule, $\ve\mu=\sum_AZ_A\ve R_A-\int\ve r\rho\dd\ve r$, is
+partitioned in two physically different contributions \cite{bader1990}:
+\begin{equation}
+\ve\mu=\sum_\Omega\Big[q(\Omega)\ve R_\Omega+\ve\mu_{\rm intra}(\Omega)\Big],\qquad
+\ve\mu_{\rm intra}(\Omega)=-\int_\Omega(\ve r-\ve R_\Omega)\rho(\ve r)\dd\ve r ,
+\end{equation}
+the charge-transfer term and the atomic polarization (intra-atomic dipole: the displacement of the
+centroid of the atom's charge from its nucleus). The charge-transfer term depends on the origin
+for a charged molecule and is not an atomic property; CATRINA distributes it over the bond paths
+(bond charges $M(A|B)=-M(B|A)$, the minimum-norm flow on the molecular graph with
+$\sum_BM(A|B)=q(A)-\bar q_c$, each centred at its BCP):
+\begin{equation}
+\ve\mu_{\rm bond}(A)=\sum_BM(A|B)\big(\ve R_A-\ve R_{{\rm BCP}(A|B)}\big)+\bar q_c(\ve R_A-\bar{\ve R}),\qquad
+\ve\mu(A)=\ve\mu_{\rm intra}(A)+\ve\mu_{\rm bond}(A),
+\end{equation}
+so that $\sum_A\ve\mu(A)$ is the molecular dipole (checked to round-off).
+
+\begin{example}[The dipole of water, atom by atom]
+$\mu_{\rm intra}(\text{O1})=(0,\,0,\,+0.3866)$~au: the oxygen's electrons are shifted away from the
+hydrogens (towards $+z$, the lone pairs), which \emph{reduces} the molecular dipole. The total atomic
+dipoles $\mu_z(A)$ are $-0.7517$ (O1), $-0.0282$ (H2), $-0.0281$ (H3) au; their sum $-0.8080$~au
+$=2.054$~D is the molecular dipole (closure error $7\times10^{-16}$).
+\end{example}
+
+\section{Kinetic energies and the Laplacian integral}
+\begin{equation}
+G(\Omega)=\int_\Omega G\dd\ve r,\qquad K(\Omega)=\int_\Omega K\dd\ve r=G(\Omega)+L(\Omega),\qquad
+L(\Omega)=-\frac14\int_\Omega\nabla^2\rho\dd\ve r,\qquad T_D(\Omega)=\int_\Omega t_D\dd\ve r .
+\end{equation}
+By Gauss' theorem $L(\Omega)=-\frac14\oint\nabla\rho\cdot\ve n\dd S=0$ for a zero-flux basin, so
+$G(\Omega)=K(\Omega)$; the computed $L(\Omega)$ is the standard measure of the quality of the
+integration (AIMAll: $|L|<10^{-3}$~au is good) \cite{keith-aimall}. In nonrelativistic theory at an
+equilibrium geometry, the atomic virial theorem gives the atomic energy $E(\Omega)=-K(\Omega)$; it does not
+hold for the Dirac Hamiltonian nor away from equilibrium, so CATRINA reports no atomic energy.
+
+\begin{example}[Kinetic energies of water]
+$G(\text{O1})=75.560971$, $K(\text{O1})=75.560960$, difference $1.1\times10^{-5}$~$\Eh$ $=L(\text{O1})$;
+$T_D(\text{O1})=75.310969\,\Eh$, $0.250\,\Eh$ below $G$: the relativistic correction to the kinetic
+energy of the oxygen core. $G(\text{H})=0.31793\,\Eh$.
+\end{example}
+
+\section{Values at the nucleus and zero-flux quality}
+\cli{rho\_nucleus} and \cli{laplacian\_nucleus} are $\rho$ and $\nabla^2\rho$ at the nuclear position (with
+the finite nucleus, finite); \cli{zero\_flux\_rms}, \cli{\_p95}, \cli{\_max} measure
+$|\nabla\rho\cdot\ve n|/|\nabla\rho|$ on the triangulated interatomic surfaces of the atom.

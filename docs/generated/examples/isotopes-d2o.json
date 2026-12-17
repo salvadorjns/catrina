@@ -1,0 +1,19 @@
+{
+ "id": "isotopes-d2o",
+ "command": "catrina-scf h2o.xyz --basis '6-31G*' --method rks --xc b3lyp --frequencies --isotopes 2=2,3=2",
+ "returncode": 0,
+ "seconds": 99.1,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rks/nr it   1  E = -76.343450986060  dE = +0.00e+00  |g| = 1.75e+00",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rks/nr it   9  E = -76.406795856660  dE = -3.41e-13  |g| = 4.61e-08",
+  "harmonic frequencies (cm-1): 1229.4, 2785.9, 2926.5",
+  "E = -76.406795856660 Eh  converged=True  -> h2o_rks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rks_scf.json",
+  "h2o_scf.molden"
+ ]
+}

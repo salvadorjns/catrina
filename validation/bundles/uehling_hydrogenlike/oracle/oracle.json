@@ -1,0 +1,9 @@
+{
+ "values": {
+  "50": -0.25066,
+  "80": -0.32444,
+  "92": -0.388186
+ },
+ "source": "Yerokhin & Shabaev, J. Phys. Chem. Ref. Data 44, 033103 (2015), Table II, Ue(pnt)+Ue(fns)",
+ "independence": "E3: published values; CATRINA's radial Dirac solver and its Uehling potential are its own"
+}

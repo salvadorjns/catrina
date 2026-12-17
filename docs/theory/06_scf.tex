@@ -1,0 +1,780 @@
+% ------------------------------------------------------------------------------------------
+\chapter{The self-consistent field: Hartree--Fock and Dirac--Hartree--Fock}\label{ch:scf}
+
+\section{The Hartree--Fock idea}
+The exact wavefunction of $N$ interacting electrons is out of reach. Hartree--Fock (HF) theory
+approximates it by a single Slater determinant
+\begin{equation}
+\Psi(\ve x_1,\ldots,\ve x_N)=\frac{1}{\sqrt{N!}}\det\big[\phi_1(\ve x_1)\phi_2(\ve x_2)\cdots\phi_N(\ve x_N)\big]
+\end{equation}
+of orthonormal one-electron functions (spin-orbitals, or four-component spinors in the relativistic
+case) and chooses them to minimise the energy of Eq.~\eqref{eq:Edet}. Each electron then moves in the
+\emph{average} field of the others (Coulomb $J$) corrected by exchange ($K$), which comes from the
+antisymmetry of the determinant. The stationarity condition is the HF equation
+$\hat F\phi_i=\varepsilon_i\phi_i$ with the Fock operator $\hat F=\hat h+\hat J-\hat K$. Since
+$\hat F$ depends on the occupied orbitals, the equation is solved iteratively: the self-consistent
+field (SCF).
+
+\section{Roothaan--Hall equations}
+Expanding $\phi_i=\sum_\mu C_{\mu i}\chi_\mu$ turns the HF equation into a matrix eigenproblem
+\begin{equation}
+FC=SC\varepsilon,\qquad
+F_{\mu\nu}=h_{\mu\nu}+\sum_{\kappa\lambda}D_{\lambda\kappa}\Big[(\mu\nu|\kappa\lambda)-(\mu\lambda|\kappa\nu)\Big],\qquad
+D_{\lambda\kappa}=\sum_{i\in\rm occ}C_{\lambda i}C^*_{\kappa i}.
+\label{eq:roothaan}
+\end{equation}
+\begin{figure}[h]\centering
+\begin{tikzpicture}[node distance=5mm,box/.style={draw=ink!70,rounded corners=2pt,fill=#1,align=center,
+  font=\sffamily\footnotesize,minimum height=8mm,text width=3.6cm},box/.default=white,arr/.style={-{Stealth[length=2mm]},thick,ink!60}]
+\node[box=marigold!10] (g) {initial guess $D^{(0)}$\\ (ORCA orbitals)};
+\node[box,right=of g] (f) {build $F[D^{(k)}]$\\ ($h$, $J$, $K$, Breit)};
+\node[box,right=of f] (d) {DIIS: combine previous $F$};
+\node[box,below=of d] (e) {solve $FC=SC\varepsilon$};
+\node[box,left=of e] (n) {$D^{(k+1)}$ from the $N$ lowest\\ positive-energy spinors};
+\node[box=bcpgreen!10,left=of n] (c) {converged?\\ $\Delta E$, $\|[F,DS]\|$};
+\draw[arr] (g)--(f); \draw[arr] (f)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(n); \draw[arr] (n)--(c);
+\draw[arr] (c.north)--node[left,font=\scriptsize]{no}(f.south west);
+\node[box=cdcyan!10,below=of c] (out) {converged 4c state\\ (cached)};
+\draw[arr] (c)--node[left,font=\scriptsize]{yes}(out);
+\end{tikzpicture}
+\caption{The SCF cycle as run by CATRINA for the four-component Fock matrix.}\label{fig:scf}
+\end{figure}
+The iterations are accelerated by DIIS (direct inversion in the iterative subspace,
+\cite{pulay1980}): the next Fock matrix is the combination of the previous ones that minimises the
+norm of the commutator error $FDS-SDF$, which vanishes at convergence.
+
+\paragraph{Restricted, unrestricted, general.} Nonrelativistic closed shells use one spatial orbital
+for two electrons (RHF); open shells use separate $\alpha$ and $\beta$ orbitals (UHF); generalized HF
+(GHF) lets every spin-orbital mix $\alpha$ and $\beta$. With spin--orbit coupling spin is no longer a
+good quantum number and the natural nonrelativistic analogue of Dirac--Hartree--Fock is GHF with
+complex orbitals; the correlated methods of Chapter~\ref{ch:correlation} start from such a
+generalized (X2C-GHF) reference.
+
+\section{Dirac--Hartree--Fock equations}
+The DHF wave function is a single Slater determinant of $N$ occupied positive-energy spinors.
+In the basis the equations are the generalized eigenproblem
+\begin{equation}
+F_4\,C=S_4\,C\,\varepsilon,\qquad F_4=h+J[D_4]-K[D_4]\ (+\ \text{Breit terms}),\qquad
+D_4=\sum_{i\in\rm occ}c_i c_i^\dagger ,
+\end{equation}
+solved self-consistently with DIIS. The occupied spinors are the $N$ lowest solutions
+\emph{above} the negative-energy branch (no-pair, ``empty Dirac sea'' approximation).
+For closed-shell molecules, time-reversal symmetry makes every level doubly degenerate
+(Kramers pairs $\psi,\ \bar\psi=\hat T\psi$); the Kramers-restricted solver (RDHF) enforces this
+and uses the quaternion eigensolver zquatev.
+
+\section{Open-shell molecules and atoms: no-pair stability}
+\label{sec:openshell}
+A molecule with an odd number of electrons (or any non-singlet reference) is solved with
+Kramers-\emph{unrestricted} DHF: each spinor is occupied independently. Two numerical aspects need
+care.
+
+\paragraph{The DHF energy is a minimax.} The Dirac Hamiltonian is not bounded from below: the
+energy is a \emph{minimum} with respect to rotations of the occupied spinors into
+positive-energy virtual spinors and a \emph{maximum} with respect to rotations into the
+negative-energy branch. A general orbital-Hessian stability analysis (PySCF's
+\code{mf.stability()}) therefore always finds a ``negative eigenvalue'': moving one electron into
+the Dirac sea lowers the energy by about $2c^2\approx3.7\times10^4$~hartree. This is the
+variational collapse that the no-pair approximation forbids, not a physical instability. The
+program therefore analyses only the \emph{electronic} block of the orbital Hessian,
+\begin{equation}
+E^{(2)}_{ai,bj}=\frac{\partial^2E}{\partial\kappa_{ai}\partial\kappa_{bj}},\qquad
+i,j\in\text{occupied},\quad a,b\in\text{positive-energy virtual }(\varepsilon_a>-c^2),
+\end{equation}
+by a Davidson diagonalization (\code{_dhf_no_pair_stability}). The orbital-energy part uses the
+full converged DCB Fock matrix; the two-electron response kernel is evaluated at the
+Dirac--Coulomb level by default (\opt{--dhf-stability-hessian coulomb}; Gaunt/Breit change the
+Hessian by $\sim10^{-3}$ relative and do not decide its sign) or with the full DCB kernel
+(\opt{full}).
+
+\paragraph{Instability following.} If the lowest electronic eigenvalue is below
+$-10^{-5}$~hartree the solution is a saddle point. The occupied spinors are rotated along the
+unstable eigenvector, $C\leftarrow C\,e^{\kappa}$, and the final (SS$|$SS) stage is re-converged;
+this is repeated at most \opt{--dhf-stability-follow-rounds} times (default 3). Example (Al$_3$,
+doublet, Dirac--Coulomb test): lowest eigenvalue $-0.023$~hartree, after one following round the
+energy drops by 4.4~mhartree to a stable symmetry-broken solution.
+
+\paragraph{Convergence ladder.} Open shells with near-degenerate spinors (transition-metal
+atoms, radicals) can make plain DIIS oscillate, and very flat energy surfaces make it creep.
+Each stage of an open-shell calculation runs
+\begin{enumerate}
+\item plain DIIS for \opt{--dhf-open-shell-plain-cycles} cycles (default 60);
+\item a \emph{no-pair second-order SCF} (\code{_dhf_no_pair_soscf}): PySCF's augmented-Hessian
+Newton solver with the rotation space restricted to occupied $\rightarrow$ positive-energy
+virtual spinors, the same space as the stability analysis. Inside that space the stationary
+point is a true minimum and the solver converges quadratically; PySCF's unrestricted Newton
+solver for DHF cannot be used because it would minimise into the negative-energy branch. The
+second-order step is continued in batches (at most three of
+\opt{--dhf-open-shell-soscf-cycles}) while the energy still decreases. The electron--positron
+rotations are then made stationary by a short unshifted DIIS polish (Fock diagonalization)
+that keeps the occupied spinors by maximum overlap (MOM; Gilbert, Besley and Gill, J.\ Phys.\
+Chem.\ A 112, 13164 (2008)), so a non-aufbau open-shell state found by the second-order step is
+not pushed back to a higher aufbau state; the polish certifies $[F,D]=0$ in the full space
+(\opt{--dhf-open-shell-soscf});
+\item damped and level-shifted DIIS rungs (damping 0.3, 0.5, 0.7; virtual level shift 0.3,
+0.8, 1.5~hartree), each followed by an unshifted polish.
+\end{enumerate}
+Every rung restarts from the best density so far, and the accepted state always satisfies the
+unshifted SCF equations. Tested on OH ($^2\Pi$): starting from a three-cycle, unconverged state
+the second-order rung reproduces the fully converged DIIS energy to $10^{-12}$~hartree.
+
+\paragraph{Flat directions.} If re-converging along an unstable direction fails and the
+eigenvalue is shallow ($\lambda>-10^{-3}$~hartree), the last converged stationary state is
+restored and accepted with the warning \code{SHALLOW_DIRECTION_NOT_FOLLOWABLE}; the residual
+eigenvalue is written to \code{*_no_pair_stability.json}. A deeper unstable eigenvalue that cannot
+be followed stops the run.
+
+Closed-shell (RDHF) references are unchanged: their persistent SCF caches stay valid. The open-shell
+routines are part of the cache identity of open-shell molecules only.
+
+\section{Staged convergence and caching}
+The two-electron integrals over small-component functions are the most expensive. The SCF is
+therefore converged in three stages with increasing completeness:
+(LL$|$LL) only $\rightarrow$ + (SS$|$LL) $\rightarrow$ + (SS$|$SS) (the full DCB operator),
+each stage starting from the previous density. The final, certified state --- density, Fock
+matrix, orbitals and energies --- is stored in \code{molecule_calc/SCF/DCB/} (see Section~\ref{sec:caches}).
+The SCF is accepted only if the electron number, Hermiticity and Kramers symmetry pass their gates.
+
+% =============================================================================
+\begin{example}[The SCF of water]
+The DCB calculation of water stores its result in \cli{h2o\_calc/SCF/DCB/}: total energy
+$E_{\rm DCB}=-76.074031\,\Eh$ (\cli{dhf\_reference.json}); 10 electrons in 5 Kramers pairs; the
+negative-energy branch (48 solutions) is empty to $4.6\times10^{-18}$ electrons; the small component
+carries $2.02\times10^{-3}$ electrons; spin--orbit coupling mixes $\alpha$ and $\beta$ in the occupied
+spinors at the level $3.9\times10^{-4}$ (the \emph{SOC spin-flip ratio}, zero without spin--orbit
+coupling). A second run of the same \cli{.gbw} reuses this state and goes straight to the analysis.
+\end{example}
+
+\section{Positive-energy decoupling (MMF-X2C)}\label{sec:mmfx2c}
+\subsection{Why a decoupling}
+QTAIM is a theory of the electronic charge density. The 4c basis also spans the negative-energy
+(positronic) space, and a 4c density matrix written in that basis can in principle carry components
+in that space (from incomplete SCF convergence, round-off, or the basis-set representation).
+The decoupling isolates, exactly and verifiably, the part of the density that lives in the
+electronic (positive-energy) space of the \emph{converged molecular} 4c Fock operator.
+
+\subsection{Construction}
+\begin{enumerate}
+\item Diagonalize the converged 4c Fock matrix in the 4c metric:
+      $F_4C=S_4C\varepsilon$ with $C^\dagger S_4C=1$. Sort the $4n$ eigenvalues; the lower
+      half ($2n$) is the negative-energy branch, the upper half the positive-energy branch.
+      The gap $\min\varepsilon_+-\max\varepsilon_-$ (about $2c^2\approx3.8\times10^4$ hartree)
+      must be positive.
+\item Write the positive-energy eigenvectors as $C_+=\begin{pmatrix}C_L\\ C_S\end{pmatrix}$.
+      The X2C quantities are
+      \begin{equation}
+      X=C_SC_L^{-1},\qquad U=C_+S_2^{1/2},\qquad R=C_LS_2^{1/2},
+      \end{equation}
+      with $S_2=\mathrm{blockdiag}(S,S)$ the two-component metric. $U$ is the embedding of the
+      2c space into the 4c space and satisfies the metric condition $U^\dagger S_4U=S_2$
+      (verified to $10^{-10}$).
+\item The $S_4$-orthogonal projector onto the positive-energy space is
+      \begin{equation}
+      P_+=U\,S_2^{-1}U^\dagger S_4=C_+C_+^\dagger S_4,\qquad P_+^2=P_+,\qquad S_4P_+=P_+^\dagger S_4 ,
+      \end{equation}
+      both identities checked to $10^{-10}$.
+\item Project the density, $D_+=P_+D_4P_+^\dagger$, and measure what was removed in the
+      basis-invariant (Hilbert-space) metric:
+      \begin{equation}
+      \delta_+=\frac{\lVert S_4^{1/2}(D_4-D_+)S_4^{1/2}\rVert_F}{\lVert S_4^{1/2}D_4S_4^{1/2}\rVert_F},
+      \qquad
+      N_-=\left|\tr\!\left(C_-^\dagger S_4D_4S_4C_-\right)\right| ,
+      \end{equation}
+      where $N_-$ is the number of electrons in negative-energy states. Both must be below
+      $2\times10^{-8}$. (A plain coefficient norm $\lVert D_4-D_+\rVert$ is not physical in a
+      non-orthogonal basis and is only reported.)
+\item Carry the density to the 2c picture and back:
+      \begin{equation}
+      D_2=S_2^{-1}U^\dagger S_4D_4S_4U\,S_2^{-1},\qquad D_4^{\rm rec}=U D_2U^\dagger .
+      \end{equation}
+      $D_4^{\rm rec}$ is the density that QTAIM partitions. Its electron number, idempotency
+      ($D S D=D$) and Hermiticity are certified.
+\end{enumerate}
+
+\subsection{No picture-change error}
+A two-component density matrix $D_2$ evaluated with the non-relativistic density operator
+$\rho(\ve r)=\sum\chi^\dagger D_2\chi$ would miss the small-component density and the
+change of picture of the density operator (``picture-change error''), which is large near heavy
+nuclei. CATRINA never does that: the 2c representation is only an intermediate. The density
+is always evaluated with the four-component charge operator
+\begin{equation}
+\rho(\ve r)=\sum_{i\in\rm occ}\psi_i^\dagger(\ve r)\psi_i(\ve r)
+=\underbrace{\sum_i\psi_{L,i}^\dagger\psi_{L,i}}_{\rho_L}
++\underbrace{\sum_i\psi_{S,i}^\dagger\psi_{S,i}}_{\rho_S}.
+\end{equation}
+
+\begin{note}[What the decoupling changes in practice]
+For a well-converged no-pair DHF state the occupied spinors are already positive-energy
+eigenvectors, so $N_-$ is at the level of round-off ($\sim10^{-19}$ electrons for H$_2$O) and
+$\delta_+\sim10^{-14}$. The decoupling is then a \emph{certificate}: it proves that the
+partitioned density is the electronic density of the DCB operator, and it removes any
+negative-energy contamination that a less converged state might carry.
+\end{note}
+
+The decoupled density is stored in \code{molecule_calc/QTAIM/INPUT/} together with $U$, $X$,
+$R$, $S_2$, $S_4$ and the decoupling certificates (\code{projection_diagnostics.json}), with SHA-256
+\section{Proof that QTAIM uses the decoupled DCB density}\label{sec:provenance}
+Before any topology is computed, the function \code{_qtaim_x2c_density_provenance_audit} checks
+the density object that the whole QTAIM machinery will use, and stops the run if any check fails:
+\begin{enumerate}
+\item \textbf{Identity.} The SHA-256 digest of the density matrix held by the field object equals
+      that of the reconstructed positive-energy density $D_4^{\rm rec}$ (same bytes).
+\item \textbf{Positive-energy character.} $P_+$ is rebuilt from the stored $U$ and the
+      retention defect must satisfy
+      \[\delta_+=\lVert S^{1/2}(D-P_+DP_+^\dagger)S^{1/2}\rVert\,/\,\lVert S^{1/2}DS^{1/2}\rVert\le10^{-8}.\]
+\item \textbf{Charge operator.} $\rho=\rho_L+\rho_S$ to $10^{-12}$ on independent audit points;
+      no large--small cross term enters the scalar charge.
+\item \textbf{Electron number} in the 2c and 4c pictures, $N_{\rm large}$ and $N_{\rm small}$.
+\item \textbf{SOC content.} The spin-flip ratio $\lVert D_L^{\alpha\beta}\rVert/\lVert D_L^{\alpha\alpha}+D_L^{\beta\beta}\rVert$
+      and the imaginary same-spin ratio $\lVert\im D_L^{\alpha\alpha}\rVert/\lVert D_L^{\alpha\alpha}\rVert$.
+      Both are exactly zero for any spin-free (non-relativistic or scalar-relativistic)
+      closed-shell density; they are non-zero only when spin--orbit coupling mixes the spins in
+      the occupied spinors.
+\end{enumerate}
+The same digest is checked again in \code{compute_properties} immediately before the atomic
+integrations, so the density that produced the properties is provably the certified one. The
+result is printed as
+\begin{lstlisting}
+QTAIM DENSITY PROVENANCE: partitioned density = positive-energy
+  (electronic) part of the converged 4c BREIT state, decoupled by MMF-X2C
+  and reconstructed as rho=rho_L+rho_S; same bytes in field=True sha=...
+  P+ retention defect=7.6e-15 negative-energy electrons=7e-19
+  N_large=9.997... N_small=2.0e-03
+  SOC spin-flip ratio=3.7e-04 (0 without spin-orbit coupling) status=PASS
+\end{lstlisting}
+(numbers for H$_2$O), stored in \code{qtaim_x2c_decoupled_density_contract.json}, and summarized
+on the \code{Density provenance} line of the final report.
+
+\begin{note}[How SOC shows up in QTAIM]
+For a closed-shell molecule the Kramers-restricted density has no spin magnetization, but SOC
+still changes the charge density: it splits $p$, $d$, $f$ shells into $j=\ell\pm\frac12$ spinors
+with different radial extent (e.g.\ the $p_{1/2}$ contraction), mixes spin in the occupied
+spinors, and couples to the scalar-relativistic contraction. These changes alter the positions and
+densities of the critical points, the zero-flux surfaces, the atomic populations and the
+electron-sharing indices. Because CATRINA partitions the full DCB density, all these effects
+are in the reported numbers. To quantify the SOC contribution alone, compare with the same
+analysis of a spin-free relativistic density (e.g.\ an ORCA spin-free X2C/DKH calculation analysed
+with AIMAll) and use \opt{--compare-molecular-graphs} for the CP changes.
+\end{note}
+\section{Caches: never computing the same thing twice}\label{sec:caches}
+Every expensive stage writes its certified result in \cli{<name>\_calc/}: the converged 4c state
+(\cli{SCF/DCB}), the ORCA export (\cli{SCF/ORCA}), the decoupled density (\cli{QTAIM/INPUT}). Each
+cache carries an \emph{identity}: the SHA-256 digests of the geometry, the basis set, the
+Hamiltonian options, the numerical thresholds and the program contract revision that can change
+the result. A later run reuses a cache only if its identity matches exactly, and verifies it again
+on reading (electron number, Hermiticity, Kramers symmetry, positive-energy retention). Options
+that cannot change the converged state (threads, memory, priority, the GPU, plot settings) are not
+part of the identity, so changing them never triggers a recomputation.
+
+\section{CATRINA's own SCF programs}\label{sec:ownscf}
+Besides the four-component DCB engine, CATRINA has its own SCF drivers for the other common
+Hamiltonians (\cli{catrina-scf}, modules \cli{scf\_native.py} and \cli{scf\_dirac.py}). They need
+only libcint (integrals) and, for density functionals, PySCF's numerical quadrature with libxc.
+The equations, the DIIS convergence and the energies are CATRINA's code.
+
+\paragraph{Equations.} For $\hat F=\hat h+\hat J-a_x\hat K+\hat v_{\rm xc}$,
+\begin{equation}
+FC=SC\varepsilon,\qquad E=\tr(hD)+\tfrac12\tr(JD)-\tfrac{a_x}2\tr(KD)+E_{\rm xc}[\rho]+E_{\rm nn},
+\end{equation}
+with $D=C_{\rm occ}C_{\rm occ}^\dagger$. The cases are:
+\begin{itemize}
+\item restricted (RHF/RKS; $D$ is the total density, so the exchange term is $-\frac{a_x}{4}\tr(KD)$);
+\item unrestricted (UHF/UKS; one Fock matrix per spin);
+\item generalized two-component (GHF/GKS, complex spin orbitals; $K$ has $\alpha\beta$ blocks).
+\end{itemize}
+$a_x=1$ for Hartree--Fock and the exact-exchange fraction for a hybrid functional. For a
+range-separated hybrid the exchange is $a_xK+(\alpha-a_x)K^{\rm lr}(\omega)$, with $K^{\rm lr}$ built with
+${\rm erf}(\omega r_{12})/r_{12}$. In the GKS case the exchange--correlation functional is the collinear
+functional of $n$ and $m_z$. The orbital gradient $FDS-SDF$, expressed in the orthonormal basis,
+drives Pulay's DIIS. In the unrestricted case one extrapolation with common coefficients is used for
+both spins; this matters for open shells such as OH, where per-spin extrapolations oscillate.
+
+\paragraph{One-electron Hamiltonians.} \cli{nr} is $T+V$. \cli{sfx2c1e} and \cli{x2c1e} are exact
+two-component one-electron Hamiltonians. Their source is the one-electron Dirac matrix in a
+restricted-kinetically-balanced basis:
+\begin{equation}
+\begin{pmatrix}V&T\\T&\frac{W}{4c^2}-T\end{pmatrix}\begin{pmatrix}A\\B\end{pmatrix}=
+\begin{pmatrix}S&0\\0&\frac{T}{2c^2}\end{pmatrix}\begin{pmatrix}A\\B\end{pmatrix}E .
+\end{equation}
+From the positive-energy solutions,
+\begin{gather}
+X=BA^{-1},\qquad h^{\rm X2C}=R^\dagger\big[V+TX+X^\dagger T+X^\dagger(\tfrac{W}{4c^2}-T)X\big]R,\\
+R=S^{-1/2}(S^{-1/2}\tilde SS^{-1/2})^{-1/2}S^{1/2},\qquad \tilde S=S+\tfrac1{2c^2}X^\dagger TX .
+\end{gather}
+For the spin-free variant $W=\langle\mathbf p\cdot V\mathbf p\rangle$. With spin--orbit coupling,
+$W=\langle\mathbf p\cdot V\mathbf p\rangle+i\boldsymbol\sigma\cdot\langle\mathbf p V\times\mathbf p\rangle$ in
+the spin-orbital basis. The Gaussian nucleus of Section~\ref{sec:finitenuc} is used throughout.
+
+\paragraph{Douglas--Kroll--Hess.} \cli{dkh1} and \cli{dkh2} are the scalar Douglas--Kroll--Hess
+Hamiltonians of first and second order \cite{douglas1974,hess1986}
+(\cli{dkh.py}). They are written in the eigenbasis of $p^2$, with
+\[
+E_i=c\sqrt{p_i^2+c^2},\qquad A_i=\sqrt{\tfrac{E_i+c^2}{2E_i}},\qquad K_i=\tfrac{c}{E_i+c^2}.
+\]
+First order is $h=E-c^2+AVA+AK\langle\mathbf p\cdot V\mathbf p\rangle KA$. The second-order term is
+$E_2=\frac12[W_1,O_1]$, with odd term $O_1=A(RV-VR)A$, $R=K\boldsymbol\sigma\cdot\mathbf p$, and generator
+$(W_1)_{ij}=(O_1)_{ij}/(E_i+E_j)$. In the spin-free form each product
+$\boldsymbol\sigma\cdot\mathbf p\,X\,Y\,\boldsymbol\sigma\cdot\mathbf p$ is resolved with the usual $p^{-2}$
+insertion. The DKH density is in the transformed picture: no picture-change correction is applied,
+and the state's provenance says so.
+
+\begin{note}[Checked]
+\begin{itemize}
+\item For hydrogen-like ions ($Z=20$, 50, 80; point nucleus; large even-tempered basis) DKH1 lies
+below and DKH2 above the exact Dirac energy, the order pattern of DKH theory \cite{reiher2015dkh}.
+For example, at $Z=80$: DKH1 $-3686.37$, DKH2 $-3523.32$, Dirac $-3532.19\,\Eh$.
+\item $E_2$ is Hermitian to $10^{-9}$ (relative).
+\item For water (cc-pVDZ), DKH2-RHF equals sfX2C-1e-RHF to $2\times10^{-7}\,\Eh$.
+\end{itemize}
+(\cli{tests/unit/test\_hamiltonians.py})
+\end{note}
+
+\paragraph{ZORA.} \cli{zora} (spin-free) and \cli{zora-so} (two-component) use the zeroth-order regular
+approximation \cite{vanlenthe1993,vanlenthe1994}:
+\[
+h^{\rm ZORA}=(\boldsymbol\sigma\cdot\mathbf p)\,K\,(\boldsymbol\sigma\cdot\mathbf p)+V,\qquad
+K=\frac{c^2}{2c^2-V},
+\]
+which for a spherical potential is $\mathbf p\cdot K\mathbf p+(K'/r)\,\boldsymbol\sigma\cdot\mathbf L+V$. The matrix
+$\langle\boldsymbol\sigma\cdot\mathbf p\chi|K|\boldsymbol\sigma\cdot\mathbf p\chi\rangle$ (scalar and spin--orbit
+parts) is integrated numerically on a Becke-partitioned grid. That grid has log-mapped radial points from
+$10^{-9}$ to $50\,a_0$, so the steepest relativistic core functions are resolved. Following van W\"ullen
+\cite{vanwullen1998}, $V$ in $K$ is the model potential: the nuclear attraction plus the Coulomb potential of
+spherically averaged neutral free atoms. It is fixed before the SCF, so the ZORA kinetic operator does not
+depend on the SCF density. Like DKH, ZORA densities are in their own picture; no picture-change
+correction is applied.
+
+\paragraph{SNSO.} \cli{x2c1e-snso} scales the spin--orbit part of $W$ in X2C-1e by Boettger's screened-nucleus
+factors \cite{boettger2000}:
+\[
+1-\sqrt{Q(l_\mu)/Z_\mu}\,\sqrt{Q(l_\nu)/Z_\nu},\qquad Q(1)=2,\ Q(2)=10,\ Q(3)=28,\ Q(l\ge4)=l(l+1)(2l+1)/3,
+\]
+with $s$ functions unscaled and $Q/Z$ capped at 1. This mimics the two-electron spin--orbit screening that
+X2C-1e lacks.
+
+\paragraph{Pauli.} The Pauli Hamiltonian is not bounded from below, so it is used only to first order on
+a nonrelativistic state (\cli{catrina-scf -{}-pauli}):
+\begin{itemize}
+\item mass velocity, $E_{\rm MV}=-\frac1{8c^2}\sum_in_i\langle\nabla^2\psi_i|\nabla^2\psi_i\rangle$, on the same grid;
+\item one-electron Darwin term, $E_{\rm D}=\frac{\pi}{2c^2}\sum_AZ_A\rho(\ve R_A)$.
+\end{itemize}
+
+\begin{note}[Checked against]
+\begin{itemize}
+\item ZORA: for Hg$^{79+}$ (Gaussian nucleus, even-tempered $s,p$ basis), the 1s, 2s, 2p$_{1/2}$ and
+2p$_{3/2}$ eigenvalues ($-3896.01719$, $-926.81316$, $-927.15574$, $-836.01137\,\Eh$) equal an independent
+radial ZORA solver (\cli{validation\_radial\_dirac.zora\_energy}, shooting, no basis) to $10^{-7}\,\Eh$. The
+ZORA overbinding of the 1s level ($-3896$ against $-3530\,\Eh$ for Dirac) is the known deficiency that
+scaled ZORA corrects.
+\item Pauli: for Ne$^{9+}$ the mass-velocity and Darwin energies equal the analytic hydrogenic values
+$-5Z^4/8c^2$ and $Z^4/2c^2$ to $1.3\times10^{-4}$ (relative; the Gaussian basis misses the cusp).
+\item SNSO: for Kr (dyall-v2z) the 4p spin--orbit splitting is 0.02874 (X2C-1e), 0.02717 (X2C-1e+SNSO) and
+$0.02661\,\Eh$ (4c DHF); SNSO reduces the error from 8\,\% to 2\,\%.
+\end{itemize}
+(\cli{tests/unit/test\_zora\_pauli.py})
+\end{note}
+
+\paragraph{Gaunt and Breit in the four-component SCF.} \cli{dhf} and \cli{dks} accept the Gaunt
+interaction $-\boldsymbol\alpha_1\cdot\boldsymbol\alpha_2/r_{12}$ and the full Breit interaction (with the
+gauge term), through the $(LS|LS)$ and $(LS|SL)$ integral classes (state names \cli{dhf/gaunt},
+\cli{dks/b3lyp/breit}). In DKS the exchange part of the Gaunt/Breit term is scaled by the
+exact-exchange fraction, like the Coulomb exchange. DHF with Gaunt and with Breit equals PySCF's DHF
+to $4\times10^{-11}\,\Eh$ (water, 6-31G).
+
+\paragraph{Four-component DHF and DKS.} \cli{-{}-method dhf} and \cli{dks} solve the
+Dirac--Coulomb equations in the RKB spinor basis with the same $h$ and metric as above. $J$ and $K$
+come from the $(LL|LL)$, $(SS|LL)$ and $(SS|SS)$ integral classes. The electrons occupy the lowest
+solutions above $-2c^2$, the no-pair aufbau that skips the $n_{2c}$ positronic solutions. The
+Dirac--Kohn--Sham exchange--correlation term is the collinear functional of the four-component
+density and magnetization.
+
+\paragraph{Integrals.} \cli{-{}-eri exact} contracts the two-electron integrals directly.
+\cli{-{}-eri cd} and \cli{-{}-eri df} use the low-rank factorizations of
+Section~\ref{sec:lowrank}.
+
+\begin{note}[Checked against]
+PySCF, with the same basis, grid and convergence threshold $10^{-12}$
+(\cli{tests/unit/test\_scf\_native.py}):
+\begin{itemize}
+\item water (cc-pVDZ), RHF: equal to $10^{-12}\,\Eh$;
+\item NH$_2$ (6-31G*), UHF and GHF: equal to $10^{-12}\,\Eh$, with equal $\langle S^2\rangle$;
+\item RKS with LDA, PBE, B3LYP, TPSS and CAM-B3LYP: equal to $10^{-12}\,\Eh$;
+\item UKS and collinear GKS: equal to $10^{-12}\,\Eh$;
+\item sfX2C-1e RHF and X2C-1e GHF: equal to $3\times10^{-11}\,\Eh$;
+\item DF-RHF: equal to $10^{-12}\,\Eh$;
+\item four-component DHF and DKS (LDA, PBE, B3LYP; water, 6-31G): equal to $10^{-11}\,\Eh$.
+\end{itemize}
+Cholesky-decomposed RHF with $\tau=10^{-8}$ differs from the exact-integral energy by
+$5\times10^{-9}\,\Eh$. For the OH radical with B3LYP, PySCF's UKS did not reach $10^{-12}$ in 50 cycles;
+CATRINA's converged to $-75.731933850\,\Eh$. That value is $4\times10^{-8}\,\Eh$ below PySCF's last
+iterate, and PySCF's collinear GKS started from its UKS density reaches the same value.
+\end{note}
+
+\section{Excited states by linear response: TDHF, TDDFT and UV-Vis spectra}\label{sec:tddft}
+\cli{catrina-scf -{}-excited $n$} computes the lowest $n$ singlet or triplet (\cli{-{}-triplets}) excitations of
+a closed-shell RHF or RKS reference (\cli{tddft.py}). It solves
+\[
+\begin{pmatrix}A&B\\B&A\end{pmatrix}\begin{pmatrix}X\\Y\end{pmatrix}=\omega\begin{pmatrix}1&0\\0&-1\end{pmatrix}\begin{pmatrix}X\\Y\end{pmatrix},
+\qquad A_{ia,jb}=\delta_{ij}\delta_{ab}(\varepsilon_a-\varepsilon_i)+K_{ia,jb},\quad B_{ia,jb}=K_{ia,bj},
+\]
+with $K=2(ia|jb)-a_x(ij|ab)+(f_{\alpha\alpha}+f_{\alpha\beta})$ for singlets and
+$K=-a_x(ij|ab)+(f_{\alpha\alpha}-f_{\alpha\beta})$ for triplets. The $B$ exchange is $(ib|ja)$, and
+range-separated hybrids add the long-range exchange. RPA is solved as
+$(A-B)^{1/2}(A+B)(A-B)^{1/2}Z=\omega^2Z$; \cli{-{}-tda} gives the Tamm--Dancoff approximation (CIS for HF).
+The products with $A$ and $B$ are built from the AO transition density with CATRINA's $J$/$K$ and the
+exchange--correlation kernel of the numerical quadrature. Oscillator strengths are
+$f=\frac23\omega|\langle0|\boldsymbol\mu|n\rangle|^2$, with
+$\langle0|\boldsymbol\mu|n\rangle=\sqrt2\sum_{ia}\boldsymbol\mu_{ia}(X+Y)_{ia}$. The UV-Vis spectrum
+$\varepsilon(E)=28700\sum_nf_ng(E-\omega_n)$ (Gaussian $g$ normalized in eV, L\,mol$^{-1}$\,cm$^{-1}$) is
+written as CSV and PNG.
+
+\begin{note}[Checked against]
+PySCF's \cli{tdscf} for water (6-31G), HF, B3LYP and CAM-B3LYP, TDA and RPA, singlets and triplets
+(12 combinations, \cli{tests/unit/test\_tddft.py}): excitation energies agree to $10^{-8}\,\Eh$ and
+oscillator strengths to $10^{-7}$.
+\end{note}
+
+\subsection{Open-shell, generalized and two-component references (matrix-free)}\label{sec:mfresponse}
+For UHF/UKS, GHF and X2C (one- and two-component) references \cli{-{}-excited} uses a matrix-free solver in the
+spin-orbital basis (\cli{response.py}). With occupied and virtual spin orbitals $C_o$, $C_v$ the product with
+the response matrices is
+\[
+\mathrm{row}(X,Y)=\Delta\varepsilon\circ X+\bigl(C_v^\dagger\,G(D)\,C_o\bigr)^{\sf T},\qquad
+D=C_vX^{\sf T}C_o^\dagger+C_oY\,C_v^\dagger,
+\]
+where $G(D)=J(D)-a_xK(D)+f_{xc}[D]$ is evaluated with complex densities (real and imaginary parts
+separately) and the collinear exchange--correlation kernel. TDA is a Hermitian Davidson problem. For RPA,
+$L_\pm(v)=\mathrm{row}(v,\pm v^*)$ is real-linear, so the eigenproblem is solved in the real $2N$
+representation by Stratmann's method \cite{stratmann1998}; the real representation doubles every root, and
+the duplicates are removed by a singular-value decomposition within each group of degenerate roots. For an
+unrestricted reference only spin-conserving excitations are kept (the standard TDUHF/TDUKS space; the
+spin-flip block would mix in triplet instabilities). Roots below $10^{-4}\,\Eh$ (rotations inside a
+degenerate open-shell ground state, such as the two $\pi$ components of OH $^2\Pi$) are reported in the log
+and dropped. Transition dipoles use the picture-changed dipole operator of the two-component Hamiltonian
+(section~\ref{sec:pc}). Not implemented: non-collinear (GKS) kernels, range-separated hybrids in the
+matrix-free kernel, and four-component (Dirac) response.
+
+\begin{note}[Checked against]
+PySCF \cli{tdscf} for RHF, UHF, RKS and UKS references, TDA and RPA (excitation energies and singlet
+oscillator strengths); GHF RPA against the dense diagonalization of PySCF's $A$ and $B$ matrices; X2C TDA
+against the dense diagonalization of CATRINA's own $A$ (PySCF's X2C uses a different X2C flavour, so its
+energies are not a reference here). OH $^2\Pi$ UHF/6-31G: $4.4816$ and $8.8661\,$eV, equal to PySCF
+(\cli{tests/unit/test\_response.py}).
+\end{note}
+
+\section{Nuclear derivatives: gradients, optimization, frequencies}\label{sec:geometry}
+\cli{catrina-scf -{}-optimize -{}-frequencies} works with every method and Hamiltonian of the own SCF
+programs: NR, DKH, X2C, four-component, and Fermi/Uehling nuclei (\cli{geometry.py}). It uses central
+finite differences of the energy and needs no method-specific derivative code:
+\[
+g_i=\frac{E(\ve x+h\ve e_i)-E(\ve x-h\ve e_i)}{2h},\qquad
+H_{ij}=\frac{g_j(\ve x+h\ve e_i)-g_j(\ve x-h\ve e_i)}{2h},\qquad h=10^{-3}\,a_0,
+\]
+with the SCF converged to $10^{-11}\,\Eh$. The geometry is optimized by BFGS on Cartesian coordinates.
+For the harmonic analysis the Hessian is mass weighted and the translations and rotations are
+projected out. IR intensities come from finite-difference dipole derivatives. The dipole moment includes
+the small component, $\tfrac1{4c^2}\langle\boldsymbol\sigma\cdot\mathbf p\chi|\ve r|\boldsymbol\sigma\cdot\mathbf p\chi\rangle$,
+for X2C and four-component states.
+
+\begin{note}[Checked against]
+Water, RHF:
+\begin{itemize}
+\item the finite-difference gradient equals PySCF's analytic gradient to $1.4\times10^{-7}\,\Eh/a_0$ (CATRINA's gradient stays a finite-difference gradient);
+\item optimized structure (cc-pVDZ): $R_{\rm OH}=0.9463$~\AA, $\angle$HOH$=104.61^\circ$;
+\item harmonic frequencies 1775.7, 4113.2 and 4211.5~cm$^{-1}$, against PySCF's analytic Hessian
+1775.7, 4113.2 and 4211.5~cm$^{-1}$;
+\item IR intensities equal, within 0.2\,\%, to dipole derivatives computed with PySCF's own SCF and
+dipole code along PySCF's normal modes (6-31G);
+\item the four-component dipole equals PySCF's DHF dipole to $3\times10^{-6}$~au.
+\end{itemize}
+(\cli{tests/unit/test\_hamiltonians.py})
+\end{note}
+
+\section{Cholesky decomposition and density fitting}\label{sec:lowrank}
+Both factorizations write the two-electron integrals as $(pq|rs)\approx\sum_PL^P_{pq}L^P_{rs}$
+(\cli{integrals\_lowrank.py}).
+
+\paragraph{Pivoted Cholesky decomposition} \cite{beebe1977,koch2003}. The matrix
+$V_{(pq),(rs)}=(pq|rs)$ is positive semidefinite. Starting from its diagonal $D_{pq}=(pq|pq)$,
+CATRINA repeats the following steps until $\max D<\tau$:
+\begin{enumerate}
+\item choose the pivot $J=\arg\max D$;
+\item compute the column $V_{\cdot J}$ from libcint, one shell pair at a time, so the four-index tensor
+is never formed;
+\item subtract the previous vectors and set $L^P=V_{\cdot J}/\sqrt{D_J}$;
+\item update $D\leftarrow D-(L^P)^2$.
+\end{enumerate}
+The residual $V-LL^{\rm T}$ is positive semidefinite, so by the Cauchy--Schwarz inequality every
+residual element is bounded by $\tau$. This rigorous a priori error control is checked in the tests
+for $\tau=10^{-4}$, $10^{-6}$ and $10^{-8}$; for water (cc-pVDZ, 300 pairs) the method needs 121, 185
+and 248 vectors.
+
+\paragraph{Density fitting with the Coulomb metric} \cite{whitten1973,vahtras1993}. With an
+auxiliary basis $\{P\}$, $L^P_{pq}=\sum_Q(J^{-1/2})_{PQ}(Q|pq)$ and $J_{PQ}=(P|Q)$. Near-linear
+dependencies of the auxiliary set are removed on the eigenvalues of $J$. The vectors agree with
+PySCF's \cli{df} module to $10^{-13}$.
+
+\paragraph{Four-component Dirac--Coulomb integrals.} For the correlated stage of the engine
+(\cli{-{}-post-hf-eri cd}), the decomposition works directly on the pairs of the four-component basis.
+For large--large pairs the pair density is $\rho_{pq}=\chi^{L\dagger}_p\chi^L_q$; for small--small pairs it is
+the same with the RKB functions $(\boldsymbol\sigma\cdot\mathbf p)\chi_p/2c$. The matrix
+$M_{(pq),(rs)}=\int\rho_{pq}^*\rho_{rs}/r_{12}=(qp|rs)$ is Hermitian positive semidefinite, so it is
+decomposed with the same pivoting and the same bound $\tau$. Its columns are libcint's
+\cli{int2e\_spinor}, \cli{int2e\_spsp1\_spinor} and \cli{int2e\_spsp1spsp2\_spinor} for one shell pair at a
+time, so the $n_{2c}^4$ AO tensors are never formed. The MO integrals are
+$(ij|kl)=\sum_PB^P_{ij}\tilde B^P_{kl}$. Gaunt/Breit blocks, when the correlation uses them, are still
+added exactly. For water (6-31G, 1352 spinor pairs), 87 vectors reproduce the exact no-pair integrals to
+$3\times10^{-10}$ ($\tau=10^{-9}$), and the DHF energy rebuilt from them is exact to $10^{-8}\,\Eh$
+(\cli{tests/unit/test\_cholesky\_4c.py}). Spinor pair densities are combinations of products of scalar
+functions, so the rank is close to that of the scalar problem. Full engine run (water, cc-pVDZ, DCB, O~$1s$
+frozen, CCSD with the Breit interaction in the correlation): 260 Cholesky vectors replace the 4608 spinor
+pairs. The result is $E_{\rm CCSD}=-76.2853650881\,\Eh$, against $-76.2853650892$ with exact integrals, and
+the run reaches \cli{PASS\_INTERNAL\_QC}.
+
+\paragraph{HDF5 integral store and out-of-core use.} The vectors can be kept on disk
+(\cli{integral\_store.py}): an HDF5 file, written in compressed chunks, each with its SHA-256 checksum,
+together with the decomposition, the basis/geometry fingerprint and the shapes. The consumers read one chunk
+at a time, so the peak memory is one chunk plus the result. They are:
+\begin{itemize}
+\item scalar $J/K$ for the own SCF (\cli{out\_of\_core=True});
+\item four-component Dirac--Coulomb $J/K$ for the own DHF (\cli{DiracSCF(two\_electron="cd")});
+\item half-transformed MO vectors $B^P_{ij}$, written back to the store;
+\item any requested block of MO integrals.
+\end{itemize}
+A corrupted chunk is detected on reading, and a store from another molecule or basis is refused. With
+$\tau=10^{-9}$ the Cholesky DHF energy of water (6-31G, 87 vectors) equals the exact one to
+$8\times10^{-10}\,\Eh$.
+
+\paragraph{CCSD without the four-virtual tensor.} \cli{engine/ccsd\_factorized.py} solves the same spinor
+CCSD equations from the MO vectors. Every block with at most three virtual indices is built explicitly
+($O(n_on_v^3)$ memory), while the particle--particle ladder
+$\frac12\sum_{ef}\tau_{ij}^{ef}\langle ab\|ef\rangle=\sum_{ef}\tau_{ij}^{ef}(ae|bf)=\sum_P\sum_{ef}\tau_{ij}^{ef}B^P_{ae}\tilde B^P_{bf}$
+is contracted directly with the vectors. The other parts of $W_{abef}$ are applied without forming it.
+For the same integrals the energy equals that of the dense code to $10^{-10}\,\Eh$ (four-component water,
+\cli{tests/unit/test\_ccsd\_factorized.py}). So far it gives the energy only: the engine's correlated stage,
+which needs $\Lambda$ and the RDMs, still assembles the dense MO integrals.
+
+\paragraph{Spinor integrals.} The Coulomb operator is spin free, so the vectors of generalized spin
+orbitals are
+\[
+L^P_{ij}=C^{\alpha\dagger}_iL^PC^\alpha_j+C^{\beta\dagger}_iL^PC^\beta_j .
+\]
+The $(ij|kl)$ obtained from them agree with the exact four-index transformation to $10^{-8}$ for
+$\tau=10^{-10}$.
+
+\section{Molecular response properties}\label{sec:properties}
+\paragraph{External perturbations in every Hamiltonian.} A uniform electric field $\ve F$ and point
+charges $q_K$ at $\ve R_K$ (electrostatic QM/MM embedding) are added to the potential $U$ of the Dirac
+matrix, both to $V=\langle U\rangle$ and to $W=\langle\boldsymbol\sigma\cdot\mathbf p\,U\,\boldsymbol\sigma\cdot\mathbf p\rangle$,
+\emph{before} X2C, DKH or ZORA decoupling (\cli{perturbations.py}):
+\[
+U(\ve r)=U_{\rm nuc}(\ve r)+\ve F\cdot\ve r-\sum_K\frac{q_K}{|\ve r-\ve R_K|}.
+\]
+Derivatives of the energy with respect to $\ve F$ are therefore free of picture-change error. The
+charge--nucleus energy is added; the charge--charge energy belongs to the force field and is excluded,
+as in PySCF's \cli{qmmm} module.
+
+\paragraph{Dipole and polarizability.} $\mu_k=-\partial E/\partial F_k$ and
+$\alpha_{kl}=-\partial^2E/\partial F_k\partial F_l$ by central differences ($h=10^{-3}$ and
+$2\times10^{-3}$~au) for every state. For closed-shell RHF/RKS the static polarizability is also
+analytic, $\alpha_{kl}=4\,\boldsymbol\mu_k^{\sf T}(\mathbf A+\mathbf B)^{-1}\boldsymbol\mu_l$, with the
+response matrices of Section~\ref{sec:tddft}.
+
+\paragraph{Relaxed correlated dipoles.} For MP2 and CCSD on a GHF reference (any of the own
+two-component Hamiltonians), the derivative $-\mathrm dE_{\rm corr}/\mathrm dF$ with the field in the
+one-electron operator \emph{is} the orbital-relaxed (Z-vector) dipole; the finite-difference error is
+$O(h^2)$. The unrelaxed CCSD dipole from the $\Lambda$ one-body density is reported for comparison
+(\cli{correlated\_properties.py}). The same derivative is also available analytically by the Z-vector
+method \cite{handy1984}: with the CC Lagrangian $\mathcal L(\kappa,\lambda)$ and the HF stationarity
+condition $g(\kappa,\lambda)=\partial E_{\rm HF}/\partial\kappa=0$ for the occupied--virtual rotations
+$\kappa$ (real and imaginary parts),
+\[
+\frac{\mathrm dE}{\mathrm d\lambda}=\frac{\partial\mathcal L}{\partial\lambda}-\ve z\cdot\frac{\partial g}{\partial\lambda},
+\qquad \mathbf H_{\rm HF}\,\ve z=\frac{\partial\mathcal L}{\partial\kappa},
+\]
+where all partial derivatives are automatic derivatives of the energy expressions in the rotated basis
+$C(\kappa)=C_0(1+\kappa+\kappa^2/2)$ and the Z-vector equations are solved by conjugate gradients with
+Hessian--vector products. For water (6-31G) the analytic dipole, $-0.994187881$~au, equals the
+Richardson-extrapolated finite-field value from PySCF RCCSD, $-0.994187879$~au.
+
+\paragraph{Electric field gradient.} The traceless tensor
+$V_{ij}=\partial_i\partial_jV-\tfrac13\delta_{ij}\nabla^2V$ at nucleus $A$ is obtained from fourth-order
+finite differences of the analytic electronic potential of the density in the common 4c layout (so NR,
+picture-changed X2C and four-component densities are treated alike) plus the analytic field gradient of
+the other nuclei. The trace removed is the contact term $4\pi\rho(\ve R_A)$.
+
+\paragraph{Raman activities} \cite{placzek1934}. Along each normal mode $Q_p$,
+$S_p=45a'^2+7\gamma'^2$, with $a'$ and $\gamma'$ the isotropic and anisotropic invariants of
+$\partial\boldsymbol\alpha/\partial Q_p$ (\AA$^4$/amu).
+
+\paragraph{NMR shielding} \cite{london1937,ditchfield1974,wolinski1990}. For nonrelativistic closed-shell
+RHF/RKS states with London orbitals (GIAO) or a common gauge origin,
+$\sigma_N=\sigma^{\rm dia}+\sigma^{\rm para}$. The paramagnetic part uses the first-order orbitals of the
+coupled-perturbed equations for the purely imaginary magnetic perturbation,
+\[
+(\varepsilon_a-\varepsilon_i)U_{ai}-\tfrac{a_x}2[\mathbf K(\mathbf D^{(1)})]_{ai}=-(h^{(1)}_{ai}-S^{(1)}_{ai}\varepsilon_i),
+\qquad U_{ij}=-\tfrac12S^{(1)}_{ij},
+\]
+where only exchange responds to an antisymmetric density. With GIAO, $h^{(1)}$ contains the London
+derivatives of the kinetic, nuclear, Coulomb, exchange and exchange--correlation operators.
+
+\begin{note}[Checked against]
+\begin{itemize}
+\item finite-field dipoles equal the analytic dipole for RHF, GHF/X2C-1e and 4c DHF;
+\item analytic polarizability equal to PySCF to $4\times10^{-11}$, finite field to $10^{-5}$~au;
+\item EFG (NR) equal to \cli{pyscf.prop.efg} to $2\times10^{-7}$~au; 4c EFG equal to PySCF's DHF EFG
+integrals contracted with CATRINA's density to $10^{-6}$;
+\item QM/MM energies equal to \cli{pyscf.qmmm};
+\item water RHF/cc-pVDZ GIAO shielding of O, 347.6487~ppm, equal to the \cli{pyscf-properties}
+implementation to $5\times10^{-6}$~ppm; the GIAO exchange--correlation term equals PySCF's for LDA,
+B3LYP and PBE;
+\item relaxed CCSD dipole of water (6-31G) $-0.99418497$~au against $-0.99418497$~au from PySCF RCCSD
+with the same field; unrelaxed $-0.99199$~au.
+\end{itemize}
+(\cli{tests/unit/test\_properties.py}, \cli{test\_nmr.py}, \cli{test\_correlated\_properties.py})
+\end{note}
+
+\paragraph{EOM-CCSD transition properties} \cite{stanton1993}. Each excited state is a biorthonormal
+pair $|\Psi_n\rangle=R_n e^{T}|0\rangle$, $\langle\tilde\Psi_n|=\langle0|L_ne^{-T}$ of $\bar H$ in the
+singles--doubles space, and the ground state has the left vector $\langle0|(1+\Lambda)$. For a one-body
+operator $X$,
+\[
+X_{0n}=\langle0|(1+\Lambda)\bar X R_n|0\rangle,\qquad X_{n0}=\langle0|L_n\bar X|0\rangle,\qquad
+f_n=\tfrac23\,\omega_n\,\mathrm{Re}\sum_k\mu_{0n,k}\mu_{n0,k},
+\]
+with $\langle0|L_nR_n|0\rangle=1$ and $r_0=\langle0|\bar HR_n|0\rangle/\omega_n=-\langle0|\Lambda R_n|0\rangle$.
+The projections $\langle P|\bar X|0\rangle$ are the CCSD equations with $H\to X$; their forward-mode
+derivative along $R_n$ gives $\langle P|[\bar X,R_n]|0\rangle$, and the left vectors are left eigenvectors
+of the CC Jacobian obtained with reverse-mode products (\cli{engine/eom\_properties.py}). The EOM
+transition one-body densities follow by linearity.
+
+\paragraph{EPR $g$ tensor of a Kramers doublet} \cite{gohr2015}. In the four-component picture the
+Zeeman operator $H_Z=c\,\boldsymbol\alpha\cdot\ve A$, $\ve A=\tfrac12\ve B\times(\ve r-\ve O)$, is first
+order and spin--orbit coupling is already in the state. On the doublet $\{\Phi,T\Phi\}$,
+\[
+H_Z=\mu_B\,\tilde{\ve S}\cdot\mathbf g\cdot\ve B,\qquad g_{jk}=2\,\mathrm{Tr}(\sigma_jM_k),\quad
+(M_k)_{ab}=\langle\Phi_a|\partial H_Z/\partial B_k|\Phi_b\rangle,
+\]
+and the matrix elements between the determinant and its time-reversed partner are evaluated by L\"owdin
+pairing, so a Kramers-unrestricted core is treated exactly. The principal values are
+$\sqrt{\mathrm{eig}(\mathbf g\mathbf g^{\sf T})}$ (\cli{epr.py}, \cli{catrina-scf -{}-gtensor}).
+
+\begin{note}[Checked against]
+\begin{itemize}
+\item two-electron systems, where EOM-CCSD is exact: excitation energies and oscillator strengths of
+H$_2$ (6-31G**) equal full CI (PySCF FCI transition densities) to $10^{-8}$; ground-state orthogonality
+$r_0+\langle\Lambda R\rangle$ and $\langle L_mR_n\rangle-\delta_{mn}$ below $10^{-10}$;
+\item EOM transition density matrices reproduce the moments of arbitrary operators to $10^{-10}$;
+\item hydrogen-like ions, exact Dirac $g$ factors \cite{breit1928}: 1s for $Z=1$, 50, 80 within
+$5\times10^{-7}$ and 2p$_{1/2}$ for $Z=50$ within $10^{-5}$; independent of the gauge origin to $10^{-9}$;
+\item Li $^2$S (own DHF, uncontracted cc-pVTZ): unpaired-spinor shift $-1.4\times10^{-5}$, against the
+experimental $g_J-g_e=-1.8\times10^{-5}$.
+\end{itemize}
+(\cli{tests/unit/test\_eom\_properties.py}, \cli{test\_epr.py})
+\end{note}
+
+\paragraph{Hyperfine $A$ tensor of a Kramers doublet.} The interaction with a point magnetic dipole
+$\boldsymbol\mu=g_N\mu_N\ve I$ at nucleus $N$ is $H=c\,\boldsymbol\alpha\cdot\ve A_N$,
+$\ve A_N=\alpha^2\,\boldsymbol\mu\times(\ve r-\ve R_N)/|\ve r-\ve R_N|^3$ (atomic units,
+$\mu_0/4\pi=\alpha^2$, $\mu_N=1/2m_p$). With the same doublet algebra as for $\mathbf g$,
+\[
+H=\tilde{\ve S}\cdot\mathbf A\cdot\ve I,\qquad A_{jk}=g_N\mu_N\,\mathrm{Tr}(\sigma_jM_k),\quad
+(M_k)_{ab}=\langle\Phi_a|\partial H/\partial\mu_k|\Phi_b\rangle,
+\]
+evaluated with libcint's \cli{int1e\_sa01sp} integrals in the RKB basis (\cli{epr.a\_tensor},
+\cli{catrina-scf -{}-method dhf -{}-hyperfine 1 -{}-g-nuclear 2.170951}). The result is first order in the
+point-dipole interaction: no finite-nucleus magnetization (Bohr--Weisskopf), no QED and no recoil.
+
+For a many-electron Kramers-unrestricted determinant the transverse components come from
+$\langle\Phi|H|T\Phi\rangle$, where a spin-polarized core enters only through the L\"owdin-paired overlap,
+so they lose most of the core polarization. CATRINA therefore also reports the component along the
+magnetization axis of the determinant, from expectation values only, which keeps it. For $^7$Li $^2$S
+(own DHF, uncontracted cc-pVTZ) the axis component is 381.3\,MHz and the transverse ones 284.0\,MHz, while
+symmetry requires an isotropic tensor; the experimental value is 401.75\,MHz \cite{arimondo1977}. A
+noncollinear treatment with three magnetization directions would remove this asymmetry; it is not
+implemented.
+
+\begin{note}[Checked against]
+The exact Dirac hyperfine constant of a hydrogen-like 1s state with point nucleus and point dipole
+\cite{breit1930}, $A=\tfrac43\alpha^2g_NZ^3/m_p\cdot1/[\gamma(2\gamma-1)]$,
+$\gamma=\sqrt{1-(Z\alpha)^2}$: hydrogen, Ca$^{19+}$ and Sn$^{49+}$ in even-tempered bases agree to
+$10^{-4}$, $2\times10^{-3}$ and $10^{-2}$ relative (the basis limit converges slowly because the Dirac
+1s spinor is singular at a point nucleus). For hydrogen with $g_N=5.5857$ the result is 1421\,MHz
+(experiment 1420.4\,MHz, which also contains QED and recoil) (\cli{tests/unit/test\_hyperfine.py}).
+\end{note}
+
+\section{Environment, nuclear motion and recoil}\label{sec:environment}
+\paragraph{Polarizable continuum} \cite{lange2010}. The solute sits in a cavity of Lebedev spheres
+($1.2\times$ Bondi radii) whose surface carries Gaussian-blurred charges $q_i$ of width
+$\zeta_i=\xi_N/(R_I\sqrt{w_i})$ \cite{york1999}, switched smoothly off where the spheres intersect
+(SWIG). With $S_{ij}=\mathrm{erf}(\zeta_{ij}r_{ij})/r_{ij}$, the matrix $D$ of normal field derivatives and the
+areas $A$, the charges solve $Kq=RV$: C-PCM and COSMO $K=S$, $R=-f_\varepsilon$; IEF-PCM
+$K=S-\frac{f_\varepsilon}{2\pi}DAS$, $R=-f_\varepsilon(1-\frac1{2\pi}DA)$; SS(V)PE with the symmetrized $DAS$. The
+polarization energy $\frac12q\cdot V$ and the reaction-field operator
+$-\sum_iq_i\langle\mu|g_i|\nu\rangle$ enter the own nonrelativistic and two-component SCF (RHF/UHF/GHF,
+RKS/UKS/GKS with NR, DKH, X2C or ZORA; \cli{solvation.py}, \cli{catrina-scf -{}-pcm}). For two-component
+states the reaction field acts on the spin-summed large-component density. \textbf{PCM is not available
+for four-component (DHF/DKS, DCB) states}, and there is no non-equilibrium PCM for excitation energies; the
+models differ in their boundary conditions and in how they treat the charge outside the cavity, so they are
+not interchangeable \cite{klamt2015}.
+
+\paragraph{Frozen-density embedding} \cite{wesolowski1993}. Subsystem A relaxes in the field of a frozen
+density $\rho_B$: $v_{\rm emb}=v_{{\rm nuc},B}+v_J[\rho_B]+\delta E^{\rm nad}_{xc}/\delta\rho_A+\delta T^{\rm nad}_s/\delta\rho_A$,
+$X^{\rm nad}=X[\rho_A+\rho_B]-X[\rho_A]-X[\rho_B]$ (\cli{embedding.py}, \cli{catrina-scf -{}-fde ENV.xyz}).
+The nonadditive functionals may be LDA or GGA: by default the subsystem functional for exchange--correlation
+and PW91k (\cli{gga\_k\_lc94}) \cite{lembarki1994,gotz2009} for the kinetic energy; Thomas--Fermi
+(\cli{lda\_k\_tf}) is available. A GGA potential carries the gradient term
+$\int[v_\rho\phi_\mu\phi_\nu+2v_\sigma\nabla\rho\cdot\nabla(\phi_\mu\phi_\nu)]$. With
+\cli{-{}-freeze-thaw} both densities are relaxed alternately \cite{wesolowski1996} until the total energy
+$E_A[\rho_A]+E_B[\rho_B]+E_{\rm int}[\rho_A,\rho_B]$ is stationary, so mutual polarization is included.
+
+Limits: each subsystem keeps its electron number (no charge transfer); the approximate nonadditive kinetic
+functional fails for strongly overlapping densities, so subsystems must not be cut through covalent bonds;
+subsystems are nonrelativistic or scalar-relativistic and interact through their spin-summed densities;
+FDE cannot be combined with PCM in one run. Point-charge (QM/MM) embedding is described in
+Section~\ref{sec:properties}.
+
+\paragraph{Recoil.} For an atom of nuclear mass $M$, $H_{\rm rec}=\frac1{2M}(\sum_i\ve p_i)^2$ gives the normal
+mass shift $T_e/M$ and the specific mass shift
+$\frac1{2M}\sum_{pqrs}\Gamma_{pq,rs}\,\ve p_{pq}\cdot\ve p_{rs}$ from any correlated two-body density
+(\cli{recoil.py}); the relativistic (Shabaev) recoil operator is not included.
+
+\paragraph{Born--Oppenheimer dynamics.} Velocity Verlet on the surface of any state, with forces from
+central differences (so every Hamiltonian and method qualifies) (\cli{dynamics.py}). Two thermostats
+rescale the velocities after every step with coupling time $\tau$ (\cli{-{}-thermostat}, \cli{-{}-tau}):
+\begin{itemize}
+\item \emph{Bussi} (default) \cite{bussi2007}: the kinetic energy is propagated exactly by the
+stochastic equation $dK=(\bar K-K)\,dt/\tau+2\sqrt{K\bar K/N_f}\,dW/\sqrt\tau$, $\bar K=N_fk_BT/2$,
+whose stationary distribution is canonical. Positions and momenta sample the NVT ensemble.
+\item \emph{Berendsen} \cite{berendsen1984}: $\lambda^2=1+(\Delta t/\tau)(T_0/T-1)$. It drives the
+temperature to $T_0$ but suppresses its fluctuations; it does \emph{not} sample the canonical ensemble
+and is meant for equilibration only.
+\end{itemize}
+The number of degrees of freedom is $N_f=3N-3$ (centre-of-mass motion removed). Forces by finite
+differences cost $6N$ energies per step; there are no analytic gradients.
+
+\begin{note}[Checked against]
+\begin{itemize}
+\item C-PCM, COSMO, IEF-PCM and SS(V)PE energies equal \cli{pyscf.solvent.pcm} to $10^{-13}$~$\Eh$
+(RHF and B3LYP water); GHF equals RHF;
+\item FDE: embedding potential equal to the derivative of the interaction energy (finite differences),
+electrostatics equal to the supermolecular Coulomb cross terms, Thomas--Fermi term equal to
+$C_F\int[(\rho_A+\rho_B)^{5/3}-\rho_A^{5/3}-\rho_B^{5/3}]$; the GGA potential (PBE + PW91k) equal to the
+derivative of the energy as well;
+\item freeze-and-thaw (PBE/PW91k, aug-cc-pVDZ) water-dimer interaction energy $-5.05$~kcal/mol against
+the counterpoise-corrected supermolecular PBE value $-4.89$~kcal/mol; $-2.185$ against $-2.204$ with the
+acceptor moved 1~\AA\ away (the residual is the approximate nonadditive kinetic energy and the missing
+charge transfer);
+\item recoil: hydrogen 1s equal to the reduced-mass shift to $2\times10^{-3}$ (basis), helium full-CI
+$\langle\ve p_1\cdot\ve p_2\rangle=0.1594$ against the exact $0.159\,07$; determinant formula equal to
+the two-body-density formula;
+\item BOMD trajectory equal to PySCF's NVE integrator with analytic gradients to $10^{-7}\,a_0$;
+\item thermostats on an exactly solvable model (12 harmonic degrees of freedom, 300~K, 36\,000 sampled
+steps): Bussi gives $\langle K\rangle/6k_BT=0.996$, $\mathrm{var}(K)/6(k_BT)^2=0.975$ and
+$\langle V\rangle/6k_BT=1.003$ (canonical values 1, 1, 1); Berendsen gives the right mean but a
+variance of $10^{-28}$ (\cli{tests/unit/test\_dynamics.py}).
+\end{itemize}
+\end{note}
+The vibrational analysis and the dynamics use isotope masses (AME2020); before this version the default
+isotopes entered with their mass numbers, which shifted O--H stretching frequencies by about
+$+15$~cm$^{-1}$.

@@ -1,0 +1,51 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "response_oh_uhf",
+ "created": "2026-12-03T22:30:40.676197+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 5.99,
+ "status": "PASS",
+ "system": "OH 2Pi, UHF/6-31G, r = 0.97 A",
+ "observable": "TDHF (RPA) excitation energies and oscillator strengths",
+ "independence": "E2: shares libcint integrals and the basis; independent SCF and response solver",
+ "comparisons": [
+  {
+   "name": "omega_1",
+   "value": 0.16469672346019693,
+   "reference": 0.16469672890552067,
+   "tol": 1e-07,
+   "unit": "Eh",
+   "abs_error": 5.445323747466091e-09,
+   "pass": true
+  },
+  {
+   "name": "f_1",
+   "value": 0.005411743996444716,
+   "reference": 0.005411743940075969,
+   "tol": 1e-06,
+   "unit": "1",
+   "abs_error": 5.636874734343822e-11,
+   "pass": true
+  },
+  {
+   "name": "omega_2",
+   "value": 0.3258245195899223,
+   "reference": 0.3258245235206618,
+   "tol": 1e-07,
+   "unit": "Eh",
+   "abs_error": 3.9307395116594535e-09,
+   "pass": true
+  },
+  {
+   "name": "f_2",
+   "value": 0.0013826731452061054,
+   "reference": 0.0013826729663423915,
+   "tol": 1e-06,
+   "unit": "1",
+   "abs_error": 1.788637139874677e-10,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

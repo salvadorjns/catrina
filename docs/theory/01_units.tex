@@ -1,0 +1,103 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Units, constants and coordinates}\label{ch:units}
+
+\section{Atomic units}
+CATRINA, like ORCA and PySCF, works in \emph{Hartree atomic units}: the electron mass $m_e$, the
+elementary charge $e$, the reduced Planck constant $\hbar$ and the Coulomb constant
+$1/(4\pi\varepsilon_0)$ are all equal to one. Every other unit follows from these four
+(Table~\ref{tab:units}). Equations then lose their constants: the kinetic energy operator is
+$-\tfrac12\nabla^2$ and the Coulomb energy of two charges is $q_1q_2/r$.
+
+\begin{table}[h]\centering\small
+\caption{The atomic units used by CATRINA and their values (CODATA 2018 \cite{codata2018}).}\label{tab:units}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Quantity & Unit & Symbol & SI value & Common value\\
+\midrule
+length & bohr & $a_0$ & \SI{5.29177210903e-11}{m} & \SI{0.529177210903}{\angstrom}\\
+energy & hartree & $\Eh$ & \SI{4.3597447222071e-18}{J} & \SI{27.211386245988}{eV} $=$ \SI{2625.4996394799}{kJ.mol^{-1}}\\
+& & & & $=$ \SI{627.5094740631}{kcal.mol^{-1}}\\
+charge & elementary charge & $e$ & \SI{1.602176634e-19}{C} & \\
+electron density & $e\,a_0^{-3}$ & & & \SI{6.748334}{e.\angstrom^{-3}}\\
+Laplacian of $\rho$ & $e\,a_0^{-5}$ & & & \SI{24.098740}{e.\angstrom^{-5}}\\
+energy density & $\Eh\,a_0^{-3}$ & & & \\
+volume & $a_0^3$ & & & \SI{0.148184711}{\angstrom^3}\\
+dipole moment & $e\,a_0$ & & \SI{8.4783536255e-30}{C.m} & \SI{2.541746473}{D}\\
+speed of light & & $c$ & & $137.035999084\,a_0\Eh/\hbar$ (CODATA 2018)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{note}[The speed of light used in the calculation]
+The four-component calculation uses $c=137.0359895$~au, the value of ORCA \cite{orca-manual}, so that
+a CATRINA calculation and the ORCA calculation it starts from describe the same relativistic
+Hamiltonian. It differs from CODATA 2018 in the eighth digit; the change of a total energy is below
+$10^{-7}\Eh$ for the heaviest elements.
+\end{note}
+
+\begin{table}[h]\centering\small
+\caption{Conversion factors used by the Tables window and the exports (CODATA 2018).}\label{tab:constants}
+\begin{tabular}{@{}lll@{}}
+\toprule
+From & To & Multiply by\\
+\midrule
+bohr & \AA & 0.529177210903\\
+bohr$^3$ & \AA$^3$ & 0.148184711\\
+$e\,a_0^{-3}$ & $e$\,\AA$^{-3}$ & 6.748334495\\
+$e\,a_0^{-5}$ & $e$\,\AA$^{-5}$ & 24.09873995\\
+$\Eh$ & kJ\,mol$^{-1}$ & 2625.4996394799\\
+$\Eh$ & kcal\,mol$^{-1}$ & 627.5094740631\\
+$\Eh$ & eV & 27.211386245988\\
+$e\,a_0$ & debye & 2.541746473\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{example}[Converting the values at a bond critical point]\label{ex:units}
+At the O--H bond critical point of water CATRINA reports $\rho=0.362256\,e\,a_0^{-3}$ and
+$\nabla^2\rho=-2.365510\,e\,a_0^{-5}$. In the units of experimental charge-density papers:
+\[
+\rho=0.362256\times6.748334=2.4446\ e\,\text{\AA}^{-3},\qquad
+\nabla^2\rho=-2.365510\times24.098740=-57.006\ e\,\text{\AA}^{-5}.
+\]
+The factors are $a_0^{-3}=(0.529177210903)^{-3}$ and $a_0^{-5}=(0.529177210903)^{-5}$: a density is
+a number \emph{per volume}, so converting the length unit converts it with the inverse cube; the
+Laplacian has two more inverse lengths (two derivatives).
+\end{example}
+
+\section{Coordinates: from ORCA to CATRINA}\label{sec:coords}
+The geometry is read from the ORCA \cli{.gbw} file, directly in bohr by CATRINA's own reader, or through
+ORCA's \cli{orca\_2json} when ORCA is installed. ORCA stores the
+nuclear positions in bohr and writes them to the JSON file in \AA{} with its own factor
+$0.5291772083$~\AA/bohr (an older CODATA value). CATRINA converts them back with \emph{the same}
+factor, so that the positions are ORCA's bohr positions to the last bit: with the CODATA 2018 factor
+the molecule would be scaled by $1+4.9\times10^{-9}$, and the basis-function overlap would no longer
+be ORCA's (the engine checks the overlap matrix element by element against ORCA's). All internal
+quantities are in bohr; output files give positions in both bohr and \AA{} (the latter with the
+CODATA 2018 factor).
+
+\begin{example}[The water molecule used in all the examples]\label{ex:water-geometry}
+The ORCA input (the experimental geometry of the gas phase, $r_\text{OH}=0.9578$~\AA,
+$\angle\text{HOH}=104.48^\circ$):
+\begin{lstlisting}
+! HF NoECP cc-pVDZ
+* xyz 0 1
+O 0 0       0.1173
+H 0 0.7572 -0.4692
+H 0 -0.7572 -0.4692
+*
+\end{lstlisting}
+In bohr (divide by 0.529177): O $(0, 0, 0.221665)$, H2 $(0, 1.430901, -0.886660)$,
+H3 $(0, -1.430901, -0.886660)$. CATRINA numbers the atoms from 1 in the order of the file and labels
+them by element and number: O1, H2, H3. The distances (Section~\ref{sec:distances}) are
+\[
+R_{\text{O1H2}}=\sqrt{0^2+1.430901^2+(1.108325)^2}=1.809934\ a_0=0.957776\ \text{\AA},\qquad
+R_{\text{H2H3}}=2.861801\ a_0=1.514400\ \text{\AA}.
+\]
+\end{example}
+
+\section{Orientation}
+CATRINA never rotates or translates the molecule: every coordinate in every output file is in the
+frame of the ORCA input. The 3D viewer only changes the \emph{view} (Chapter~\ref{ch:viewer}).
+Two consequences: (i) a plane given by points or vectors refers to the input frame
+(Section~\ref{sec:planedef}); (ii) the components of the atomic dipoles refer to the input axes.

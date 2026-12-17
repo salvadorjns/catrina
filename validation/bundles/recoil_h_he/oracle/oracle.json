@@ -1,0 +1,8 @@
+{
+ "values": {
+  "H_reduced_mass_shift": 0.00027216029147991705,
+  "He_p1p2_exact": 0.1590706
+ },
+ "source": "reduced-mass shift 1/2 (1 - M/(M+1)); He <p1.p2> = 0.159 070 6 au (high-precision variational value)",
+ "independence": "E3: analytic and published values; basis-set incompleteness is the remaining error"
+}

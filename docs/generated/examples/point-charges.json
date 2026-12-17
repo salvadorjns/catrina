@@ -1,0 +1,19 @@
+{
+ "id": "point-charges",
+ "command": "catrina-scf h2o.xyz --basis '6-31G*' --method rhf --point-charges tip3p_water.pc",
+ "returncode": 0,
+ "seconds": 0.7,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/nr it   1  E = -75.553281739734  dE = +0.00e+00  |g| = 1.85e+00",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -75.734835977889  dE = -1.42e-13  |g| = 2.86e-08",
+  "external field [0.0, 0.0, 0.0] au, 3 point charges: nuclei-charges (and nuclei-field) energy -0.2808940031 Eh, added to the SCF energy below",
+  "E = -76.015729981006 Eh  converged=True  -> h2o_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

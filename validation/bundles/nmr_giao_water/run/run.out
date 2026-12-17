@@ -1,0 +1,29 @@
+@@BUNDLE {"system": "H2O cc-pVDZ RHF", "observable": "isotropic GIAO shielding", "results": {"sigma_iso": [347.64866171681416, 31.359807831761003, 31.35980783176126]}, "oracle": {"values": [347.64866150120696, 31.359807849890018, 31.359807849890288], "source": "pyscf-properties prop.nmr.rhf (GIAO), through input/oracle_pyscf_nmr.py (batched-vind fix for PySCF 2.15)", "independence": "E2: shares libcint London integrals, basis"}, "comparisons": [{"name": "sigma_iso(O1)", "value": 347.64866171681416, "reference": 347.64866150120696, "tol": 0.0001, "unit": "ppm"}, {"name": "sigma_iso(H2)", "value": 31.359807831761003, "reference": 31.359807849890018, "tol": 0.0001, "unit": "ppm"}, {"name": "sigma_iso(H3)", "value": 31.35980783176126, "reference": 31.359807849890288, "tol": 0.0001, "unit": "ppm"}]}
+
+--- stderr ---
+/usr/local/lib/python3.13/site-packages/pyscf/prop/efg/rhf.py:45: UserWarning: Module EFG is under testing
+  warnings.warn('Module EFG is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/efg/dhf.py:30: UserWarning: Module EFG is under testing
+  warnings.warn('Module EFG is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/zfs/uhf.py:40: UserWarning: Module ZFS is under testing
+  warnings.warn('Module ZFS is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/gtensor/uhf.py:43: UserWarning: Module g-tensor is under testing
+  warnings.warn('Module g-tensor is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/gtensor/uks.py:41: UserWarning: Module g-tensor is under testing
+  warnings.warn('Module g-tensor is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/hfc/uks.py:35: UserWarning: Module HFC is under testing
+  warnings.warn('Module HFC is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/magnetizability/rhf.py:39: UserWarning: Module magnetizability is under testing
+  warnings.warn('Module magnetizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/magnetizability/uhf.py:37: UserWarning: Module magnetizability is under testing
+  warnings.warn('Module magnetizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/magnetizability/rks.py:37: UserWarning: Module magnetizability is under testing
+  warnings.warn('Module magnetizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/magnetizability/uks.py:39: UserWarning: Module magnetizability is under testing
+  warnings.warn('Module magnetizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/polarizability/uhf.py:34: UserWarning: Module polarizability is under testing
+  warnings.warn('Module polarizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/polarizability/rks.py:29: UserWarning: Module polarizability is under testing
+  warnings.warn('Module polarizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/polarizability/uks.py:29: UserWarning: Module polarizability is under testing
+  warnings.warn('Module polarizability is under testing')

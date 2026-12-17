@@ -1,0 +1,252 @@
+% ==========================================================================================
+\chapter{Input files, chained steps and checkpoints}\label{ch:inputfiles}
+
+Besides the window and the one-line commands, CATRINA reads input files in the style of ORCA and
+Gaussian: a short text that says what to compute, which runs the same way on a laptop, in a terminal and on
+a cluster. The window \ui{Run \textrightarrow{} Input file (ORCA/Gaussian style)\ldots} (\cli{Ctrl+I})
+writes them with templates, colours the syntax, checks every line while you type, shows the commands each
+step will run and runs the file with \ui{Run}.
+
+\section{A first input}
+\begin{lstlisting}
+# H2: optimize with PBE0, then MP2 natural orbitals and QTAIM at the optimized geometry
+! PBE0 cc-pVDZ Opt Freq TightSCF
+%pal nprocs 4 end
+%maxcore 2000                    # MB per core, as in ORCA
+* xyz 0 1
+  H  0.0  0.0  0.00
+  H  0.0  0.0  0.74
+*
+
+$new_job                         # next step (Gaussian: --Link1--)
+! HF MP2 NatOrbs QTAIM cc-pVTZ
+%qtaim
+  integration promega1
+end
+* read                           # geometry (optimized) and orbitals of the previous step
+\end{lstlisting}
+\begin{lstlisting}
+catrina-job h2.cin               # or: catrina h2.cin
+catrina-job h2.cin --check       # only check: prints the commands of every step
+catrina-submit h2.cin            # on a cluster (next chapter)
+\end{lstlisting}
+\noindent The job writes \cli{h2.out} (or the file you redirect to, \cli{catrina h2.cin > h2.log}, as with
+ORCA). It is written \emph{while the calculation runs}, line by line, in the folder where the job was started,
+so \cli{tail -f h2.log} or \cli{less +F h2.log} follows it on a cluster node exactly as an ORCA or Gaussian
+output. By default it carries everything:
+\begin{itemize}
+\item the banner, the input with line numbers and the resources;
+\item for every step, live: the command, every SCF cycle (energy, $\Delta E$, maximum and rms orbital
+gradient, rms density change, DIIS vectors, time, and the one-electron, Coulomb, exchange and
+exchange--correlation energies of the cycle), the energy components, every orbital energy with its
+occupation, \textbf{HOMO, LUMO and gap} (alpha/beta channels for UHF, positive-energy spinors for DHF), every
+optimization step, the optimized geometry and the orbitals at it, the frequencies with IR intensities, the
+\textbf{thermochemistry} (below) and the iterations of the correlated method (CCSD amplitudes, CISD,
+CASSCF macro-iterations, \ldots);
+\item then the full report of the step (basis, SCF settings, Mulliken/L\"owdin populations, Mayer bond
+orders, dipole, properties, timings, references);
+\item a summary of the steps with energies, HOMO/LUMO, ZPE, $H$ and $G$, and \cli{CATRINA TERMINATED NORMALLY}.
+\end{itemize}
+Each step also keeps its own files: the program output (\cli{h2\_step1.scf.out}), the complete log
+(\cli{h2\_step1\_rks.log}, also written live), results (\cli{\_scf.json}) and checkpoint
+(\cli{h2\_step1\_rks.cchk}). \cli{! MiniPrint}, \cli{\%output printlevel mini end} or
+\cli{CATRINA\_PRINT=mini} leave out the full reports of the steps (the live part stays);
+\cli{CATRINA\_PRINT\_PYSCF=5} (default 4) raises the detail of the correlated solvers.
+
+\paragraph{Thermochemistry.} \cli{Freq} prints, as ORCA and Gaussian do, the ideal-gas / rigid-rotor /
+harmonic-oscillator thermochemistry at 298.15~K and 1~atm: electronic energy, zero-point energy, thermal
+vibrational, rotational and translational corrections, inner energy, enthalpy $H$, the electronic,
+vibrational, rotational and translational entropies ($T\,S$), $S$ in cal/(mol\,K) and the Gibbs free
+energy $G = H - TS$, in hartree and kcal/mol. The symmetry number comes from the point group of the
+geometry. \cli{\%freq temp 373.15 pressure 2 symmetrynumber 2 end} changes them (\cli{catrina-scf
+-{}-thermo-temperature -{}-pressure -{}-symmetry-number}). Imaginary frequencies are listed and left out of
+the vibrational terms.
+
+\section{Syntax}
+\begin{itemize}
+\item \cli{!} lines: keywords, in any order and any case; several \cli{!} lines add up.
+\item \cli{\%name \ldots end}: blocks; short ones fit on one line (\cli{\%pal nprocs 4 end},
+\cli{\%maxcore 2000}, \cli{\%moinp "old.cchk"}, \cli{\%tddft nroots 5 tda true end}).
+\item The molecule: \cli{* xyz C M} \ldots{} \cli{*} (\AA), \cli{* xyzfile C M file} (any structure or
+file of another program, or a \cli{.cchk}), \cli{* smiles C M CCO}, \cli{* read [C M]} (the previous step).
+A step without a molecule reads the previous one.
+\item \cli{\$new\_job} or \cli{-{}-Link1-{}-} starts the next step. Each step starts from the orbitals of
+the previous one (projected when the basis changes) and inherits \cli{\%pal}/\cli{\%maxcore}.
+\item \cli{\#} starts a comment. A wrong keyword or block stops the job before anything runs, with the line
+number and the closest valid word (\emph{unknown keyword `B3LPY' (did you mean b3lyp?)}).
+\end{itemize}
+
+\section{Keywords}
+\begin{center}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Method & \cli{HF} (RHF or UHF from the multiplicity), \cli{RHF UHF GHF DHF}; any libxc functional
+(\cli{PBE0 B3LYP TPSS CAM-B3LYP M06} \ldots) with \cli{RKS UKS GKS DKS} or alone (RKS/UKS)\\
+Basis & any name of the Basis Set Exchange (\cli{cc-pVDZ def2-TZVP dyall-v2z 6-31G*} \ldots); your own
+functions in \cli{\%basis}\\
+Hamiltonian & \cli{X2C} (spinors: RHF$\to$GHF automatically), \cli{X2C-SNSO SFX2C DKH1 DKH2 ZORA ZORA-SO};
+\cli{DHF}/\cli{DKS} are four-component; \cli{Gaunt Breit}; \cli{Fermi Uehling PointNucleus}\\
+Integrals, SCF & \cli{RI RIJK RIJCOSX} (density fitting), \cli{CD} (Cholesky); \cli{LooseSCF NormalSCF TightSCF
+VeryTightSCF ExtremeSCF}; \cli{Grid0}--\cli{Grid9}, \cli{DefGrid1}--\cli{3}\\
+Jobs & \cli{Opt Freq NumFreq Raman NMR Polar EFG EPR} (g tensor) \cli{IBO Fukui ELF Pauli IQA QTAIM}\\
+Correlation & \cli{MP2 CISD QCISD QCISD(T) CCSD CCSD(T) FCI}; \cli{CASCI(n,m) CASSCF(n,m) NEVPT2(n,m)
+MRCISD(n,m) DMRG(n,m)}; \cli{FrozenCore NoFrozenCore}; \cli{NatOrbs}, \cli{UNO}\\
+Nuclei, QED & \cli{Fermi PointNucleus}, \cli{QED} (Uehling vacuum polarization), \cli{Recoil} (normal and
+specific mass shifts), \cli{DCG DCB} (four-component Dirac--Coulomb--Gaunt/--Breit)\\
+Basis & \cli{Decontract} (all), or \cli{:unc} after a name (\cli{dyall-v3z:unc}, \cli{H "cc-pVTZ:unc"})\\
+Excited states, solvent & \cli{TD(n)}, \cli{CIS(n)}, \cli{TDA}; \cli{CPCM(water)}, \cli{COSMO(\ldots)},
+\cli{PCM(\ldots)}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Blocks}
+\begin{center}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\cli{\%pal nprocs N}, \cli{\%maxcore MB} & cores; memory per core (total = $N\times$maxcore)\\
+\cli{\%resources}, \cli{\%cluster} & \cli{cores memory cluster account queue time email}: used by
+\cli{catrina-submit}\\
+\cli{\%basis} & \cli{basis "name"}; \cli{H "cc-pVTZ"} (per element); \cli{auxjk "name"};
+\cli{newgto El} \ldots{} \cli{end} with your own shells\\
+\cli{\%scf} & \cli{maxiter conv hamiltonian guess interaction nucleus eri cdtau grid}\\
+\cli{\%tddft} & \cli{nroots tda triplets fwhm}\\
+\cli{\%freq} & \cli{isotopes "2=2"}, \cli{raman true}, \cli{temp 298.15}, \cli{pressure 1}, \cli{symmetrynumber 2}\\
+\cli{\%output} & \cli{printlevel mini} (only the live part of every step)\\
+\cli{\%epr} & \cli{hyperfine "1,2"}, \cli{gnuclear}, \cli{gtensor true}\\
+\cli{\%elprop} & \cli{field "0,0,0.001"}, \cli{polar true}, \cli{efg true}\\
+\cli{\%cpcm} & \cli{model solvent epsilon}\\
+\cli{\%fde} & \cli{environment file}, \cli{charge kinetic xc freezethaw}\\
+\cli{\%pointcharges "file"}, \cli{\%aromaticity} (\cli{ring partition}), \cli{\%iqa} (\cli{partition grid
+wavefunction cas}), \cli{\%md} (\cli{steps dt temperature thermostat tau}) & as the options of
+\cli{catrina-scf}\\
+\cli{\%qtaim} & any \cli{catrina-engine} option (\cli{integration promega5}, \cli{correlated gccsd},
+\cli{cas 2,4}, \cli{interaction breit}, \cli{quality fine}, or \cli{-{}-any-option value})\\
+\cli{\%moinp "x.cchk"} & starting orbitals (ORCA's MORead)\\
+\cli{\%options} & any \cli{catrina-scf} option, written as on the command line\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Relativity, QED and correlation in one input}\label{sec:relcorr}
+Scalar relativistic methods (DKH, ZORA, X2C) are everywhere. What CATRINA chains in a single input, on the
+same molecule and with the same keywords, is the rest of the ladder: two-component spin--orbit references
+(X2C-1e, X2C-SNSO, ZORA-SO), four-component Dirac--Coulomb, --Gaunt and --Breit references, finite nuclei
+(Gaussian, Fermi), vacuum polarization (Uehling potential), nuclear recoil (normal and specific mass shifts),
+and correlation on every one of them:
+\begin{lstlisting}
+! HF DKH2 cc-pVTZ-DK CCSD(T) FrozenCore             # scalar relativistic
+* xyz 0 1
+  H 0 0 0
+  H 0 0 0.74
+*
+$new_job
+! HF X2C dyall-v2z CCSD(T) Recoil                   # two-component, spin-orbit, mass shifts
+$new_job
+! DHF dyall-v2z Gaunt Fermi QED Decontract MRCISD(2,4)   # four-component, Uehling, 4 active spinors
+%corr
+  nroots 3
+end
+\end{lstlisting}
+\begin{center}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Reference & Correlation methods\\
+\midrule
+RHF/UHF with NR, DKH1, DKH2, ZORA, SFX2C1e & MP2, CISD, QCISD, QCISD(T) (RHF), CCSD, CCSD(T), FCI, CASCI,
+CASSCF, NEVPT2 (PySCF, spin-adapted), MRCISD and DMRG (spin-orbital engine)\\
+GHF with X2C1e, X2C1e-SNSO, ZORA-SO (spin--orbit) & MP2, CISD, CCSD, CCSD(T), FCI, CASCI, MRCISD, DMRG
+(spinor engine of CATRINA, complex Kramers-unrestricted)\\
+DHF (four-component, Coulomb/Gaunt/Breit, Gaussian/Fermi nuclei, Uehling) & the same, on no-pair
+four-component integrals over the positive-energy spinors\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\noindent Active spaces are written in spatial orbitals for RHF/UHF and in spinors for GHF/DHF. With Gaunt or
+Breit the interaction enters the correlation through the orbitals (mean field); the fluctuation potential is
+the Coulomb one, as in RELCCSD, and the difference between the reference-determinant and SCF energies is
+reported. On H$_2$ the test suite checks that CISD, CCSD, CCSD(T), MRCISD(2,4) and FCI agree (two electrons)
+for scalar, X2C and four-component references, and that the Uehling potential changes the four-component
+energy. Not available: the self-energy part of QED (only vacuum polarization is included) and a relativistic
+(Shabaev) recoil operator (the recoil is the nonrelativistic mass-shift operator of the SCF density).
+
+All relativistic basis families of the Basis Set Exchange are available offline: Dyall (v, cv, ae, and the
+augmented ones, 2z--5z), ANO-RCC, ANO-R, ANO-DK3, x2c-*all (and -2c), cc-pVnZ-DK/-DK3/-X2C and their
+core-valence and augmented forms, Sapporo-DKH3, SARC-DKH2/-ZORA, SARC2, Jorge DKH/ZORA, TZP-ZORA and ATZP-ZORA. Any of them, or your own,
+can be decontracted.
+
+\section{Steps run by ORCA or Gaussian: CATRINA as master of ceremonies}
+A step written as an \cli{\%orca} or \cli{\%gaussian} block is given, exactly as written, to that program of the
+cluster; CATRINA adds the geometry, the cores (\cli{\%pal}, \cli{\%nprocshared}) and the memory, loads its module
+(the newest \cli{orca} / \cli{gaussian} module, or those of a line \cli{@load \ldots} inside the block), runs it
+(ORCA with its full path, as its parallel runs need; Gaussian followed by \cli{formchk}), and reads the final
+energy, the last geometry and the wave function (\cli{.gbw} or \cli{.fchk}). The next steps continue from them:
+\begin{lstlisting}
+%orca                                    # ORCA of the cluster: DKH2 CCSD(T) optimization
+  ! CCSD(T) DKH2 cc-pVTZ-DK TightSCF Opt
+  %scf
+    maxiter 300
+  end
+  @load intel/2017_update4 mpi/openmpi-4.1.1-intel orca/6     # (Miztli; on Nibi the default orca module is found)
+end
+! QTAIM                                  # CATRINA's QTAIM on ORCA's .gbw
+%pal nprocs 16 end
+* xyz 0 1
+  H 0 0 0
+  H 0 0 0.74
+*
+$new_job                                 # CATRINA: four-component FCI with Gaunt and QED at ORCA's geometry
+! DHF dyall-v2z Gaunt QED Decontract MRCISD(2,4)
+* read
+\end{lstlisting}
+\noindent Outside the block such a step takes only \cli{QTAIM} (and \cli{\%qtaim}, \cli{\%pal}, \cli{\%maxcore}).
+The ORCA path was tested with a stand-in program that writes ORCA's files; it has not yet run with the real ORCA
+of Nibi or Miztli, and the Gaussian path has not been run yet.
+
+\section{Your own basis functions}
+\begin{lstlisting}
+%basis
+  basis "cc-pVDZ"                 # every other element
+  newgto H                        # ORCA syntax: shell type, number of primitives, then
+    S 3                           #   index  exponent  coefficient
+      1  3.42525091  0.15432897
+      2  0.62391373  0.53532814
+      3  0.16885540  0.44463454
+    P 1
+      1  0.80000000  1.00000000
+  end
+  O "my_oxygen.nw"                # or a file: NWChem, Gaussian (.gbs) or newgto format
+end
+\end{lstlisting}
+\noindent On the command line the same is \cli{-{}-basis "cc-pVDZ; H=file:my\_h.nw"}. The test suite
+checks that STO-3G written by hand gives the library STO-3G energy of H$_2$ to $10^{-8}$~E$_h$.
+
+\section{Checkpoints and restarts}\label{sec:cchk}
+Every SCF writes \cli{<name>\_<method>.cchk}, CATRINA's equivalent of Gaussian's \cli{.chk} and ORCA's
+\cli{.gbw}: the molecule (the optimized geometry when there was an optimization), charge, multiplicity, the
+complete basis (also your own functions), finite nuclei, method, orbitals, occupations, orbital energies,
+density matrix, energy and natural orbitals. It is a compressed NumPy archive with a JSON header (no
+pickles), written atomically (a job killed while writing never leaves a broken checkpoint).
+\begin{lstlisting}
+catrina-scf h2_rks.cchk --method rks --xc b3lyp --basis cc-pVTZ --nmr   # geometry + guess from it
+catrina-scf h2.xyz --method dhf --basis dyall-v2z --guess-from h2_dhf.cchk  # restart a 4c SCF
+\end{lstlisting}
+\noindent With the same method family, basis and geometry the density is used as it is (a converged
+Dirac--Hartree--Fock restart takes two iterations); otherwise nonrelativistic densities are projected onto
+the new basis and geometry.
+
+\paragraph{Interrupted jobs.} During a geometry optimization the checkpoint is rewritten after every step
+(\emph{optimization step 3 (not finished)}). Running the same input again (\cli{catrina-job}, or
+\cli{catrina-submit} again) reuses every step that finished with exactly the same input and continues an
+interrupted optimization from its last geometry; \cli{-{}-fresh} computes everything again. On a cluster
+the batch script asks for a warning signal five minutes before the time limit (Slurm
+\cli{-{}-signal=B:USR1@300}, LSF \cli{-wa USR1 -wt 5}); CATRINA then stops the running program, copies
+every file back from the scratch disk and writes \emph{INTERRUPTED}, so nothing is lost. These are the two
+problems users of other programs meet most often (restarting a killed optimization by hand, and files lost
+in the scratch folder at the time limit); the test suite simulates both on H$_2$.
+
+\section{Natural orbitals}
+\cli{-{}-natural-orbitals mp2|cisd|ccsd|uno} (keywords \cli{MP2 NatOrbs}, \cli{CCSD NatOrbs}, \cli{UNO})
+diagonalizes the one-particle density of MP2, CISD or CCSD on the HF orbitals, or of a UHF/UKS state, and
+writes the occupations, the correlation energy, \cli{<name>\_<kind>\_no.molden} and an active space
+suggested by the occupations between 0.02 and 1.98, ready for a CASSCF step.

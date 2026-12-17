@@ -1,0 +1,19 @@
+{
+ "id": "from-other-program",
+ "command": "catrina-scf h2o_sto3g.molden --basis cc-pVDZ --method rhf --guess-from h2o_sto3g.molden",
+ "returncode": 0,
+ "seconds": 0.8,
+ "date": "2026-12-08",
+ "excerpt": [
+  "starting orbitals: PySCF molden file h2o_sto3g.molden (RHF), density projected onto this basis (9.9599 of 10 electrons)",
+  "native SCF rhf/nr it   1  E = -75.820319783491  dE = +0.00e+00  |g| = 4.04e-01",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/nr it  11  E = -76.026759313158  dE = -9.95e-14  |g| = 2.69e-08",
+  "E = -76.026759313158 Eh  converged=True  -> h2o_sto3g_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_sto3g_rhf_scf.json",
+  "h2o_sto3g_scf.molden"
+ ]
+}

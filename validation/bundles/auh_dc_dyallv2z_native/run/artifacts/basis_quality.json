@@ -1,0 +1,27 @@
+{
+  "active_ecp_evidence": [],
+  "all_electron_evidence": true,
+  "coordinate_units": "bohr",
+  "custom_heavy_basis_evidence": true,
+  "delecp_elements": [],
+  "explicit_del_ecp_for_all_heavy_atoms": true,
+  "heavy_elements": [
+    "Au"
+  ],
+  "input_exists": true,
+  "max_Z": 79,
+  "newgto_elements": [
+    "Au",
+    "H"
+  ],
+  "no_ecp_keyword": true,
+  "note": "All-electron status from the Basis Set Exchange data: ECP bases are refused by catrina.basis_registry.",
+  "orca_version": "unknown",
+  "relativistic_basis_name_evidence": [
+    "Au:dyall-v2z",
+    "H:dyall-v2z"
+  ],
+  "source": "CATRINA native set-up (Basis Set Exchange)",
+  "source_method": "NR",
+  "source_relativistic_hamiltonian": "NR"
+}

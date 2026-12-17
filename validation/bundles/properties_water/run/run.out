@@ -1,0 +1,29 @@
+@@BUNDLE {"system": "H2O cc-pVDZ RHF", "observable": "dipole, polarizability, EFG at O", "results": {"mu_ff": [-0.0, 7.105427357601002e-12, -0.809426294395621], "alpha": [[3.04013963980474, -5.5603586897184056e-15, -6.548411935248127e-16], [-5.560358689718405e-15, 6.917120413526282, 3.1408779030104094e-15], [-6.548411935248116e-16, 3.1408779030103873e-15, 5.091741925859593]], "efg_O": [[-1.9733575462416866, 1.1796119636642288e-10, 1.1102230246251565e-10], [1.1796119636642288e-10, 1.7542542641285763, 4.78089789979208e-09], [1.1102230246251565e-10, 4.78089789979208e-09, 0.21910328211333763]]}, "oracle": {"values": {"mu": [8.440028904117871e-17, 9.547918011776346e-15, -0.8094280626777599], "alpha": [[3.0401396214252188, -5.529293348007462e-15, 7.56784781668155e-17], [-5.529293348007462e-15, 6.917120400660555, 4.229811653115319e-14], [7.56784781668155e-17, 4.229811653115319e-14, 5.0917420074885476]], "efg_O": [[-1.9733574041154665, -1.2537150609686814e-14, 1.7031101378219278e-17], [-1.2537150609686816e-14, 1.7542543334777307, 1.0704978570252877e-14], [1.7031101378219173e-17, 1.0666814653781387e-14, 0.2191030706384332]]}, "source": "PySCF dip_moment, pyscf-properties polarizability and EFG", "independence": "E2: shares libcint and basis; finite-field dipole vs analytic dipole is an independent route (E1)"}, "comparisons": [{"name": "mu_x", "value": -0.0, "reference": 8.440028904117871e-17, "tol": 1e-05, "unit": "au"}, {"name": "mu_y", "value": 7.105427357601002e-12, "reference": 9.547918011776346e-15, "tol": 1e-05, "unit": "au"}, {"name": "mu_z", "value": -0.809426294395621, "reference": -0.8094280626777599, "tol": 1e-05, "unit": "au"}, {"name": "alpha_xx", "value": 3.04013963980474, "reference": 3.0401396214252188, "tol": 1e-07, "unit": "au"}, {"name": "alpha_yy", "value": 6.917120413526282, "reference": 6.917120400660555, "tol": 1e-07, "unit": "au"}, {"name": "alpha_zz", "value": 5.091741925859593, "reference": 5.0917420074885476, "tol": 1e-07, "unit": "au"}, {"name": "EFG(O)_xx", "value": -1.9733575462416866, "reference": -1.9733574041154665, "tol": 1e-05, "unit": "au"}, {"name": "EFG(O)_yy", "value": 1.7542542641285763, "reference": 1.7542543334777307, "tol": 1e-05, "unit": "au"}, {"name": "EFG(O)_zz", "value": 0.21910328211333763, "reference": 0.2191030706384332, "tol": 1e-05, "unit": "au"}]}
+
+--- stderr ---
+/usr/local/lib/python3.13/site-packages/pyscf/prop/efg/rhf.py:45: UserWarning: Module EFG is under testing
+  warnings.warn('Module EFG is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/efg/dhf.py:30: UserWarning: Module EFG is under testing
+  warnings.warn('Module EFG is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/zfs/uhf.py:40: UserWarning: Module ZFS is under testing
+  warnings.warn('Module ZFS is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/gtensor/uhf.py:43: UserWarning: Module g-tensor is under testing
+  warnings.warn('Module g-tensor is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/gtensor/uks.py:41: UserWarning: Module g-tensor is under testing
+  warnings.warn('Module g-tensor is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/hfc/uks.py:35: UserWarning: Module HFC is under testing
+  warnings.warn('Module HFC is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/magnetizability/rhf.py:39: UserWarning: Module magnetizability is under testing
+  warnings.warn('Module magnetizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/magnetizability/uhf.py:37: UserWarning: Module magnetizability is under testing
+  warnings.warn('Module magnetizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/magnetizability/rks.py:37: UserWarning: Module magnetizability is under testing
+  warnings.warn('Module magnetizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/magnetizability/uks.py:39: UserWarning: Module magnetizability is under testing
+  warnings.warn('Module magnetizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/polarizability/uhf.py:34: UserWarning: Module polarizability is under testing
+  warnings.warn('Module polarizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/polarizability/rks.py:29: UserWarning: Module polarizability is under testing
+  warnings.warn('Module polarizability is under testing')
+/usr/local/lib/python3.13/site-packages/pyscf/prop/polarizability/uks.py:29: UserWarning: Module polarizability is under testing
+  warnings.warn('Module polarizability is under testing')

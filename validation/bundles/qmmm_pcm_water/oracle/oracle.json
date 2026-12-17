@@ -1,0 +1,11 @@
+{
+ "values": {
+  "qmmm": -76.00252503425818,
+  "C-PCM": -76.02066064498203,
+  "COSMO": -76.02058026529883,
+  "IEF-PCM": -76.02058812026276,
+  "SS(V)PE": -76.02050752721196
+ },
+ "source": "pyscf.qmmm.mm_charge and pyscf.solvent.pcm",
+ "independence": "E2: shares libcint, basis, Bondi radii and the York-Karplus constants"
+}

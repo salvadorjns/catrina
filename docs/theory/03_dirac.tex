@@ -1,0 +1,307 @@
+% ------------------------------------------------------------------------------------------
+\chapter{Relativity: the Dirac equation and the four-component Hamiltonian}\label{ch:dirac}
+
+\section{Why relativity matters for chemistry}
+An electron near a nucleus of charge $Z$ moves, in the $1s$ shell, with a mean speed of about $Z$
+atomic units; the speed of light is $c\approx137$~au. For gold ($Z=79$) the $1s$ electrons move at
+more than half the speed of light. Their relativistic mass increase contracts the $s$ and $p_{1/2}$
+shells, which in turn screen the nucleus better and expand the $d$ and $f$ shells. This is why gold
+is yellow and mercury is liquid, and why the chemistry of the sixth row cannot be described without
+relativity. Spin--orbit coupling, the second relativistic effect, splits the $p$, $d$, $f$ levels.
+CATRINA includes both, to all orders, by solving the four-component Dirac equation.
+
+\begin{example}[How large are relativistic effects?]\label{ex:dirac1s}
+For one electron in the field of a point nucleus the exact $1s$ energies are
+\[
+E^{\rm NR}_{1s}=-\frac{Z^2}{2},\qquad
+E^{\rm Dirac}_{1s}=c^2\Big(\sqrt{1-(Z/c)^2}-1\Big)\quad(\text{rest energy subtracted}).
+\]
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& $Z$ & $E^{\rm NR}_{1s}$ ($\Eh$) & $E^{\rm Dirac}_{1s}$ ($\Eh$) & ratio\\
+\midrule
+H & 1 & $-0.5000$ & $-0.5000$ & 1.0000\\
+O & 8 & $-32.0000$ & $-32.0273$ & 1.0009\\
+Au & 79 & $-3120.50$ & $-3434.59$ & 1.1007\\
+Rn & 86 & $-3698.00$ & $-4158.42$ & 1.1245\\
+\bottomrule
+\end{tabular}
+\end{center}
+For oxygen the correction is $0.09\,\%$; for gold it is $10\,\%$ of a core energy, hundreds of hartree.
+Valence properties change less in absolute terms but enough to change bonding, geometries and,
+through the density, every QTAIM quantity.
+\end{example}
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}
+\begin{axis}[catrina,width=11cm,height=5.2cm,xlabel={$Z$},ylabel={$E^{\rm Dirac}_{1s}/E^{\rm NR}_{1s}$},
+  xmin=0,xmax=120,ymin=0.99,ymax=1.45,grid=both]
+\addplot[very thick,marigold,domain=1:118,samples=200] {137.0359895^2*(sqrt(1-(x/137.0359895)^2)-1)/(-x^2/2)};
+\addplot[only marks,mark=*,mark size=1.6pt,ink] coordinates {(8,1.00085)} node[above left,font=\scriptsize]{O};
+\addplot[only marks,mark=*,mark size=1.6pt,ink] coordinates {(29,1.01145)} node[above left,font=\scriptsize]{Cu};
+\addplot[only marks,mark=*,mark size=1.6pt,ink] coordinates {(47,1.03128)} node[above left,font=\scriptsize]{Ag};
+\addplot[only marks,mark=*,mark size=1.6pt,ink] coordinates {(79,1.10065)} node[above left,font=\scriptsize]{Au};
+\addplot[only marks,mark=*,mark size=1.6pt,ink] coordinates {(86,1.12451)} node[above left,font=\scriptsize]{Rn};
+\addplot[only marks,mark=*,mark size=1.6pt,ink] coordinates {(112,1.26887)} node[above left,font=\scriptsize]{Cn};
+\end{axis}
+\end{tikzpicture}
+\caption{Ratio of the Dirac and the Schrödinger $1s$ energies of a hydrogen-like ion: it grows
+roughly as $1+(Z/2c)^2$ and steeply beyond $Z\approx80$.}\label{fig:dirac1s}
+\end{figure}
+
+\section{The Dirac equation for one electron}
+The relativistic equation of an electron in an electrostatic potential $V(\ve r)$ is Dirac's. With the
+rest energy $mc^2$ subtracted (so that bound energies are comparable with nonrelativistic ones)
+\begin{equation}
+\hat h_D\,\psi=E\,\psi,\qquad
+\hat h_D=c\,\ve\alpha\cdot\ve p+(\beta-1)c^2+V(\ve r),\qquad
+\ve\alpha=\begin{pmatrix}0&\ve\sigma\\ \ve\sigma&0\end{pmatrix},\quad
+\beta=\begin{pmatrix}\mathbb 1_2&0\\0&-\mathbb 1_2\end{pmatrix},
+\label{eq:dirac}
+\end{equation}
+where $\ve p=-i\nabla$ and $\ve\sigma=(\sigma_x,\sigma_y,\sigma_z)$ are the Pauli matrices
+\[
+\sigma_x=\begin{pmatrix}0&1\\1&0\end{pmatrix},\quad\sigma_y=\begin{pmatrix}0&-i\\i&0\end{pmatrix},\quad
+\sigma_z=\begin{pmatrix}1&0\\0&-1\end{pmatrix}.
+\]
+The solutions are \emph{four-component spinors}
+\begin{equation}
+\psi(\ve r)=\begin{pmatrix}\psi^L_\alpha(\ve r)\\ \psi^L_\beta(\ve r)\\ \psi^S_\alpha(\ve r)\\ \psi^S_\beta(\ve r)\end{pmatrix}
+=\begin{pmatrix}\psi^L\\ \psi^S\end{pmatrix},
+\end{equation}
+with a \emph{large} component $\psi^L$ and a \emph{small} component $\psi^S$, each a two-component
+(spin up, spin down) function. Spin is not added by hand: it comes out of the equation.
+
+Writing Eq.~\eqref{eq:dirac} as two coupled equations,
+\begin{equation}
+V\psi^L+c\,\sigp\,\psi^S=E\psi^L,\qquad c\,\sigp\,\psi^L+(V-2c^2)\psi^S=E\psi^S ,
+\end{equation}
+the second gives $\psi^S=\big(2c^2+E-V\big)^{-1}c\,\sigp\,\psi^L$, hence
+\begin{equation}
+\psi^S\approx\frac{1}{2c}\,\sigp\,\psi^L\qquad\text{when }|E-V|\ll2c^2 .
+\label{eq:smallapprox}
+\end{equation}
+The small component is smaller than the large one by about $p/2c$, that is $Z/2c=Z\alpha/2$ for a
+$1s$ electron ($\alpha=1/c$): 0.029 for oxygen, 0.29 for gold. Its contribution to the density,
+$\rho^S=\psi^{S\dagger}\psi^S$, is therefore of the order $(Z\alpha/2)^2$ near a nucleus and much
+smaller elsewhere. CATRINA always includes it (Chapter~\ref{ch:density}).
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[yscale=0.55]
+\fill[cdcyan!18] (0,0.4) rectangle (6,3.2); \node[font=\small] at (3,2.4) {positive-energy continuum};
+\fill[rosa!15] (0,-9.4) rectangle (6,-6.6); \node[font=\small] at (3,-8.4) {negative-energy continuum (``Dirac sea'')};
+\draw[thick] (0,0)--(6,0) node[right,font=\small]{$E=0$ (free electron at rest)};
+\draw[thick] (0,-6.2)--(6,-6.2) node[right,font=\small]{$E=-2c^2\approx-37558\,\Eh$};
+\foreach \y/\l in {-0.5/,-0.9/,-1.6/,-3.2/{bound states (atoms, molecules)}}{\draw[very thick,marigold] (1,\y)--(5,\y);}
+\node[right,font=\small] at (6,-1.6) {bound electronic states};
+\draw[<->,thick] (6.9,-0.05)--(6.9,-6.15) node[midway,right,font=\small,align=left]{gap $2c^2$:\\ pair creation};
+\end{tikzpicture}
+\caption{Spectrum of the Dirac Hamiltonian (rest energy subtracted, not to scale). Chemistry happens
+in the bound states just below $E=0$; the negative-energy states must stay empty (no-pair
+approximation).}\label{fig:diracspectrum}
+\end{figure}
+
+\section{Spin--orbit coupling}\label{sec:soc}
+The Dirac identity $(\ve\sigma\cdot\ve a)(\ve\sigma\cdot\ve b)=\ve a\cdot\ve b+i\ve\sigma\cdot(\ve a\times\ve b)$
+applied to the matrix element that couples the large and small components,
+\begin{equation}
+W_{\mu\nu}=\langle\sigp\chi_\mu|V|\sigp\chi_\nu\rangle
+=\underbrace{\langle\ve p\chi_\mu|V|\ve p\chi_\nu\rangle}_{\text{spin-free (scalar)}}
++\;i\,\ve\sigma\cdot\underbrace{\langle\chi_\mu|\ve pV\times\ve p|\chi_\nu\rangle}_{\text{spin--orbit}},
+\label{eq:socsplit}
+\end{equation}
+splits the relativistic effects into a spin-free part (mass--velocity and Darwin terms in the
+Pauli expansion) and the spin--orbit part. Near a nucleus $\nabla V=Z\ve r/r^3$ and the spin--orbit
+term becomes the familiar $\frac{Z}{2c^2r^3}\,\ve\ell\cdot\ve s$. In CATRINA it is not a perturbation:
+it is part of $\hat h_D$ and therefore present in the orbitals, the density and every number derived
+from them. Scalar-relativistic methods (Chapter~\ref{ch:twocomp}) keep only the first term.
+
+\section{Finite nuclei}\label{sec:finitenuc}
+A point nucleus makes the Dirac $s_{1/2}$ and $p_{1/2}$ spinors weakly singular at $r=0$ (like
+$r^{\gamma-1}$, $\gamma=\sqrt{1-(Z\alpha)^2}$), which no Gaussian basis can represent. Real nuclei have
+a radius of a few femtometres; CATRINA, like ORCA with \cli{FiniteNuc true}, uses the Gaussian charge
+distribution of Visscher and Dyall \cite{visscher1997}:
+\begin{equation}
+\rho_A^{\rm nuc}(\ve r)=Z_A\Big(\frac{\zeta_A}{\pi}\Big)^{3/2}e^{-\zeta_A|\ve r-\ve R_A|^2},\qquad
+\zeta_A=\frac{3}{2\langle r^2\rangle_A},\qquad
+\langle r^2\rangle_A^{1/2}=\big(0.836\,A_A^{1/3}+0.570\big)\ \text{fm},
+\end{equation}
+with $A_A$ the mass number. Its potential replaces $-Z_A/r$:
+\begin{equation}
+V_A(\ve r)=-\frac{Z_A}{|\ve r-\ve R_A|}\operatorname{erf}\!\big(\sqrt{\zeta_A}\,|\ve r-\ve R_A|\big).
+\end{equation}
+
+\begin{example}[The size of a nucleus in atomic units]
+Oxygen-16: $\langle r^2\rangle^{1/2}=0.836\times16^{1/3}+0.570=2.677$~fm $=5.06\times10^{-5}\,a_0$,
+$\zeta=5.86\times10^8\,a_0^{-2}$. Gold-197: $5.434$~fm $=1.027\times10^{-4}\,a_0$,
+$\zeta=1.42\times10^8\,a_0^{-2}$. The nucleus is $10^4$--$10^5$ times smaller than an atom: the
+finite size changes the total energy of a gold atom by a few hundredths of a hartree but removes the
+singularity, so that the basis functions can describe the density at the nucleus. The Laplacian at
+the nucleus reported by CATRINA ($-2.84\times10^6\,e\,a_0^{-5}$ for the oxygen of water) is finite
+for this reason.
+\end{example}
+
+\subsection*{Mass numbers up to oganesson}
+The radius depends on the mass number $A$. CATRINA passes an explicit $A$ for every atom: the main
+isotope for $Z\le109$ (identical to PySCF, checked element by element to $10^{-12}$) and, for the
+elements without stable isotopes $Z=110$--$118$, the mass number of the longest-lived known isotope
+(Ds 281, Rg 282, Cn 285, Nh 286, Fl 289, Mc 290, Lv 293, Ts 294, Og 294), which a user can change
+(\cli{-{}-nuclear-mass-numbers Og=294}). This is necessary: PySCF's isotope table is empty for
+$Z\ge110$, and with $A=0$ the formula gives $\langle r^2\rangle^{1/2}=0.570$~fm, a nucleus ten times
+too small. The mass number, radius and exponent of every atom are written to the provenance
+(\cli{native\_source\_provenance.json}).
+
+\begin{table}[h]\centering\small
+\caption{1s$_{1/2}$ energy (relative to $mc^2$, $\Eh$) of the one-electron ions Hg$^{79+}$ and
+Og$^{117+}$ with the Gaussian nucleus: CATRINA's four-component Gaussian basis (dyall-v2z) against an
+independent numerical solution of the radial Dirac equation (shooting, no basis set,
+\cli{catrina.validation\_radial\_dirac}; converged to $10^{-11}\,\Eh$). The radial solver reproduces the
+analytic first-order finite-size shift of hydrogen, $\frac23\langle r^2\rangle$, to 1\,\%.}\label{tab:radialdirac}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Ion & point nucleus (exact) & radial Dirac, Gaussian nucleus & basis, this nucleus & basis, $A=0$ (PySCF default)\\
+\midrule
+Hg$^{79+}$ & $-3532.1921$ & $-3530.19415$ & $-3530.19420$ & (same: $A$ defined)\\
+Og$^{117+}$ & $-9230.6267$ & $-9103.34374$ & $-9103.35647$ & $-9192.40676$\\
+\bottomrule
+\end{tabular}
+\end{table}
+For oganesson the finite nucleus raises the 1s energy by 127\,$\Eh$; the basis result with the
+correct nucleus agrees with the radial solution to 1.4\,ppm, while the PySCF default radius would
+put it 89\,$\Eh$ too low. Both checks are part of \cli{-{}-self-test} and of the test suite
+(\cli{tests/unit/test\_superheavy\_dirac.py}).
+
+\subsection*{Fermi nucleus and vacuum polarization (Uehling potential)}\label{sec:fermiqed}
+CATRINA's own SCF programs (\cli{catrina-scf}, Section~\ref{sec:ownscf}) can replace the Gaussian
+nucleus with a two-parameter Fermi charge distribution,
+\[
+\rho(r)=\frac{\rho_0}{1+e^{(r-c)/a}},\qquad a=\frac{t}{4\ln3},\quad t=2.30\ \text{fm},
+\]
+with $c$ fixed by the same root-mean-square radius. They can also add the Uehling potential, the
+leading QED vacuum-polarization correction \cite{uehling1935}. For a finite nucleus with normalized
+density $\rho$ (radial form of Ginges and Berengut \cite{ginges2016}, $\alpha=1/c$):
+\[
+U_{\rm Ueh}(r)=-\frac{2\alpha^2Z}{3r}\int_0^\infty\!dr'\,r'\rho(r')\int_1^\infty\!dt\,\sqrt{t^2-1}
+\Big(\frac1{t^3}+\frac1{2t^5}\Big)\big(e^{-2ct|r-r'|}-e^{-2ct(r+r')}\big).
+\]
+Both potentials are fitted, by linear least squares on the relative error of $U(r)$, to sums of
+Gaussian-charge potentials $-\sum_kc_k\,{\rm erf}(\sqrt{\zeta_k}r)/r$, with $\sum_kc_k=1$ for the nucleus
+and $0$ for the Uehling potential. The matrix elements of the fit are analytic, through libcint's
+\cli{int1e\_rinv} and \cli{int1e\_sprinvsp} with a Gaussian charge. The small remainder (exact minus fitted
+potential) is confined to the nucleus and the Compton-wavelength region, and is added by direct quadrature:
+piecewise Gauss--Legendre radial points times a 302-point Lebedev grid, for $\langle\chi|\Delta U|\chi\rangle$
+and the four components of $\langle\boldsymbol\sigma\cdot\mathbf p\chi|\Delta U|\boldsymbol\sigma\cdot\mathbf p\chi\rangle$.
+This quadrature reproduces libcint's Gaussian-charge integrals to $10^{-10}$ (relative). The Fermi shape with
+$t=2.30$~fm has a minimum rms radius, which hydrogen is below; for such light nuclei the Gaussian model
+is used, and the provenance records it. The same operator therefore enters the
+nonrelativistic, DKH, X2C ($W=\langle\boldsymbol\sigma\cdot\mathbf pU\boldsymbol\sigma\cdot\mathbf p\rangle$)
+and four-component Hamiltonians (\cli{nuclear\_qed.py}). The 4c DCB engine still uses the Gaussian
+nucleus without QED corrections.
+
+\emph{Scope.} The Uehling potential is the leading (order $\alpha(Z\alpha)$) vacuum-polarization term only.
+It is not the total QED correction: the electron self-energy, which is larger and of opposite sign for
+s levels, is not included (effective self-energy potentials such as Flambaum--Ginges \cite{flambaum2005}
+are not implemented), nor are higher-order vacuum polarization (Wichmann--Kroll) and the relativistic
+(Shabaev) recoil. Results with \cli{-{}-uehling} are therefore reported as ``with Uehling vacuum
+polarization'', never as ``QED-corrected''.
+
+\begin{note}[Checked against]
+The first-order Uehling shift of the $1s_{1/2}$ level of hydrogen-like ions was computed with
+CATRINA's radial Dirac solver (Fermi nucleus, Hellmann--Feynman derivative) and compared with the
+tables of Yerokhin and Shabaev \cite{yerokhin2015}, where
+$E=mc^2\frac\alpha\pi(Z\alpha)^4F$ and the reference value is ${\rm Ue}({\rm pnt})+{\rm Ue}({\rm fns})$:
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Ion ($r_{\rm rms}$) & CATRINA $F$ & Yerokhin--Shabaev $F$ & difference\\
+\midrule
+Sn$^{49+}$ (4.6519 fm) & $-0.250688$ & $-0.250660$ & $1\times10^{-4}$ rel.\\
+Hg$^{79+}$ (5.4648 fm) & $-0.324472$ & $-0.324440$ & $1\times10^{-4}$ rel.\\
+U$^{91+}$ (5.8571 fm) & $-0.388209$ & $-0.388186$ & $6\times10^{-5}$ rel.\\
+\bottomrule
+\end{tabular}
+\end{center}
+The remaining differences, $10^{-4}$ or less, are of the size of the dependence on the nuclear model.
+
+Fermi nucleus in the basis: for U$^{91+}$ ($r_{\rm rms}=5.8571$~fm; 50 even-tempered $s$ functions;
+four-component, \cli{catrina-scf -{}-nucleus fermi}) the $1s$ energy is $-4853.8976183178\,\Eh$, against
+$-4853.8976183724\,\Eh$ from the radial Dirac equation with the same potential. With the Uehling potential
+added (\cli{-{}-uehling}) the basis gives $-4857.3462192754\,\Eh$ and the radial equation
+$-4857.3462193409\,\Eh$, a difference of $7\times10^{-8}\,\Eh$. The vacuum-polarization shift of the U$^{91+}$
+$1s$ level is $-3.4486\,\Eh$ ($-93.8$~eV, all orders in $U_{\rm Ueh}$).
+\end{note}
+
+\section{The many-electron Dirac--Coulomb--Breit Hamiltonian}\label{sec:dcb}
+For $N$ electrons the one-electron Dirac operators are summed and the electrons interact through
+\begin{align}
+g^{\rm C}_{ij}&=\frac{1}{r_{ij}} &&\text{Coulomb (instantaneous)},\\
+g^{\rm G}_{ij}&=-\frac{\ve\alpha_i\cdot\ve\alpha_j}{r_{ij}} &&\text{Gaunt (magnetic, current--current)},\\
+g^{\rm B}_{ij}&=-\frac12\left[\frac{\ve\alpha_i\cdot\ve\alpha_j}{r_{ij}}
++\frac{(\ve\alpha_i\cdot\ve r_{ij})(\ve\alpha_j\cdot\ve r_{ij})}{r_{ij}^3}\right]
+&&\text{Breit (Gaunt + retardation to order }1/c^2).
+\end{align}
+CATRINA's production Hamiltonian is Dirac--Coulomb--Breit (DCB):
+\begin{equation}
+\boxed{\;\hat H_{\rm DCB}=\sum_{i}\Big[c\,\ve\alpha_i\cdot\ve p_i+(\beta_i-1)c^2+\sum_AV_A(\ve r_i)\Big]
++\sum_{i<j}\big(g^{\rm C}_{ij}+g^{\rm B}_{ij}\big)+V_{\rm NN}\;}
+\end{equation}
+within the no-pair approximation: the many-electron wavefunction is built only from positive-energy
+spinors. The Gaunt and Breit terms carry the two-electron spin--orbit interaction (spin--same-orbit
+and spin--other-orbit) and the magnetic interaction of the electron currents.
+\cli{-{}-dhf-interaction coulomb} and \cli{gaunt} are available for comparison (the log and the
+result files then say that a sensitivity model was used).
+
+\begin{example}[The Breit interaction in water]
+The DCB calculation of water stores the Coulomb and Breit two-electron energies in
+\cli{h2o\_calc/SCF/DCB/dcb\_completeness\_gate.json}: $V_{\rm C}=37.931777\,\Eh$ and the Breit
+correction $\Delta E_{\rm B}=+0.007531\,\Eh$ ($+4.7$~kcal/mol). It is small for a light molecule
+and is mostly a core effect, but it grows as $Z^3$--$Z^4$ and changes the spin--orbit splittings of
+heavy atoms by several percent. The (SS$|$SS) integrals, the most expensive ones, contribute
+$4.4\times10^{-6}\,\Eh$ here.
+\end{example}
+
+\section{Kinetic balance and the matrix form}\label{sec:kb}
+Both components are expanded in Gaussian functions. If they were expanded independently the
+variational calculation would collapse into the negative-energy states. Kinetic balance imposes the
+nonrelativistic limit of Eq.~\eqref{eq:smallapprox} on the basis: the small-component functions are
+generated from the large-component ones,
+\begin{equation}
+\chi^S_\mu=\frac{1}{2c}(\sigp)\chi_\mu=-\frac{i}{2c}(\ve\sigma\cdot\nabla)\chi_\mu .
+\label{eq:kb}
+\end{equation}
+In the basis of dimension $4n$ ordered $[L_\alpha,L_\beta,S_\alpha,S_\beta]$ the one-electron
+Hamiltonian and the metric are
+\begin{equation}
+h=\begin{pmatrix}V & T\\ T & \dfrac{W}{4c^2}-T\end{pmatrix},\qquad
+S_4=\begin{pmatrix}S & 0\\ 0 & \dfrac{T}{2c^2}\end{pmatrix},
+\label{eq:h4}
+\end{equation}
+with $S,T,V$ the overlap, kinetic and nuclear-attraction matrices of Section~\ref{sec:integrals}
+(repeated for both spins) and $W$ the matrix of Eq.~\eqref{eq:socsplit}.
+
+\paragraph{Contracted or primitive kinetic balance.} With contracted basis functions
+Eq.~\eqref{eq:kb} gives the small-component partner of each \emph{contracted} function, which is
+less flexible than the partners of its primitives; for the inner $s$ and $p$ shells of heavy atoms
+the error is large. CATRINA measures it before the SCF, for every element and angular momentum
+$l$ of the basis, on the one-electron ion of that element with only those shells: the lowest level
+with the contracted small component ($E_c$), with the small component built from every primitive
+($E_{\rm mixed}$) and with primitives for both ($E_u$). By the minimax property
+$E_{\rm mixed}\ge E_c$, so $\delta_l=(E_{\rm mixed}-E_c)/|E_u|$ is exactly the error of the restricted
+small-component space. A set of shells whose $\delta_l$ exceeds $10^{-4}$
+(\cli{-{}-dhf-kinetic-balance-tol}), or whose contracted level falls below the primitive one, is
+replaced by its primitives (policy \cli{auto}; \cli{uncontract} replaces all, \cli{off} none).
+Typical values: $\delta_s=0.1$--$0.4$ for Au and Hg, $8\times10^{-4}$ for Br, $2$--$5\times10^{-5}$ for S,
+below $5\times10^{-6}$ for O, F, Ne. The threshold is not lower because decontracting a set also
+adds valence flexibility, which changes QTAIM properties by a basis-set effect that has nothing to
+do with kinetic balance (SF$_6$/x2c-SVPall, S $s$ set decontracted: $N(\text{S})$ changes by
+$-0.019\,e$). The log reports the decision for every set (\emph{4c kinetic balance: \ldots}).
+
+\begin{example}[The dimension of a four-component calculation]
+Water in cc-pVDZ has $n=24$ spherical basis functions (all $\delta_l<10^{-4}$, so the 4c basis is the
+source basis). The two-component (spin) basis has $2n=48$
+functions and the four-component one $4n=96$; the Fock matrix is a complex $96\times96$ matrix, whose
+eigenvalues come in two blocks of 48 (Fig.~\ref{fig:diracspectrum}): 48 negative-energy solutions
+near $-2c^2$ and 48 positive-energy ones, of which the lowest 10 are occupied (10 electrons). CATRINA's
+log reports exactly this: \emph{negative\_energy\_count 48, positive\_energy\_count 48}.
+\end{example}

@@ -1,0 +1,47 @@
+{
+  "backend": {
+    "authoritative": "ias_first_ray_quadrature",
+    "density_definition": "Re(Psi^dagger D4 Psi)",
+    "density_injection": "PhysicalDensity4C(reconstructed_positive_energy_state)",
+    "effective": "ias_auto",
+    "grid_role": "AUDIT_ONLY",
+    "legacy_grid_production_allowed": false,
+    "requested": "ias_auto"
+  },
+  "cost_policy": {
+    "endpoint_all_convergence_stages": false,
+    "frontier_endpoint_audit": false,
+    "frontier_endpoint_authority_in_convergence": false,
+    "full_endpoint_audit": false,
+    "grid_convergence_legacy_sweep": false,
+    "production_fast_qtaim_only": true,
+    "tail_density_diagnostic_all_stages": false
+  },
+  "domain_contract": {
+    "error": "RuntimeError: QTAIM dynamic domain requested but molecular coordinates are unavailable; provide an explicit --qtaim-ray-domain-initial-radius",
+    "status": "UNAVAILABLE_BEFORE_MOLECULAR_GEOMETRY"
+  },
+  "ias": {
+    "intersection_certificate": {},
+    "mesh_fingerprint": "",
+    "path_frontier_certificate": {}
+  },
+  "performance": {},
+  "profile": "production",
+  "ray_resolution": {
+    "angular_rule": "product_gl",
+    "inner_angular_points": 974,
+    "inner_radial_order": 20,
+    "outer_radial_order": 24,
+    "production_outer_points": 1800
+  },
+  "release_revision": "qtaim-soc-118.2.2-dcb-mmfx2c-positive-energy-4c-qtaim",
+  "runtime_counters": {
+    "bvh_audit_mismatches": 0,
+    "bvh_audit_samples": 0
+  },
+  "schema": "qtaim-motor-debug-manifest-v2",
+  "script_version": "118.2.2",
+  "stage": "startup_contract_suite",
+  "timestamp_utc": "2026-12-04T02:08:49.256533+00:00"
+}

@@ -1,0 +1,18 @@
+{
+ "id": "cholesky-integrals",
+ "command": "catrina-scf h2o.xyz --basis cc-pVDZ --method rks --xc pbe0 --eri cd --cd-tau 1e-6",
+ "returncode": 0,
+ "seconds": 1.1,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rks/nr it   1  E = -76.270192576446  dE = +0.00e+00  |g| = 1.38e+00",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rks/nr it   9  E = -76.338821237808  dE = -5.26e-13  |g| = 4.03e-08",
+  "E = -76.338821237808 Eh  converged=True  -> h2o_rks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rks_scf.json",
+  "h2o_scf.molden"
+ ]
+}

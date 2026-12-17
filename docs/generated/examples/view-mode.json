@@ -1,0 +1,14 @@
+{
+ "id": "view-mode",
+ "command": "catrina-view --frequencies-json ../opt-freq/h2o_rks_scf.json --mode 2 --gif h2o_mode3.gif --png h2o_mode3.png",
+ "returncode": 0,
+ "seconds": 8.1,
+ "date": "2026-12-07",
+ "excerpt": [
+  "h2o_mode3.gif"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_mode3.gif"
+ ]
+}

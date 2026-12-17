@@ -1,0 +1,24 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "ccsd_zvector_dipole_water",
+ "created": "2026-12-03T22:18:09.243241+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 51.88,
+ "status": "PASS",
+ "system": "H2O 6-31G CCSD",
+ "observable": "orbital-relaxed dipole (z)",
+ "independence": "E2: shares libcint and basis; different algorithm (finite field vs Z-vector)",
+ "comparisons": [
+  {
+   "name": "mu_z",
+   "value": -0.9941878805227627,
+   "reference": -0.9941878792384765,
+   "tol": 2e-08,
+   "unit": "au",
+   "abs_error": 1.2842862329165428e-09,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

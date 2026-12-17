@@ -1,0 +1,15 @@
+{
+ "id": "plot-uvvis",
+ "command": "catrina-plot ../uvvis-h2co/h2co_rks_scf.json --kind uvvis --style journal-1col --fwhm 0.3 --out h2co_uvvis.pdf",
+ "returncode": 0,
+ "seconds": 0.8,
+ "date": "2026-12-07",
+ "excerpt": [
+  "h2co_uvvis.pdf"
+ ],
+ "shown": {},
+ "produced": [
+  "h2co_uvvis.pdf",
+  "h2co_uvvis.pdf.meta.json"
+ ]
+}

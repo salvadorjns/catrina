@@ -1,0 +1,9 @@
+{
+ "values": {
+  "20": 2847.3092645210577,
+  "50": 73124.86338209703,
+  "80": 697778.8038383741
+ },
+ "source": "X2C-1e = exact Dirac for one electron in the same basis (4c density from X, R)",
+ "independence": "E3 in the basis: the reference is the exact one-electron Dirac solution; shares the basis and libcint"
+}

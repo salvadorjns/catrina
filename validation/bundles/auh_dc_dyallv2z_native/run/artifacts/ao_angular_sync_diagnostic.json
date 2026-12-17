@@ -1,0 +1,320 @@
+{
+  "angular_maps": [
+    {
+      "construction": "ORCA_7.58.4.2 real-solid-harmonic definition + PySCF/libcint GTOval deterministic proportionality identity",
+      "finite_sampling_offtarget_not_an_acceptance_gate": true,
+      "identity_tolerance": 2e-10,
+      "l": 0,
+      "max_off_target_correlation_diagnostic": 0.0,
+      "max_proportionality_residual": 1.6391071570889423e-16,
+      "min_abs_correlation_diagnostic": 1.0,
+      "min_wrong_component_margin": Infinity,
+      "order_map_source_to_pyscf": [
+        0
+      ],
+      "proportionality_residuals": [
+        1.6391071570889423e-16
+      ],
+      "pyscf_order": [
+        0
+      ],
+      "scale_factors": [
+        2.7943150919275346
+      ],
+      "signs_source_to_pyscf": [
+        1.0
+      ],
+      "source_order": [
+        0
+      ],
+      "source_overlap_used": false
+    },
+    {
+      "construction": "ORCA_7.58.4.2 real-solid-harmonic definition + PySCF/libcint GTOval deterministic proportionality identity",
+      "finite_sampling_offtarget_not_an_acceptance_gate": true,
+      "identity_tolerance": 2e-10,
+      "l": 1,
+      "max_off_target_correlation_diagnostic": 0.0015096295661359322,
+      "max_proportionality_residual": 3.306537853967682e-16,
+      "min_abs_correlation_diagnostic": 0.9999999999999997,
+      "min_wrong_component_margin": 0.999998860508637,
+      "order_map_source_to_pyscf": [
+        2,
+        0,
+        1
+      ],
+      "proportionality_residuals": [
+        1.9373923764789291e-16,
+        2.3444874487608097e-16,
+        3.306537853967682e-16
+      ],
+      "pyscf_order": [
+        [
+          "px",
+          "py",
+          "pz"
+        ]
+      ],
+      "scale_factors": [
+        1.3971575459637675,
+        1.3971575459637673,
+        1.3971575459637677
+      ],
+      "signs_source_to_pyscf": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "source_order": [
+        0,
+        1,
+        -1
+      ],
+      "source_overlap_used": false
+    },
+    {
+      "construction": "ORCA_7.58.4.2 real-solid-harmonic definition + PySCF/libcint GTOval deterministic proportionality identity",
+      "finite_sampling_offtarget_not_an_acceptance_gate": true,
+      "identity_tolerance": 2e-10,
+      "l": 2,
+      "max_off_target_correlation_diagnostic": 0.004523149515342156,
+      "max_proportionality_residual": 3.940780630746508e-16,
+      "min_abs_correlation_diagnostic": 0.9999999999999997,
+      "min_wrong_component_margin": 0.9999897705069092,
+      "order_map_source_to_pyscf": [
+        2,
+        3,
+        1,
+        4,
+        0
+      ],
+      "proportionality_residuals": [
+        2.701702164379797e-16,
+        2.2960621022697524e-16,
+        3.940780630746508e-16,
+        3.75076228650207e-16,
+        2.92673222644813e-16
+      ],
+      "pyscf_order": [
+        -2,
+        -1,
+        0,
+        1,
+        2
+      ],
+      "scale_factors": [
+        1.2099739278937476,
+        2.0957363189456513,
+        2.095736318945651,
+        4.1914726378913025,
+        4.1914726378913025
+      ],
+      "signs_source_to_pyscf": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "source_order": [
+        0,
+        1,
+        -1,
+        2,
+        -2
+      ],
+      "source_overlap_used": false
+    },
+    {
+      "construction": "ORCA_7.58.4.2 real-solid-harmonic definition + PySCF/libcint GTOval deterministic proportionality identity",
+      "finite_sampling_offtarget_not_an_acceptance_gate": true,
+      "identity_tolerance": 2e-10,
+      "l": 3,
+      "max_off_target_correlation_diagnostic": 0.009434972375313908,
+      "max_proportionality_residual": 5.707214168626527e-16,
+      "min_abs_correlation_diagnostic": 0.9999999999999992,
+      "min_wrong_component_margin": 0.9999554896575524,
+      "order_map_source_to_pyscf": [
+        3,
+        4,
+        2,
+        5,
+        1,
+        6,
+        0
+      ],
+      "proportionality_residuals": [
+        3.6739729050509823e-16,
+        2.988680429893517e-16,
+        3.623150374642806e-16,
+        3.6936645071860187e-16,
+        3.6086489352565705e-16,
+        5.406013977346949e-16,
+        5.707214168626527e-16
+      ],
+      "pyscf_order": [
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3
+      ],
+      "scale_factors": [
+        1.3527919768864236,
+        3.313650071502674,
+        3.313650071502674,
+        10.478681594728258,
+        10.478681594728258,
+        -25.66742308417774,
+        -25.667423084177738
+      ],
+      "signs_source_to_pyscf": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ],
+      "source_order": [
+        0,
+        1,
+        -1,
+        2,
+        -2,
+        3,
+        -3
+      ],
+      "source_overlap_used": false
+    },
+    {
+      "construction": "ORCA_7.58.4.2 real-solid-harmonic definition + PySCF/libcint GTOval deterministic proportionality identity",
+      "finite_sampling_offtarget_not_an_acceptance_gate": true,
+      "identity_tolerance": 2e-10,
+      "l": 0,
+      "max_off_target_correlation_diagnostic": 0.0,
+      "max_proportionality_residual": 1.6391071570889423e-16,
+      "min_abs_correlation_diagnostic": 1.0,
+      "min_wrong_component_margin": Infinity,
+      "order_map_source_to_pyscf": [
+        0
+      ],
+      "proportionality_residuals": [
+        1.6391071570889423e-16
+      ],
+      "pyscf_order": [
+        0
+      ],
+      "scale_factors": [
+        2.7943150919275346
+      ],
+      "signs_source_to_pyscf": [
+        1.0
+      ],
+      "source_order": [
+        0
+      ],
+      "source_overlap_used": false
+    },
+    {
+      "construction": "ORCA_7.58.4.2 real-solid-harmonic definition + PySCF/libcint GTOval deterministic proportionality identity",
+      "finite_sampling_offtarget_not_an_acceptance_gate": true,
+      "identity_tolerance": 2e-10,
+      "l": 1,
+      "max_off_target_correlation_diagnostic": 0.0015096295661359322,
+      "max_proportionality_residual": 3.306537853967682e-16,
+      "min_abs_correlation_diagnostic": 0.9999999999999997,
+      "min_wrong_component_margin": 0.999998860508637,
+      "order_map_source_to_pyscf": [
+        2,
+        0,
+        1
+      ],
+      "proportionality_residuals": [
+        1.9373923764789291e-16,
+        2.3444874487608097e-16,
+        3.306537853967682e-16
+      ],
+      "pyscf_order": [
+        [
+          "px",
+          "py",
+          "pz"
+        ]
+      ],
+      "scale_factors": [
+        1.3971575459637675,
+        1.3971575459637673,
+        1.3971575459637677
+      ],
+      "signs_source_to_pyscf": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "source_order": [
+        0,
+        1,
+        -1
+      ],
+      "source_overlap_used": false
+    }
+  ],
+  "deterministic_angular_error": 1.2143932498223486e-16,
+  "direct_error": 0.18248538114718624,
+  "gates": {
+    "A": "PASS_STARTUP",
+    "B": "PASS_STARTUP",
+    "C": "PASS"
+  },
+  "local_procrustes_used": false,
+  "mode": "M=U(R)P",
+  "recovered_error": 1.2143932498223486e-16,
+  "rotation_determinant": 1.0,
+  "rotation_matrix": [
+    [
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "rotation_orthogonality_error": 0.0,
+  "scale_recovery_used": false,
+  "schema": "qtaim-orca-pyscf-ao-map-v2",
+  "so3": {
+    "mode": "identity_global_orientation",
+    "proper_rotation": true,
+    "residual": 1.2143932498223486e-16,
+    "rotation_matrix": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "source_overlap_used_for_angular_order_or_phase": false
+}

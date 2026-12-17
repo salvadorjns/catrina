@@ -1,0 +1,8 @@
+{
+ "values": {
+  "volume": 2.1687802077792804,
+  "area": 8.102663787629387
+ },
+ "source": "analytic sphere r = sqrt(ln 10) bohr",
+ "independence": "E3: analytic"
+}

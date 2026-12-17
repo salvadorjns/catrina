@@ -1,0 +1,105 @@
+{
+ "schema": "catrina-benchmark-bundle-v2",
+ "name": "tddft_b3lyp_water",
+ "created": "2026-12-03T22:30:59.164625+00:00",
+ "command": "python input/run.py",
+ "returncode": 0,
+ "wall_seconds": 18.14,
+ "status": "PASS",
+ "system": "H2O 6-31G B3LYP",
+ "observable": "TDDFT excitation energies and oscillator strengths",
+ "independence": "E2: shares libcint, Libxc, basis and DFT grid definition",
+ "comparisons": [
+  {
+   "name": "omega_0",
+   "value": 0.2874261177159739,
+   "reference": 0.2874261134360914,
+   "tol": 1e-08,
+   "unit": "Eh",
+   "abs_error": 4.279882448443573e-09,
+   "pass": true
+  },
+  {
+   "name": "omega_1",
+   "value": 0.36450964227868965,
+   "reference": 0.3645096385546691,
+   "tol": 1e-08,
+   "unit": "Eh",
+   "abs_error": 3.7240205363886503e-09,
+   "pass": true
+  },
+  {
+   "name": "omega_2",
+   "value": 0.366018438147059,
+   "reference": 0.366018434315776,
+   "tol": 1e-08,
+   "unit": "Eh",
+   "abs_error": 3.83128295755597e-09,
+   "pass": true
+  },
+  {
+   "name": "omega_3",
+   "value": 0.45500785387847176,
+   "reference": 0.45500785045243913,
+   "tol": 1e-08,
+   "unit": "Eh",
+   "abs_error": 3.4260326242652184e-09,
+   "pass": true
+  },
+  {
+   "name": "omega_4",
+   "value": 0.5426213954724223,
+   "reference": 0.5426213930491678,
+   "tol": 1e-08,
+   "unit": "Eh",
+   "abs_error": 2.423254485961479e-09,
+   "pass": true
+  },
+  {
+   "name": "f_0",
+   "value": 0.01153280325288722,
+   "reference": 0.0115328032629185,
+   "tol": 1e-07,
+   "unit": "1",
+   "abs_error": 1.0031281361122524e-11,
+   "pass": true
+  },
+  {
+   "name": "f_1",
+   "value": 0.09616072270793506,
+   "reference": 0.09616072374040442,
+   "tol": 1e-07,
+   "unit": "1",
+   "abs_error": 1.0324693600072266e-09,
+   "pass": true
+  },
+  {
+   "name": "f_2",
+   "value": 6.966783680217783e-29,
+   "reference": 5.85407235543466e-24,
+   "tol": 1e-07,
+   "unit": "1",
+   "abs_error": 5.854002687597858e-24,
+   "pass": true
+  },
+  {
+   "name": "f_3",
+   "value": 0.08720931707077338,
+   "reference": 0.08720931859629893,
+   "tol": 1e-07,
+   "unit": "1",
+   "abs_error": 1.5255255531032574e-09,
+   "pass": true
+  },
+  {
+   "name": "f_4",
+   "value": 0.41186084660880024,
+   "reference": 0.4118608476273285,
+   "tol": 1e-07,
+   "unit": "1",
+   "abs_error": 1.0185282617314328e-09,
+   "pass": true
+  }
+ ],
+ "note": "PASS means agreement with the stated oracle within the stated tolerance; see the independence note for what the oracle shares with CATRINA."
+}

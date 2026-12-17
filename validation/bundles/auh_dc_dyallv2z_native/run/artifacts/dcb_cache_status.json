@@ -1,0 +1,86 @@
+{
+  "cache_dir": "/home/claude/work/auh_work/auh_calc/SCF/DCB",
+  "report": {
+    "cache_dir": "/home/claude/work/auh_work/auh_calc/SCF/DCB",
+    "compatibility": {
+      "exact_identity_match": true,
+      "input_sha256_available": true,
+      "input_sha256_match": false,
+      "legacy_physical_compatibility": false,
+      "legacy_raw_engine_signature_match": true,
+      "model_match": true,
+      "pyscf_version_match": true,
+      "schema_ok": true,
+      "stable_molecule_fingerprint_match": true
+    },
+    "electron_number_error": 2.7000623958883807e-13,
+    "energy_ha": -19036.11810801077,
+    "hashes": {
+      "dcb_fock_4c": "82abc27278c18d63b1d2434474478137046e1d958f562111148980e7befd9684",
+      "dcb_h1e_4c": "3de594861134a9fc2db4c34aecba277efbb7ca6936a466f82062c12fedbf7c66",
+      "dcb_vhf_4c": "b20f52f6d9cdb9748e678a4c9ad59b68e3fae3c8dc715cd829db80f0eda1d1b3",
+      "dhf_dm_4c": "cc6023efad56ea76b6a28bdc90cd8d46eb23b022ad84ddb24b583a47b034cdb9"
+    },
+    "hermiticity_error": 0.0,
+    "kramers_restricted": true,
+    "manifest": {
+      "cache_identity": "72379a23f8eb8d5d11bf7ff38f2fc59462641628fda9e3a104c9b4fdb2b9c030",
+      "cache_schema": "qtaim-dcb-scf-cache-v2",
+      "converged": true,
+      "cycles": 10,
+      "electron_number_error": 2.7000623958883807e-13,
+      "energy_ha": -19036.11810801077,
+      "files": {
+        "checkpoint": "rdhf.chk",
+        "density": "dhf_dm_4c.npy",
+        "fock": "dcb_fock_4c.npy",
+        "h1e": "dcb_h1e_4c.npy",
+        "vhf": "dcb_vhf_4c.npy"
+      },
+      "hashes": {
+        "dcb_fock_4c": "82abc27278c18d63b1d2434474478137046e1d958f562111148980e7befd9684",
+        "dcb_h1e_4c": "3de594861134a9fc2db4c34aecba277efbb7ca6936a466f82062c12fedbf7c66",
+        "dcb_vhf_4c": "b20f52f6d9cdb9748e678a4c9ad59b68e3fae3c8dc715cd829db80f0eda1d1b3",
+        "dhf_dm_4c": "cc6023efad56ea76b6a28bdc90cd8d46eb23b022ad84ddb24b583a47b034cdb9"
+      },
+      "hermiticity_error": 0.0,
+      "kramers_restricted": true,
+      "model": {
+        "charge": 0,
+        "dhf_interaction": "coulomb",
+        "nao_2c": 426,
+        "nao_nr": 213,
+        "nelectron": 80,
+        "scf_max_cycle": 200,
+        "scf_tol": 1e-10,
+        "speed_of_light": 137.0359895,
+        "spin": 0,
+        "stability_tol": 1e-06,
+        "target": "4c_DCB_RHF",
+        "target_nuclear_model": "gaussian"
+      },
+      "molecule_fingerprint": "586cb15f7eb18b706c3a3673a6f6e00bfb717a3e0e4a7928b15a3b0120e50cb5",
+      "numpy_version": "2.5.3",
+      "pyscf_dhf_source_sha256": "11043334c0f7e95a2372b2a05aa5e9461bd281f358b49ba2480c915a78ddb4fc",
+      "pyscf_version": "2.15.0",
+      "qtaim_script_version_at_creation": "118.2.2",
+      "reuse_policy": "independent_of_qtaim_script_version",
+      "scf_engine_revision": "dcb-rdhf-core-v1",
+      "scf_engine_source_signature": "41fe568ef0b7bcaa2bfbe5841351dd33ed517f2a4fe7ed7b714d0d8dc055ead6",
+      "schema": "qtaim-dcb-scf-cache-v2",
+      "scipy_version": "1.18.1",
+      "solver": "RDHF",
+      "solver_backend": "PySCF 4c DHF/RDHF",
+      "source_input_sha256": "7aef61bb582ea23411f0fbea98e7246b644af27f6bd1d17b954a72118e644c34",
+      "time_reversal_defect": 3.2473155613205935e-16
+    },
+    "reasons": [],
+    "reconstructed_density_residual": 0.0,
+    "schema": "qtaim-dcb-scf-cache-v2",
+    "solver": "RDHF",
+    "status": "PASS",
+    "time_reversal_defect": 3.2473155613205935e-16
+  },
+  "schema": "qtaim-dcb-cache-status-v1",
+  "status": "HIT"
+}

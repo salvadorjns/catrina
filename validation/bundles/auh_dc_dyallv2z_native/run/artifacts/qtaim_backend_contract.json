@@ -1,0 +1,13 @@
+{
+  "authoritative_backend": "ias_first_ray_quadrature",
+  "density_definition": "Re(Psi^dagger D4 Psi)",
+  "density_injection": "PhysicalDensity4C(reconstructed_positive_energy_state)",
+  "effective_backend": "ias_auto",
+  "grid_role": "AUDIT_ONLY",
+  "legacy_grid_production_allowed": false,
+  "release_revision": "qtaim-soc-118.2.2-dcb-mmfx2c-positive-energy-4c-qtaim",
+  "requested_backend": "ias_auto",
+  "schema": "qtaim-backend-contract-v1",
+  "script_version": "118.2.2",
+  "strict": true
+}

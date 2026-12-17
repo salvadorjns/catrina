@@ -1,0 +1,18 @@
+{
+ "id": "auh-dkh2",
+ "command": "catrina-scf auh.xyz --basis dyall-v2z --conv 1e-6 --method rhf --hamiltonian dkh2",
+ "returncode": 0,
+ "seconds": 22.6,
+ "date": "2026-12-07",
+ "excerpt": [
+  "native SCF rhf/dkh2 it   1  E = -18990.755094636545  dE = +0.00e+00  |g| = 2.07e+02",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/dkh2 it  11  E = -18991.282146223271  dE = -2.33e-08  |g| = 2.81e-06",
+  "E = -18991.282146223275 Eh  converged=True  -> auh_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "auh_rhf_scf.json",
+  "auh_scf.molden"
+ ]
+}

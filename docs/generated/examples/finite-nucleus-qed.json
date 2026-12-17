@@ -1,0 +1,19 @@
+{
+ "id": "finite-nucleus-qed",
+ "command": "catrina-scf auh.xyz --basis dyall-v2z --conv 1e-6 --method rhf --hamiltonian sfx2c1e --nucleus fermi --uehling",
+ "returncode": 0,
+ "seconds": 287.9,
+ "date": "2026-12-07",
+ "excerpt": [
+  "nuclear model: Fermi + Uehling vacuum polarization",
+  "native SCF rhf/sfx2c1e it   1  E = -19012.277223244691  dE = +0.00e+00  |g| = 1.91e+02",
+  "   ... 9 more SCF iterations ...",
+  "native SCF rhf/sfx2c1e it  11  E = -19013.160617965397  dE = -1.47e-08  |g| = 2.45e-06",
+  "E = -19013.160617965401 Eh  converged=True  -> auh_rhf_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "auh_rhf_scf.json",
+  "auh_scf.molden"
+ ]
+}

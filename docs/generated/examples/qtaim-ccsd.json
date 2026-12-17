@@ -1,0 +1,35 @@
+{
+ "id": "qtaim-ccsd",
+ "command": "catrina-engine h2o.xyz --basis cc-pVDZ --post-hf gccsd --eom-ccsd-roots 3",
+ "returncode": 0,
+ "seconds": 403.8,
+ "date": "2026-12-07",
+ "excerpt": [
+  "[2026-12-07 12:45:49][NATIVE] Native set-up: 3 atoms, charge 0, multiplicity 1, 10 electrons; basis 'cc-pVDZ'",
+  "[2026-12-07 12:45:50][NATIVE] Basis: 24 spherical functions; reference SCF (nonrelativistic, in-process) ...",
+  "[2026-12-07 12:45:50][NATIVE] Reference RHF E = -76.0267720534 Eh (0.1 s)",
+  "[2026-12-07 12:45:50][STATE] 4c production target: DIRAC-COULOMB-BREIT (DCB) [default; Gaunt + Breit gauge + SSSS] before any decoupling",
+  "[2026-12-07 12:46:41][OK] 4c RDHF production convergence PASS using guess='transferred', E=-76.074031336428 Ha; constrained-Kramers acceptance=True",
+  "[2026-12-07 12:49:31][CORRELATION] CATRINA EOM-CCSD: 3 roots in 18 iterations (16.7 s): 0.27528599, 0.27528714, 0.27528839",
+  "[2026-12-07 12:49:31][CORRELATION] CCSD root 0: E = -76.2874594577 Eh, excitation 0.000000 eV",
+  "[2026-12-07 12:52:08][QTAIM] QTAIM correlated sharing indices (CCSD, 2rdm): closure max|N - lambda - DI/2| = 4.13e-06, pair sum rule 4.13e-06",
+  "[2026-12-07 12:52:28][SUCCESS] FINAL SCIENTIFIC STATUS: PASS_INTERNAL_QC"
+ ],
+ "shown": {
+  "h2o_qtaim_properties_x2c_gccsd.csv": [
+   "Atom,q(A),DelSqRho_IAS,N(A),LI(A),%Loc(A),\"%Deloc(A,A')\",\"DI(A,A')/2\",|Mu_Intra(A)|,|Mu_Bond(A)|,|Mu(A)|,K(A),T(A)",
+   "O1,-1.1758175790,0.0000531096,9.1758175790,8.5850733508,93.5619445010,6.4381004962,0.5907483571,0.3213088559,1.0554158924,0.7341070393,75.6820776796,75.4321083242",
+   "H2,0.5878997149,-0.0000051334,0.4121002851,0.1066362804,25.8762937662,74.1240519342,0.3054654294,0.1728027683,0.2092548058,0.0376918757,0.3491952234,0.3492489163",
+   "H3,0.5879121921,-0.0000303619,0.4120878079,0.1066303810,25.8756456585,74.1243832637,0.3054575461,0.1727795805,0.2092592469,0.0377190831,0.3491960940,0.3492434752",
+   "Total,-0.0000056721,0.0000176144,10.0000056721,8.7983400122,,,1.2016713326,,,,76.3804689970,76.1306007156"
+  ]
+ },
+ "produced": [
+  "h2o.json",
+  "h2o_calc",
+  "h2o_catrina_v1.0.0_artifacts",
+  "h2o_qtaim_properties_x2c_gccsd.csv",
+  "h2o_qtaim_properties_x2c_projected_dhf.csv",
+  "h2o_wavefunction"
+ ]
+}

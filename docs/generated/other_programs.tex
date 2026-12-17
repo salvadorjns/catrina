@@ -1,0 +1,78 @@
+\chapter{Starting from other programs, or from scratch}\label{ch:otherprograms}
+Every calculation of CATRINA can start in two ways, and the forms of the Calculate hub
+(Chapter~\ref{ch:hub}) say which, under \emph{Starts from}:
+\begin{description}
+\item[From scratch.] A structure (\cli{.xyz}, \cli{.mol}, \cli{.sdf}, \cli{.pdb}, \cli{.mol2}) or a SMILES
+string. CATRINA computes everything itself, with the method and basis you choose: an SCF, a geometry
+optimization or frequencies on their own (no QTAIM), any property of Part~\ref{part:examples}, or the
+full relativistic QTAIM analysis.
+\item[From a calculation of another program.] Its file gives the geometry (the last one, for an
+optimization), the charge and the multiplicity and, when it holds them, the basis set and the orbitals.
+For \cli{catrina-scf} calculations the orbitals are the starting guess (projected onto the basis you choose:
+the SCF converges in a few iterations to the same state). For the QTAIM engine they are the starting point
+of the four-component calculation (\ui{Files of other programs: use their orbitals}), or only the geometry
+is taken (\ui{use only their geometry}) and the calculation starts from scratch in the basis you choose.
+\end{description}
+
+\section{Files that CATRINA reads}
+\begin{center}\small
+\begin{tabular}{@{}p{0.24\linewidth}p{0.33\linewidth}p{0.36\linewidth}@{}}\toprule
+File & Programs & What is read\\\midrule
+\cli{.gbw} & ORCA 5, 6 & geometry, basis, orbitals (exact, read by CATRINA)\\
+\cli{.fchk .fch} & Gaussian, Q-Chem, Psi4 & geometry, basis, orbitals, charge, multiplicity, energies\\
+\cli{.chk} & Gaussian & converted with Gaussian's \cli{formchk} when Gaussian is installed\\
+\cli{.molden .molden.input} & ORCA, Psi4, Molpro, NWChem, Turbomole, CFOUR, Dalton, Molcas, PySCF & geometry, basis, orbitals\\
+\cli{.wfx .wfn} & Gaussian, ORCA, AIMAll, Multiwfn, GAMESS & geometry, primitives, (natural) orbitals\\
+\cli{.log .out} & Gaussian, GAMESS, Firefly, ORCA, Psi4, NWChem, Molpro, Q-Chem, Turbomole, Dalton, Molcas & final geometry, charge, multiplicity, energy; orbitals when the output prints the basis and all occupied orbitals\\
+\cli{.dat} & GAMESS (punch) & full-precision orbitals (\cli{\$VEC}), with the output of the same run for the basis\\
+\cli{.gjf .com .inp .nw}, \cli{coord} & Gaussian, ORCA, GAMESS (C1), NWChem inputs; Turbomole & geometry, charge, multiplicity\\
+\cli{.cube} & any & geometry\\\bottomrule
+\end{tabular}\end{center}
+Outputs are read with the cclib library \cite{cclib} (BSD licence) and, when cclib does not recognise a
+file, with CATRINA's own reader of the coordinate tables of ORCA, Gaussian, GAMESS, Q-Chem, NWChem, Psi4 and
+Molpro (on the regression outputs of cclib both give the same coordinates to $10^{-9}$~bohr).
+\cli{catrina-convert file} (hub: \ui{Read a file of another program}) tells what a file holds and whether
+its orbitals can be used, and writes it as \cli{.xyz}, as a Molden file or as the CATRINA source container.
+\cli{catrina-geom file} (hub: \ui{Geometry analysis}) analyses the geometry without any calculation.
+
+\section{How the orbitals are checked}
+Programs write orbitals with different conventions: the order of the functions of a shell
+(Gaussian, GAMESS, Molden and the AIM files order Cartesian $f$ and $g$ functions differently), the sign of
+some spherical functions (ORCA), the normalization of Cartesian functions (individually normalized, or
+all with the norm of $x^l$, or of the mixed function, as CFOUR) and of contractions (ORCA writes
+coefficients that include the normalization of the primitives). CATRINA converts every file to PySCF's
+conventions and then \emph{checks} it: the orbitals must be orthonormal, $C^\dagger S C = 1$, in the overlap
+matrix $S$ that PySCF computes from the geometry and basis read. A wrong geometry, basis, order, sign or
+normalization gives errors of order~1, so the check is decisive; the conventions known for each writer
+are tried first and the one that passes is reported. For writers with non-standard normalizations of $d$,
+$f$ or $g$ functions (Turbomole) the factors are fitted on this condition and reported; for Turbomole they
+come out as $\sqrt{15/4\pi}$ and $\sqrt{45/4\pi}$, the angular normalization constants, to eight digits.
+Orbitals printed in outputs with six decimals pass to about $10^{-5}$ and are re-orthonormalized
+(L\"owdin); the log says so.
+
+\begin{note}
+Validation. On the test files of the iodata project (98 files: Gaussian, Q-Chem and Psi4 \cli{.fchk};
+Molden files of ORCA, Psi4, Molpro, Turbomole, CFOUR and PySCF; \cli{.wfx} and \cli{.wfn} files, closed and
+open shell, natural orbitals, Cartesian and spherical, up to $h$ functions), 94 are read and pass the
+check; the others are a file with an intentional error, two fchk files without orbitals (read as
+geometries) and CFOUR files with $g$ functions only, which are refused by the check. For every
+Hartree--Fock file the energy recomputed by CATRINA from the orbitals read equals the energy of the
+program that wrote them (Gaussian \cli{.fchk}: $<2\times10^{-8}$~Eh, Cartesian and spherical; ORCA, Psi4,
+Turbomole and Molpro Molden files, \cli{.wfx}, unrestricted \cli{.wfn}). On the cclib outputs, the
+orbitals of GAMESS (with \cli{.dat}), Firefly, Gaussian, ORCA, Molpro, NWChem, Q-Chem and Molcas outputs
+pass, and their recomputed energies agree with the outputs (Hartree--Fock: Molpro and NWChem to
+$10^{-6}$~Eh; B3LYP of Gaussian to $3\times10^{-7}$~Eh).
+\end{note}
+
+\section{Limits}
+\begin{itemize}
+\item Effective core potentials: the geometry is used, the orbitals are not (CATRINA analyses the density
+of all the electrons); start from the geometry with an all-electron basis.
+\item Cartesian $d,f,g$ functions are kept exactly for \cli{catrina-scf} guesses; for the QTAIM engine,
+which works with spherical functions, the orbitals are projected onto the spherical basis and the fraction
+of the density kept is reported (0.99997--0.99999 in the test files; 1 for GAMESS ISPHER=1).
+\item Gaussian \cli{.chk} files are binary and private to Gaussian; CATRINA calls Gaussian's \cli{formchk}
+when it is installed, otherwise it asks for the \cli{.fchk}.
+\item Z-matrix inputs and GAMESS inputs with symmetry other than C1 are not expanded: open the output of the
+same calculation instead, which has the Cartesian geometry.
+\end{itemize}

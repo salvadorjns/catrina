@@ -1,0 +1,201 @@
+\chapter{Interpreting real-space descriptors}\label{ch:interpretation}
+CATRINA computes many quantities from the electron density and the density matrices: critical points,
+basins, delocalization indices, ELF, LOL, NCI, IRI, IGMH, source functions, stress-tensor descriptors and
+aromaticity indices. Each of them answers a well-defined mathematical question about a field. Whether it
+also answers a chemical question depends on assumptions that are not part of the computation. This chapter
+says what each descriptor measures, what it cannot establish on its own, and how evidence from several
+descriptors is combined. It follows the review of Koch et al.\ \cite{koch2024}, which treats QTAIM,
+NG-QTAIM, localization--delocalization matrices and density-based descriptors together with their
+limitations and their complementarity with orbital models and formal oxidation states.
+
+\section{Critical points and bond paths}
+A (3,$-1$) critical point of $\rho$ is a saddle point with one positive curvature; the two gradient paths
+that leave it along that direction end at two nuclei and form a bond path. Bader called these points
+``bond critical points'' \cite{bader1990}. The name is historical and carries an interpretation that the
+mathematics does not:
+\begin{itemize}
+\item Shahbazian \cite{shahbazian2018} argues that the label ``bond critical point'' presupposes the
+conclusion; the neutral term is ``line critical point''. CATRINA's tables keep the established
+abbreviation BCP for compatibility, but it means only the topological object.
+\item Wick and Clark \cite{wick2018} show that the presence or absence of a (3,$-1$) point between weakly
+interacting atoms depends on symmetry, geometry, the method and external fields. Weak interactions can have
+no bond path, and bond paths can appear between atoms with repulsive or negligible interactions.
+\end{itemize}
+A bond path is evidence of a ridge of maximal density between two nuclei in that geometry, not a proof of a
+chemical bond or of an attractive interaction. CATRINA does not label a contact a ``bond'' from the
+presence of a (3,$-1$) point. To make a chemical statement, combine the topology with the energy densities
+($H$, $V/G$) at the point, the delocalization index between the two basins, the geometry (compared with
+reference distances), an orbital analysis (IAO/IBO) and, for interaction energies, an energy decomposition
+or a supermolecular energy.
+
+\section{Structural change: catastrophe theory}\label{sec:catastrophe}
+The set of critical points is structurally stable only within regions of nuclear configuration space;
+these regions are separated by catastrophe sets \cite{bader1980,bader1990}. At a bifurcation the Hessian of
+$\rho$ has a zero eigenvalue and critical points appear or disappear in pairs that keep the
+Poincar\'e--Hopf sum $n-b+r-c=1$; a conflict catastrophe is a non-transversal intersection of stable and
+unstable manifolds. Applied to the ELF, this is the bonding evolution theory \cite{polo2008}, which
+describes how electron pairs reorganize along a reaction path.
+
+What this means in practice:
+\begin{itemize}
+\item a critical point that is found at one geometry and missing at a nearby one is not automatically a
+search failure; near a catastrophe the pair of points coalesces and the Hessian eigenvalue
+$|\lambda|\to0$. CATRINA reports the eigenvalues at every point, and an eigenvalue near zero
+(relative to the others) flags a configuration close to a catastrophe set;
+\item conversely, a point with a near-zero eigenvalue is numerically fragile and its existence can depend
+on the basis, the grid and the convergence thresholds;
+\item topology must be re-evaluated from the density at every geometry of a scan; it must not be inferred
+from an interpolated map or cube.
+\end{itemize}
+CATRINA does not track critical points and their lineage automatically along scans or optimizations, and
+does not locate bifurcation coordinates; that is listed as future work.
+
+\section{Basins, charges and delocalization}
+QTAIM charges, volumes and delocalization indices are integrals over zero-flux basins. They depend on the
+density (method, basis, Hamiltonian) and on the integration accuracy, which CATRINA certifies per basin
+(Chapter~\ref{ch:numerics}). Atomic charges are not oxidation states: a QTAIM charge measures
+the electron population of a region of space, the oxidation state is a formal counting convention, and the
+two generally differ in magnitude. Delocalization indices measure the covariance of basin populations; they
+are not bond orders in the Lewis sense, although they often correlate with them. In relativistic and
+correlated calculations the indices are computed from the corresponding one- and two-body densities;
+values from different levels of theory should not be mixed in one comparison.
+
+\section{ELF, LOL and spinor densities}
+ELF and LOL are built from the kinetic-energy density and the density gradient. Their value depends on the
+definition of $\tau$, of the Pauli kinetic energy and of the reference (uniform gas) term, on the spin
+treatment and on the Hamiltonian. For spinor and four-component densities there is no single agreed
+``relativistic ELF''; CATRINA states which definition it uses (Section~\ref{sec:elf}) and its basins
+should be compared only with basins of the same definition. ELF basin populations are not electron-pair
+counts in a quantum-mechanical sense; they measure where the same-spin pair probability is low.
+
+\section{Noncovalent descriptors: NCI, IRI, IGMH}
+NCI (reduced density gradient and $\mathrm{sign}(\lambda_2)\rho$) \cite{johnson2010}, IRI and IGM/IGMH are
+real-space indicators of where interactions occur and of their qualitative character (attractive,
+van der Waals, steric). They are not interaction energies. Isosurface size and colour depend on the chosen
+isovalue and on promolecular versus relaxed densities. For quantitative questions use an interaction energy
+(supermolecular with counterpoise, SAPT or an energy decomposition), and use NCI/IRI/IGMH to locate and
+visualize the regions involved.
+
+\section{Stress tensor and NG-QTAIM descriptors}
+CATRINA evaluates the quantum stress tensor and the next-generation QTAIM (NG-QTAIM) descriptors at
+critical points (stress-tensor eigenvalues, ellipticity, stiffness). These are local quantities.
+NG-QTAIM in its full form works with vector fields along bond paths and with ``bond-path framework sets''
+(trajectories in the space of stress-tensor eigenvectors); those trajectory-based constructions are
+\emph{not} implemented. The stress tensor is not unique (different kinetic-energy densities give
+different tensors), and CATRINA documents the form it uses (Section~\ref{sec:indices}).
+
+\section{Aromaticity indices}
+HOMA is geometric; MCI, PDI, FLU and $I_{\rm ring}$ are based on delocalization or overlap. These
+indices need not be equivalent, nor monotonic with respect to each other, in heteroaromatic and
+metalla-aromatic systems, anions, excited states or compounds of heavy elements. A sound statement about
+aromaticity combines structure, density, electron-sharing indices, magnetic criteria (induced currents,
+NICS with its known caveats) and orbital models.
+
+\section{Energy partitioning: interacting quantum atoms (IQA)}\label{sec:iqa}
+The interacting quantum atoms partition \cite{blanco2005,pendas2006,guevara2020} divides the total energy of a
+state into atomic self energies and pair interaction energies, using the one- and two-particle density matrices
+and atomic weight functions $w_A(\mathbf r)\ge0$ with $\sum_A w_A=1$. CATRINA implements it for the
+\emph{nonrelativistic} Hamiltonian (\cli{catrina-scf --iqa}, module \cli{catrina.iqa}):
+\begin{align}
+E&=\sum_A E_{\rm self}^A+\sum_{A<B}E_{\rm int}^{AB},\qquad
+E_{\rm self}^A=T^A+V_{ne}^{AA}+V_{ee}^{AA},\\
+E_{\rm int}^{AB}&=\frac{Z_AZ_B}{R_{AB}}+V_{ne}^{AB}+V_{ne}^{BA}+V_{\rm cl}^{AB}+V_{\rm xc}^{AB},\\
+T^A&=\tfrac12\int w_A\sum_{pq}D_{pq}\nabla\phi_p\!\cdot\!\nabla\phi_q,\qquad
+V_{ne}^{AB}=\int w_A\,\rho\,v_B,\\
+V_{ee}^{AB}&=\iint\frac{w_A(1)w_B(2)\rho_2(1,2)}{r_{12}}\;(A\ne B),\qquad V_{ee}^{AA}=\tfrac12\iint\frac{w_A(1)w_A(2)\rho_2(1,2)}{r_{12}},
+\end{align}
+with $\rho_2=\rho\rho+\rho_{\rm xc}$ split into classical and exchange--correlation parts and $v_B$ the potential of
+nucleus $B$ (point or Gaussian, as in the SCF). $L_A=-\frac14\int w_A\nabla^2\rho$ is printed; it vanishes for
+exact zero-flux basins and is the usual check of their integration.
+
+\paragraph{Partitions.} \cli{qtaim}: every grid point is assigned to the nucleus that its gradient path of $\rho$
+reaches (normalized-gradient midpoint steps; $\beta$ spheres checked by tracing their surface). \cli{becke}:
+Becke cells \cite{becke1988grid} (fuzzy atoms, no size adjustment).
+
+\paragraph{Wave functions.} Determinants (RHF, UHF): exchange from the occupied orbitals of each spin.
+Kohn--Sham (LDA, GGA, meta-GGA, global hybrids): the exchange--correlation energy has no pair density, and
+CATRINA uses the ``amalgamated'' scheme \cite{maxwell2016,tognetti2017}: $V_{\rm xc}^{AB}$ ($A\ne B$) is the exact
+exchange of the KS orbitals, and
+\begin{equation}
+V_{\rm xc}^{AA}=\int w_Ae_{\rm xc}^{\rm DFA}+a_0\Big(V_x^{AA}+\tfrac12\sum_{B\ne A}V_x^{AB}\Big)-\tfrac12\sum_{B\ne A}V_x^{AB},
+\end{equation}
+so that the terms add up to $E_{\rm xc}$ ($a_0$: fraction of exact exchange). Range-separated and VV10
+functionals are refused. Correlated wave functions (\cli{--iqa-wavefunction fci|casscf|ccsd|mp2}): spin-traced
+1-RDM and 2-RDM, $V_{ee}^{AB}=\sum_{pqrs}\Gamma_{pqrs}(pq|rs)^{AB}$ with atomic two-electron integrals; CCSD uses
+the unrelaxed $\Lambda$ RDMs, which reproduce $E_{\rm CCSD}$, so the closure holds. MP2 unrelaxed RDMs do not
+reproduce $E_{\rm MP2}$; their closure is checked against the energy of the RDMs.
+
+\paragraph{Coulomb potentials.} $V_{\rm cl}$ and $V_{\rm xc}$ need the potential of densities truncated to one
+atom. CATRINA solves Poisson's equation with Becke's multicentre method \cite{becke1988poisson}: the source is
+split into Becke cells, each cell is expanded in real spherical harmonics around its nucleus (Lebedev
+quadrature), and the radial equations are integrated in Becke's mapped variable with local eighth-order
+quadrature (the outer integral is accumulated from infinity inwards, which avoids cancelling large round-off
+near the nuclei). $M^{AB}$ and $M^{BA}$ are equal analytically; CATRINA reports their difference (the error of
+the truncated sources) and uses the mean.
+
+\begin{note}[Checked against]
+Every result carries: the closure $E_{\rm IQA}-E$ of the same state; the row sums $\sum_BV_{\rm cl}^{AB}$ and
+$\sum_B V_x^{AB}$ against the same quantities with the analytic potential of the full density (libcint, not the
+Poisson solver); $\sum_AN_A-N$; $\max_A|L_A|$. Tests (\cli{tests/unit/test\_iqa.py}) and the bundle
+\cli{iqa\_nonrelativistic}: the Poisson solver reproduces $\mathrm{erf}(\sqrt a r)/r$ and is exactly linear in the
+source; H$_2^+$ has $V_{\rm cl}^{AB}+V_{\rm xc}^{AB}=0$ for every pair; triplet H$_2$ at 12 bohr has
+$E_{\rm int}\to0$ and $E_{\rm self}=E(\mathrm H)$; the RDM route fed with HF RDMs reproduces the determinant
+route to $10^{-7}$; closure of HF, B3LYP, FCI and CCSD below $5\times10^{-5}$~E$_h$ (coarse grid) and
+$\approx10^{-5}$~E$_h$ (normal grid, water HF/6-31G: $-1.3\times10^{-5}$). Pair terms with QTAIM basins have an
+uncertainty of $\sim10^{-4}$~E$_h$ (the $M^{AB}$/$M^{BA}$ asymmetry). No published IQA table with the same basis
+and grid has been compared yet (evidence E1/E2, not E3).
+\end{note}
+
+\subsection{Relativistic IQA: what exists and why CATRINA does not offer it}
+\begin{itemize}
+\item ADF/AMS 2026.1 computes IQA with \emph{scalar ZORA}, \emph{interatomic terms only}, ``due to gauge dependence
+with ZORA'', and refuses spin--orbit \cite{adf2026iqa}. Its 2026.1 tutorial still restricts IQA to
+nonrelativistic calculations, and its official example switches ZORA off because ``the intra-atomic kinetic
+energy term is gauge-dependent''. No peer-reviewed derivation of this extension was found.
+\item The reason is the ZORA kinetic operator $\mathbf p\cdot K\mathbf p$ with $K=c^2/(2c^2-\tilde V)$: it depends on the
+absolute value of a model potential $\tilde V$ (in ADF the minimum of neutral-atom potentials), so the basin
+kinetic energy $T^A=\int_{\Omega_A}K|\nabla\phi|^2$ changes with the gauge ($\partial T/\partial C\approx T^{\rm NR}/2c^2$)
+and contains, at order $c^{-2}$, potentials of other atoms. The interatomic Coulomb terms contain no $K$.
+\item Zero-flux basins survive in SR-ZORA: the two forms of the ZORA kinetic energy differ by
+$-\frac12\nabla\cdot(K\nabla\rho)$, whose flux vanishes where $\nabla\rho\cdot\mathbf n=0$ \cite{anderson2011,anderson2017}.
+\item In four components the energy of a given no-pair state is a sum of local one- and two-body kernels
+($c\boldsymbol\alpha\cdot\mathbf p+(\beta-1)c^2+V$, Coulomb, Gaunt, Breit) contracted with spinor RDMs, so a real-space
+partition can be defined; it must still settle the treatment of the Breit gauge terms, the choice of basins and
+its non-relativistic limit, and be validated. X2C and DKH operators are non-local and would be partitioned
+through the four-component spinors they imply. CATRINA keeps the option fail-closed for every relativistic
+Hamiltonian (\cli{catrina-scf --iqa} refuses it; \cli{--qtaim-energy-partition iqa} of the engine fails in strict
+mode) until such a formulation is derived and validated.
+\end{itemize}
+
+\subsection{Which basins? $\rho_D$, SR-ZORA and the modified Dirac equation}
+Relativistic QTAIM has more than one definition of the atom. CATRINA's relativistic basins are zero-flux
+surfaces of the physical four-component density $\rho_D=\psi^{L\dagger}\psi^L+\psi^{S\dagger}\psi^S$. Other
+definitions exist: Cioslowski and Karwowski's relativistic formulation \cite{cioslowski2001}; SR-ZORA basins
+\cite{anderson2011}; and basins built from the Lagrangian density of the modified Dirac equation (MDE),
+proposed by Zapata-Escobar and Maldonado \cite{zapata2025,zapata2026}, whose four-component applications to
+heavy-atom molecules report population changes above 10\% for the heaviest atoms. These are different scalar
+fields generating the partition, not descriptors added to one topology. CATRINA does not implement MDE basins;
+until it does and the two are compared on the same molecules, its relativistic basin populations are labelled
+``$\rho_D$ zero-flux basins'' and should not be presented as the unique relativistic atom.
+
+\section{Natural bond orbitals}
+CATRINA does not implement NBO/NAO analysis. The established NBO programs are proprietary, and a spinor
+generalization requires its own definitions (Kramers pairs, spin--orbit mixing of $\alpha$ and $\beta$).
+For localized orbitals CATRINA offers IAO/IBO, real and spinor (Section~\ref{sec:indices}).
+
+\section{How to combine evidence}
+A careful conclusion about bonding in CATRINA's output usually rests on several of the following, and on
+their agreement:
+\begin{enumerate}
+\item the density topology at the geometry of interest, with the Hessian eigenvalues (and their distance
+from zero) at each critical point;
+\item energy densities and delocalization indices between the basins involved;
+\item an orbital picture (IAO/IBO, natural orbitals of correlated methods);
+\item ELF/LOL basins (with the definition stated) for electron-pair localization;
+\item NCI/IRI/IGMH for the spatial extent of noncovalent contacts;
+\item an energy: interaction energy, reaction energy or decomposition, when the question is quantitative;
+\item the sensitivity of all of the above to the method, basis, Hamiltonian (NR, scalar, spin--orbit, 4c)
+and geometry. CATRINA's ladder decomposition (NR $\to$ scalar $\to$ spin--orbit $\to$ DC $\to$ DCG/DCB)
+gives the relativistic part of this sensitivity directly.
+\end{enumerate}
+No single descriptor in this list is sufficient by itself.

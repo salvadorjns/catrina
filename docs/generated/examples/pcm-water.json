@@ -1,0 +1,20 @@
+{
+ "id": "pcm-water",
+ "command": "catrina-scf h2o.xyz --basis '6-31G*' --method rks --xc b3lyp --pcm IEF-PCM --solvent water",
+ "returncode": 0,
+ "seconds": 0.9,
+ "date": "2026-12-07",
+ "excerpt": [
+  "PCM IEF-PCM: eps = 78.3553, 556 surface charges",
+  "native SCF rks/nr it   1  E = -76.343599090664  dE = +0.00e+00  |g| = 1.75e+00",
+  "   ... 7 more SCF iterations ...",
+  "native SCF rks/nr it   9  E = -76.417016083955  dE = -1.14e-13  |g| = 1.04e-08",
+  "PCM polarization energy = -0.0112630456 Eh, total surface charge -0.00335",
+  "E = -76.417016083955 Eh  converged=True  -> h2o_rks_scf.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rks_scf.json",
+  "h2o_scf.molden"
+ ]
+}

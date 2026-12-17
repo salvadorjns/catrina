@@ -98,6 +98,9 @@ def _is_functional(tok):
     t = tok.lower()
     if t in METHOD_KEYS or t in HAMILTONIAN_KEYS or t in FLAGS or t in CORRELATED:
         return False
+    from catrina.correlation import DOUBLE_HYBRIDS
+    if t in DOUBLE_HYBRIDS:                       # double hybrids: catrina-scf expands them (SCF part + PT2)
+        return True
     try:
         from pyscf.dft import libxc
         libxc.parse_xc(t)
@@ -1167,8 +1170,13 @@ def run(path, *, check=False, nprocs=None, memory=None, log_path=None, fresh=Fal
             rc_ = d.get("nuclear_recoil")
             if rc_:
                 for nu in rc_["nuclei"]:
-                    w(f"  NUCLEAR RECOIL {nu['symbol']}{nu['atom']}: NMS {nu['NMS']:.10f}  SMS {nu['SMS']:.10f}  "
-                      f"total {nu['total']:.10f} Eh")
+                    if "DBOC" in nu:
+                        w(f"  NUCLEAR RECOIL {nu['symbol']}{nu['atom']}: DBOC contribution {nu['DBOC']:.10f} Eh")
+                    else:
+                        w(f"  NUCLEAR RECOIL {nu['symbol']}{nu['atom']}: NMS {nu['NMS']:.10f}  SMS {nu['SMS']:.10f}  "
+                          f"total {nu['total']:.10f} Eh")
+                if "DBOC" in rc_:
+                    w(f"  NUCLEAR RECOIL (DBOC) total {rc_['DBOC']:.10f} Eh = {rc_['DBOC_cm-1']:.3f} cm-1")
             nq = d.get("nuclear_model_qed")
             if nq:
                 txt = json.dumps(nq, default=str)

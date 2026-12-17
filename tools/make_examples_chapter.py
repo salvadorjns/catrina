@@ -49,6 +49,9 @@ INTRO = {
              "Hartree--Fock, X2C decoupling, topology, basins and atomic properties, with the certification "
              "gates of Chapter~\\ref{ch:numerics}. The run dialog of the GUI builds the same commands; the results "
              "open in the 3D viewer, the maps and the tables.",
+    "corr": "Static and dynamic correlation on every reference: several methods on one SCF, selected CI, double "
+            "hybrids, and benchmark matrices of Hamiltonians, methods and basis sets along a bond "
+            "(Chapter~\\ref{ch:benchmark}).",
     "tools": "Figures for papers, renderings and animations, and sets of jobs.",
 }
 

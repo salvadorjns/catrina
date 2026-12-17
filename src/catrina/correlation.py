@@ -770,6 +770,14 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
         ncore = Ha.nelec - ne
         if ncore < 0 or ncore + no_s > Ha.n:
             raise SystemExit(f"active space ({ne},{no}) does not fit")
+        from math import comb
+        nv_ = Ha.n - ncore - no_s
+        ndet = comb(no_s, ne) * (1 + ncore * nv_ + comb(ncore, 2) * comb(nv_, 2) + (ncore + nv_) * no_s
+                                  + comb(ncore, 2) * no_s * no_s + comb(nv_, 2) * no_s * no_s)
+        if ndet > 3e7:
+            raise SystemExit(f"spinor {method.upper()} works in the space of all double excitations out of the CAS: "
+                             f"about {ndet:.1e} determinants for {ncore} inactive and {nv_} virtual spinors, too "
+                             f"many; freeze the core (--frozen-core auto / FrozenCore) or use a smaller basis")
         if method == "nevpt2":
             from catrina import nevpt2 as NV
             r_ = NV.sc_nevpt2(Ha.h, Ha.eri, ncore, no_s, ne, Ha.ecore, log=log)

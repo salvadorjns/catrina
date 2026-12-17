@@ -6,7 +6,7 @@ Everything CATRINA computes is one click away from the button \ui{Calculate} ---
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/20_calculate_form.png}\caption{The form of a calculation (IQA of a Hartree--Fock density), filled with the worked example.}\label{fig:hubform}\end{figure}
 \paragraph{QTAIM calculations} (group \emph{Relativistic QTAIM}) ask for the structures or \cli{.gbw} files and continue in the \ui{Run QTAIM} dialog (Chapter~\ref{ch:native}) with the right options already set (other SCF states, post-HF densities, Laplacian and cube files); there every engine option can be changed, and the runs join the queue of the progress window.
 \section{All the calculations}
-Table~\ref{tab:hub} lists the 44 entries of the hub, the program that runs each one and what its form asks for.
+Table~\ref{tab:hub} lists the 52 entries of the hub, the program that runs each one and what its form asks for.
 {\small\begin{longtable}{@{}p{0.27\linewidth}p{0.17\linewidth}p{0.50\linewidth}@{}}
 \caption{The calculations of the hub (menu \ui{Calculate}).}\label{tab:hub}\\\toprule
 Calculation & Program & The form asks for\\\midrule\endfirsthead
@@ -27,6 +27,7 @@ EPR g tensor & \cli{catrina-scf} & Molecule (structure, or file of another progr
 Hyperfine coupling tensors & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Atoms (1-based, comma list)\\
 \addlinespace
 \multicolumn{3}{@{}l}{\textbf{Structure} --- \emph{Geometry optimization, vibrations, IR and Raman}}\\
+Optimization + frequencies at any level & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Geometry optimization & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Vibrational frequencies and IR & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Geometry analysis (no calculation) & \cli{catrina-geom} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms})\\
@@ -39,6 +40,7 @@ Excited states and UV-Vis & \cli{catrina-scf} & Molecule (structure, or file of 
 Dipole polarizability & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Electric field gradients & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 NMR shielding (GIAO) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Induced current density (GIAO) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Pauli relativistic corrections & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Molecule in an electric field & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Field Fx,Fy,Fz (au)\\
 \addlinespace
@@ -46,6 +48,8 @@ Molecule in an electric field & \cli{catrina-scf} & Molecule (structure, or file
 Fukui functions & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Intrinsic bond orbitals & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Aromaticity indices & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Ring atoms in order (1-based)\\
+Chemical bond of a dimer & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Atoms of the bond (i,j)\\
+Dissociation curve with bond analysis & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; I,J,R0,R1,N (Å)\\
 ELF basins & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 \addlinespace
 \multicolumn{3}{@{}l}{\textbf{IQA} --- \emph{Interacting quantum atoms energy partition}}\\
@@ -59,6 +63,12 @@ Frozen-density embedding & \cli{catrina-scf} & Molecule (structure, or file of a
 \addlinespace
 \multicolumn{3}{@{}l}{\textbf{Dynamics} --- \emph{Born–Oppenheimer molecular dynamics}}\\
 Born–Oppenheimer molecular dynamics & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Steps\\
+\addlinespace
+\multicolumn{3}{@{}l}{\textbf{Electron correlation} --- \emph{Static and dynamic correlation, benchmark matrices}}\\
+Correlated energy (any method, any Hamiltonian) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Several correlation methods on one reference & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Methods (comma list)\\
+Benchmark matrix: Hamiltonians × methods × basis sets & \cli{catrina-benchmark} & Or structures (single points) (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Folder\\
+Report of a benchmark folder & \cli{catrina-benchmark} & Benchmark folder\\
 \addlinespace
 \multicolumn{3}{@{}l}{\textbf{Relativistic QTAIM} --- \emph{The topological analysis engine}}\\
 Relativistic QTAIM analysis & \cli{catrina-engine} & structures or \cli{.gbw} files, basis; then the Run QTAIM dialog\\

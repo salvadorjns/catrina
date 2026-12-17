@@ -205,8 +205,11 @@ def write_cube(path, origin, axes, values, atoms, title=""):
         for at in atoms:
             if isinstance(at[0], str):
                 z, r = atomic_number(at[0]), at[1]
+            elif len(at) == 2:                                      # (Z, (x, y, z))
+                z, r = int(at[0]), at[1]
             else:
                 z, r = int(at[0]), at[1:4]
+            r = [float(q) for q in np.ravel(r)]
             fh.write(f"{z:5d} {float(z):12.6f} {r[0]:12.6f} {r[1]:12.6f} {r[2]:12.6f}\n")
         for i in range(n1):
             for j in range(n2):

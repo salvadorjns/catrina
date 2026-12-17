@@ -580,9 +580,9 @@ EXAMPLES = [
       "double-hybrid energy (about -76.354 Eh).",
       (("h2o_rks_scf.json", "double_hybrid block and e_tot"),)),
     E("bench-lih", "corr", "A benchmark matrix: LiH dissociation with four Hamiltonians", "catrina-benchmark",
-      ("--dimer", "Li,H", "--distances", "1.2:3.6:0.3", "--hamiltonians", "nr,dkh2,x2c1e,dc", "--methods",
-       "hf,mp2,ccsd(t),casscf,nevpt2", "--cas", "2,2", "--basis", "6-31G", "--contraction", "both",
-       "--workdir", "bench_lih"), (),
+      ("--dimer", "Li,H", "--distances", "1.2:4.0:0.4", "--hamiltonians", "nr,dkh2,x2c1e,dc", "--methods",
+       "hf,mp2,ccsd(t),casscf,nevpt2", "--cas", "2,2", "--basis", "STO-3G", "--contraction", "both",
+       "--workdir", "bench_lih", "--workers", "2"), (),
       "Every Hamiltonian (nonrelativistic, DKH2, spin-orbit X2C and four-component Dirac-Coulomb) x method x "
       "contracted/decontracted basis along the LiH dissociation curve; one job per Hamiltonian, basis and distance, "
       "all methods on its SCF reference.",
@@ -592,7 +592,7 @@ EXAMPLES = [
       "microhartree; the same matrix with heavy dimers shows the relativistic effects on the bond.",
       (("bench_lih/benchmark_report.md", "tables of constants and of the static/dynamic decomposition"),
        ("bench_lih/benchmark_results.csv", "every energy and index"),
-       ("bench_lih/curves_6-31G_contracted.png", "E(R) per Hamiltonian")), slow=True),
+       ("bench_lih/curves_STO-3G_contracted.png", "E(R) per Hamiltonian")), slow=True),
     # ------------------------------------------------------------- bonds, curves, currents, QED (v1.0 additions)
     E("bond-n2", "analysis", "The triple bond of N2: BCP, exact QTAIM DI and bond orders", "catrina-scf",
       ("n2.xyz", "--basis", "cc-pVTZ", "--method", "rhf", "--bond-analysis", "1,2"), ("n2.xyz",),

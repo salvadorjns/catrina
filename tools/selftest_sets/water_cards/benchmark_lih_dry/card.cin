@@ -1,0 +1,10 @@
+%benchmark
+  dimer Li,H
+  distances 1.6
+  hamiltonians nr,dkh2,x2c1e,dc
+  methods hf,mp2,ccsd(t)
+  basis sto-3g
+  contraction contracted
+  workdir bench
+  dryrun true
+end

@@ -1965,13 +1965,12 @@
   {
    "id": "corr_ghfx2c_nevpt244",
    "cat": "7 Correlation",
-   "title": "NEVPT2(4,8) on GHF X2C (STO-3G)",
+   "title": "NEVPT2(4,8) on GHF X2C (STO-3G) (CASCI orbitals)",
    "expect": [
     "SCF ENERGY .*converged: True",
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
-   ],
-   "gap": "NEVPT2 is available for rhf/uhf"
+   ]
   },
   {
    "id": "corr_ghfx2c_mrcisd44",
@@ -2097,13 +2096,12 @@
   {
    "id": "corr_dhf_nevpt244",
    "cat": "7 Correlation",
-   "title": "NEVPT2(4,8) on DHF (STO-3G)",
+   "title": "NEVPT2(4,8) on DHF (STO-3G) (CASCI orbitals)",
    "expect": [
     "SCF ENERGY .*converged: True",
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
-   ],
-   "gap": "NEVPT2 is available for rhf/uhf"
+   ]
   },
   {
    "id": "corr_dhf_mrcisd44",
@@ -2229,13 +2227,12 @@
   {
    "id": "corr_dhfgaunt_nevpt244",
    "cat": "7 Correlation",
-   "title": "NEVPT2(4,8) on DHF Gaunt (STO-3G)",
+   "title": "NEVPT2(4,8) on DHF Gaunt (STO-3G) (CASCI orbitals)",
    "expect": [
     "SCF ENERGY .*converged: True",
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
-   ],
-   "gap": "NEVPT2 is available for rhf/uhf"
+   ]
   },
   {
    "id": "corr_dhfgaunt_mrcisd44",
@@ -3212,6 +3209,154 @@
    "wall": 10,
    "allow_rc": [
     143
+   ]
+  },
+  {
+   "id": "qed_full_sfx2c",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "SFX2C with QED (Uehling + FG self-energy + WK)",
+   "expect": [
+    "SCF ENERGY .*converged: True",
+    "(?i)self-energy"
+   ]
+  },
+  {
+   "id": "qed_pz_x2c",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "X2C with the Pyykko-Zhao self-energy",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ]
+  },
+  {
+   "id": "geom_freeze_freq",
+   "cat": "9 Geometry and vibrations",
+   "title": "optimization + frequencies with a frozen atom",
+   "expect": [
+    "(?i)imaginary"
+   ]
+  },
+  {
+   "id": "bond_n2_aim",
+   "cat": "12 Analysis",
+   "title": "N2 bond analysis with the AIMAll property set",
+   "expect": [
+    "(?i)bond critical point",
+    "(?i)AIMAll property set"
+   ]
+  },
+  {
+   "id": "bond_n2_scan",
+   "cat": "12 Analysis",
+   "title": "N2 dissociation curve, 3 points",
+   "expect": [
+    "(?i)scan written"
+   ]
+  },
+  {
+   "id": "current_benzene",
+   "cat": "11 Properties",
+   "title": "benzene induced current density and ring current",
+   "expect": [
+    "(?i)ring current"
+   ]
+  },
+  {
+   "id": "dkh4_water",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with DKH4",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ]
+  },
+  {
+   "id": "dkh5_water",
+   "cat": "1 SCF x Hamiltonian",
+   "title": "RHF with DKH5",
+   "expect": [
+    "SCF ENERGY .*converged: True"
+   ]
+  },
+  {
+   "id": "corr_mp4_family",
+   "cat": "7 Correlation",
+   "title": "MP2.5, MP3, MP4(SDQ), MP4 on one reference",
+   "expect": [
+    "(?i)MP4 .*E\\(corr\\)",
+    "(?i)I_ND"
+   ]
+  },
+  {
+   "id": "corr_cepa_family",
+   "cat": "7 Correlation",
+   "title": "CISD+Q, LCCSD, CEPA/1, CEPA/3, ACPF, AQCC, CCD",
+   "expect": [
+    "(?i)AQCC .*E\\(corr\\)"
+   ]
+  },
+  {
+   "id": "corr_cc_ladder",
+   "cat": "7 Correlation",
+   "title": "SCS-MP2, BD(T), CCSDT, CCSDT(Q) (STO-3G)",
+   "expect": [
+    "(?i)CCSDT\\(Q\\) .*E\\(corr\\)"
+   ]
+  },
+  {
+   "id": "corr_caspt2_hci",
+   "cat": "7 Correlation",
+   "title": "CASSCF(4,4) + NEVPT2 + CASPT2 and heat-bath CI",
+   "expect": [
+    "(?i)CASPT2 .*E\\(corr\\)",
+    "(?i)HCI .*E\\(corr\\)"
+   ]
+  },
+  {
+   "id": "corr_x2c_mp4",
+   "cat": "7 Correlation",
+   "title": "X2C/GHF MP4 and ACPF (spinors)",
+   "expect": [
+    "(?i)ACPF .*E\\(corr\\)"
+   ]
+  },
+  {
+   "id": "dh_b2plyp",
+   "cat": "4 Functionals",
+   "title": "double hybrid B2PLYP",
+   "expect": [
+    "(?i)double hybrid B2PLYP"
+   ]
+  },
+  {
+   "id": "recoil_dboc",
+   "cat": "3 Nuclei, QED, recoil",
+   "title": "molecular recoil: DBOC of water (STO-3G)",
+   "expect": [
+    "(?i)DBOC total"
+   ]
+  },
+  {
+   "id": "current_plane_cube",
+   "cat": "11 Properties",
+   "title": "current density on a plane by 3 points and in a cube",
+   "expect": [
+    "(?i)flux"
+   ]
+  },
+  {
+   "id": "bond_n2_aim_forces",
+   "cat": "12 Analysis",
+   "title": "AIMAll optional blocks (Ehrenfest, Feynman, IAS)",
+   "expect": [
+    "(?i)Ehrenfest"
+   ]
+  },
+  {
+   "id": "benchmark_lih_dry",
+   "cat": "7 Correlation",
+   "title": "benchmark matrix (dry run): LiH, 4 Hamiltonians",
+   "expect": [
+    "(?i)benchmark matrix: 4 jobs"
    ]
   }
  ]

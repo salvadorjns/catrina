@@ -1107,7 +1107,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "gap": "(CASSCF with spin-orbit coupling is available for four-component|NEVPT2 is available for rhf/uhf)"
+   "gap": "(too many|NEVPT2 works in the space)"
   },
   {
    "id": "pb_corr_x2c_mrcisd",

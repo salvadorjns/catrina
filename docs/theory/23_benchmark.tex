@@ -65,10 +65,13 @@ The same driver checks that every method runs with every Hamiltonian, contracted
 catrina-benchmark --structures lih.xyz --hamiltonians all --methods "hf,mp2,...,dmrg" \
     --cas 2,2 --basis sto-3g --contraction both --workdir verify
 \end{lstlisting}
-(LiH, all 34 methods, 14 Hamiltonians, 28 jobs). The results are in Table~\ref{tab:corrmap} (column
-\emph{verified}); for LiH the coupled-cluster ladder converges to full CI (CCSDTQ = FCI to $10^{-8}$\,$\Eh$ with the
-tightened convergence), HCI is within $2\times10^{-7}$\,$\Eh$ of FCI, and the decontracted and contracted bases
-give the same method ordering for every Hamiltonian.
+(LiH, all 34 methods, 14 Hamiltonians, 28 jobs): 890 method/Hamiltonian/contraction cells ran, none failed, 45 are
+\emph{n/a} by construction (Table~\ref{tab:corrmap}, column \emph{verified}; the full table is
+\cli{docs/data/correlation\_verify.csv}). In every cell the coupled-cluster ladder closes on full CI: CCSDTQ$-$FCI
+within $7\times10^{-10}$\,$\Eh$ ($1.5\times10^{-8}$ with PySCF's default convergence, since tightened), CCSD(T)$-$FCI
+$2\times10^{-6}$ (contracted) and $2\times10^{-5}$\,$\Eh$ (decontracted), HCI within $4\times10^{-7}$\,$\Eh$; X2C and
+sfX2C give the same FCI energy for this closed-shell $\sigma$ molecule, DKH3--DKH5 coincide with DKH2 for lithium, and
+Gaunt and Breit change the four-component energies by $2.7\times10^{-4}$\,$\Eh$.
 \end{note}
 
 \begin{warn}[Cost]

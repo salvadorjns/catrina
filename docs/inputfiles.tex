@@ -180,7 +180,8 @@ RHF/UHF with NR, DKH1--DKH5, ZORA, SFX2C1e & every method of Table~\ref{tab:corr
 CISD(+Q), the CEPA family, ACPF, AQCC, CCD, QCISD(T), CCSD(T), BCCD(T), CCSDT(Q), CCSDTQ, FCI, HCI, CASCI, CASSCF,
 NEVPT2, CASPT2, MRCISD, DMRG\\
 GHF with X2C1e, X2C1e-SNSO, ZORA-SO (spin--orbit) & MP2--MP4, CISD(+Q), CEPA, ACPF, AQCC, CCD, QCISD(T), CCSD(T),
-FCI, HCI, CASCI, NEVPT2 and CASPT2 (CASCI orbitals), MRCISD, DMRG (spinor engine, complex Kramers-unrestricted)\\
+FCI, HCI, CASCI, two-component CASSCF, NEVPT2 and CASPT2 on it, MRCISD, DMRG (spinor engine, complex
+Kramers-unrestricted)\\
 DHF (four-component, Coulomb/Gaunt/Breit, Gaussian/Fermi nuclei, QED) & the same, on no-pair
 four-component integrals over the positive-energy spinors, and four-component CASSCF (with electron--positron
 rotations)\\
@@ -195,8 +196,7 @@ for scalar, X2C and four-component references, and that the Uehling potential ch
 energy. The QED potentials (vacuum polarization, self-energy, Wichmann--Kroll; Chapter~\ref{ch:qed}) enter every
 Hamiltonian and therefore every correlated method. Not available: a relativistic (Shabaev) recoil operator (the
 recoil is the nonrelativistic mass-shift operator of the SCF density, or the DBOC for molecules, so \cli{Recoil}
-works with RHF/UHF/GHF/KS references, not DHF); two-component (X2C/GHF) CASSCF (four-component CASSCF is available;
-NEVPT2/CASPT2 on GHF use CASCI orbitals); SCS-MP2, CCSDT and Brueckner methods with spin--orbit coupling. CATRINA stops with that message; the self-test lists them as GAP.
+works with RHF/UHF/GHF/KS references, not DHF); SCS-MP2, CCSDT and Brueckner methods with spin--orbit coupling. CATRINA stops with that message; the self-test lists them as GAP.
 
 All relativistic basis families of the Basis Set Exchange are available offline: Dyall (v, cv, ae, and the
 augmented ones, 2z--5z), ANO-RCC, ANO-R, ANO-DK3, x2c-*all (and -2c), cc-pVnZ-DK/-DK3/-X2C and their

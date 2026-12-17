@@ -102,7 +102,8 @@ Common electronic-state model (`electronic_state.py`): every own SCF state → 4
 | **Static/dynamic correlation indices** (I_ND, I_D, I_T, N_U, M; T1, D1, D2, c0²) for every correlated result (`correlation_diagnostics.py`) | ✅ | `test_benchmark.py`: limits (closed shell 0; H₂ at dissociation I_ND = 0.5, M = 1) |
 | **CASSCF multi-start** (SCF orbitals and MP2/UHF natural orbitals, lowest kept; singlets with the spin-symmetric solver) | ✅ | water STO-3G CAS(4,4): finds −75.0086 where the SCF start stops at −74.985 |
 | **Benchmark matrices** (`catrina-benchmark`: Hamiltonians × methods × basis contracted/decontracted, curves, R_e/D_e/ω_e, static/dynamic decomposition; local, LSF, Slurm, PBS) | ✅ | `test_benchmark.py` (dry-run matrix, LiH curve, LSF scripts); verification matrix LiH all methods × 14 Hamiltonians × 2 contractions |
-| CASPT2 with IPEA shift; 4c CASSCF-based NEVPT2/CASPT2 (spinor PT2 uses SCF spinors as CAS orbitals); FS-CC (1,1) sector; tensor (amplitude-based) CCSDT for large spinor systems; DLPNO approximations; dispersion corrections of double hybrids | ⬜ | — |
+| **NEVPT2/CASPT2 on 2c and 4c CASSCF spinors** (`--correlation` on ghf/dhf; multi-start 2c CASSCF) | ✅ | 2c NR = scalar CASSCF/NEVPT2/CASPT2 to 2e-10 Eh (water); DC vs X2C correlation energies agree to 2e-6 Eh |
+| CASPT2 with IPEA shift; FS-CC (1,1) sector; tensor (amplitude-based) CCSDT for large spinor systems; DLPNO approximations; dispersion corrections of double hybrids | ⬜ | — |
 
 ## 7. RDM Engine
 

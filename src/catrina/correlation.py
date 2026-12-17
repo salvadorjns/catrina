@@ -113,8 +113,6 @@ def supported(method, reference, hamiltonian="nr"):
         return False, "spin-adapted solver: rhf/uhf references only"
     if m in ("ccsdt(q)", "ccsdtq") and reference != "rhf":
         return False, "rhf references only"
-    if m == "casscf" and reference == "ghf":
-        return False, "two-component CASSCF: use casci/nevpt2/caspt2 (CASCI orbitals), mrcisd, dmrg or dhf"
     return True, ""
 
 
@@ -170,6 +168,7 @@ def run(args, mol, ctx, log):
     fc = getattr(args, "frozen_core", "0") or "0"
     t0 = time.perf_counter()
     args._dirac = ctx.get("dirac")
+    args._ctx = ctx
     _check_cas(method, cas, mol, args)
     if ctx.get("dirac") is not None:
         out = _spinor_route(method, *_dirac_hamiltonian(args, mol, ctx["dirac"]), fc, cas, args, log, spinor=True)
@@ -179,8 +178,9 @@ def run(args, mol, ctx, log):
     elif (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c" or method in ("mrcisd", "dmrg", "hci")
           or method in MANYBODY or (method == "caspt2" and args.method == "uhf")
           or (args.method == "uhf" and method in ("qcisd", "qcisd(t)"))):
-        out = _spinor_route(method, *_ghf_hamiltonian(args, mol, ctx), fc, cas, args, log,
-                            spinor=args.method == "ghf")
+        H_, e_ = _ghf_hamiltonian(args, mol, ctx)
+        args._H_spinor = H_
+        out = _spinor_route(method, H_, e_, fc, cas, args, log, spinor=args.method == "ghf")
     else:
         # PySCF's correlated solvers take their print level and stream from the molecule: iterations go to the log
         v0, so0 = mol.verbose, mol.stdout
@@ -600,6 +600,7 @@ def _ghf_hamiltonian(args, mol, ctx):
     hmo = C.conj().T @ np.asarray(h, complex) @ C
     eri = _spinor_ao_eri(mol, C)
     H = SpinorHamiltonian(hmo, eri, nelec, float(mol.energy_nuc()))
+    args._spinor_C = C                                            # the spinors of H (for natural-spinor starts)
     return H, float(ctx["result"].e_tot)
 
 
@@ -720,11 +721,19 @@ def _casscf4c(args, H, e_scf, nf, cas, out, log):
                          f"{C.shape[1] - nneg} positive-energy spinors)")
     nroots = int(getattr(args, "corr_roots", 1) or 1)
     inter = str(getattr(args, "interaction", "coulomb") or "coulomb").lower()
-    mc = mcscf4c.CASSCF4c(mol, C[:, nneg:], e[nneg:], C[:, :nneg], e[:nneg], nel, nf, ni, no, ne,
-                          interaction=inter, c=lib.param.LIGHT_SPEED, nroots=nroots, log=log)
-    mc.kernel(max_iter=100, gtol=1e-6)
-    if not mc.converged:
-        raise SystemExit(f"CASSCF did not converge in {mc.iterations} iterations (max|g| = {mc.final_gradient:.2e})")
+    cache = getattr(args, "_ctx", {}).setdefault("_cas_cache", {}) if hasattr(args, "_ctx") else {}
+    key = ("4c", ne, no, nf, nroots, inter)
+    if key in cache:
+        mc = cache[key]
+    else:
+        mc = mcscf4c.CASSCF4c(mol, C[:, nneg:], e[nneg:], C[:, :nneg], e[:nneg], nel, nf, ni, no, ne,
+                              interaction=inter, c=lib.param.LIGHT_SPEED, nroots=nroots, log=log)
+        mc.kernel(max_iter=100, gtol=1e-6)
+        if not mc.converged:
+            raise SystemExit(f"CASSCF did not converge in {mc.iterations} iterations (max|g| = "
+                             f"{mc.final_gradient:.2e})")
+        cache[key] = mc
+    out["_mc4c"] = mc
     roots = mc.result["roots"]
     e_ref = H.reference_energy()
     out.update(e_corr=float(roots[0]["e_total"] - e_ref), casscf_iterations=mc.iterations,
@@ -734,6 +743,58 @@ def _casscf4c(args, H, e_scf, nf, cas, out, log):
         out["roots_e_total"] = [float(r["e_total"]) for r in roots]
     out["e_total"] = e_ref + out["e_corr"]
     return out
+
+
+def _gasscf2c(args, ne, no_s, log):
+    """Two-component CASSCF (catrina.mcscf2c.GASSCF) on the GHF reference of this calculation (cached)."""
+    from catrina import mcscf2c
+    ctx = args._ctx
+    mol = args._mol
+    nroots = int(getattr(args, "corr_roots", 1) or 1)
+    cache = ctx.setdefault("_cas_cache", {})
+    key = ("2c", ne, no_s, nroots)
+    if key not in cache:
+        import types
+        starts = [("SCF spinors", ctx["result"])]
+        gmode = str(getattr(args, "cas_guess", "auto") or "auto").lower()
+        if gmode in ("auto", "no") and getattr(args, "_spinor_C", None) is not None and args._H_spinor is not None:
+            try:                                                  # MP2 natural spinors as a second start
+                from catrina.engine import correlated as CR
+                H = args._H_spinor
+                r = CR.single_reference("gmp2", H, 0, log=lambda *_: None)
+                occ, U = np.linalg.eigh(np.asarray(r["dm1"]))
+                U = U[:, np.argsort(-occ)]
+                F = U.conj().T @ H.fock() @ U
+                res2 = types.SimpleNamespace(mo_coeff=np.asarray(args._spinor_C) @ U,
+                                             mo_energy=np.real(np.diag(F)), converged=True)
+                starts.append(("MP2 natural spinors", res2))
+                if gmode == "no":
+                    starts = starts[1:]
+            except Exception as exc:                              # pragma: no cover
+                log(f"  two-component CASSCF: natural-spinor start not available ({exc})")
+        best = None
+        for label, res0 in starts:
+            g = mcscf2c.GASSCF(mol, int(mol.nelectron) - ne, no_s, ne, hamiltonian=args.hamiltonian, nroots=nroots,
+                               scf=(ctx["scf"], res0), nuclear_model=ctx.get("nuclear_model"), log=lambda *_: None)
+            g.kernel(max_iter=150, gtol=1e-6)
+            log(f"  two-component CASSCF({ne},{no_s}) from {label}: E = {g.e_tot:.10f} Eh"
+                + ("" if g.converged else " (not converged)"))
+            if g.converged and (best is None or g.e_tot < best.e_tot - 1e-9):
+                best = g
+        if best is None:
+            raise SystemExit(f"two-component CASSCF({ne},{no_s}) did not converge from any start")
+        cache[key] = best
+    return cache[key]
+
+
+def _pt2_guard(method, ncore, nact, nv, ne):
+    from math import comb
+    ndet = comb(nact, ne) * (1 + ncore * nv + comb(ncore, 2) * comb(nv, 2) + (ncore + nv) * nact
+                             + comb(ncore, 2) * nact * nact + comb(nv, 2) * nact * nact)
+    if ndet > 3e7:
+        raise SystemExit(f"spinor {method.upper()} works in the space of all double excitations out of the CAS: "
+                         f"about {ndet:.1e} determinants for {ncore} inactive and {nv} virtual spinors, too many; "
+                         f"freeze the core (--frozen-core auto / FrozenCore) or use a smaller basis")
 
 
 def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
@@ -763,21 +824,59 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
             out["_occupations"] = ("spin", occ_)
         out["e_total"] = e_ref + out["e_corr"]
         return out
-    if method in ("nevpt2", "caspt2"):
+    if method in ("nevpt2", "caspt2", "casscf") and spinor:
+        # CASSCF orbitals: 2c GASSCF on GHF, 4c CASSCF on DHF; then SC-NEVPT2 / IC-CASPT2 in those spinors
+        from catrina import caspt2 as CP, nevpt2 as NV
         ne, no = cas
-        no_s = no if spinor else 2 * no
+        if getattr(args, "_dirac", None) is not None:
+            o_ = _casscf4c(args, H, e_scf, nf, cas, dict(out), log)
+            mc = o_.pop("_mc4c")
+            e_cas = float(mc.result["roots"][0]["e_total"])
+            if method == "casscf":
+                out.update({k: v for k, v in o_.items()})
+                return out
+            from pyscf import lib
+            from catrina.engine.correlated import SpinorHamiltonian, nopair_eri
+            d = args._dirac
+            h4, _S, _n2c = d.matrices()
+            Cp = np.asarray(mc.Cp_final)
+            Hn = SpinorHamiltonian(Cp.conj().T @ h4 @ Cp, nopair_eri(args._mol, Cp, lib.param.LIGHT_SPEED),
+                                   int(args._mol.nelectron), float(args._mol.energy_nuc()))
+            Ha = Hn.fold_core(nf) if nf else Hn
+            ncore = Ha.nelec - ne
+            _pt2_guard(method, ncore, no, Ha.n - ncore - no, ne)
+            fn = NV.sc_nevpt2 if method == "nevpt2" else CP.ic_caspt2
+            r_ = fn(Ha.h, Ha.eri, ncore, no, ne, Ha.ecore, log=log)
+            orbs = "four-component CASSCF spinors"
+        else:
+            if nf:
+                log(f"  two-component CASSCF: --frozen-core ignored (all {int(args._mol.nelectron) - ne} inactive "
+                    f"spinors are optimized)")
+            g = _gasscf2c(args, ne, no, log)
+            e_cas = float(g.e_tot)
+            if method == "casscf":
+                out.update(e_corr=e_cas - e_ref, casscf_iterations=g.iterations,
+                           casscf_final_gradient=float(g.final_gradient),
+                           route="two-component CASSCF (catrina.mcscf2c)", active_space={"electrons": ne,
+                                                                                       "spinors": no})
+                out["e_total"] = e_ref + out["e_corr"]
+                return out
+            _pt2_guard(method, g.ni, g.na, g.Cp.shape[1] - g.ni - g.na, ne)
+            r_ = (NV.nevpt2_from_gasscf if method == "nevpt2" else CP.caspt2_from_gasscf)(g, log=log)
+            orbs = "two-component CASSCF spinors"
+        out.update(e_casscf=e_cas, e_pt2_correction=float(r_["E2"]), cas_orbitals=orbs,
+                   active_space={"electrons": ne, "spinors": no})
+        out["e_corr"] = float(r_["E_total"] - e_ref)
+        out["e_total"] = e_ref + out["e_corr"]
+        return out
+    if method in ("nevpt2", "caspt2"):                  # rhf/uhf through the spin-orbital route (uhf caspt2)
+        ne, no = cas
+        no_s = 2 * no
         Ha = H.fold_core(nf) if nf else H
         ncore = Ha.nelec - ne
         if ncore < 0 or ncore + no_s > Ha.n:
             raise SystemExit(f"active space ({ne},{no}) does not fit")
-        from math import comb
-        nv_ = Ha.n - ncore - no_s
-        ndet = comb(no_s, ne) * (1 + ncore * nv_ + comb(ncore, 2) * comb(nv_, 2) + (ncore + nv_) * no_s
-                                  + comb(ncore, 2) * no_s * no_s + comb(nv_, 2) * no_s * no_s)
-        if ndet > 3e7:
-            raise SystemExit(f"spinor {method.upper()} works in the space of all double excitations out of the CAS: "
-                             f"about {ndet:.1e} determinants for {ncore} inactive and {nv_} virtual spinors, too "
-                             f"many; freeze the core (--frozen-core auto / FrozenCore) or use a smaller basis")
+        _pt2_guard(method, ncore, no_s, Ha.n - ncore - no_s, ne)
         if method == "nevpt2":
             from catrina import nevpt2 as NV
             r_ = NV.sc_nevpt2(Ha.h, Ha.eri, ncore, no_s, ne, Ha.ecore, log=log)
@@ -785,7 +884,7 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
             from catrina import caspt2 as CP
             r_ = CP.ic_caspt2(Ha.h, Ha.eri, ncore, no_s, ne, Ha.ecore, log=log)
         out.update(e_cas=float(r_["E0"]), e_pt2_correction=float(r_["E2"]),
-                   cas_orbitals="reference (SCF) spinors: CASCI-based " + method.upper(),
+                   cas_orbitals="reference (SCF) orbitals: CASCI-based " + method.upper(),
                    active_space={"electrons": ne, "orbitals": no})
         out["e_corr"] = float(r_["E_total"] - e_ref)
         out["e_total"] = e_ref + out["e_corr"]
@@ -801,11 +900,6 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
         out["e_corr"] = float(hc.e_tot - e_ref)
         out["e_total"] = e_ref + out["e_corr"]
         return out
-    if method == "casscf":
-        if getattr(args, "_dirac", None) is None:
-            raise SystemExit("CASSCF with spin-orbit coupling is available for four-component (dhf) references; for "
-                             "X2C/ghf use casci, mrcisd or dmrg")
-        return _casscf4c(args, H, e_scf, nf, cas, out, log)
     if method in SINGLE:
         name = {"mp2": "gmp2", "cisd": "gcisd", "ccsd": "gccsd", "ccsd(t)": "gccsd_t"}[method]
         r = CR.single_reference(name, H, nf, log=log)

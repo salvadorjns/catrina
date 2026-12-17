@@ -5,7 +5,7 @@ method & RHF & UHF & GHF (2c SO) & DHF (4c) & verified\\
 \midrule
 \multicolumn{6}{l}{\textit{Static (multiconfigurational)}}\\
 \quad\texttt{casci} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
-\quad\texttt{casscf} & \checkmark & \checkmark & --$^{1}$ & \checkmark & 22/22\\
+\quad\texttt{casscf} & \checkmark & \checkmark & \checkmark & \checkmark & 22/22\\
 \quad\texttt{dmrg} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
 \quad\texttt{hci} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
 \quad\texttt{fci} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
@@ -15,8 +15,8 @@ method & RHF & UHF & GHF (2c SO) & DHF (4c) & verified\\
 \quad\texttt{mrcisd} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
 \multicolumn{6}{l}{\textit{Perturbation theory}}\\
 \quad\texttt{mp2} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
-\quad\texttt{scs-mp2} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$ & 16/16\\
-\quad\texttt{sos-mp2} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$ & 16/16\\
+\quad\texttt{scs-mp2} & \checkmark & \checkmark & --$^{1}$ & --$^{1}$ & 16/16\\
+\quad\texttt{sos-mp2} & \checkmark & \checkmark & --$^{1}$ & --$^{1}$ & 16/16\\
 \quad\texttt{mp2.5} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
 \quad\texttt{mp3} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
 \quad\texttt{mp4(dq)} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
@@ -37,13 +37,13 @@ method & RHF & UHF & GHF (2c SO) & DHF (4c) & verified\\
 \quad\texttt{qcisd(t)} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
 \quad\texttt{ccsd} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
 \quad\texttt{ccsd(t)} & \checkmark & \checkmark & \checkmark & \checkmark & 28/28\\
-\quad\texttt{bccd} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$ & 16/16\\
-\quad\texttt{bccd(t)} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$ & 16/16\\
-\quad\texttt{ccsdt} & \checkmark & \checkmark & --$^{2}$ & --$^{2}$ & 16/16\\
-\quad\texttt{ccsdt(q)} & \checkmark & --$^{3}$ & --$^{2}$ & --$^{2}$ & 16/16\\
-\quad\texttt{ccsdtq} & \checkmark & --$^{3}$ & --$^{2}$ & --$^{2}$ & 16/16\\
+\quad\texttt{bccd} & \checkmark & \checkmark & --$^{1}$ & --$^{1}$ & 16/16\\
+\quad\texttt{bccd(t)} & \checkmark & \checkmark & --$^{1}$ & --$^{1}$ & 16/16\\
+\quad\texttt{ccsdt} & \checkmark & \checkmark & --$^{1}$ & --$^{1}$ & 16/16\\
+\quad\texttt{ccsdt(q)} & \checkmark & --$^{2}$ & --$^{1}$ & --$^{1}$ & 16/16\\
+\quad\texttt{ccsdtq} & \checkmark & --$^{2}$ & --$^{1}$ & --$^{1}$ & 16/16\\
 \bottomrule
 \end{tabular}
 \end{center}
-\noindent{\footnotesize Hamiltonians: RHF: nr, sfx2c1e, dkh1--5, zora; UHF: nr, sfx2c1e, dkh1--5, zora; GHF (2c SO): x2c1e, x2c1e-snso, zora-so; DHF (4c): Dirac--Coulomb, --Gaunt, --Breit. $^{1}$\,two-component CASSCF: use casci/nevpt2/caspt2 (CASCI orbitals), mrcisd, dmrg or dhf. $^{2}$\,spin-adapted solver: rhf/uhf references only. $^{3}$\,rhf references only.}
+\noindent{\footnotesize Hamiltonians: RHF: nr, sfx2c1e, dkh1--5, zora; UHF: nr, sfx2c1e, dkh1--5, zora; GHF (2c SO): x2c1e, x2c1e-snso, zora-so; DHF (4c): Dirac--Coulomb, --Gaunt, --Breit. $^{1}$\,spin-adapted solver: rhf/uhf references only. $^{2}$\,rhf references only.}
 \par\noindent{\footnotesize \emph{verified}: jobs of the verification matrix (LiH, STO-3G, every Hamiltonian, contracted and decontracted) in which the method ran.}

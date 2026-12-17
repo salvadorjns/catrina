@@ -275,16 +275,18 @@ energy, its KS part and both spin components are in the block \cli{double\_hybri
 Checked against PySCF (same functional string, MP2 on the RKS object) to $2\times10^{-5}$\,$\Eh$ (grid).
 
 \paragraph{Multireference.} CASSCF (RHF/UHF: PySCF's solver, singlets with the spin-symmetric CI solver, other
-spin states with a spin penalty; DHF: CATRINA's four-component CASSCF), NEVPT2 (PySCF's SC-NEVPT2 on scalar
-CASSCF; CATRINA's spinor SC-NEVPT2 on GHF/DHF references with the SCF spinors as CAS orbitals), CASPT2 (CATRINA's
-IC-CASPT2 on the scalar CASSCF orbitals, or on the SCF spinors), MRCISD (+Q), DMRG (block2), heat-bath CI
-(\cli{hci}, \cli{-{}-hci-eps1}) and FCI.
+spin states with a spin penalty; GHF: CATRINA's two-component CASSCF of \cli{mcscf2c.py}; DHF: CATRINA's
+four-component CASSCF), NEVPT2 and CASPT2 on those CASSCF orbitals (PySCF's SC-NEVPT2 and CATRINA's IC-CASPT2 for
+scalar references; CATRINA's spinor SC-NEVPT2 and IC-CASPT2 on the two- and four-component CASSCF spinors), MRCISD
+(+Q), DMRG (block2), heat-bath CI (\cli{hci}, \cli{-{}-hci-eps1}) and FCI. With the nonrelativistic Hamiltonian the
+two-component route reproduces the scalar one: water/STO-3G CASSCF(4,8 spinors), NEVPT2 and CASPT2 equal RHF
+CASSCF(4,4), NEVPT2 and CASPT2 to $2\times10^{-10}$\,$\Eh$.
 
 \begin{warn}[CASSCF has several solutions]
 The orbital optimization can stop at different stationary points depending on the start: for water/STO-3G
 CAS(4,4) the SCF orbitals gave $-74.976$, $-74.985$ or $-75.009$\,$\Eh$ depending on the CI guess. By default
 (\cli{-{}-cas-guess auto}) CATRINA starts from the SCF orbitals and from MP2 natural orbitals (UHF natural orbitals
-for open shells), keeps the lowest converged solution and prints both; the CI start is deterministic. Along a
+for open shells, MP2 natural spinors for GHF), keeps the lowest converged solution and prints both; the CI start is deterministic. Along a
 dissociation curve, check that the active orbitals stay the same chemical orbitals.
 \end{warn}
 
@@ -365,7 +367,7 @@ mixed valence sectors are not implemented.
 \item \textbf{CASPT2}: IC-CASPT2 with Andersson's standard zeroth-order Hamiltonian and no IPEA shift, for
 spinor CAS states of the own two-component Hamiltonians and of the four-component no-pair Hamiltonian, in
 determinant space (small and medium active and external spaces); with \cli{-{}-correlation caspt2} on a scalar
-reference it runs on the CASSCF orbitals, on GHF/DHF references on the SCF spinors (CASCI orbitals).
+reference it runs on the CASSCF orbitals, on GHF/DHF references on the two- or four-component CASSCF spinors.
 \end{itemize}
 
 \section{IC-CASPT2}\label{sec:caspt2}

@@ -67,7 +67,7 @@ functionals.
 | DMRG (block2, optional GPL) | 4c (engine); 2c spinor integrals through the Python API | ✅ | ✅ | external solver |
 | MP2.5, MP3, MP4(DQ/SDQ/SDTQ), CISD+Q, LCCD, LCCSD, CEPA(1), CEPA(3), ACPF, AQCC, CCD (`--correlation`, `manybody.py`) | NR, sfX2C, DKH1–5, ZORA (rhf/uhf); X2C-1e, SNSO, ZORA-SO (ghf); 4c DC/DCG/DCB (dhf) | ✅ | natural occupations (amplitude density) | `test_manybody.py`, verification matrix |
 | SCS/SOS-MP2, CCSDT, CCSDT(Q), CCSDTQ, BCCD(T) (`--correlation`) | scalar (rhf; uhf: SCS/SOS-MP2, CCSDT, BCCD) | ✅ (uhf as listed) | — | `test_manybody.py`, verification matrix |
-| NEVPT2, CASPT2 via `--correlation` on ghf/dhf | 2c SO, 4c no-pair (CASCI orbitals = SCF spinors) | ✅ | energy only | verification matrix |
+| CASSCF, NEVPT2, CASPT2 via `--correlation` on ghf/dhf | 2c (GASSCF spinors), 4c no-pair (4c CASSCF spinors) | ✅ | energy only | `test_manybody.py` (2c NR = scalar to 1e-7), verification matrix |
 | Double hybrids (B2PLYP, B2GP-PLYP, mPW2PLYP, PBE0-DH, PBE-QIDH) | NR and scalar (rks/uks) | ✅ | — | `test_manybody.py` |
 | 4c CASSCF-based CASPT2, FS-CC (1,1), tensor CCSDT | — | — | — | not implemented |
 

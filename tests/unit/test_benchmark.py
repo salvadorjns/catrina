@@ -26,9 +26,8 @@ def test_dry_run_matrix(tmp_path):
     jobs = [e for e in meta["matrix"] if "job" in e]
     na = [e for e in meta["matrix"] if e.get("status") == "n/a"]
     assert len(jobs) == 3 * 2 * 2
-    # SCS-MP2 needs spin: n/a for x2c1e (ghf) and dcg (dhf); CASSCF n/a for ghf only
-    assert {(e["hamiltonian"], e["method"]) for e in na} == {("x2c1e", "scs-mp2"), ("dcg", "scs-mp2"),
-                                                              ("x2c1e", "casscf")}
+    # SCS-MP2 needs spin: n/a for x2c1e (ghf) and dcg (dhf); CASSCF runs on every reference
+    assert {(e["hamiltonian"], e["method"]) for e in na} == {("x2c1e", "scs-mp2"), ("dcg", "scs-mp2")}
     camp = json.loads((tmp_path / "b" / "campaign.json").read_text())
     dcg = next(j for j in camp["jobs"] if j["id"].startswith("dcg__"))
     assert "--interaction" in dcg["command"] and "gaunt" in dcg["command"]

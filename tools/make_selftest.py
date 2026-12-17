@@ -298,14 +298,18 @@ def main(argv=None):
                 and (not a.only or re.search(a.only, c["id"]))]
         with cf.ThreadPoolExecutor(max_workers=a.jobs) as ex:
             for cid, e, st in ex.map(lambda c: run_reference(c, cards, a.timeout), todo):
-                print(f"{cid:<36s} {st:8s} {e if e is not None else ''}", flush=True)
                 for c in man["cases"]:
                     if c["id"] == cid:
+                        old = c.get("reference")
                         if e is not None:
                             c["reference"] = e
-                        else:
+                        elif st == "failed":
                             c.pop("reference", None)
-        save(a.set, man)
+                        # a timeout keeps the earlier reference (the case is only too slow for this machine)
+                        d = f"  (was {old:.10f}, change {e - old:+.2e})" if (e is not None and old is not None
+                                                                              and abs(e - old) > 1e-8) else ""
+                print(f"{cid:<36s} {st:8s} {e if e is not None else ''}{d if e is not None else ''}", flush=True)
+                save(a.set, man)                     # after every case: an interrupted run keeps what it did
     if a.zip:
         print("written", write_package(a.set, man, cards, Path(a.out), only=a.only))
     return 0

@@ -1248,7 +1248,24 @@ def _run(args, p, ctx):
         out["natural_orbitals"] = _natural_orbitals(args, mol, ctx.get("result"), log)
     if args.correlation:
         from catrina import correlation
-        out["correlation"] = correlation.run(args, mol, ctx, log)
+        ms = [c_.strip() for c_ in args.correlation.split(",") if c_.strip()]
+        if len(ms) == 1:
+            out["correlation"] = correlation.run(args, mol, ctx, log)
+        else:                       # several methods on one SCF reference (benchmark matrices): failures are kept
+            import copy
+            allr = {}
+            for cm_ in ms:
+                a2 = copy.copy(args)
+                a2.correlation = cm_
+                try:
+                    allr[cm_] = correlation.run(a2, mol, ctx, log)
+                except (SystemExit, Exception) as exc:
+                    allr[cm_] = {"method": cm_, "error": f"{type(exc).__name__}: {exc}"}
+                    log(f"correlation {cm_.upper()}: FAILED ({type(exc).__name__}: {exc})")
+            out["correlation_methods"] = allr
+            good = [allr[k_] for k_ in ms if "error" not in allr[k_]]
+            if good:
+                out["correlation"] = good[-1]
     if getattr(args, "current_density", False) or getattr(args, "ring_current", ""):
         out["current_density"] = _current_density(args, mol, ctx, log)
     if any(getattr(args, f"aim_{k}", False) for k in ("ehrenfest", "feynman", "ias", "ids", "all")):

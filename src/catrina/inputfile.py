@@ -72,9 +72,15 @@ FLAG_VALUES = {"selfenergy": ("--self-energy", "fg"), "fgse": ("--self-energy", 
                "moread": None, "noautostart": None, "natorbs": None, "naturalorbitals": None, "uno": None,
                "qtaim": None, "aim": None, "bohrs": None, "angs": None, "largeprint": None, "miniprint": None, "smallprint": None, "normalprint": None,
                "printbasis": None, "keepdens": None, "nopop": None}
-CORRELATED = {"mp2": "mp2", "ri-mp2": "mp2", "cisd": "cisd", "qcisd": "qcisd", "qcisd(t)": "qcisd(t)",
-              "ccsd": "ccsd", "ccsd(t)": "ccsd(t)", "fci": "fci"}
-CAS_RE = re.compile(r"^(casci|casscf|nevpt2|sc-nevpt2|mrcisd|mrci|dmrg)\((\d+),(\d+)\)$")
+CORRELATED = {"mp2": "mp2", "ri-mp2": "mp2", "scs-mp2": "scs-mp2", "sos-mp2": "sos-mp2", "mp2.5": "mp2.5",
+              "mp3": "mp3", "mp4(dq)": "mp4(dq)", "mp4(sdq)": "mp4(sdq)", "mp4": "mp4", "mp4(sdtq)": "mp4",
+              "cisd": "cisd", "cisd+q": "cisd+q", "qcisd": "qcisd", "qcisd(t)": "qcisd(t)", "lccd": "lccd",
+              "lccsd": "lccsd", "cepa(0)": "lccsd", "cepa/0": "lccsd", "cepa(1)": "cepa(1)", "cepa/1": "cepa(1)",
+              "cepa(3)": "cepa(3)", "cepa/3": "cepa(3)", "acpf": "acpf", "aqcc": "aqcc", "ccd": "ccd",
+              "ccsd": "ccsd", "ccsd(t)": "ccsd(t)", "bccd": "bccd", "bd": "bccd", "bccd(t)": "bccd(t)",
+              "bd(t)": "bccd(t)", "ccsdt": "ccsdt", "ccsdt(q)": "ccsdt(q)", "ccsdtq": "ccsdtq", "fci": "fci",
+              "hci": "hci", "shci": "hci"}
+CAS_RE = re.compile(r"^(casci|casscf|nevpt2|sc-nevpt2|caspt2|mrcisd|mrci|dmrg)\((\d+),(\d+)\)$")
 QED_FLAGS = {"qed": "--qed", "selfenergy": "--self-energy", "fgse": "--self-energy", "pzse": "--self-energy",
              "wk": "--wichmann-kroll", "wichmannkroll": "--wichmann-kroll", "vp": "--uehling", "uehling": "--uehling", "vacuumpolarization": "--uehling",
              "recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--recoil"}
@@ -83,7 +89,7 @@ SOLV_RE = re.compile(r"^(cpcm|cosmo|pcm|iefpcm|ief-pcm|ssvpe)\((.+)\)$")
 SOLV_MODEL = {"cpcm": "C-PCM", "cosmo": "COSMO", "pcm": "IEF-PCM", "iefpcm": "IEF-PCM", "ief-pcm": "IEF-PCM",
               "ssvpe": "SS(V)PE"}
 TD_RE = re.compile(r"^(td|tddft|cis|tda)\((?:nroots=)?(\d+)\)$")
-KNOWN_BLOCKS = ("orca", "gaussian", "corr", "mdci", "casscf", "nucleus", "rel", "pal", "maxcore", "resources", "cluster", "basis", "scf", "method", "tddft", "freq", "eprnmr", "epr",
+KNOWN_BLOCKS = ("benchmark", "orca", "gaussian", "corr", "mdci", "casscf", "nucleus", "rel", "pal", "maxcore", "resources", "cluster", "basis", "scf", "method", "tddft", "freq", "eprnmr", "epr",
                 "elprop", "cpcm", "solvation", "fde", "embedding", "pointcharges", "aromaticity", "iqa", "md", "qtaim", "current", "bond",
                 "options", "moinp", "output", "geom", "natorbs")
 
@@ -314,12 +320,54 @@ ENGINE_ALIASES = {"integration": "--qtaim-integration", "correlated": "--post-hf
                   "states": "--scf-states", "laplacian": "--laplacian-cps-atoms"}
 
 
+BENCHMARK_KEYS = {"dimer": "--dimer", "distances": "--distances", "hamiltonians": "--hamiltonians",
+                  "methods": "--methods", "basis": "--basis", "contraction": "--contraction", "cas": "--cas",
+                  "frozencore": "--frozen-core", "frozen": "--frozen-core", "reference": "--reference",
+                  "nucleus": "--nucleus", "asymptote": "--asymptote", "dynamic": "--dynamic-on-cas",
+                  "workdir": "--workdir", "workers": "--workers", "scheduler": "--scheduler",
+                  "resources": "--resources", "name": "--name", "charge": "--charge",
+                  "multiplicity": "--multiplicity", "mult": "--multiplicity"}
+
+
+def _resolve_benchmark(st):
+    """A %benchmark step: catrina-benchmark over the step's geometry or a dimer curve."""
+    st.kind = "benchmark"
+    st.method, st.xc, st.natorbs, st.engine_args = "benchmark", None, "", None
+    args, dimer = [], None
+    for k, v in _kv(st.blocks["benchmark"]):
+        if k == "dryrun" or k == "dry-run":
+            if _truthy(v):
+                args.append("--dry-run")
+            continue
+        if k == "submit":
+            if _truthy(v):
+                args.append("--submit")
+            continue
+        if k not in BENCHMARK_KEYS:
+            raise InputError(f"%benchmark: unknown key '{k}' ({', '.join(sorted(BENCHMARK_KEYS))}, dryrun, submit)")
+        args += [BENCHMARK_KEYS[k], _unq(v)]
+        if k == "dimer":
+            dimer = _unq(v)
+    st.basis = next((args[i + 1] for i in range(len(args) - 1) if args[i] == "--basis"), "(benchmark)")
+    if dimer is None and st.geometry is None:
+        raise InputError(f"step {st.number}: %benchmark needs 'dimer A,B' with 'distances', or a geometry")
+    if st.geometry is None:
+        a_, b_ = [x.strip() for x in dimer.split(",")]
+        st.geometry = {"kind": "xyz", "charge": 0, "mult": 1, "atoms": [(a_, 0.0, 0.0, 0.0), (b_, 0.0, 0.0, 2.0)],
+                       "benchmark_dimer": True}
+    st.scf_args = args
+
+
 def resolve(steps, base: Path, name: str):
     """Turn keywords and blocks into the catrina-scf / catrina-engine options of every step."""
     res = {"cores": None, "memory_mb": None, "cluster": {}}
     prev = None
     for st in steps:
         st.kind = "catrina"
+        if "benchmark" in st.blocks:
+            _resolve_benchmark(st)
+            prev = st
+            continue
         ext = [k for k in ("orca", "gaussian") if k in st.blocks]
         if ext:
             if len(ext) > 1:
@@ -368,11 +416,15 @@ def resolve(steps, base: Path, name: str):
             if t in METHOD_KEYS:
                 method = METHOD_KEYS[t]
             elif t in CORRELATED:
-                corr = CORRELATED[t]
+                corr = CORRELATED[t] if corr is None else f"{corr},{CORRELATED[t]}"     # several: one reference
             elif CAS_RE.match(t):
                 m_ = CAS_RE.match(t)
-                corr = {"sc-nevpt2": "nevpt2", "mrci": "mrcisd"}.get(m_.group(1), m_.group(1))
-                cas = (int(m_.group(2)), int(m_.group(3)))
+                c_ = {"sc-nevpt2": "nevpt2", "mrci": "mrcisd"}.get(m_.group(1), m_.group(1))
+                corr = c_ if corr is None else f"{corr},{c_}"
+                cas_ = (int(m_.group(2)), int(m_.group(3)))
+                if cas is not None and cas != cas_:
+                    raise InputError(f"step {st.number}: one active space per step ({cas} and {cas_})")
+                cas = cas_
             elif t in ("decontract", "decontracted", "uncontracted"):
                 decontract = True
             elif t in ("frozencore", "fc"):
@@ -530,8 +582,15 @@ def resolve(steps, base: Path, name: str):
                 args += ["--dmrg-bond-dim", v]
             elif k == "natorbs" and _truthy(v):
                 natflag = True
+            elif k in ("casguess", "guess"):
+                args += ["--cas-guess", v.lower()]
+            elif k in ("hcieps1", "eps1"):
+                args += ["--hci-eps1", v]
+            elif k == "methods":
+                corr = ",".join(CORRELATED.get(x.strip().lower(), x.strip().lower()) for x in v.split(",") if x.strip())
             else:
-                raise InputError(f"%corr: unknown key '{k}' (method, cas, frozencore, nroots, bonddim, natorbs)")
+                raise InputError(f"%corr: unknown key '{k}' (method, methods, cas, frozencore, nroots, bonddim, "
+                                 f"natorbs, casguess, hcieps1)")
         if natflag and natorbs != "uno":
             natorbs = corr if corr in ("mp2", "cisd", "ccsd") else ("uno" if method in ("uhf", "uks") and not corr
                                                                    else "mp2" if not corr else "ccsd")
@@ -539,8 +598,9 @@ def resolve(steps, base: Path, name: str):
             if method in ("rks", "uks", "gks", "dks"):
                 raise InputError(f"step {st.number}: {corr.upper()} needs a Hartree-Fock reference (write HF, not a "
                                  f"functional)")
-            if corr in ("casci", "casscf", "nevpt2", "mrcisd", "dmrg") and not cas:
-                raise InputError(f"step {st.number}: {corr.upper()} needs an active space: {corr.upper()}(2,2)")
+            need = [c_ for c_ in corr.split(",") if c_ in ("casci", "casscf", "nevpt2", "caspt2", "mrcisd", "dmrg")]
+            if need and not cas:
+                raise InputError(f"step {st.number}: {need[0].upper()} needs an active space: {need[0].upper()}(2,2)")
             args += ["--correlation", corr]
             if cas:
                 args += ["--cas", f"{cas[0]},{cas[1]}"]
@@ -833,6 +893,14 @@ def commands(steps, base, name, nprocs=None, memory_mb=None, prev_ck_of=None):
             res += ["--nprocs", str(nprocs)]
         if memory_mb:
             res += ["--memory", f"{int(memory_mb)}MB"]
+        if getattr(st, "kind", "catrina") == "benchmark":
+            c = ["catrina-benchmark", *st.scf_args]
+            if not g.get("benchmark_dimer"):
+                c += ["--structures", xyz]
+                if "--charge" not in st.scf_args:
+                    c += ["--charge", cm[1], "--multiplicity", cm[3]]
+            out.append([c])
+            continue
         if getattr(st, "kind", "catrina") != "catrina":
             stem = f"{name}_step{st.number}_{st.kind}"
             cmds = [["catrina-external", st.scf_args[0], st.scf_args[1], xyz, *cm, *res, "--name", stem]]
@@ -976,7 +1044,7 @@ def run(path, *, check=False, nprocs=None, memory=None, log_path=None, fresh=Fal
             ok = False
             break
         for c in cs:
-            if "--charge" in c:
+            if "--charge" in c and c[0] != "catrina-benchmark":
                 c[c.index("--charge") + 1] = str(ch)
                 c[c.index("--multiplicity") + 1] = str(mu)
         stem = f"{name}_step{st.number}_{st.method}"
@@ -1082,6 +1150,13 @@ def run(path, *, check=False, nprocs=None, memory=None, log_path=None, fresh=Fal
                     info["e_correlated"] = no["e_tot_correlated"]
                 w(f"  NATURAL ORBITALS ({no['kind']})      occupations " + ", ".join(f"{x:.5f}" for x in no["occupations"][:8])
                   + (f"; E(corr) = {no['e_corr']:.10f} Eh" if "e_corr" in no else ""))
+            for m_, c_ in (d.get("correlation_methods") or {}).items():
+                if "error" in c_:
+                    w(f"  {m_.upper():<12s} FAILED: {c_['error'][:150]}")
+                else:
+                    ch_ = c_.get("correlation_character", {})
+                    w(f"  {m_.upper():<12s} E(corr) {c_['e_corr']:18.12f} Eh   E {c_['e_total']:20.12f} Eh"
+                      + (f"   I_ND {ch_['I_ND']:.4f}  I_D {ch_['I_D']:.4f}" if "I_ND" in ch_ else ""))
             co = d.get("correlation")
             if co:
                 w(f"  {co['method'].upper():<12s} ({co['route'].split(' ')[0]}, {co['hamiltonian']})")

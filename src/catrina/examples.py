@@ -33,6 +33,7 @@ FILES = {
     "oh.xyz": "2\nhydroxyl radical (doublet)\nO 0.000000 0.000000 0.000000\nH 0.000000 0.000000 0.969700\n",
     "lih.xyz": "2\nlithium hydride, r = 1.5955 A\nLi 0.000000 0.000000 0.000000\nH 0.000000 0.000000 1.595500\n",
     "li.xyz": "1\nlithium atom (2S doublet)\nLi 0.000000 0.000000 0.000000\n",
+    "hbr.xyz": "2\nhydrogen bromide, r = 1.4145 A\nBr 0.000000 0.000000 0.000000\nH 0.000000 0.000000 1.414500\n",
     "auh.xyz": "2\ngold hydride, r = 1.524 A (experimental re)\nAu 0.000000 0.000000 0.000000\n"
                "H 0.000000 0.000000 1.524000\n",
     "h2co.xyz": "4\nformaldehyde\nC 0.000000 0.000000 -0.528000\nO 0.000000 0.000000 0.677000\n"
@@ -97,6 +98,7 @@ CATEGORIES = [
     ("iqa", "Interacting quantum atoms (energy partition)"),
     ("env", "Environment: solvent, fields, point charges, embedding"),
     ("md", "Molecular dynamics"),
+    ("corr", "Electron correlation: static and dynamic, benchmark matrices"),
     ("qtaim", "Relativistic QTAIM: the analysis engine"),
     ("tools", "Figures, viewer and campaigns"),
 ]
@@ -549,6 +551,41 @@ EXAMPLES = [
       "time and cache key. Running the campaign again reuses the jobs that succeeded.",
       (("campaign_runs/manifest.json", "status of every job"), ("campaign_runs/<id>/", "each job's files and logs")),
       slow=True),
+    # ------------------------------------------------------------------------------------- correlation
+    E("corr-water", "corr", "Static and dynamic correlation of water: MP4, CEPA, CCSD(T), CASSCF, NEVPT2, CASPT2",
+      "catrina-scf",
+      ("h2o.xyz", "--basis", "6-31G", "--method", "rhf", "--correlation", "mp2,mp4,acpf,ccsd(t),casscf,nevpt2,caspt2",
+       "--cas", "4,4", "--cas-guess", "auto"), ("h2o.xyz",),
+      "One Hartree-Fock reference and seven correlated methods on it: perturbation theory to fourth order, a "
+      "coupled-pair functional, CCSD(T), the CASSCF(4,4) static correlation and two dynamic corrections on top of "
+      "it. Each method reports the natural-occupation indices I_ND (nondynamic) and I_D (dynamic) of Ramos-Cordoba, "
+      "Salvador and Matito and the T1/D1/D2/M diagnostics.",
+      "Water at equilibrium is dynamically correlated: I_D is several times I_ND and no multireference flag is "
+      "raised. MP4, ACPF and CCSD(T) agree within about 1 mEh; CASSCF recovers only a small part of the "
+      "correlation energy (static), NEVPT2 and CASPT2 add the dynamic part.",
+      (("h2o_rhf_scf.json", "correlation_methods: one block per method with energies and indices"),)),
+    E("hci-water", "corr", "Heat-bath selected CI of water: near full CI", "catrina-scf",
+      ("h2o.xyz", "--basis", "6-31G", "--method", "rhf", "--correlation", "hci", "--hci-eps1", "1e-4",
+       "--frozen-core", "1"), ("h2o.xyz",),
+      "Selected configuration interaction (HCI, Holmes, Tubman and Umrigar) with an Epstein-Nesbet second-order "
+      "correction: determinants are added while |H_ai c_i| > eps1. Works on every reference (spinors included).",
+      "The log lists each selection cycle with the number of determinants; E_var + E_PT2 approaches full CI as "
+      "--hci-eps1 decreases (1e-4: within about 1 mEh; 1e-5: about 0.1 mEh).",
+      (("h2o_rhf_scf.json", "correlation: E_var, E_PT2, number of determinants, natural occupations"),)),
+    E("bench-lih", "corr", "A benchmark matrix: LiH dissociation with four Hamiltonians", "catrina-benchmark",
+      ("--dimer", "Li,H", "--distances", "1.2:3.6:0.3", "--hamiltonians", "nr,dkh2,x2c1e,dc", "--methods",
+       "hf,mp2,ccsd(t),casscf,nevpt2", "--cas", "2,2", "--basis", "6-31G", "--contraction", "both",
+       "--workdir", "bench_lih"), (),
+      "Every Hamiltonian (nonrelativistic, DKH2, spin-orbit X2C and four-component Dirac-Coulomb) x method x "
+      "contracted/decontracted basis along the LiH dissociation curve; one job per Hamiltonian, basis and distance, "
+      "all methods on its SCF reference.",
+      "benchmark_report.md lists R_e, D_e and omega_e of every curve and the static (CASSCF - HF) and dynamic "
+      "(NEVPT2 - CASSCF) correlation along R: the static part grows as the bond breaks (I_ND rises), the "
+      "dynamic part stays nearly constant. For LiH the relativistic Hamiltonians change the energies by tens of "
+      "microhartree; the same matrix with heavy dimers shows the relativistic effects on the bond.",
+      (("bench_lih/benchmark_report.md", "tables of constants and of the static/dynamic decomposition"),
+       ("bench_lih/benchmark_results.csv", "every energy and index"),
+       ("bench_lih/curves_6-31G_contracted.png", "E(R) per Hamiltonian")), slow=True),
     # ------------------------------------------------------------- bonds, curves, currents, QED (v1.0 additions)
     E("bond-n2", "analysis", "The triple bond of N2: BCP, exact QTAIM DI and bond orders", "catrina-scf",
       ("n2.xyz", "--basis", "cc-pVTZ", "--method", "rhf", "--bond-analysis", "1,2"), ("n2.xyz",),
@@ -560,6 +597,19 @@ EXAMPLES = [
       "formal bond order 3 (1 sigma_g + 2 pi_u). N(A) = 7.000 checks the integration.",
       (("n2_rhf_scf.json", "bond_analysis: BCP descriptors, N/LI/DI, DI by orbital symmetry, bond orders"),
        ("n2_rhf_bond_maps.png", "rho, Laplacian, ELF and H in the bond plane"))),
+    E("aim-n2-forces", "analysis", "AIMAll optional blocks: Ehrenfest and Feynman forces, IAS, isodensity surfaces",
+      "catrina-scf",
+      ("n2.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--bond-analysis", "1,2", "--aim-ehrenfest",
+       "--aim-feynman", "--aim-ias", "--aim-ids"), ("n2.xyz",),
+      "The costly blocks of the AIMAll property set, each optional as in AIMAll's options: basin and surface "
+      "Ehrenfest forces and virials (denser grid), Feynman forces, interatomic-surface integrals and areas, "
+      "isodensity surfaces with ESP statistics and volumes.",
+      "The Checks block compares the basin and surface Ehrenfest forces (Gauss's theorem) and the two routes to "
+      "the surface virial.", (("n2_rhf_aim.sum", "every requested block"),), slow=True),
+    E("aim-n2-all", "analysis", "AIMAll: everything at once (--aim-all)", "catrina-scf",
+      ("n2.xyz", "--basis", "6-31G", "--method", "rhf", "--aim-all"), ("n2.xyz",),
+      "--aim-all switches on the CP and atomic properties and every optional block; it implies --bond-analysis 1,2.",
+      "As aim-n2-forces, for the whole set.", (("n2_rhf_aim.sum", "the complete property file"),), slow=True),
     E("aim-n2", "analysis", "Every AIMAll property of N2 (and IQA)", "catrina-scf",
       ("n2.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--bond-analysis", "1,2", "--aim-properties", "--iqa",
        "qtaim"), ("n2.xyz",),
@@ -585,6 +635,28 @@ EXAMPLES = [
       (("n2_scan/n2_scan.csv", "one row per distance"),
        ("n2_scan/n2_scan.png", "energy, rho_BCP, Laplacian, DI and bond orders against R"),
        ("n2_scan/n2_scan_maps.gif", "animation of the maps"))),
+    E("current-plane-benzene", "props", "Current density on any plane and in a cube (benzene)", "catrina-scf",
+      ("benzene.xyz", "--basis", "6-31G", "--method", "rhf", "--current-density", "--current-plane",
+       "points:0,0,1;1,0,1;0,1,1", "--current-size", "7.0", "--current-points", "81", "--current-cube", "0.4",
+       "--no-current-animation"), ("benzene.xyz",),
+      "The induced current density on a plane given by three points (or atoms:i,j,k, or vectors:origin;u;v), here "
+      "1 A above the ring, on an 81 x 81 grid of 7 A, and as cube files (components and |J|) for 3D work; the "
+      "animation is skipped.",
+      "The plane data (.cplane.npz, .csv, .vtk for ParaView) feed catrina-field: integrate, flux, statistics and "
+      "arithmetic between planes or cubes (e.g. the difference of two Hamiltonians).",
+      (("benzene_rhf_current.cplane.npz", "grids J_u, J_v, J_n, |J| of the plane"),
+       ("benzene_rhf_current.vtk", "the same for ParaView"),
+       ("benzene_rhf_current_Jabs.cube", "|J| on a 3D grid"))),
+    E("current-rel-hbr", "props", "Scalar-relativistic induced current density (HBr, SFX2C-1e)", "catrina-scf",
+      ("hbr.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--hamiltonian", "sfx2c1e", "--current-density",
+       "--current-relativistic", "--current-plane", "vectors:0,0,0;0,0,1;1,0,0", "--no-current-animation"),
+      ("hbr.xyz",),
+      "The current density with the London (GIAO) derivative of the scalar-relativistic one-electron operator "
+      "(resolution of the identity in the primitive basis augmented with l+1 functions). Spin-orbit and "
+      "four-component current densities are not implemented (see the manual for the literature).",
+      "The relativistic change of |J| near Br is of the order of a few per cent; the remaining gauge-origin "
+      "dependence (about 0.2 % of the maximum) is printed in the log for comparison.",
+      (("hbr_rhf_current.png", "streamlines and |J|"), ("hbr_rhf_scf.json", "current_density block"))),
     E("current-benzene", "props", "Induced current density and ring current of benzene", "catrina-scf",
       ("benzene.xyz", "--basis", "6-31G*", "--method", "rhf", "--current-density", "--ring-current", "1,2",
        "--current-height", "1.0", "--current-field", "0,0,1"),
@@ -632,7 +704,8 @@ del E
 BY_ID = {e.id: e for e in EXAMPLES}
 MODULE = {"catrina-scf": "catrina.scf_cli", "catrina-engine": "catrina.engine.core", "catrina-plot":
           "catrina.plot_studio", "catrina-view": "catrina.viewer_vtk", "catrina-campaign": "catrina.campaign",
-          "catrina-geom": "catrina.geom_cli", "catrina-convert": "catrina.convert_cli"}
+          "catrina-geom": "catrina.geom_cli", "catrina-convert": "catrina.convert_cli",
+          "catrina-benchmark": "catrina.benchmark", "catrina-field": "catrina.fieldops"}
 
 
 def by_category():

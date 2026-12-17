@@ -139,6 +139,9 @@ def mp_series(H, nfrozen=0, order="mp4", log=print):
         log("    MP4 components: " + "  ".join(f"{k} = {out[k]:.12f}" for k in ("E4_S", "E4_D", "E4_T", "E4_Q")
                                                 if k in out))
     out["residual_evaluations"] = r.n_eval
+    from catrina.correlation_diagnostics import amplitude_density_occupations
+    out["_spin_occupations"] = np.concatenate([np.ones(nfrozen), amplitude_density_occupations(r.z1, t1st)])
+    out.update(diagnostics(r.z1, t1st, r.nocc))
     return out
 
 
@@ -223,6 +226,8 @@ def coupled_pair(method, H, nfrozen=0, *, conv_tol=1e-9, max_cycle=200, log=prin
     if method in ("acpf", "aqcc"):
         out["shift_factor_g"] = g
     out.update(diagnostics(t1, t2, N))
+    from catrina.correlation_diagnostics import amplitude_density_occupations
+    out["_spin_occupations"] = np.concatenate([np.ones(nfrozen), amplitude_density_occupations(t1, t2)])
     return out
 
 

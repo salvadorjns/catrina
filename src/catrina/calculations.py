@@ -28,6 +28,11 @@ FIGURES = "Figures (*.pdf *.png *.svg)"
 
 METHODS = ("rhf", "uhf", "ghf", "rks", "uks", "gks", "dhf", "dks")
 HAMILTONIANS = ("nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora", "zora-so")
+# every --correlation method of catrina-scf (catrina.correlation.METHODS), static and dynamic
+CORRELATION = ("none", "mp2", "scs-mp2", "sos-mp2", "mp2.5", "mp3", "mp4(dq)", "mp4(sdq)", "mp4", "cisd", "cisd+q",
+               "lccd", "lccsd", "cepa(1)", "cepa(3)", "acpf", "aqcc", "ccd", "qcisd", "qcisd(t)", "ccsd", "ccsd(t)",
+               "bccd", "bccd(t)", "ccsdt", "ccsdt(q)", "ccsdtq", "fci", "hci", "casci", "casscf", "nevpt2", "caspt2",
+               "mrcisd", "dmrg")
 
 
 @dataclass(frozen=True)
@@ -81,6 +86,7 @@ CATEGORIES = [
     ("iqa", "IQA", "Interacting quantum atoms energy partition", "#D81B60"),
     ("env", "Environment", "Solvent, fields, point charges, embedding", "#6D4C41"),
     ("md", "Dynamics", "Born–Oppenheimer molecular dynamics", "#F4511E"),
+    ("corr", "Electron correlation", "Static and dynamic correlation, benchmark matrices", "#C62828"),
     ("qtaim", "Relativistic QTAIM", "The topological analysis engine", "#2FB344"),
     ("tools", "Figures and tools", "Plots, 3D rendering, campaigns, checks", "#546E7A"),
 ]
@@ -197,7 +203,7 @@ CALCS: list[Calc] = [
          "catrina-scf", scf_kit("rhf", "cc-pVDZ") + (
              Field("--hamiltonian", "choice", "Hamiltonian", "nr", choices=HAMILTONIANS),
              Field("--correlation", "choice", "Correlation", "none",
-                   choices=("none", "mp2", "ccsd", "ccsd(t)", "casscf", "nevpt2"), omit_if="none"),
+                   choices=CORRELATION, omit_if="none"),
              Field("--cas", "text", "Active space n,m (CASSCF/NEVPT2)", ""),
              Field("--qed", "bool", "QED (Uehling + self-energy + Wichmann–Kroll)", False),
              Field("--freeze", "text", "Frozen atoms (1-based, comma list)", "",
@@ -303,8 +309,7 @@ CALCS: list[Calc] = [
          "maps of ρ, the Laplacian, ELF and H in the bond plane.",
          "catrina-scf", scf_kit("rhf", "cc-pVTZ") + (
              Field("--hamiltonian", "choice", "Hamiltonian", "nr", choices=HAMILTONIANS),
-             Field("--correlation", "choice", "Correlation", "none", choices=("none", "casscf", "nevpt2"),
-                   omit_if="none"),
+             Field("--correlation", "choice", "Correlation", "none", choices=CORRELATION, omit_if="none"),
              Field("--cas", "text", "Active space n,m", ""),
              Field("--bond-analysis", "text", "Atoms of the bond (i,j)", "1,2", required=True),
              Field("--aim-properties", "bool", "AIMAll property set (homonuclear): CPs and atoms", False,
@@ -321,8 +326,7 @@ CALCS: list[Calc] = [
          "at every point: energy curve, BCP descriptors, DI, bond orders and an animation of the maps.",
          "catrina-scf", scf_kit("rhf", "cc-pVTZ") + (
              Field("--hamiltonian", "choice", "Hamiltonian", "nr", choices=HAMILTONIANS),
-             Field("--correlation", "choice", "Correlation", "none", choices=("none", "casscf", "nevpt2"),
-                   omit_if="none"),
+             Field("--correlation", "choice", "Correlation", "none", choices=CORRELATION, omit_if="none"),
              Field("--cas", "text", "Active space n,m", ""),
              Field("--qed", "bool", "QED (Uehling + self-energy + Wichmann–Kroll)", False),
              Field("--scan", "text", "I,J,R0,R1,N (Å)", "1,2,1.0,4.0,13", required=True)),
@@ -331,6 +335,73 @@ CALCS: list[Calc] = [
          "Topological analysis of the electron localization function: attractors, core and valence basins.",
          "catrina-scf", scf_kit("rks"), fixed=("--elf-basins",), example="elf-basins",
          outputs="basin populations, ELF cube"),
+    # ------------------------------------------------------------------ correlation
+    Calc("corr-energy", "corr", "Correlated energy (any method, any Hamiltonian)",
+         "Static (CASSCF, CASCI, DMRG, HCI, FCI) and dynamic correlation (MP2…MP4, SCS/SOS-MP2, CISD(+Q), CEPA, "
+         "ACPF, AQCC, CCD, CCSD(T), QCISD(T), BCCD(T), CCSDT(Q), CCSDTQ, NEVPT2, CASPT2, MRCISD) on rhf/uhf "
+         "(scalar Hamiltonians), ghf (spin–orbit X2C/ZORA) or dhf (Dirac–Coulomb–Gaunt/Breit) references, with "
+         "the static/dynamic indices I_ND and I_D and the T1/D1/D2/M diagnostics.",
+         "catrina-scf", (STRUCT, Field("--method", "choice", "Reference", "rhf", choices=("rhf", "uhf", "ghf", "dhf"),
+                                       help="rhf/uhf with scalar Hamiltonians, ghf with spin-orbit ones, dhf = "
+                                            "four-component"),
+                         Field("--hamiltonian", "choice", "Hamiltonian (rhf/uhf/ghf)", "nr", choices=HAMILTONIANS),
+                         Field("--interaction", "choice", "Two-electron interaction (dhf)", "coulomb",
+                               choices=("coulomb", "gaunt", "breit")),
+                         BASIS, CHARGE, MULT,
+                         Field("--correlation", "choice", "Method", "ccsd(t)", choices=CORRELATION[1:]),
+                         Field("--cas", "text", "Active space n,m (multireference)", "",
+                               help="electrons,orbitals: spatial orbitals for rhf/uhf, spinors for ghf/dhf"),
+                         Field("--cas-guess", "choice", "CASSCF start", "auto", choices=("auto", "scf", "no"),
+                               help="auto: SCF orbitals and natural orbitals, the lowest solution is kept"),
+                         Field("--frozen-core", "text", "Frozen core (number or auto)", "0"),
+                         Field("--corr-roots", "int", "Roots (CI/CASSCF state average)", 1),
+                         Field("--hci-eps1", "float", "HCI selection threshold", 1e-4)),
+         example="corr-water", outputs="energies, natural occupations, I_ND/I_D and diagnostics in the log and JSON"),
+    Calc("corr-several", "corr", "Several correlation methods on one reference",
+         "One SCF and a list of correlated methods on it (comma list, e.g. mp2,mp4,ccsd(t),casscf,nevpt2); a "
+         "method that fails is recorded and the others go on.",
+         "catrina-scf", (STRUCT, Field("--method", "choice", "Reference", "rhf", choices=("rhf", "uhf", "ghf", "dhf")),
+                         Field("--hamiltonian", "choice", "Hamiltonian (rhf/uhf/ghf)", "nr", choices=HAMILTONIANS),
+                         BASIS, CHARGE, MULT,
+                         Field("--correlation", "text", "Methods (comma list)", "mp2,mp3,ccsd(t),casscf,nevpt2",
+                               required=True),
+                         Field("--cas", "text", "Active space n,m", ""),
+                         Field("--frozen-core", "text", "Frozen core (number or auto)", "0")),
+         example="corr-water", outputs="correlation_methods block of the JSON, one entry per method"),
+    Calc("corr-benchmark", "corr", "Benchmark matrix: Hamiltonians × methods × basis sets",
+         "Every Hamiltonian × correlation method (static and dynamic) × basis set, contracted and decontracted, "
+         "on a structure or along a dissociation curve: energy matrix, R_e, D_e, ω_e, the static/dynamic "
+         "decomposition of bond formation and breaking (E_static = CASSCF − HF, E_dynamic = NEVPT2/CASPT2/MRCI − "
+         "CASSCF, I_ND, I_D) and figures; runs here in parallel or writes LSF/Slurm/PBS scripts.",
+         "catrina-benchmark", (
+             Field("--dimer", "text", "Dimer (two elements)", "Au,Au", help="e.g. Au,Au or Pb,O; along z"),
+             Field("--distances", "text", "Distances (Å) start:stop:step or list", "2.2:3.4:0.1"),
+             Field("--structures", "files", "Or structures (single points)", "", filter=STRUCTURES),
+             Field("--hamiltonians", "text", "Hamiltonians (comma list or all)", "nr,sfx2c1e,dkh2,x2c1e,dc",
+                   help="nr, sfx2c1e, dkh1-dkh5, zora (rhf/uhf); x2c1e, x2c1e-snso, zora-so (ghf); dc, dcg, dcb "
+                        "(four-component Dirac-Coulomb, -Gaunt, -Breit)"),
+             Field("--methods", "text", "Methods (comma list, hf included)", "hf,mp2,ccsd(t),casscf,nevpt2"),
+             Field("--basis", "text", "Basis sets (separated by |)", "dyall-v2z"),
+             Field("--contraction", "choice", "Contraction", "both", choices=("both", "contracted", "decontracted")),
+             Field("--cas", "text", "Active space n,m (spatial; doubled for spinors)", "2,2"),
+             Field("--frozen-core", "text", "Frozen core (number or auto)", "auto"),
+             Field("--reference", "choice", "Scalar reference", "auto", choices=("auto", "rhf", "uhf")),
+             Field("--charge", "text", "Charge", "", omit_if=""),
+             Field("--multiplicity", "text", "Multiplicity", "", omit_if=""),
+             Field("--workdir", "text", "Folder", "benchmark", required=True),
+             Field("--workers", "int", "Jobs at the same time (here)", 1),
+             Field("--scheduler", "choice", "Or write batch scripts for", "", choices=("", "lsf", "slurm", "pbs"),
+                   omit_if=""),
+             Field("--resources", "text", "Batch resources", "", omit_if="",
+                   help="e.g. cpus=8,mem=32G,time=24:00,queue=q_residual"),
+             Field("--dry-run", "bool", "Only write the matrix", False)),
+         example="bench-lih", slow=True,
+         outputs="benchmark_results.csv/.json, benchmark_report.md, curves_*.png, static_dynamic.png"),
+    Calc("corr-report", "corr", "Report of a benchmark folder",
+         "Collects the finished jobs of a benchmark (also after batch runs) and writes the tables, constants and "
+         "figures.", "catrina-benchmark",
+         (Field("--report", "text", "Benchmark folder", "benchmark", required=True),),
+         outputs="benchmark_report.md, CSV, JSON, figures"),
     # ------------------------------------------------------------------ IQA
     Calc("iqa-scf", "iqa", "IQA of a HF / DFT density",
          "Interacting quantum atoms: atomic self-energies and pairwise classical and exchange-correlation "
@@ -439,7 +510,7 @@ CALCS: list[Calc] = [
                               Field("--force", "bool", "Ignore the cache", False),
                               Field("--mpi", "bool", "Distribute over MPI ranks", False),
                               Field("--scheduler", "choice", "Write batch scripts for", "",
-                                    choices=("", "slurm", "pbs"))),
+                                    choices=("", "slurm", "pbs", "lsf"))),
          example="campaign-ladder", outputs="one folder per job and a manifest.json"),
     Calc("tool-inspect", "tools", "Read a file of another program",
          "What a file of Gaussian, GAMESS, ORCA, Molden, AIM (.wfx/.wfn), Psi4, NWChem, Molpro, Q-Chem, ... holds "

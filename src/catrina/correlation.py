@@ -60,6 +60,25 @@ def auto_core(mol):
     return n
 
 
+def supported(method, reference, hamiltonian="nr"):
+    """(True, '') if --correlation method runs on this SCF reference (rhf, uhf, ghf, dhf), else (False, reason).
+    Every method runs with every Hamiltonian of its reference type."""
+    m = method.lower()
+    if m in ("hf", "scf", ""):
+        return True, ""
+    if m not in METHODS:
+        return False, f"unknown method {method}"
+    if reference in ("rks", "uks", "gks", "dks"):
+        return False, "correlated methods need a Hartree-Fock reference"
+    if m in SCALAR_ONLY and reference in ("ghf", "dhf"):
+        return False, "spin-adapted solver: rhf/uhf references only"
+    if m in ("ccsdt(q)", "ccsdtq") and reference != "rhf":
+        return False, "rhf references only"
+    if m == "casscf" and reference == "ghf":
+        return False, "two-component CASSCF: use casci/nevpt2/caspt2 (CASCI orbitals), mrcisd, dmrg or dhf"
+    return True, ""
+
+
 def parse_cas(text):
     if not text:
         return None
@@ -131,6 +150,7 @@ def run(args, mol, ctx, log):
             out = _scalar_route(method, args, mol, ctx, fc, cas, log)
         finally:
             mol.verbose, mol.stdout = v0, so0
+    _character(out, ctx, mol, log)
     out["method"] = method
     out["reference"] = args.method
     out["hamiltonian"] = "dirac-coulomb" + ("" if getattr(args, "interaction", "coulomb") == "coulomb"
@@ -140,6 +160,36 @@ def run(args, mol, ctx, log):
     log(f"correlation {method.upper()}: E(ref) = {out['e_reference']:.12f}  E(corr) = {out['e_corr']:.12f}  "
         f"E(total) = {out['e_total']:.12f} Eh" + (f"  [(T) {out['e_triples']:.10f}]" if "e_triples" in out else ""))
     return out
+
+
+def _character(out, ctx, mol, log):
+    """Static/dynamic correlation indices and amplitude diagnostics (catrina.correlation_diagnostics)."""
+    from catrina import correlation_diagnostics as CD
+    occ = out.pop("_occupations", None)
+    kind = None
+    if occ is not None:
+        kind, occ = occ
+    elif ctx.get("correlated_natural_orbitals") is not None:
+        cno = ctx["correlated_natural_orbitals"]
+        kind, occ = "spatial", np.asarray(cno["occ"], float)
+        if np.asarray(occ).ndim == 2:
+            kind, occ = "unrestricted", list(occ)
+    na, nb = (mol.nelec if kind == "spatial" else (None, None))
+    try:
+        d = CD.summarize(out, occ, kind or "spatial", na, nb)
+    except Exception as exc:                                         # pragma: no cover
+        log(f"correlation character: not available ({exc})")
+        return
+    if occ is not None:
+        nn = CD.spin_occupations(occ, kind)
+        d["natural_occupations_spin"] = [float(x) for x in np.sort(nn)[::-1] if 1e-6 < x < 1 - 1e-6][:40]
+    out["correlation_character"] = d
+    if "I_T" in d:
+        log(f"correlation character: I_ND (nondynamic) = {d['I_ND']:.5f}  I_D (dynamic) = {d['I_D']:.5f}  "
+            f"I_T = {d['I_T']:.5f}  N_U = {d['N_U']:.4f}" + (f"  M = {d['M_diagnostic']:.4f}" if "M_diagnostic" in d
+                                                             else "") + f"  [{kind} occupations]")
+    for f in d["flags"]:
+        log(f"  multireference flag: {f}")
 
 
 class _LogStream:
@@ -188,6 +238,7 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
         s = mp.MP2(mf, frozen=frozen)
         s.kernel()
         out["e_corr"] = float(s.e_corr)
+        _rdm_occupations(out, s, unr)
     elif method == "cisd":
         s = ci.CISD(mf, frozen=frozen)
         s.conv_tol = 1e-9
@@ -195,6 +246,10 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
         if not s.converged:
             raise SystemExit("CISD did not converge: no energy is reported")
         out["e_corr"] = float(np.atleast_1d(s.e_corr)[0])
+        c0 = float(np.ravel(s.ci)[0]) if not unr else None
+        if c0 is not None:
+            out["c0_squared"] = c0 * c0 / float(np.vdot(np.ravel(s.ci), np.ravel(s.ci)).real)
+        _rdm_occupations(out, s, unr)
     elif method in ("qcisd", "qcisd(t)"):
         if unr:
             raise SystemExit("QCISD is available for rhf references")
@@ -261,6 +316,14 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             raise SystemExit("CCSD did not converge")
         out["e_corr"] = float(s.e_corr)
         out["t1_diagnostic"] = float(cc.ccsd.get_t1_diagnostic(s.t1)) if not unr else None
+        if out["t1_diagnostic"] is not None:
+            out["T1_diagnostic"] = out["t1_diagnostic"]
+            out["D1_diagnostic"] = float(cc.ccsd.get_d1_diagnostic(s.t1))
+            out["D2_diagnostic"] = float(cc.ccsd.get_d2_diagnostic(s.t2))
+        try:
+            _rdm_occupations(out, s, unr)
+        except Exception:                                           # lambda equations may be expensive/fail
+            pass
         if method == "ccsd(t)":
             et = float(s.ccsd_t())
             out["e_triples"] = et
@@ -283,10 +346,15 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             # keep the CI in the spin state of the molecule (otherwise CASSCF can walk into another spin state:
             # a doublet water cation became a quartet and then diverged)
             spin_s = 0.5 * int(mol.spin)
-            try:
-                mc.fix_spin_(ss=spin_s * (spin_s + 1))
-            except Exception:
-                pass
+            if spin_s == 0 and not unr:
+                # singlets: the spin-symmetric solver (only even-S states; no costly S^2 penalty)
+                from pyscf import fci as _fci
+                mc.fcisolver = _fci.direct_spin0.FCISolver(mol)
+            else:
+                try:
+                    mc.fix_spin_(ss=spin_s * (spin_s + 1))
+                except Exception:
+                    pass
             if method != "casci":
                 mc.max_stepsize = 0.01                              # small orbital steps: no jumps between minima
                 mc.max_cycle_macro = 200
@@ -314,6 +382,11 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             if gmode == "no":
                 guesses = guesses[1:]
         best, tried = None, []
+        ckey = (method == "casci", ne, no, nroots, gmode, unr)
+        cache = ctx.setdefault("_cas_cache", {})
+        if ckey in cache:                                   # several methods on one CASSCF (casscf, nevpt2, caspt2)
+            best, tried = cache[ckey]
+            guesses = []
         for label, mo0 in guesses:
             np.random.seed(12345)
             mc_ = make_mc()
@@ -329,6 +402,7 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             raise SystemExit(f"CASSCF({ne},{no}) did not converge in 200 macro-iterations from any start "
                              f"({', '.join(f'{t['start']}: {t['e_total']:.8f}' for t in tried)}): no energy is "
                              f"reported")
+        cache[ckey] = (best, tried)
         _, mc, res = best
         if len(tried) > 1:
             out["casscf_starts"] = tried
@@ -364,6 +438,15 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             pass
     out["e_total"] = out["e_reference"] + out["e_corr"]
     return out
+
+
+def _rdm_occupations(out, s, unr):
+    """Natural occupations of a PySCF correlated object's (unrelaxed) 1-RDM, MO basis."""
+    d = s.make_rdm1()
+    if unr:
+        out["_occupations"] = ("unrestricted", [np.linalg.eigvalsh(np.asarray(x))[::-1] for x in d])
+    else:
+        out["_occupations"] = ("spatial", np.linalg.eigvalsh(np.asarray(d))[::-1])
 
 
 def _cas_start_orbitals(mf, unr, frozen):
@@ -634,7 +717,10 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
     if method in MANYBODY:
         from catrina import manybody
         rr = manybody.run(method, H, nf, log=log)
+        occ_ = rr.pop("_spin_occupations", None)
         out.update({k: v for k, v in rr.items() if k not in ("e_reference",)})
+        if occ_ is not None:
+            out["_occupations"] = ("spin", occ_)
         out["e_total"] = e_ref + out["e_corr"]
         return out
     if method in ("nevpt2", "caspt2"):
@@ -676,8 +762,10 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
         name = {"mp2": "gmp2", "cisd": "gcisd", "ccsd": "gccsd", "ccsd(t)": "gccsd_t"}[method]
         r = CR.single_reference(name, H, nf, log=log)
         out["e_corr"] = float(r["e_total"] - e_ref)
+        if r.get("dm1") is not None:
+            out["_occupations"] = ("spin", np.linalg.eigvalsh(np.asarray(r["dm1"]))[::-1])
         for k in ("e_triples", "e_t", "triples"):
-            if k in r:
+            if k in r and method == "ccsd(t)":
                 out["e_triples"] = float(r[k])
     elif method in ("fci", "casci", "mrcisd"):
         if method != "fci":
@@ -687,6 +775,8 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
             cas_s = None
         st = CR.ci_states(method, H, nf, cas_s, nroots=nroots, log=log)
         out["e_corr"] = float(st[0]["e_total"] - e_ref)
+        if st[0].get("dm1") is not None:
+            out["_occupations"] = ("spin", np.linalg.eigvalsh(np.asarray(st[0]["dm1"]))[::-1])
         out["n_determinants"] = st[0].get("n_determinants")
         if "e_total_plus_q" in st[0]:
             out["e_total_davidson_q"] = float(st[0]["e_total_plus_q"])

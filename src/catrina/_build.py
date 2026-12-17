@@ -4,8 +4,8 @@ The version number alone does not tell two packages of the same version apart; t
 The engine writes it on the first line of every run ("Starting CATRINA 1.0.0 (build ...)"), so a log
 shows which copy produced it.
 """
-_COMMIT = "8a7845e"
-_DATE = "2026-12-16"
+_COMMIT = "$Format:%h$"
+_DATE = "$Format:%cs$"
 
 
 def build() -> str:

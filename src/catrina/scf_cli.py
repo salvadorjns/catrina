@@ -552,6 +552,21 @@ def _write_checkpoint(args, mol, ctx, out, path):
     return CK.write(path, mol, hamiltonian=args.hamiltonian, **common)
 
 
+def _moved_model(model, mol2):
+    """The nuclear model (finite nuclei, QED potentials) for the same nuclei at another geometry."""
+    if model is None:
+        return None
+    if type(model).__name__ == "PerturbedNucleus":
+        raise SystemExit("--recoil of a molecule with external fields or point charges is not available")
+    import copy
+    m = copy.copy(model)
+    m.mol = mol2
+    for attr in ("_cache", "_matrices"):
+        if hasattr(m, attr):
+            setattr(m, attr, None)
+    return m
+
+
 def _recoil(args, mol, ctx, log):
     """Nuclear recoil (finite nuclear mass): normal and specific mass shifts of every nucleus (Hughes-Eckart)."""
     from catrina import recoil
@@ -562,6 +577,26 @@ def _recoil(args, mol, ctx, log):
     syms = [mol.atom_pure_symbol(i) for i in range(mol.natm)]
     mm = _mass_numbers(args.nuclear_mass_numbers, syms) if args.nuclear_mass_numbers else {}
     masses = [mm.get(sy) for sy in syms]
+    if mol.natm > 1:
+        s = ctx.get("scf")
+        if s is None or getattr(s, "kind", "") not in ("r", "u", "g"):
+            raise SystemExit("--recoil of a molecule: rhf/uhf/ghf/rks/uks/gks states")
+        Ms = [recoil.nuclear_mass_me(mol, i, masses[i] if i < len(masses) else None) for i in range(mol.natm)]
+
+        from catrina.scf_native import NativeSCF
+
+        def run(m2):
+            s2 = NativeSCF(m2, args.method, args.hamiltonian, args.xc, args.eri, args.cd_tau, args.auxbasis,
+                           args.grid_level, min(args.conv, 1e-11), args.max_iter, log=lambda x: None,
+                           nuclear_model=_moved_model(ctx.get("nuclear_model"), m2))
+            return s2.kernel(dm0=np.asarray(r.dm))
+        log("nuclear recoil of a molecule: diagonal Born-Oppenheimer correction (6 SCFs per nucleus)")
+        d = recoil.dboc_determinant(mol, run, s.kind, masses_me=Ms, log=log)
+        log(f"DBOC total = {d['DBOC']:.10f} Eh = {d['DBOC_cm-1']:.4f} cm-1")
+        d["operator"] = ("diagonal Born-Oppenheimer correction sum_A <dPsi/dR_A|dPsi/dR_A>/(2 M_A) of the SCF "
+                         "determinant (finite differences of wave-function overlaps); the nonrelativistic recoil "
+                         "operator, not Shabaev's relativistic recoil")
+        return d
     out = []
     for i in range(mol.natm):
         M = recoil.nuclear_mass_me(mol, i, masses[i] if i < len(masses) else None)
@@ -571,8 +606,7 @@ def _recoil(args, mol, ctx, log):
         log(f"nuclear recoil {mol.atom_pure_symbol(i)}{i + 1}: M = {M:.3f} m_e  NMS = {ms['NMS']:.10f}  "
             f"SMS = {ms['SMS']:.10f}  total = {ms['total']:.10f} Eh")
     return {"operator": "nonrelativistic recoil (1/2M)(sum p_i)^2: NMS + SMS (Hughes & Eckart 1930)",
-            "nuclei": out, "note": "one-body of a determinant; exact for one nucleus (atoms), per-nucleus "
-                                   "first-order estimate in molecules"}
+            "nuclei": out, "note": "atom: normal + specific mass shift of the determinant (equal to its DBOC)"}
 
 
 def _natural_orbitals(args, mol, r, log):

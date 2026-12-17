@@ -62,3 +62,62 @@ def mass_shifts_rdm(h_kin_mo, p_mo, dm1, dm2, M):
     nms = float(np.real(np.einsum("pq,qp", h_kin_mo, dm1))) / M
     sms = 0.5 * float(np.real(sum(np.einsum("pqrs,pq,rs", dm2, p_mo[k].T, p_mo[k].T) for k in range(3)))) / M
     return {"NMS": nms, "SMS": sms, "total": nms + sms}
+
+
+# ------------------------------------------------------------------------------------------ molecules: DBOC
+def _occupied(r, kind, n):
+    """Occupied spin-orbitals as a (2n x N) matrix (alpha block on top) of an SCF result."""
+    C = np.asarray(r.mo_coeff); occ = np.asarray(r.mo_occ)
+    if kind == "r":
+        Co = C[:, occ > 0]
+        Z = np.zeros_like(Co)
+        return np.block([[Co, Z], [Z, Co]])
+    if kind == "u":
+        Ca, Cb = C[0][:, occ[0] > 0], C[1][:, occ[1] > 0]
+        return np.block([[Ca, np.zeros((n, Cb.shape[1]))], [np.zeros((n, Ca.shape[1])), Cb]])
+    return C[:, occ > 0]
+
+
+def determinant_overlap(mol1, C1, mol2, C2):
+    """|<Psi(R1)|Psi(R2)>| of two determinants (spin-orbital coefficients 2n x N) at two geometries: the AO
+    functions follow their nuclei (cross overlap S12)."""
+    from pyscf import gto
+    S = gto.intor_cross("int1e_ovlp", mol1, mol2)
+    S2 = np.kron(np.eye(2), S)
+    return abs(np.linalg.det(np.asarray(C1).conj().T @ S2 @ np.asarray(C2)))
+
+
+def dboc_determinant(mol, run_scf, kind, step=1e-3, masses_me=None, log=None):
+    """Diagonal Born-Oppenheimer correction of a single determinant:
+
+        DBOC = sum_A 1/(2 M_A) sum_alpha <d Psi/d R_A,alpha | d Psi/d R_A,alpha>,
+
+    with the derivative overlaps from the wave functions at displaced geometries,
+    <dPsi|dPsi> = (2 - |<Psi(R)|Psi(R+h)>| - |<Psi(R)|Psi(R-h)>|) / h^2 + O(h^2) (Handy, Yamaguchi & Schaefer,
+    J. Chem. Phys. 84, 4481 (1986) give the same quantity analytically). For an atom it equals the normal plus
+    specific mass shift of ``mass_shifts_determinant`` (checked: He, 4e-10 Eh). ``run_scf(mol)`` returns an SCF
+    result of the same method at the geometry of mol (started from scratch: the overlap is phase-independent)."""
+    log = log or (lambda s: None)
+    n = mol.nao_nr()
+    r0 = run_scf(mol)
+    C0 = _occupied(r0, kind, n)
+    X = mol.atom_coords()
+    out = []
+    for a in range(mol.natm):
+        M = masses_me[a] if masses_me is not None else nuclear_mass_me(mol, a)
+        acc = 0.0
+        for k in range(3):
+            ov = []
+            for sgn in (1, -1):
+                Y = X.copy(); Y[a, k] += sgn * step
+                m2 = mol.set_geom_(Y, unit="Bohr", inplace=False)
+                r2 = run_scf(m2)
+                ov.append(determinant_overlap(mol, C0, m2, _occupied(r2, kind, n)))
+            acc += (2.0 - ov[0] - ov[1]) / step ** 2
+        d = 0.5 * acc / M
+        out.append({"atom": a + 1, "symbol": mol.atom_pure_symbol(a), "nuclear_mass_me": float(M),
+                    "<dPsi|dPsi>": float(acc), "DBOC": float(d)})
+        log(f"DBOC {mol.atom_pure_symbol(a)}{a + 1}: <dPsi/dR|dPsi/dR> = {acc:.8f}  M = {M:.3f} m_e  "
+            f"contribution {d:.10f} Eh ({d * 219474.6313:.3f} cm-1)")
+    tot = sum(x["DBOC"] for x in out)
+    return {"DBOC": tot, "DBOC_cm-1": tot * 219474.6313, "nuclei": out, "step_bohr": step}

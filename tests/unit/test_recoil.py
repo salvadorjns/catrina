@@ -50,3 +50,20 @@ def test_determinant_equals_rdm_formula():
     rdm = rc.mass_shifts_rdm(t, pm, D, G, 1.0)
     assert abs(det["SMS"] - rdm["SMS"]) < 1e-10 and abs(det["NMS"] - rdm["NMS"]) < 1e-10
     assert abs(det["SMS"]) > 1e-3                         # exchange with the 2p electron
+
+
+def test_dboc_atoms_and_h2():
+    """DBOC from wave-function overlaps: equals NMS+SMS for an atom (He), T/M for H, ~101 cm-1 for H2 (HF)."""
+    from catrina.scf_native import NativeSCF
+
+    def run(meth):
+        return lambda m: NativeSCF(m, meth, "nr", conv=1e-12, log=lambda x: None).kernel()
+    he = gto.M(atom="He 0 0 0", basis="cc-pvtz", verbose=0)
+    d = rc.dboc_determinant(he, run("rhf"), "r")
+    ms = rc.mass_shifts_determinant(he, run("rhf")(he).dm, rc.nuclear_mass_me(he))
+    assert abs(d["DBOC"] - ms["total"]) < 1e-8
+    h = gto.M(atom="H 0 0 0", basis="aug-cc-pvqz", spin=1, verbose=0)
+    d = rc.dboc_determinant(h, run("uhf"), "u")
+    assert abs(d["DBOC"] * rc.nuclear_mass_me(h) - 0.5) < 5e-4
+    h2 = gto.M(atom="H 0 0 0; H 0 0 0.7414", basis="aug-cc-pvtz", verbose=0)
+    assert 95 < rc.dboc_determinant(h2, run("rhf"), "r")["DBOC_cm-1"] < 105

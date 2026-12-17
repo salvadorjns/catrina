@@ -91,6 +91,24 @@ def assign(symbols, spec: str) -> tuple[dict, dict]:
             prov["elements"][el]["uncontracted"] = bool(unc_f)
             continue
         bname, unc = _resolve(name)
+        from catrina.molecule import atomic_number as _anum
+        _z = _anum(el)
+        if _z > 118 or bname.lower().startswith("catrina-sh"):
+            from catrina import superheavy
+            lev = superheavy.basis_level(bname)
+            if _z <= 118 or lev is None:
+                raise ValueError(f"no basis '{bname}' for {el} (Z={_z}): for 119 <= Z <= {superheavy.ZMAX} use "
+                                 f"dyall-v2z, dyall-v3z, dyall-v4z or catrina-sh-2z/3z/4z (CATRINA-generated, "
+                                 f"uncontracted, from the Og exponents of Dyall's sets)")
+            shells = superheavy.generated_basis(_z, lev)
+            basis[el] = shells
+            prov["elements"][el] = {
+                "basis": f"catrina-sh-{lev}", "requested": bname, "uncontracted": True, "Z": _z,
+                "family": "CATRINA-generated (Og dyall-v%s exponents scaled by (Z/118)^2 in the core)" % lev[0],
+                "warning": "not energy-optimized: check basis-set convergence with the 2z/3z/4z levels",
+                "lmax": int(max(sh[0] for sh in shells)), "n_shells": len(shells), "references": [],
+                "sha256": hashlib.sha256(json.dumps(shells, sort_keys=True).encode()).hexdigest()}
+            continue
         key = bse.misc.transform_basis_name(bname)          # e.g. '6-31G*' -> '6-31g_st_'
         if key not in md_all:
             raise ValueError(f"basis '{bname}' is not in the Basis Set Exchange library {bse.version()}")

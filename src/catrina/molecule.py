@@ -25,18 +25,22 @@ def _symbols():
     global _SYMBOLS
     if _SYMBOLS is None:
         from pyscf.data import elements
-        _SYMBOLS = {s.lower(): s for s in elements.ELEMENTS[1:119]}
+        from catrina.superheavy import extend_pyscf_elements, ZMAX
+        extend_pyscf_elements()                      # Uue (119) ... Usb (172), IUPAC systematic symbols
+        _SYMBOLS = {s.lower(): s for s in elements.ELEMENTS[1:ZMAX + 1]}
     return _SYMBOLS
 
 
 def normalize_symbol(s: str) -> str:
-    """'og' -> 'Og', '1' -> 'H'; raises for unknown elements (Z must be 1-118)."""
+    """'og' -> 'Og', '1' -> 'H', '120' -> 'Ubn'; raises for unknown elements (Z must be 1-172)."""
     s = str(s).strip()
     if s.isdigit():
         from pyscf.data import elements
+        from catrina.superheavy import ZMAX
+        _symbols()
         z = int(s)
-        if not 1 <= z <= 118:
-            raise ValueError(f"atomic number {z} outside 1-118")
+        if not 1 <= z <= ZMAX:
+            raise ValueError(f"atomic number {z} outside 1-{ZMAX}")
         return elements.ELEMENTS[z]
     key = "".join(ch for ch in s if ch.isalpha()).lower()
     if key not in _symbols():
@@ -46,6 +50,7 @@ def normalize_symbol(s: str) -> str:
 
 def atomic_number(sym: str) -> int:
     from pyscf.data import elements
+    _symbols()
     return int(elements.charge(normalize_symbol(sym)))
 
 

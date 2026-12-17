@@ -43,6 +43,11 @@ def mass_number(z: int, overrides: dict | None = None, symbol: str | None = None
         for key in (symbol, str(z)):
             if key is not None and key in overrides:
                 return int(overrides[key])
+    if z > 118:
+        from catrina.superheavy import mass_number as _sh_a, ZMAX
+        if z > ZMAX:
+            raise ValueError(f"Z = {z} > {ZMAX}: beyond the supercritical charge no bound 1s1/2 state exists")
+        return _sh_a(z)
     a = int(elements.ISOTOPE_MAIN[z]) if z < len(elements.ISOTOPE_MAIN) else 0
     if a <= 0:
         a = SUPERHEAVY_MASS_NUMBERS.get(z, 0)

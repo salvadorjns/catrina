@@ -62,7 +62,8 @@ FLAGS = {"recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--reco
          "nmr": "--nmr", "polar": "--polarizability", "polarizability": "--polarizability", "efg": "--efg",
          "gtensor": "--gtensor", "epr": "--gtensor", "ibo": "--ibo", "fukui": "--fukui", "elf": "--elf-basins",
          "pauli": "--pauli", "tda": "--tda", "uehling": "--uehling", "pointnucleus": "--point-nucleus",
-         "point-nucleus": "--point-nucleus", "freezethaw": "--freeze-thaw"}
+         "point-nucleus": "--point-nucleus", "freezethaw": "--freeze-thaw",
+         "currentdensity": "--current-density", "gimic": "--current-density", "bondanalysis": "--bond-analysis"}
 FLAG_VALUES = {"selfenergy": ("--self-energy", "fg"), "fgse": ("--self-energy", "fg"), "pzse": ("--self-energy", "pz"),
                "fermi": ("--nucleus", "fermi"), "gaunt": ("--interaction", "gaunt"),
                "breit": ("--interaction", "breit"), "iqa": ("--iqa", "qtaim"), "sp": None, "energy": None,
@@ -81,7 +82,7 @@ SOLV_MODEL = {"cpcm": "C-PCM", "cosmo": "COSMO", "pcm": "IEF-PCM", "iefpcm": "IE
               "ssvpe": "SS(V)PE"}
 TD_RE = re.compile(r"^(td|tddft|cis|tda)\((?:nroots=)?(\d+)\)$")
 KNOWN_BLOCKS = ("orca", "gaussian", "corr", "mdci", "casscf", "nucleus", "rel", "pal", "maxcore", "resources", "cluster", "basis", "scf", "method", "tddft", "freq", "eprnmr", "epr",
-                "elprop", "cpcm", "solvation", "fde", "embedding", "pointcharges", "aromaticity", "iqa", "md", "qtaim",
+                "elprop", "cpcm", "solvation", "fde", "embedding", "pointcharges", "aromaticity", "iqa", "md", "qtaim", "current", "bond",
                 "options", "moinp", "output", "geom", "natorbs")
 
 
@@ -627,6 +628,26 @@ def resolve(steps, base: Path, name: str):
             a += ["--point-charges", _unq(B["pointcharges"][0])]
         for k, v in _kv(B.get("aromaticity", [])):
             a += {"ring": ["--aromaticity", v], "partition": ["--partition", v]}.get(k, [])
+        for k, v in _kv(B.get("current", [])):
+            opt = {"field": "--current-field", "height": "--current-height", "ring": "--ring-current",
+                   "ringcurrent": "--ring-current", "bond": "--ring-current"}.get(k)
+            if opt == "--ring-current" and "--ring-current" in a:
+                j = a.index("--ring-current"); a[j + 1] += ";" + v.replace(" ", "")
+            elif opt:
+                a += [opt, v.replace(" ", "") if opt != "--current-height" else v]
+            else:
+                raise InputError(f"%current: unknown key '{k}' (field, height, ring)")
+        if B.get("current") and "--current-density" not in a:
+            a.append("--current-density")
+        for k, v in _kv(B.get("bond", [])):
+            if k in ("atoms", "pair"):
+                a += ["--bond-analysis", v.replace(" ", ",").replace(",,", ",")]
+            elif k == "scan":
+                a += ["--scan", v.replace(" ", "")]
+            else:
+                raise InputError(f"%bond: unknown key '{k}' (atoms, scan)")
+        if B.get("bond") and "--bond-analysis" not in a and "--scan" not in a:
+            a.append("--bond-analysis")
         for k, v in _kv(B.get("iqa", [])):
             opt = {"partition": "--iqa", "grid": "--iqa-grid", "wavefunction": "--iqa-wavefunction",
                    "cas": "--iqa-cas"}.get(k)

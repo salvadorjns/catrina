@@ -314,6 +314,8 @@ def _current_density(args, mol, ctx, log):
     try:
         CU.animate_current(fld, atoms2d, f"{stem}_current_flow.gif")
         res["animation"] = f"{stem}_current_flow.gif"
+        if Path(f"{stem}_current_flow.mp4").exists():
+            res["animation_mp4"] = f"{stem}_current_flow.mp4"
     except Exception as exc:
         log(f"(current animation not written: {exc})")
     res.update({"plane_npz": f"{stem}_current_plane.npz", "map_png": f"{stem}_current.png"})

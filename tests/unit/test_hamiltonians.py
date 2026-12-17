@@ -41,7 +41,10 @@ def test_dkh2_close_to_x2c_for_water():
     mol = gto.M(atom=WATER, basis="cc-pvdz", verbose=0)
     e_x2c = NativeSCF(mol, "rhf", "sfx2c1e").kernel().e_tot
     e_dkh = NativeSCF(mol, "rhf", "dkh2").kernel().e_tot
-    assert abs(e_dkh - e_x2c) < 1e-6
+    # both are built in the decontracted (primitive) basis since build 8a7845e; there DKH2 and X2C differ by the
+    # truncation of DKH2 at high momentum (6.3e-4 Eh for water/cc-pVDZ; 2e-7 Eh in the contracted basis, where the
+    # steep primitives cannot act alone). Hydrogen-like O7+: X2C 1s error 6e-7 Eh, DKH2 2e-5 Eh against Dirac.
+    assert abs(e_dkh - e_x2c) < 1e-3
 
 
 @pytest.mark.parametrize("inter", ["gaunt", "breit"])

@@ -162,6 +162,12 @@ CALCS: list[Calc] = [
              Field("--hamiltonian", "choice", "Hamiltonian", "sfx2c1e", choices=HAMILTONIANS),
              Field("--nucleus", "choice", "Nuclear model", "fermi", choices=("gaussian", "fermi")),
              Field("--uehling", "bool", "Uehling vacuum polarization (QED)", True),
+             Field("--self-energy", "choice", "Electron self-energy (QED)", "none", choices=("none", "fg", "pz"),
+                   omit_if="none",
+                   help="fg: Flambaum–Ginges radiative potential (electric + magnetic terms); pz: Pyykkö–Zhao "
+                        "Gaussian (29 ≤ Z ≤ 83)"),
+             Field("--wichmann-kroll", "bool", "Wichmann–Kroll vacuum polarization", False),
+             Field("--recoil", "bool", "Nuclear recoil (mass shifts)", False),
              Field("--nuclear-mass-numbers", "text", "Mass numbers (comma list)", "",
                    help="Isotopes for the nuclear radii, e.g. 197,1; empty = most abundant."), CONV),
          example="finite-nucleus-qed", outputs="SCF JSON and log"),
@@ -184,6 +190,21 @@ CALCS: list[Calc] = [
                    help="e.g. 2.170951 for 7Li; empty = 1 for each atom")),
          example="hyperfine-li", outputs="A tensors (MHz) in the log and JSON"),
     # ------------------------------------------------------------------ structure
+    Calc("geom-full", "geom", "Optimization + frequencies at any level",
+         "Optimization and harmonic frequencies with the complete energy of the calculation — any Hamiltonian, "
+         "finite nuclei and QED, correlation, solvent — with frozen atoms if wanted; reports imaginary "
+         "frequencies. For diatomics also ωe xe, Be and the Dunham constants.",
+         "catrina-scf", scf_kit("rhf", "cc-pVDZ") + (
+             Field("--hamiltonian", "choice", "Hamiltonian", "nr", choices=HAMILTONIANS),
+             Field("--correlation", "choice", "Correlation", "none",
+                   choices=("none", "mp2", "ccsd", "ccsd(t)", "casscf", "nevpt2"), omit_if="none"),
+             Field("--cas", "text", "Active space n,m (CASSCF/NEVPT2)", ""),
+             Field("--qed", "bool", "QED (Uehling + self-energy + Wichmann–Kroll)", False),
+             Field("--freeze", "text", "Frozen atoms (1-based, comma list)", "",
+                   help="Their coordinates do not move; the frequencies use the partial Hessian of the others."),
+             Field("--frequencies", "bool", "Then compute frequencies", True)),
+         fixed=("--optimize",), example="opt-freq", slow=True,
+         outputs="<name>_opt.xyz, frequencies and number of imaginary frequencies in the log and JSON"),
     Calc("geom-opt", "geom", "Geometry optimization",
          "Minimum-energy structure (BFGS) with the chosen method — a CATRINA calculation by itself, no QTAIM — "
          "optionally followed by frequencies.",
@@ -231,6 +252,16 @@ CALCS: list[Calc] = [
          "Gauge-including NMR shielding tensors (nonrelativistic rhf/rks).",
          "catrina-scf", scf_kit("rhf", methods=("rhf", "rks")), fixed=("--nmr",), example="nmr",
          outputs="isotropic shieldings and anisotropies (ppm)"),
+    Calc("props-current", "props", "Induced current density (GIAO)",
+         "Magnetically induced current density, GIMIC-type: streamline map above the molecular plane, an "
+         "animation of the flow, and ring-current strengths (nA/T; positive = diatropic = aromatic).",
+         "catrina-scf", scf_kit("rhf", "6-31G*", ("rhf", "rks")) + (
+             Field("--ring-current", "text", "Bonds cut by the integration plane (i,j; i,j …)", "1,2",
+                   help="1-based atoms of a ring bond; the half plane goes from the ring centre through it"),
+             Field("--current-height", "float", "Map height above the plane (bohr)", 1.0),
+             Field("--current-field", "text", "Field direction x,y,z (empty = ring normal)", "")),
+         fixed=("--current-density",), example="current-benzene", slow=True,
+         outputs="_current.png, _current_flow.gif, _current_plane.npz and ring currents in the JSON"),
     Calc("props-pauli", "props", "Pauli relativistic corrections",
          "First-order mass–velocity and Darwin corrections of a nonrelativistic SCF.",
          "catrina-scf", scf_kit("rhf"), fixed=("--pauli",), example="pauli", outputs="corrections in Eh"),
@@ -253,6 +284,28 @@ CALCS: list[Calc] = [
              Field("--aromaticity", "text", "Ring atoms in order (1-based)", "1,2,3,4,5,6", required=True),
              Field("--partition", "choice", "Atom partition", "becke", choices=("becke", "hirshfeld"))),
          example="aromaticity", outputs="aromaticity indices in the log and JSON"),
+    Calc("analysis-bond", "analysis", "Chemical bond of a dimer",
+         "Bond critical point (ρ, ∇²ρ, G, V, H, |V|/G, ELF), exact QTAIM N, LI, DI of homonuclear dimers, "
+         "σ/π/δ/φ decomposition, formal and effective bond orders (also of CASSCF natural orbitals), "
+         "maps of ρ, the Laplacian, ELF and H in the bond plane.",
+         "catrina-scf", scf_kit("rhf", "cc-pVTZ") + (
+             Field("--hamiltonian", "choice", "Hamiltonian", "nr", choices=HAMILTONIANS),
+             Field("--correlation", "choice", "Correlation", "none", choices=("none", "casscf", "nevpt2"),
+                   omit_if="none"),
+             Field("--cas", "text", "Active space n,m", ""),
+             Field("--bond-analysis", "text", "Atoms of the bond (i,j)", "1,2", required=True)),
+         example="bond-n2", outputs="bond descriptors in the log and JSON, map PNGs"),
+    Calc("analysis-scan", "analysis", "Dissociation curve with bond analysis",
+         "Stretches the bond I–J step by step (relaxed: the other atoms are optimized) and analyses the bond "
+         "at every point: energy curve, BCP descriptors, DI, bond orders and an animation of the maps.",
+         "catrina-scf", scf_kit("rhf", "cc-pVTZ") + (
+             Field("--hamiltonian", "choice", "Hamiltonian", "nr", choices=HAMILTONIANS),
+             Field("--correlation", "choice", "Correlation", "none", choices=("none", "casscf", "nevpt2"),
+                   omit_if="none"),
+             Field("--cas", "text", "Active space n,m", ""),
+             Field("--qed", "bool", "QED (Uehling + self-energy + Wichmann–Kroll)", False),
+             Field("--scan", "text", "I,J,R0,R1,N (Å)", "1,2,1.0,4.0,13", required=True)),
+         example="scan-n2", slow=True, outputs="<name>_scan/: CSV, JSON, PNG curves and a GIF of the maps"),
     Calc("analysis-elf", "analysis", "ELF basins",
          "Topological analysis of the electron localization function: attractors, core and valence basins.",
          "catrina-scf", scf_kit("rks"), fixed=("--elf-basins",), example="elf-basins",

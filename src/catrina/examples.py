@@ -28,6 +28,8 @@ FILES = {
 
     "h2o.xyz": "3\nwater, experimental gas-phase geometry\nO 0.000000 0.000000 0.117300\n"
                "H 0.000000 0.757200 -0.469200\nH 0.000000 -0.757200 -0.469200\n",
+    "n2.xyz": "2\ndinitrogen, r = 1.0977 A (experimental re)\nN 0.000000 0.000000 0.000000\n"
+              "N 0.000000 0.000000 1.097700\n",
     "oh.xyz": "2\nhydroxyl radical (doublet)\nO 0.000000 0.000000 0.000000\nH 0.000000 0.000000 0.969700\n",
     "lih.xyz": "2\nlithium hydride, r = 1.5955 A\nLi 0.000000 0.000000 0.000000\nH 0.000000 0.000000 1.595500\n",
     "li.xyz": "1\nlithium atom (2S doublet)\nLi 0.000000 0.000000 0.000000\n",
@@ -547,6 +549,69 @@ EXAMPLES = [
       "time and cache key. Running the campaign again reuses the jobs that succeeded.",
       (("campaign_runs/manifest.json", "status of every job"), ("campaign_runs/<id>/", "each job's files and logs")),
       slow=True),
+    # ------------------------------------------------------------- bonds, curves, currents, QED (v1.0 additions)
+    E("bond-n2", "analysis", "The triple bond of N2: BCP, exact QTAIM DI and bond orders", "catrina-scf",
+      ("n2.xyz", "--basis", "cc-pVTZ", "--method", "rhf", "--bond-analysis", "1,2"), ("n2.xyz",),
+      "The bond critical point (rho, Laplacian, G, V, H, |V|/G, ELF), the exact QTAIM populations N(A), "
+      "localization and delocalization indices of a homonuclear dimer (prolate-spheroidal grid: the zero-flux "
+      "surface is the mid plane), the sigma/pi/delta/phi g/u classification of the orbitals with each one's "
+      "contribution to the DI, the formal bond order and maps of rho, the Laplacian, ELF and H in the bond plane.",
+      "rho_BCP about 0.72 and a negative Laplacian (-3.5) mark a shared-shell bond; DI about 3.04 and the "
+      "formal bond order 3 (1 sigma_g + 2 pi_u). N(A) = 7.000 checks the integration.",
+      (("n2_rhf_scf.json", "bond_analysis: BCP descriptors, N/LI/DI, DI by orbital symmetry, bond orders"),
+       ("n2_rhf_bond_maps.png", "rho, Laplacian, ELF and H in the bond plane"))),
+    E("scan-n2", "analysis", "Dissociation curve of N2 with the bond analysis at every point", "catrina-scf",
+      ("n2.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--scan", "1,2,0.9,2.1,5"), ("n2.xyz",),
+      "The N-N distance is stretched from 0.9 to 2.1 A in 5 points; each point starts from the orbitals of the "
+      "previous one and runs the full bond analysis. With more atoms the scan is relaxed (the others are "
+      "optimized with I and J frozen). Use --correlation casscf --cas n,m for a curve that dissociates "
+      "correctly: the effective bond order then comes from the natural-orbital occupations.",
+      "The CSV has energy, dE, the BCP descriptors, N, LI, DI and the bond orders per distance; the PNG plots "
+      "them, the GIF animates the Laplacian maps as the bond breaks.",
+      (("n2_scan/n2_scan.csv", "one row per distance"),
+       ("n2_scan/n2_scan.png", "energy, rho_BCP, Laplacian, DI and bond orders against R"),
+       ("n2_scan/n2_scan_maps.gif", "animation of the maps"))),
+    E("current-benzene", "props", "Induced current density and ring current of benzene", "catrina-scf",
+      ("benzene.xyz", "--basis", "6-31G*", "--method", "rhf", "--current-density", "--ring-current", "1,2",
+       "--current-height", "1.0", "--current-field", "0,0,1"),
+      ("benzene.xyz",),
+      "The magnetically induced current density (GIAO, gauge-origin independent; GIMIC-type), with the field "
+      "perpendicular to the ring: a streamline map 1 bohr above the plane, an animation of the flow, and the "
+      "current strength through a half plane that cuts the C1-C2 bond.",
+      "About +13 nA/T: diatropic (aromatic) ring current, as reported for benzene at this level (~12 nA/T); "
+      "the paratropic part runs inside the ring. Antiaromatic rings give negative values.",
+      (("benzene_rhf_current.png", "streamlines and |J| on a log scale"),
+       ("benzene_rhf_current_flow.gif", "animation of the current flow"),
+       ("benzene_rhf_scf.json", "current_density: ring currents (total, diatropic, paratropic)")),
+      notes="Nonrelativistic closed-shell (rhf/rks) for now."),
+    E("optfreq-frozen", "geom", "Optimization and frequencies with a frozen atom", "catrina-scf",
+      ("h2o.xyz", "--basis", "sto-3g", "--method", "rhf", "--optimize", "--frequencies", "--freeze", "1"),
+      ("h2o.xyz",),
+      "The geometry is optimized with the oxygen fixed, then the frequencies come from the partial Hessian of the "
+      "free atoms (rigid rotations about the frozen atom projected out). The same driver handles every level: "
+      "relativistic Hamiltonians, finite nuclei and QED, correlation, solvent.",
+      "The log lists the frequencies and the number of imaginary ones; 0 means a minimum with respect to the "
+      "free coordinates.",
+      (("h2o_opt.xyz", "optimized structure"), ("h2o_rhf_scf.json", "frequencies and n_imaginary"))),
+    E("qed-auh", "rel", "Effective QED: vacuum polarization, self-energy and Wichmann-Kroll in AuH", "catrina-scf",
+      ("auh.xyz", "--basis", "x2c-SVPall", "--method", "rhf", "--hamiltonian", "sfx2c1e", "--qed"), ("auh.xyz",),
+      "--qed adds the Uehling vacuum polarization, the Flambaum-Ginges self-energy (electric and magnetic terms) "
+      "and the Wichmann-Kroll potential to the one-electron Hamiltonian, all over the finite (Gaussian) nucleus; "
+      "the terms are integrated exactly on radial grids. Single terms: --uehling, --self-energy fg|pz, "
+      "--wichmann-kroll.",
+      "The total-energy shift is dominated by the 1s self-energy of gold (about +17 Eh in total); the chemically "
+      "relevant part is the change in bond energies and properties, obtained as differences with and without "
+      "--qed.",
+      (("auh_rhf_scf.json", "energy with QED; the log lists the QED model"),)),
+    E("qed-terms-cs", "rel", "Single QED terms: Pyykko-Zhao or electric-only Flambaum-Ginges self-energy", "catrina-scf",
+      ("auh.xyz", "--basis", "x2c-SVPall", "--method", "rhf", "--hamiltonian", "sfx2c1e", "--uehling",
+       "--self-energy", "fg", "--no-se-magnetic", "--wichmann-kroll"), ("auh.xyz",),
+      "Each QED term can be switched on alone: --uehling (vacuum polarization), --self-energy fg (Flambaum-Ginges) "
+      "or pz (Pyykko-Zhao Gaussian, 29 <= Z <= 83), --wichmann-kroll; --no-se-magnetic drops the magnetic "
+      "form-factor term of the FG self-energy (it is kept by default, also in the two- and four-component "
+      "Hamiltonians, where it enters the small-component coupling).",
+      "Compare with qed-auh: the difference is the magnetic self-energy term.",
+      (("auh_rhf_scf.json", "energy with the chosen QED terms"),)),
 ]
 del E
 

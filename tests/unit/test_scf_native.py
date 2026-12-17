@@ -79,9 +79,9 @@ def test_uks_and_collinear_gks(nh2):
 
 
 def test_x2c_one_electron(water):
-    m = scf.RHF(water).sfx2c1e(); m.with_x2c.xuncontract = False
+    m = scf.RHF(water).sfx2c1e(); m.with_x2c.xuncontract = True
     assert abs(NativeSCF(water, "rhf", "sfx2c1e").kernel().e_tot - _ref(m)) < 1e-9
-    m = scf.GHF(water).x2c1e(); m.with_x2c.xuncontract = False
+    m = scf.GHF(water).x2c1e(); m.with_x2c.xuncontract = True
     assert abs(NativeSCF(water, "ghf", "x2c1e").kernel().e_tot - _ref(m)) < 1e-9
 
 

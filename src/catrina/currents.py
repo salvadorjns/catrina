@@ -218,43 +218,88 @@ def draw_current(field, atoms2d, path, title=""):
     plt.close(fig)
 
 
-def animate_current(field, atoms2d, path, frames=48, particles=400, seed=1, step=0.6):
-    """GIF of tracer particles carried by the in-plane electric current (-j): the flow of the induced current."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from PIL import Image
+def animate_current(field, atoms2d, path, frames=96, particles=1000, seed=1, step=0.5, size=720, life=40,
+                    mp4=True):
+    """Animation of the flow of the induced current: tracer particles carried by the in-plane current (-j for the
+    motion of the electrons' charge flow as drawn by GIMIC), with fading trails, over log|j|.
+
+    Writes a GIF at ``path`` and, when ffmpeg is on the PATH and ``mp4`` is true, an MP4 next to it (smaller and
+    sharper, for talks). The background is drawn once; particles live ``life`` frames and are reborn where the
+    current is strong, so the picture does not empty out.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+    from matplotlib import colormaps
+    from PIL import Image, ImageDraw
     from scipy.interpolate import RegularGridInterpolator
     s = field["s_bohr"]
     u, v = -field["j1"], -field["j2"]
     mag = np.hypot(u, v)
-    scale = step * (s[1] - s[0]) / max(np.percentile(mag, 99), 1e-12)
+    h = s[1] - s[0]
+    scale = step * h / max(np.percentile(mag, 99), 1e-12)
     iu = RegularGridInterpolator((s, s), u.T, bounds_error=False, fill_value=0.0)
     iv = RegularGridInterpolator((s, s), v.T, bounds_error=False, fill_value=0.0)
     rng = np.random.default_rng(seed)
-    w = (mag / mag.sum()).reshape(-1)
-    idx = rng.choice(mag.size, size=particles, p=w)
-    yy, xx = np.unravel_index(idx, mag.shape)
-    pos = np.stack([s[xx], s[yy]], axis=1) + rng.normal(scale=0.2, size=(particles, 2))
-    imgs = []
+    w = np.sqrt(mag).reshape(-1)
+    w = w / w.sum()
+
+    def spawn(n):
+        k = rng.choice(mag.size, size=n, p=w)
+        y2, x2 = np.unravel_index(k, mag.shape)
+        return np.stack([s[x2], s[y2]], axis=1) + rng.uniform(-0.5, 0.5, size=(n, 2)) * h
+
+    # background: log10|j| over three decades, bicubic to the frame size, drawn once
+    lg = np.log10(mag + 1e-12)
+    top = lg.max()
+    img = colormaps["magma"](np.clip((lg - (top - 3.0)) / 3.0, 0, 1))[::-1, :, :3]
+    bg = np.asarray(Image.fromarray((img * 255).astype(np.uint8)).resize((size, size), Image.BICUBIC),
+                    dtype=np.float32) * 0.55
+    lo, hi = s[0], s[-1]
+
+    def to_px(p, k=1):
+        return np.stack([(p[:, 0] - lo) / (hi - lo) * size * k, (hi - p[:, 1]) / (hi - lo) * size * k], axis=1)
+
     A = 0.529177210903
-    for f in range(frames):
+    atoms_px = to_px(np.array([[x / A, y / A] for _, x, y in atoms2d]).reshape(-1, 2)) if atoms2d else []
+    pos = spawn(particles)
+    age = rng.integers(0, life, particles)
+    trail = np.zeros((size, size), np.float32)
+    colour = np.array([200, 245, 255], np.float32)
+    warm = life
+    out_frames = []
+    for f in range(frames + warm):
         vel = np.stack([iu(pos), iv(pos)], axis=1) * scale
-        pos = pos + vel
-        out = (np.abs(pos) > s[-1]).any(axis=1) | (np.hypot(vel[:, 0], vel[:, 1]) < 1e-4)
-        if out.any():
-            k = rng.choice(mag.size, size=int(out.sum()), p=w)
-            y2, x2 = np.unravel_index(k, mag.shape)
-            pos[out] = np.stack([s[x2], s[y2]], axis=1)
-        fig, ax = plt.subplots(figsize=(4.8, 4.8))
-        ax.imshow(np.log10(mag + 1e-8), extent=[s[0] * A, s[-1] * A, s[0] * A, s[-1] * A], origin="lower",
-                  cmap="magma", vmin=np.log10(mag.max()) - 3, vmax=np.log10(mag.max()))
-        ax.plot(pos[:, 0] * A, pos[:, 1] * A, ".", color="#7FDBFF", ms=2.2)
-        for sym, x, y in atoms2d:
-            ax.plot(x, y, "o", color="#2FB344", ms=4)
-        ax.set_axis_off()
-        fig.tight_layout(pad=0)
-        fig.canvas.draw()
-        imgs.append(Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[:, :, :3]))
-        plt.close(fig)
-    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=80, loop=0)
+        new = pos + vel
+        layer = Image.new("L", (2 * size, 2 * size), 0)
+        d = ImageDraw.Draw(layer)
+        a, b = to_px(pos, 2), to_px(new, 2)
+        fade = np.clip(np.minimum(age, life - age) / 6.0, 0, 1)
+        for (x0, y0), (x1, y1), fa in zip(a, b, fade):
+            d.line((x0, y0, x1, y1), fill=int(255 * fa), width=4)
+        seg = np.asarray(layer.resize((size, size), Image.BILINEAR), np.float32) / 255.0
+        trail = np.maximum(trail * 0.93, seg)
+        pos, age = new, age + 1
+        dead = (age >= life) | (np.abs(pos) > hi).any(axis=1) | (np.hypot(vel[:, 0], vel[:, 1]) < 1e-3 * h)
+        if dead.any():
+            pos[dead] = spawn(int(dead.sum()))
+            age[dead] = 0
+        if f < warm:
+            continue
+        fr = bg * (1 - trail[..., None]) + colour * trail[..., None]
+        im = Image.fromarray(fr.clip(0, 255).astype(np.uint8))
+        dd = ImageDraw.Draw(im)
+        for x, y in atoms_px:
+            dd.ellipse((x - 5, y - 5, x + 5, y + 5), fill=(47, 179, 68), outline=(255, 255, 255))
+        out_frames.append(im)
+    gif = [fr_.resize((size * 2 // 3, size * 2 // 3), Image.BILINEAR).quantize(colors=128, method=Image.MEDIANCUT)
+           for fr_ in out_frames]
+    gif[0].save(path, save_all=True, append_images=gif[1:], duration=50, loop=0)
+    if mp4 and shutil.which("ffmpeg"):
+        with tempfile.TemporaryDirectory() as td:
+            for k, fr_ in enumerate(out_frames):
+                fr_.save(f"{td}/f{k:04d}.png")
+            mp = str(path).rsplit(".", 1)[0] + ".mp4"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "20", "-i", f"{td}/f%04d.png",
+                            "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-crf", "20", mp],
+                           check=False)

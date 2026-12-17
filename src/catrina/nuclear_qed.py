@@ -244,7 +244,8 @@ class NuclearModel:
         self.wichmann_kroll = bool(wichmann_kroll)
         self.magnetic = bool(magnetic) and self.self_energy == "fg"
         self.terms = {}            # atom index -> (zetas, coeffs): U(r) = -Z sum c erf()/r (total model)
-        self.mag_terms = {}        # atom index -> (zetas, coeffs, exact F/Z callable): FG magnetic F(r) = -Z sum c erf()/r
+        self.mag_terms = {}        # atom index -> short-range part of the FG magnetic F(r)/Z (callable)
+        self.n_nuc_terms = {}
         self.r_cut = {}
         self.exact, self.r_nuc = {}, {}
         self.report = []
@@ -287,6 +288,7 @@ class NuclearModel:
                                                                        "light nucleus)" if fermi else "gaussian"),
                      "nuclear_fit_max_rel_error": err}
             zs_all, cf_all = list(zs), list(cf)
+            self.n_nuc_terms[ia] = len(zs)
             exact = []                                             # exact radial potentials (unit charge) -> correction
             if use_fermi:
                 from scipy.interpolate import CubicSpline as _CS
@@ -300,9 +302,9 @@ class NuclearModel:
                 ru = np.geomspace(1e-7, 0.05, 220)
                 sub = max(1, len(rr) // 2000)                    # 2000 points suffice for the folding integral
                 uu = uehling_finite(ru, 1.0, rr[::sub], rho[::sub])            # unit charge
-                zu, cu, eu = fit_erf_expansion(ru, ru * uu, 0.0, zetas=np.geomspace(1e2, 1e13, 48))
-                zs_all += list(zu); cf_all += list(cu)
-                entry["uehling_fit_max_rel_error"] = eu
+                # short-ranged (Compton wavelength): integrated by quadrature around the nucleus (_correction),
+                # no Gaussian-charge expansion (which would cost one libcint integral per exponent)
+                entry["uehling"] = "radial quadrature (r < 0.05 bohr)"
                 from scipy.interpolate import CubicSpline as _CS
                 _su = _CS(np.log(ru), ru * uu)
                 exact.append(lambda x, _su=_su, r0=ru[0], r1=ru[-1]: np.where(
@@ -324,25 +326,24 @@ class NuclearModel:
             for label, fun, rmax in extra:
                 rq = np.geomspace(1e-9, rmax, 600)
                 uq = fun(rq) / z                                                    # unit-charge convention
-                zq, cq, eq = fit_erf_expansion(rq, rq * uq, 0.0,
-                                               zetas=np.geomspace(min(1e1, 0.05 / rmax ** 2), 1e14, 72))
-                zs_all += list(zq); cf_all += list(cq)
-                entry[label + "_fit_max_rel_error"] = eq
+                entry[label] = f"radial quadrature (r < {rmax:.3g} bohr)"
                 from scipy.interpolate import CubicSpline as _CS
                 _sq = _CS(np.log(rq), rq * uq)
                 exact.append(lambda x, _sq=_sq, r0=rq[0], r1=rq[-1]: np.where(
                     x < r1, _sq(np.log(np.clip(x, r0, r1))) / np.maximum(x, 1e-300), 0.0))
                 r_cut = max(r_cut, rmax)
             if self.magnetic:
-                rm = np.geomspace(1e-9, 2.0, 900)
-                fm = fg_magnetic_f(rm, z, phi_of(rm)) / z
-                zm, cm, em = fit_erf_expansion(rm, rm * fm, 1.0, zetas=np.geomspace(1e1, 1e14, 72))
+                # F = Phi (K_m - 1) = -Phi + Phi K_m: the long-range part -Phi (the anomalous moment in the field of
+                # the nucleus) uses the Gaussian-charge expansion of the nucleus, the short-range Phi K_m(2cr)
+                # (Compton wavelength) is integrated by radial quadrature
+                rm = np.geomspace(1e-9, 0.05, 600)
+                fs = phi_of(rm) * kernel_km(2 * _c() * rm) / z
                 from scipy.interpolate import CubicSpline as _CS
-                _sm = _CS(np.log(rm), rm * fm)
-                fexact = (lambda x, _sm=_sm, r0=rm[0], r1=rm[-1]: np.where(
-                    x < r1, _sm(np.log(np.clip(x, r0, r1))) / np.maximum(x, 1e-300), -1.0 / np.maximum(x, 1e-300)))
-                self.mag_terms[ia] = (zm, cm, fexact)
-                entry["self_energy_fg_magnetic_fit_max_rel_error"] = em
+                _sm = _CS(np.log(rm), rm * fs)
+                fshort = (lambda x, _sm=_sm, r0=rm[0], r1=rm[-1]: np.where(
+                    x < r1, _sm(np.log(np.clip(x, r0, r1))) / np.maximum(x, 1e-300), 0.0))
+                self.mag_terms[ia] = fshort
+                entry["self_energy_fg_magnetic"] = "long range: nuclear charge expansion; short range: quadrature"
             if self.self_energy:
                 entry["self_energy"] = self.self_energy
             if self.wichmann_kroll:
@@ -359,31 +360,27 @@ class NuclearModel:
 
     def _correction(self, ia, r_cut=None):
         """Matrix elements of (exact - fitted) potential of atom ia by direct quadrature (piecewise Gauss-Legendre
-        radial x Lebedev 302): V (n, n) and W4 (4, n, n) in the scalar AO basis. The difference is confined to the
-        nucleus and the Compton-wavelength region, so the fit error does not reach the integrals."""
-        from pyscf.dft import LebedevGrid, numint
+        radial x Lebedev 302): V (n, n) and W4 (4, n, n) in the scalar AO basis. The difference is the fit error of
+        the nuclear charge distribution plus the short-ranged QED potentials (Uehling, self-energy, Wichmann-Kroll),
+        which are integrated here in full; all are confined to the nucleus, the Compton-wavelength region or (FG
+        low-frequency term) to r < 40/Z bohr."""
+        from pyscf.dft import LebedevGrid
         mol = self.mol
-        R = self.r_nuc[ia]
         r_cut = self.r_cut.get(ia, 0.05) if r_cut is None else r_cut
-        edges = [0.0, 0.5 * R, 1.5 * R, 3 * R, 10 * R, 1e-3, 5e-3, 0.02, 0.05, 0.15, 0.4, 1.0, 2.5, 5.0, r_cut]
-        edges = sorted(set(e for e in edges if e <= r_cut))
-        xg, wg = np.polynomial.legendre.leggauss(64)
-        rs, ws = [], []
-        for a, b in zip(edges[:-1], edges[1:]):
-            rs.append(0.5 * (b - a) * xg + 0.5 * (b + a)); ws.append(0.5 * (b - a) * wg)
-        rs, ws = np.concatenate(rs), np.concatenate(ws)
+        rs, ws = self._radial(ia, r_cut)
         ang = LebedevGrid.MakeAngularGrid(302)
-        P = (rs[:, None, None] * ang[None, :, :3]).reshape(-1, 3) + mol.atom_coord(ia)
-        W = (4 * math.pi * rs ** 2 * ws)[:, None] * ang[None, :, 3]
-        dU = (self.exact_potential(ia, rs) - self.potential(ia, rs))[:, None] * np.ones((1, len(ang)))
-        wd = (W * dU).reshape(-1)
-        ao = numint.eval_ao(mol, P, deriv=1)
-        V = np.einsum("g,gi,gj->ij", wd, ao[0], ao[0])
-        g = ao[1:4]                                               # (3, g, n)
-        W4 = np.zeros((4,) + V.shape)
-        W4[3] = np.einsum("g,kgi,kgj->ij", wd, g, g)
-        for k, (a, b) in enumerate(((1, 2), (2, 0), (0, 1))):     # (grad mu x grad nu)_k
-            W4[k] = np.einsum("g,gi,gj->ij", wd, g[a], g[b]) - np.einsum("g,gi,gj->ij", wd, g[b], g[a])
+        dU = self.exact_potential(ia, rs) - self.potential(ia, rs)
+        n = mol.nao_nr()
+        V = np.zeros((n, n))
+        W4 = np.zeros((4, n, n))
+        for P, wd, _ in self._grid_chunks(ia, rs, ws * dU, ang):
+            ao = mol.eval_gto("GTOval_sph_deriv1", P)
+            V += (ao[0] * wd[:, None]).T @ ao[0]
+            g = ao[1:4]
+            gw = g * wd[None, :, None]
+            W4[3] += sum(gw[k].T @ g[k] for k in range(3))
+            for k, (a, b) in enumerate(((1, 2), (2, 0), (0, 1))):     # (grad mu x grad nu)_k
+                W4[k] += gw[a].T @ g[b] - gw[b].T @ g[a]
         return V, W4
 
     def potential(self, ia, r):
@@ -429,14 +426,15 @@ class NuclearModel:
 
     # ---------------------------------------------------------------- FG magnetic form-factor term
     def magnetic_m(self):
-        """M[k, l] = int mu (d_k F)(d_l nu) (3, 3, n, n), F = sum_A F_A(|r - R_A|) of the FG magnetic term, in the
-        scalar AO basis: analytic erf-expansion part (by parts: -<d_k mu|F|d_l nu> - <mu|F|d_k d_l nu>) plus the
-        quadrature correction of the fit near each nucleus."""
+        """M[k, l] = int mu (d_k F)(d_l nu) (3, 3, n, n) in the scalar AO basis for F = sum_A F_A(|r - R_A|) of the
+        FG magnetic term, F_A = -Phi_A + Phi_A K_m(2cr): the long-range -Phi_A through the Gaussian-charge expansion
+        of the nucleus (by parts: M = -<d_k mu|F|d_l nu> - <mu|F|d_k d_l nu>), the short-range part by quadrature."""
         mol = self.mol
         n = mol.nao_nr()
         M = np.zeros((3, 3, n, n))
-        for ia, (zs, cf, fexact) in self.mag_terms.items():
+        for ia, fshort in self.mag_terms.items():
             z = mol.atom_charge(ia)
+            zs, cf = self._nuclear_terms(ia)
             with mol.with_rinv_at_nucleus(ia):
                 for zeta, ck in zip(zs, cf):
                     if ck == 0:
@@ -444,35 +442,62 @@ class NuclearModel:
                     with mol.with_rinv_zeta(zeta):
                         a = mol.intor("int1e_iprinvip").reshape(3, 3, n, n)
                         b = mol.intor("int1e_ipiprinv").reshape(3, 3, n, n)
-                    # F = -Z c erf/r  ->  M += Z c (<d mu|R|d nu> + <mu|R|dd nu>)
+                    # F_long = -Phi = -Z c erf/r (the nuclear potential energy):  M = Z c (<d mu|R|d nu> + <mu|R|dd nu>)
                     M += z * ck * (a + b.transpose(0, 1, 3, 2))
-            M += self._magnetic_correction(ia)
+            M += self._magnetic_quadrature(ia, fshort)
         return M
 
-    def _magnetic_correction(self, ia, r_cut=0.05):
-        from pyscf.dft import LebedevGrid, numint
-        from scipy.special import erf
+    def _nuclear_terms(self, ia):
+        """Gaussian-charge expansion of the nuclear charge alone (first n_nuc terms of self.terms)."""
+        zs, cf = self.terms[ia]
+        k = self.n_nuc_terms.get(ia, len(zs))
+        return zs[:k], cf[:k]
+
+    def _magnetic_quadrature(self, ia, fshort, r_cut=0.05):
+        """int mu (d_k F_s)(d_l nu) of the short-range part F_s = Z * fshort(r), plus the fit error of the nuclear
+        potential in the long-range part (Fermi nuclei)."""
+        from pyscf.dft import LebedevGrid
         mol = self.mol
-        zs, cf, fexact = self.mag_terms[ia]
         z = mol.atom_charge(ia)
+        rs, ws = self._radial(ia, r_cut)
+        h = 1e-6 * rs
+        zs, cf = self._nuclear_terms(ia)
+        nuc_exact = self.exact[ia][0]
+        from scipy.special import erf
+        def fit_nuc(y):
+            return -(erf(np.sqrt(zs)[None, :] * y[:, None]) @ cf) / y
+        # F_long = -Phi = +U_nuc (unit charge: nuclear potential energy U = -Phi/Z); fit error of U enters F
+        def fcorr(y):
+            return fshort(y) + (nuc_exact(y) - fit_nuc(y))
+        dF = z * (fcorr(rs + h) - fcorr(rs - h)) / (2 * h)
+        ang = LebedevGrid.MakeAngularGrid(302)
+        out = np.zeros((3, 3, mol.nao_nr(), mol.nao_nr()))
+        for P, wd, rhat in self._grid_chunks(ia, rs, ws * dF, ang):
+            ao = mol.eval_gto("GTOval_sph_deriv1", P)
+            out += np.einsum("g,gk,gi,lgj->klij", wd, rhat, ao[0], ao[1:4], optimize=True)
+        return out
+
+    def _radial(self, ia, r_cut):
         R = self.r_nuc[ia]
-        edges = sorted(set(e for e in [0.0, 0.5 * R, 1.5 * R, 3 * R, 10 * R, 1e-3, 5e-3, 0.02, r_cut] if e <= r_cut))
-        xg, wg = np.polynomial.legendre.leggauss(64)
+        edges = [0.0, 0.5 * R, 1.5 * R, 3 * R, 10 * R, 1e-3, 5e-3, 0.02, 0.05, 0.15, 0.4, 1.0, 2.5, 5.0, r_cut]
+        edges = sorted(set(e for e in edges if e <= r_cut))
+        xg, wg = np.polynomial.legendre.leggauss(48)
         rs, ws = [], []
         for a, b in zip(edges[:-1], edges[1:]):
             rs.append(0.5 * (b - a) * xg + 0.5 * (b + a)); ws.append(0.5 * (b - a) * wg)
-        rs, ws = np.concatenate(rs), np.concatenate(ws)
-        h = 1e-6 * rs
-        def dF(x):                                       # d/dr [ z * (fexact - fit) ]
-            fit = lambda y: -(erf(np.sqrt(zs)[None, :] * y[:, None]) @ cf) / y
-            return z * ((fexact(x + h) - fit(x + h)) - (fexact(x - h) - fit(x - h))) / (2 * h)
-        ang = LebedevGrid.MakeAngularGrid(302)
-        P = (rs[:, None, None] * ang[None, :, :3]).reshape(-1, 3) + mol.atom_coord(ia)
-        W = ((4 * math.pi * rs ** 2 * ws) * dF(rs))[:, None] * ang[None, :, 3]
-        rhat = np.broadcast_to(ang[None, :, :3], (len(rs), len(ang), 3)).reshape(-1, 3)
-        ao = numint.eval_ao(mol, P, deriv=1)
-        wd = W.reshape(-1)
-        return np.einsum("g,gk,gi,lgj->klij", wd, rhat, ao[0], ao[1:4])
+        return np.concatenate(rs), np.concatenate(ws)
+
+    def _grid_chunks(self, ia, rs, wr, ang, block=20000):
+        """(points, weights, radial unit vectors) in chunks of ~block points for the shells rs with radial weights wr."""
+        cen = self.mol.atom_coord(ia)
+        nang = len(ang)
+        step = max(1, block // nang)
+        for i in range(0, len(rs), step):
+            r = rs[i:i + step]
+            P = (r[:, None, None] * ang[None, :, :3]).reshape(-1, 3) + cen
+            W = ((4 * math.pi * r ** 2 * wr[i:i + step])[:, None] * ang[None, :, 3]).reshape(-1)
+            rhat = np.broadcast_to(ang[None, :, :3], (len(r), nang, 3)).reshape(-1, 3)
+            yield P, W, rhat
 
     def magnetic_ls(self, spinor=False, spin_free=False):
         """Large-small block of the FG magnetic operator V_g = -(alpha^2/4pi) i gamma.grad F in the restricted

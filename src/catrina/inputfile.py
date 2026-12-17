@@ -56,13 +56,15 @@ ERI_KEYS = {"ri": "df", "rijk": "df", "rijcosx": "df", "df": "df", "cd": "cd", "
             "exact": "exact"}
 SCF_CONV = {"loosescf": 1e-6, "sloppyscf": 1e-5, "normalscf": 1e-8, "strongscf": 1e-9, "tightscf": 1e-10,
             "verytightscf": 1e-11, "extremescf": 1e-12}
-FLAGS = {"recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--recoil", "qed": "--uehling",
+FLAGS = {"recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--recoil", "qed": "--qed",
+         "wk": "--wichmann-kroll", "wichmannkroll": "--wichmann-kroll",
          "vp": "--uehling", "vacuumpolarization": "--uehling", "opt": "--optimize", "freq": "--frequencies", "numfreq": "--frequencies", "raman": "--raman",
          "nmr": "--nmr", "polar": "--polarizability", "polarizability": "--polarizability", "efg": "--efg",
          "gtensor": "--gtensor", "epr": "--gtensor", "ibo": "--ibo", "fukui": "--fukui", "elf": "--elf-basins",
          "pauli": "--pauli", "tda": "--tda", "uehling": "--uehling", "pointnucleus": "--point-nucleus",
          "point-nucleus": "--point-nucleus", "freezethaw": "--freeze-thaw"}
-FLAG_VALUES = {"fermi": ("--nucleus", "fermi"), "gaunt": ("--interaction", "gaunt"),
+FLAG_VALUES = {"selfenergy": ("--self-energy", "fg"), "fgse": ("--self-energy", "fg"), "pzse": ("--self-energy", "pz"),
+               "fermi": ("--nucleus", "fermi"), "gaunt": ("--interaction", "gaunt"),
                "breit": ("--interaction", "breit"), "iqa": ("--iqa", "qtaim"), "sp": None, "energy": None,
                "moread": None, "noautostart": None, "natorbs": None, "naturalorbitals": None, "uno": None,
                "qtaim": None, "aim": None, "bohrs": None, "angs": None, "largeprint": None, "miniprint": None, "smallprint": None, "normalprint": None,
@@ -70,7 +72,8 @@ FLAG_VALUES = {"fermi": ("--nucleus", "fermi"), "gaunt": ("--interaction", "gaun
 CORRELATED = {"mp2": "mp2", "ri-mp2": "mp2", "cisd": "cisd", "qcisd": "qcisd", "qcisd(t)": "qcisd(t)",
               "ccsd": "ccsd", "ccsd(t)": "ccsd(t)", "fci": "fci"}
 CAS_RE = re.compile(r"^(casci|casscf|nevpt2|sc-nevpt2|mrcisd|mrci|dmrg)\((\d+),(\d+)\)$")
-QED_FLAGS = {"qed": "--uehling", "vp": "--uehling", "uehling": "--uehling", "vacuumpolarization": "--uehling",
+QED_FLAGS = {"qed": "--qed", "selfenergy": "--self-energy", "fgse": "--self-energy", "pzse": "--self-energy",
+             "wk": "--wichmann-kroll", "wichmannkroll": "--wichmann-kroll", "vp": "--uehling", "uehling": "--uehling", "vacuumpolarization": "--uehling",
              "recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--recoil"}
 GRID_RE = re.compile(r"^(?:def)?grid(\d)$")
 SOLV_RE = re.compile(r"^(cpcm|cosmo|pcm|iefpcm|ief-pcm|ssvpe)\((.+)\)$")
@@ -648,8 +651,21 @@ def resolve(steps, base: Path, name: str):
             for k, v in _kv(B.get(blk, [])):
                 if k in ("model", "nucleus"):
                     a += ["--point-nucleus"] if v.lower() == "point" else ["--nucleus", v.lower()]
-                elif k in ("uehling", "vp", "qed") and _truthy(v):
+                elif k in ("uehling", "vp") and _truthy(v):
                     a.append("--uehling")
+                elif k == "qed" and _truthy(v):
+                    a.append("--qed")
+                elif k in ("selfenergy", "se"):
+                    if v.lower() in ("fg", "flambaum", "flambaum-ginges", "true", "yes", "on"):
+                        a += ["--self-energy", "fg"]
+                    elif v.lower() in ("pz", "pyykko", "pyykko-zhao"):
+                        a += ["--self-energy", "pz"]
+                    elif not v.lower() in ("false", "no", "off", "none"):
+                        raise InputError(f"%{blk}: selfenergy must be fg or pz, not {v!r}")
+                elif k in ("wichmannkroll", "wk") and _truthy(v):
+                    a.append("--wichmann-kroll")
+                elif k in ("magnetic", "semagnetic") and not _truthy(v):
+                    a.append("--no-se-magnetic")
                 elif k in ("recoil", "massshift") and _truthy(v):
                     a.append("--recoil")
                 elif k in ("masses", "massnumbers", "isotopes"):
@@ -659,8 +675,8 @@ def resolve(steps, base: Path, name: str):
                 elif k == "hamiltonian":
                     a += ["--hamiltonian", v.lower()]
                 else:
-                    raise InputError(f"%{blk}: unknown key '{k}' (model, uehling, recoil, masses, interaction, "
-                                     f"hamiltonian)")
+                    raise InputError(f"%{blk}: unknown key '{k}' (model, uehling, qed, selfenergy, wichmannkroll, "
+                                     f"magnetic, recoil, masses, interaction, hamiltonian)")
         mo = B.get("moinp")
         if mo:
             a += ["--guess-from", _unq(mo[0])]

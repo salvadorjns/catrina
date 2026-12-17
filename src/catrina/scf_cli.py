@@ -510,6 +510,16 @@ def build_parser():
     p.add_argument("--nucleus", choices=["gaussian", "fermi"], default="gaussian",
                    help="nuclear charge distribution (Fermi: two-parameter, skin 2.30 fm, same rms radius)")
     p.add_argument("--uehling", action="store_true", help="add the Uehling vacuum-polarization potential (QED)")
+    p.add_argument("--self-energy", choices=["fg", "pz"], default=None,
+                   help="electron self-energy (QED) as an effective potential: fg = Flambaum-Ginges (electric and "
+                        "magnetic form factors; X2C or four-component), pz = Pyykko-Zhao (29 <= Z <= 83)")
+    p.add_argument("--wichmann-kroll", action="store_true",
+                   help="higher-order vacuum polarization: simple Wichmann-Kroll potential (Flambaum-Ginges)")
+    p.add_argument("--no-se-magnetic", action="store_true",
+                   help="leave out the magnetic form-factor part of the Flambaum-Ginges self-energy")
+    p.add_argument("--qed", action="store_true",
+                   help="effective QED: Uehling + Flambaum-Ginges self-energy + Wichmann-Kroll (as in DIRAC; Sunaga, "
+                        "Salman & Saue 2022)")
     p.add_argument("--interaction", choices=["coulomb", "gaunt", "breit"], default="coulomb",
                    help="two-electron interaction of dhf/dks")
     p.add_argument("--nuclear-mass-numbers", default="", metavar="A1,A2,...",
@@ -733,11 +743,34 @@ def _run(args, p, ctx):
                 if len(t) == 4 and not line.lstrip().startswith("#"):
                     Q.append((float(t[0]), np.array([float(x) for x in t[1:]]) / 0.529177210903))
         pert = PerturbedNucleus(mol, field=F, charges=Q)
-    if args.nucleus == "fermi" or args.uehling:
+    if getattr(args, "qed", False):
+        args.uehling, args.wichmann_kroll = True, True
+        args.self_energy = args.self_energy or "fg"
+    se = getattr(args, "self_energy", None)
+    wk = getattr(args, "wichmann_kroll", False)
+    if args.nucleus == "fermi" or args.uehling or se or wk:
         from catrina.nuclear_qed import NuclearModel
-        nmodel = NuclearModel(mol, fermi=args.nucleus == "fermi", uehling=args.uehling)
-        log("nuclear model: " + ("Fermi" if args.nucleus == "fermi" else "Gaussian") +
-            (" + Uehling vacuum polarization" if args.uehling else ""))
+        if getattr(args, "point_nucleus", False):
+            raise SystemExit("QED potentials and the Fermi model need a finite nucleus: drop --point-nucleus")
+        nmodel = NuclearModel(mol, fermi=args.nucleus == "fermi", uehling=args.uehling, self_energy=se,
+                              wichmann_kroll=wk, magnetic=not getattr(args, "no_se_magnetic", False))
+        parts = [("Fermi" if args.nucleus == "fermi" else "Gaussian") + " nucleus"]
+        if args.uehling:
+            parts.append("Uehling vacuum polarization")
+        if wk:
+            parts.append("Wichmann-Kroll (simple FG form x 2/3)")
+        if se == "fg":
+            parts.append("Flambaum-Ginges self-energy (electric" + (" + magnetic" if nmodel.magnetic else "") + ")")
+        elif se == "pz":
+            parts.append("Pyykko-Zhao self-energy")
+        log("nuclear model: " + " + ".join(parts))
+        for e in nmodel.report:
+            fits = {k: v for k, v in e.items() if k.endswith("fit_max_rel_error")}
+            if fits:
+                log(f"  atom {e['atom'] + 1} Z={e['Z']} A={e['A']} r_rms={e['r_rms_fm']:.4f} fm  fits: " +
+                    ", ".join(f"{k.replace('_fit_max_rel_error', '')} {v:.1e}" for k, v in fits.items()))
+            if e.get("self_energy_pz"):
+                log(f"  atom {e['atom'] + 1}: Pyykko-Zhao {e['self_energy_pz']}")
     if pert is not None:
         pert.base = nmodel
         nmodel = pert

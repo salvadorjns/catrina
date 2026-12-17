@@ -59,6 +59,7 @@ The evidence column names the test or run that proves it.
 | **ZORA (spin-free and spin–orbit, van Wüllen model potential)** | ✅ | `test_zora_pauli.py`: Hg79+ 1s/2s/2p1/2/2p3/2 = radial ZORA solver to 1e-7 Eh |
 | **Pauli (first-order MV + Darwin)** | ✅ | = analytic hydrogenic to 1.3e-4 rel. |
 | **SNSO-scaled X2C-1e** | ✅ | Kr 4p SO splitting error vs 4c DHF 8 % → 2 % (slow test) |
+| **DKH3, DKH4, DKH5 (scalar, arbitrary-order matrix DKH; `dkh.dkh_arbitrary`)** in own SCF, correlation, cards and GUI | ✅ | `test_dkh_orders.py`: orders 1–2 = closed forms to 1e-12; decontracted water spectrum → sfX2C to <1e-8 at DKH5; O7+ 1s = X2C at 4th order |
 | Spin–orbit DKH, scaled ZORA, picture-change of ZORA/DKH properties | ⬜ | — |
 
 ## 5. SCF Engine
@@ -95,7 +96,13 @@ Common electronic-state model (`electronic_state.py`): every own SCF state → 4
 | **General-order CC (CCSDT, CCSDTQ, …)** determinant-based (`engine/cc_general.py`; small systems) | ✅ | `test_cc_general.py`: CCSD = PySCF 1e-10; CCSDT (3 e⁻) = FCI 1e-12; complete level = FCI |
 | KR-CI | ✅ | spinor GAS-CI is the same wave function (no time-reversal speed-up) |
 | **IC-CASPT2** (spinor, determinant space, IPEA 0; `caspt2.py`) | ✅ | `test_caspt2.py`, bundle `caspt2_water`: = PySCF 2.15 `mrpt.caspt2` to 4e-9 Eh |
-| CASPT2 with IPEA shift; 4c CASPT2; FS-CC (1,1) sector; tensor (amplitude-based) CCSDT for large systems | ⬜ | — |
+| **MP2.5, MP3, MP4(DQ/SDQ/SDTQ), CISD+Q, LCCD, LCCSD/CEPA(0), CEPA(1), CEPA(3), ACPF, AQCC, CCD** for every reference (`manybody.py`; rhf/uhf with scalar Hamiltonians, ghf X2C/ZORA-SO, dhf no-pair) | ✅ | `test_manybody.py`: MP2/MP3/MP4 (S, D, T, Q) = full-space Rayleigh–Schrödinger PT to 1e-10 Eh; CISD, CCD = PySCF; CEPA(1)/(3), ACPF, AQCC = FCI for 2 e⁻; CLI routes rhf/DKH3, ghf/X2C, dhf |
+| **SCS/SOS-MP2, CCSDT, CCSDT(Q), CCSDTQ, BCCD, BCCD(T)** (PySCF solvers on CATRINA's reference; rhf/uhf) | ✅ | spin components sum to MP2; CCSDTQ = FCI (LiH, water STO-3G) |
+| **Double hybrids** (B2PLYP, B2GP-PLYP, mPW2PLYP, PBE0-DH, PBE-QIDH; rks/uks) | ✅ | `test_manybody.py`: = PySCF (same functional + MP2 on the KS object) to 3e-5 Eh (grid) |
+| **Static/dynamic correlation indices** (I_ND, I_D, I_T, N_U, M; T1, D1, D2, c0²) for every correlated result (`correlation_diagnostics.py`) | ✅ | `test_benchmark.py`: limits (closed shell 0; H₂ at dissociation I_ND = 0.5, M = 1) |
+| **CASSCF multi-start** (SCF orbitals and MP2/UHF natural orbitals, lowest kept; singlets with the spin-symmetric solver) | ✅ | water STO-3G CAS(4,4): finds −75.0086 where the SCF start stops at −74.985 |
+| **Benchmark matrices** (`catrina-benchmark`: Hamiltonians × methods × basis contracted/decontracted, curves, R_e/D_e/ω_e, static/dynamic decomposition; local, LSF, Slurm, PBS) | ✅ | `test_benchmark.py` (dry-run matrix, LiH curve, LSF scripts); verification matrix LiH all methods × 14 Hamiltonians × 2 contractions |
+| CASPT2 with IPEA shift; 4c CASSCF-based NEVPT2/CASPT2 (spinor PT2 uses SCF spinors as CAS orbitals); FS-CC (1,1) sector; tensor (amplitude-based) CCSDT for large spinor systems; DLPNO approximations; dispersion corrections of double hybrids | ⬜ | — |
 
 ## 7. RDM Engine
 
@@ -122,6 +129,10 @@ Common electronic-state model (`electronic_state.py`): every own SCF state → 4
 | **QM/MM electrostatic embedding** (point charges, every Hamiltonian; `--point-charges`) | ✅ | = `pyscf.qmmm` to 1e-9 Eh |
 | **EPR g tensor, four-component Kramers doublets** (`catrina-scf --method dhf --gtensor`) | ✅ | `test_epr.py`: hydrogen-like 1s (Z=1/50/80) = Dirac/Breit to 5e-7, 2p1/2 to 1e-5; Li ²S shift −1.4e-5 vs exp. −1.8e-5 |
 | **Hyperfine A tensor, four-component Kramers doublets** (`--hyperfine ATOMS --g-nuclear`) | ✅ | `test_hyperfine.py`: H-like 1s (H, Ca¹⁹⁺, Sn⁴⁹⁺) = Breit/Dirac to 1e-4/2e-3/1e-2; ⁷Li axis component 381 MHz (exp. 401.75). Transverse components of Kramers-unrestricted many-electron determinants lack core polarization (documented, axis component reported) |
+| **Induced current density** (GIAO, GIMIC-type; RHF/RKS/UHF/UKS; planes by atoms/points/vectors, cubes, ring currents, animations; `--current-density`) | ✅ | `test_currents.py`: translation invariance (RHF, UHF/UKS cation); UHF = RHF for CO; no flux through the molecular plane; benzene ring current +12.95 nA/T |
+| **Scalar-relativistic current density** (London derivative of Δh by RI; sfX2C-1e/DKH/ZORA; `--current-relativistic`) | ✅ | `test_currents.py` (slow): HBr residual gauge error < 0.5 %; AuH relativistic change 6.7 % vs gauge error 0.26 % |
+| **catrina-field** (integrate, flux, stats, arithmetic on planes and cubes; VTK/cube/CSV) | ✅ | `test_currents.py`: |J| recomputed from components to 1e-12; cube round trip |
+| Spin–orbit / four-component current density; reading Gaussian's perturbed densities | ⬜ | — |
 | Noncollinear (three-axis) hyperfine; finite-nucleus magnetization (Bohr–Weisskopf); relativistic (2c/4c) NMR shielding; spin–spin couplings | ⬜ | — |
 
 ## 9. Response & Spectroscopy
@@ -181,6 +192,8 @@ Common electronic-state model (`electronic_state.py`): every own SCF state → 4
 | Finite Gaussian nucleus Z ≤ 118 | ✅ | see subsystem 4 |
 | **Fermi nucleus and Uehling potential** (erf fit + quadrature correction; own SCF, all Hamiltonians; `--nucleus fermi --uehling`) | ✅ | Uehling 1s shift vs Yerokhin–Shabaev tables (Z=50, 80, 92) to 1e-4 rel.; U91+ Fermi+Uehling in basis = radial Dirac to 7e-8 Eh (slow tests) |
 | **Recoil: normal and specific mass shifts** (any RDMs; `recoil.py`) | ✅ | H = reduced-mass shift; He FCI ⟨p₁·p₂⟩ 0.1594 vs exact 0.15907 (`test_recoil.py`) |
+| **Molecular recoil: diagonal Born–Oppenheimer correction** (`recoil.dboc_determinant`, wave-function overlaps) | ✅ | `test_recoil.py`: He = NMS+SMS to 1e-8; H = T/M; H₂ HF ≈ 101 cm⁻¹ |
+| **QED hydrogenic unit test** | ✅ | `test_qed.py`: Z=80 Uehling, WK, FG self-energy vs Yerokhin–Shabaev; Cs 5s FG vs Ginges–Berengut |
 | Fermi/Uehling in the 4c DCB engine; relativistic (Shabaev) recoil; self-energy potential (Flambaum–Ginges needs the magnetic form-factor operator in the 4c basis) | ⬜ | — |
 
 ## 15. Nuclear Quantum Effects

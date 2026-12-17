@@ -154,6 +154,19 @@ from the file, and the orbitals (checked: orthonormal in the basis read) are the
 * Own SCF, properties and spectra without the 4c engine: `catrina-scf structure.xyz [options]` (`--help`).
 * Worked examples of every calculation: `catrina-examples list` / `catrina-examples run iqa-qtaim`, or
   Help ▸ Examples gallery (F2) in the GUI; the manual's Part “Worked examples” shows each one with its real output.
+* Correlation on every reference and Hamiltonian (NR, sfX2C, DKH1–DKH5, ZORA; X2C/ZORA spin–orbit; Dirac–Coulomb–
+  Gaunt/Breit): `catrina-scf mol.xyz --method rhf --hamiltonian dkh3 --correlation mp2,mp4,acpf,ccsd(t),casscf,nevpt2
+  --cas 4,4`. Methods: MP2, SCS/SOS-MP2, MP2.5, MP3, MP4(DQ/SDQ/SDTQ), CISD(+Q), LCCD, LCCSD/CEPA(0), CEPA(1),
+  CEPA(3), ACPF, AQCC, CCD, QCISD(T), CCSD(T), BCCD(T), CCSDT, CCSDT(Q), CCSDTQ, FCI, heat-bath CI, CASCI, CASSCF,
+  NEVPT2, CASPT2, MRCISD(+Q), DMRG; double hybrids (B2PLYP, B2GP-PLYP, mPW2PLYP, PBE0-DH, PBE-QIDH). Each result
+  reports the static and dynamic correlation indices I_ND and I_D and the T1/D1/D2/M diagnostics.
+* Benchmark matrices: `catrina-benchmark --dimer Au,Au --distances 2.2:3.4:0.1 --hamiltonians nr,sfx2c1e,x2c1e,dc
+  --methods hf,mp2,ccsd(t),casscf,nevpt2 --cas 2,2 --basis "dyall-v2z" --contraction both` runs every Hamiltonian ×
+  method × basis (contracted and decontracted) along the curve, here or as LSF/Slurm/PBS jobs, and reports R_e, D_e,
+  ω_e and the static/dynamic decomposition of bond formation and breaking.
+* Induced current densities (GIAO; RHF/RKS/UHF/UKS; scalar-relativistic option) on any plane (three points, two
+  vectors, atoms) or in a cube, with animations; `catrina-field` integrates, takes fluxes and combines planes and
+  cubes (+ − × ÷), and writes VTK for ParaView.
 * Interacting quantum atoms (nonrelativistic): `catrina-scf water.xyz --method rhf --iqa qtaim` gives atomic
   self energies and pair interaction energies (HF, Kohn–Sham, FCI/CASSCF/CCSD/MP2 densities). Relativistic IQA is
   not implemented and is refused.

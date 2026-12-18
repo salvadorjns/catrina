@@ -14,7 +14,8 @@
    "expect": [
     "SCF ENERGY .*converged: True",
     "HOMO"
-   ]
+   ],
+   "reference": -16715.974626570507
   },
   {
    "id": "pb_scf_rhf_sfx2c",
@@ -23,7 +24,8 @@
    "expect": [
     "SCF ENERGY .*converged: True",
     "HOMO"
-   ]
+   ],
+   "reference": -20880.941910315552
   },
   {
    "id": "pb_scf_rhf_dkh1",
@@ -32,7 +34,8 @@
    "expect": [
     "SCF ENERGY .*converged: True",
     "HOMO"
-   ]
+   ],
+   "reference": -21237.626320638057
   },
   {
    "id": "pb_scf_rhf_dkh2",
@@ -41,7 +44,8 @@
    "expect": [
     "SCF ENERGY .*converged: True",
     "HOMO"
-   ]
+   ],
+   "reference": -20857.689650443794
   },
   {
    "id": "pb_scf_rhf_zora",
@@ -50,7 +54,8 @@
    "expect": [
     "SCF ENERGY .*converged: True",
     "HOMO"
-   ]
+   ],
+   "reference": -21560.679536237385
   },
   {
    "id": "pb_scf_rhf_x2c",
@@ -59,7 +64,8 @@
    "expect": [
     "SCF ENERGY .*converged: True",
     "HOMO"
-   ]
+   ],
+   "reference": -20867.11001507184
   },
   {
    "id": "pb_scf_rhf_x2csnso",

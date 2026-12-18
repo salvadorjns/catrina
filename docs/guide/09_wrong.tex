@@ -36,9 +36,10 @@ unknown keyword 'X' (did you mean y?) & misspelling & the suggestion\\\midrule
 9 electrons cannot have multiplicity 1 & charge/multiplicity & $2S+1$\\\midrule
 basis 'def2-SVP' uses an ECP for Pb & ECP basis, heavy atom & all-electron basis\\\midrule
 active space (n,m) larger than the molecule & CAS too big & fewer orbitals\\\midrule
-NEVPT2 is available for rhf/uhf (scalar) references & GAP combination & see Figure~\ref{fig:g-corr}\\\midrule
+spin-adapted solver: rhf/uhf references only & SCS-MP2, CCSDT(Q), BCCD with spin--orbit & see Table~\ref{tab:corrmap}\\\midrule
+spinor NEVPT2 \ldots\ too many (determinants) & large basis, no frozen core & \texttt{FrozenCore}, smaller basis\\\midrule
 \%geom: bond/angle/dihedral constraints are not available yet & \texttt{\{B \dots\}} constraint & freeze atoms (\texttt{\{C i C\}}, \texttt{freeze 1,2}) or a \texttt{Scan} line\\\midrule
---current-density: closed-shell nonrelativistic rhf/rks states & induced currents of a relativistic or open-shell state & the NR closed-shell density (Chapter~\ref{ch:currents})\\
+current density with spin--orbit / DHF & not implemented (literature in Chapter~\ref{ch:currents}) & a scalar Hamiltonian with \texttt{relativistic true}\\
 \end{errtable}
 \end{gwarn}
 \begin{gwarn}{Jobs}

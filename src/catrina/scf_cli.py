@@ -609,14 +609,17 @@ def _recoil(args, mol, ctx, log):
             "nuclei": out, "note": "atom: normal + specific mass shift of the determinant (equal to its DBOC)"}
 
 
-def _natural_orbitals(args, mol, r, log):
+def _natural_orbitals(args, mol, r, log, nuclear_model=None):
     """Natural orbitals and occupation numbers: of a correlated wave function on the rhf/uhf orbitals (mp2, cisd,
     ccsd) or of the UHF/UKS density (uno). Writes <name>_<kind>_no.molden."""
     from pyscf import scf as pscf
     from pyscf.tools import molden
     kind = args.natural_orbitals
-    if r is None or args.method not in ("rhf", "uhf", "rks", "uks") or args.hamiltonian != "nr":
-        raise SystemExit("--natural-orbitals: nonrelativistic rhf/uhf (correlated) or uhf/uks (uno) states")
+    if r is None or args.method not in ("rhf", "uhf", "rks", "uks") or args.hamiltonian not in (
+            "nr", "sfx2c1e", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora"):
+        raise SystemExit("--natural-orbitals: rhf/uhf (correlated) or uhf/uks (uno) states with a scalar Hamiltonian "
+                         "(nr, sfx2c1e, dkh1-5, zora); with spin-orbit coupling use --correlation (natural spinor "
+                         "occupations in correlation_character)")
     if kind != "uno" and args.method not in ("rhf", "uhf"):
         raise SystemExit("--natural-orbitals mp2/cisd/ccsd: on rhf or uhf orbitals")
     if kind == "uno" and args.method not in ("uhf", "uks"):
@@ -626,6 +629,11 @@ def _natural_orbitals(args, mol, r, log):
     mf = (pscf.UHF if unr else pscf.RHF)(mol)
     mf.mo_coeff, mf.mo_occ, mf.mo_energy = np.asarray(r.mo_coeff), np.asarray(r.mo_occ), np.asarray(r.mo_energy)
     mf.e_tot, mf.converged = r.e_tot, True
+    if args.hamiltonian != "nr":                    # the scalar-relativistic one-electron operator of the SCF
+        from catrina.scf_native import one_electron
+        h_rel, _ = one_electron(mol, args.hamiltonian, False, nuclear_model)
+        h_rel = np.asarray(h_rel).real
+        mf.get_hcore = lambda *a, **k: h_rel
     ecorr = None
     if kind == "uno":
         D = np.asarray(r.dm); D = D[0] + D[1]
@@ -1266,7 +1274,7 @@ def _run(args, p, ctx):
         for b in out["elf_topology"]["basins"]:
             log(f"ELF basin {b['type']:<14s} population {b['population']:.3f} e   ELF(attractor) {b['elf']:.3f}")
     if args.natural_orbitals:
-        out["natural_orbitals"] = _natural_orbitals(args, mol, ctx.get("result"), log)
+        out["natural_orbitals"] = _natural_orbitals(args, mol, ctx.get("result"), log, ctx.get("nuclear_model"))
     if args.correlation:
         from catrina import correlation
         ms = [c_.strip() for c_ in args.correlation.split(",") if c_.strip()]

@@ -52,6 +52,24 @@ def container_ao_order(mol):
     return np.array(idx)
 
 
+def _orca_signs(l):
+    """ORCA's phase of the real spherical components in container order (m = 0, +1, -1, ...), from the engine's
+    deterministic ORCA->PySCF map (catrina.engine.core): -1 for some |m| >= 3 components."""
+    from catrina.engine.core import _qtaim_deterministic_orca_pyscf_angular_transform
+    O, _ = _qtaim_deterministic_orca_pyscf_angular_transform(int(l))
+    return [float(O[i, j]) for j, i in enumerate(_orca_perm(l))]
+
+
+def container_ao_signs(mol):
+    """Signs of the container AOs relative to the PySCF AOs (container order): X_c = s_i s_j X[o_i, o_j]."""
+    out = []
+    for ib in range(mol.nbas):
+        l = mol.bas_angular(ib)
+        for _c in range(mol.bas_nctr(ib)):
+            out += _orca_signs(l)
+    return np.array(out)
+
+
 def _shells(mol, ia):
     out = []
     for ib in range(mol.nbas):
@@ -123,22 +141,23 @@ def reference_scf(mol, method: str = "auto", conv_tol: float = 1e-10, max_cycle:
 def write_container(path: Path, molecule, mol, mf, method, bprov, nuc, scf_seconds, extra=None):
     import pyscf
     o = container_ao_order(mol)
-    S = mol.intor("int1e_ovlp")
+    sg = container_ao_signs(mol)                  # ORCA phases of f, g, ... (|m| >= 3): without them the engine's
+    S = mol.intor("int1e_ovlp")                   # AO map fails for any basis with f functions (PbH4 x2c-SVPall)
     T = mol.intor("int1e_kin")
     V = mol.intor("int1e_nuc")
-    mats = {k: np.asarray(v)[np.ix_(o, o)] for k, v in (("S", S), ("T", T), ("V", V))}
+    mats = {k: sg[:, None] * np.asarray(v)[np.ix_(o, o)] * sg[None, :] for k, v in (("S", S), ("T", T), ("V", V))}
     mats["H"] = mats["T"] + mats["V"]
     atoms = []
     for ia in range(mol.natm):
         atoms.append({"Idx": ia, "ElementLabel": mol.atom_pure_symbol(ia), "NuclearCharge": float(mol.atom_charge(ia)),
                       "Coords": [float(x) for x in mol.atom_coord(ia)], "Basis": _shells(mol, ia)})
     if method == "uhf":
-        mos = [{"MOCoefficients": [float(x) for x in np.asarray(mf.mo_coeff[s])[o, k]],
+        mos = [{"MOCoefficients": [float(x) for x in sg * np.asarray(mf.mo_coeff[s])[o, k]],
                 "Occupancy": float(mf.mo_occ[s][k]), "OrbitalEnergy": float(mf.mo_energy[s][k]), "Spin": lab}
                for s, lab in ((0, "alpha"), (1, "beta")) for k in range(mf.mo_coeff[s].shape[1])]
         hftyp = "UHF"
     else:
-        C = np.asarray(mf.mo_coeff)[o, :]
+        C = sg[:, None] * np.asarray(mf.mo_coeff)[o, :]
         mos = [{"MOCoefficients": [float(x) for x in C[:, k]], "Occupancy": float(mf.mo_occ[k]),
                 "OrbitalEnergy": float(mf.mo_energy[k])} for k in range(C.shape[1])]
         hftyp = "ROHF" if method == "rohf" else "RHF"

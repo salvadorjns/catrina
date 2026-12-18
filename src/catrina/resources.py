@@ -150,10 +150,17 @@ def apply(nprocs=None, memory=None, environ=None, pyscf=True):
         env["CATRINA_MEMORY_MB"] = f"{r['memory_mb']:.0f}"
         # PySCF reads PYSCF_MAX_MEMORY (MB) for the default Mole.max_memory
         env["PYSCF_MAX_MEMORY"] = f"{0.85 * r['memory_mb']:.0f}"
+    if not env.get("PYSCF_TMPDIR"):
+        # PySCF's scratch files (h5 of CC/CI intermediates) go to the working folder, not to /tmp: on cluster
+        # nodes /tmp is small (Miztli: "Errno 28 ... file write failed" in GHF QCISD(T) of PbH4)
+        env["PYSCF_TMPDIR"] = os.getcwd()
     if pyscf:
         try:
             from pyscf import lib
             lib.num_threads(r["cores"])
+            lib.param.TMPDIR = env["PYSCF_TMPDIR"]
+            if r["memory_mb"] and env.get("CATRINA_MEMORY_MB"):
+                lib.param.MAX_MEMORY = int(0.85 * r["memory_mb"])
             if r["memory_mb"] and env.get("CATRINA_MEMORY_MB"):
                 from pyscf import __config__, gto
                 __config__.MAX_MEMORY = int(0.85 * r["memory_mb"])

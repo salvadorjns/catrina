@@ -1,5 +1,8 @@
 # CATRINA self-test pb_corr_x2c_ccsdt: CCSD(T) on GHF X2C (PbH4, valence)
 ! GHF X2C CCSD(T) x2c-SVPall
+%corr
+  frozencore 39      # valence: [Xe]4f14 5d10 frozen (8 correlated electrons)
+end
 * xyz 0 1
   Pb  0.000000  0.000000  0.000000
   H   1.010363  1.010363  1.010363

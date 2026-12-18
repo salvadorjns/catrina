@@ -55,7 +55,7 @@ class CASSCF4c:
         w = np.ones(self.nroots) if weights is None else np.asarray(weights, float)
         self.w = w / w.sum()
         self.log = log
-        self.blocks = blocks if blocks is not None else _c.ao_blocks(mol, interaction)
+        self.blocks = blocks if blocks is not None else _c.ao_blocks_or_batched(mol, interaction)
         from pyscf.scf import dhf
         self.h4 = dhf.get_hcore(mol)
         self.enuc = float(mol.energy_nuc())

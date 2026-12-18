@@ -1,5 +1,8 @@
 # CATRINA self-test pb_corr_uhfpbh_mrcisd: MRCISD(5,4) on UHF SFX2C (PbH, valence)
 ! UHF SFX2C MRCISD(5,4) x2c-SVPall
+%corr
+  frozencore 39      # valence: [Xe]4f14 5d10 frozen (8 correlated electrons)
+end
 * xyz 0 2
   Pb  0.000000  0.000000  0.000000
   H   0.000000  0.000000  1.839000

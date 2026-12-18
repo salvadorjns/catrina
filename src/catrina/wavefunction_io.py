@@ -66,9 +66,18 @@ FORMATS = [
      "final geometry, charge, multiplicity, energy; orbitals when the output prints the basis and the orbitals"),
     ("*.gjf *.com *.inp *.nw", "Gaussian, ORCA, GAMESS, NWChem inputs", "geometry, charge, multiplicity"),
     ("*.xyz *.mol *.sdf *.pdb *.mol2 *.cube", "structures", "geometry"),
+    ("*.zmat *.gzmt *.mop, Z-matrix in .gjf/.inp/.qcin/.psi4/.molpro", "Z-matrices (Gaussian, ORCA, MOPAC, Q-Chem, "
+     "Psi4, Molpro)", "geometry (dummy atoms, variables)"),
+    ("POSCAR *.gen geometry.in *.pwi *.cell *.cif *.res *.xsf", "VASP, DFTB+, FHI-aims, Quantum ESPRESSO, CASTEP, "
+     "CIF, SHELX, XCrySDen", "atoms of the cell (no symmetry expansion)"),
+    ("*.gro *.crd *.car *.arc *.hin *.cml *.pqr", "GROMACS, CHARMM, Materials Studio, HyperChem, CML", "geometry"),
+    ("any other", "through ASE or Open Babel when installed", "geometry"),
 ]
-ALL_FILTER = ("All readable files (*.xyz *.mol *.sdf *.pdb *.mol2 *.cube *.gbw *.fchk *.fch *.chk *.molden "
-              "*.molden.input *.wfx *.wfn *.log *.out *.dat *.gjf *.com *.inp *.nw)")
+ALL_FILTER = ("All readable files (*.xyz *.extxyz *.mol *.sdf *.pdb *.ent *.pqr *.mol2 *.cube *.gbw *.fchk *.fch "
+              "*.chk *.molden *.molden.input *.wfx *.wfn *.log *.out *.dat *.gjf *.com *.inp *.nw *.in *.zmat *.zmt "
+              "*.gzmt *.gzmat *.mop *.mopin *.qcin *.psi4 *.psi *.molpro *.mpro POSCAR CONTCAR *.vasp *.poscar *.gen "
+              "*.pwi *.qe *.cell *.cif *.mmcif *.res *.ins *.xsf *.axsf *.gro *.crd *.car *.arc *.hin *.cml coord "
+              "geometry.in *.traj *.*)")
 WAVEFUNCTION_FILTER = ("Wave functions (*.gbw *.fchk *.fch *.chk *.molden *.molden.input *.wfx *.wfn *.log *.out "
                        "*.dat)")
 
@@ -1241,6 +1250,20 @@ def read_input_geometry(path) -> Geometry:
     low = text.lower()
     syms, xyz, charge, mult = [], [], None, None
     unit = ANGSTROM_TO_BOHR
+    from catrina import structure_formats as SF
+    other = None
+    if "$molecule" in low:
+        other = SF.read_qchem
+    elif re.search(r"^\s*molecule\s*\w*\s*\{", text, re.M | re.I):
+        other = SF.read_psi4
+    elif re.search(r"geometry\s*=\s*\{", text, re.I):
+        other = SF.read_molpro
+    elif re.search(r"^\s*\*\s*(int|gzmt)\s+-?\d+\s+\d+", text, re.M | re.I):
+        other = SF.read_orca_zmat
+    if other is not None:
+        syms_, xyz_, title_, meta_ = other(text)
+        return Geometry(syms_, np.asarray(xyz_), meta_.get("charge"), meta_.get("multiplicity"), path.name,
+                        f"{path.name} ({title_})")
     if "$data" in low:                                   # GAMESS
         body = re.search(r"\$data\s*\n(.*?)\$end", text, re.S | re.I).group(1).splitlines()
         if len(body) < 3 or body[1].strip().upper() != "C1":
@@ -1296,8 +1319,10 @@ def read_input_geometry(path) -> Geometry:
         for ln in lines[1:]:
             w = ln.replace(",", " ").split()
             nums = [x for x in w[1:] if re.match(r"^[-+]?\d*\.?\d+([eEdD][-+]?\d+)?$", x)]
-            if len(nums) < 3:
-                raise ReadError(f"{path.name}: Z-matrix inputs are not read; use Cartesian coordinates or the output")
+            if len(nums) < 3:                            # a Z-matrix
+                syms_, xyz_, title_, meta_ = SF.read_gaussian_zmatrix(text)
+                return Geometry(syms_, np.asarray(xyz_), meta_["charge"], meta_["multiplicity"], path.name,
+                                f"{path.name} ({title_})")
             syms.append(normalize_symbol(re.sub(r"\(.*?\)|-.*", "", w[0])))
             xyz.append([float(x) for x in nums[-3:]])
     if not syms:
@@ -1467,8 +1492,9 @@ def container(wf: Wavefunction, path, extra=None) -> dict:
     from catrina import native
     mol, C, proj = spherical(wf)
     o = native.container_ao_order(mol)
+    sg = native.container_ao_signs(mol)
     S, T, V = mol.intor("int1e_ovlp"), mol.intor("int1e_kin"), mol.intor("int1e_nuc")
-    mats = {k: np.asarray(v)[np.ix_(o, o)] for k, v in (("S", S), ("T", T), ("V", V))}
+    mats = {k: sg[:, None] * np.asarray(v)[np.ix_(o, o)] * sg[None, :] for k, v in (("S", S), ("T", T), ("V", V))}
     mats["H"] = mats["T"] + mats["V"]
     atoms = [{"Idx": ia, "ElementLabel": mol.atom_pure_symbol(ia), "NuclearCharge": float(mol.atom_charge(ia)),
               "Coords": [float(x) for x in mol.atom_coord(ia)], "Basis": native._shells(mol, ia)}
@@ -1481,7 +1507,7 @@ def container(wf: Wavefunction, path, extra=None) -> dict:
             en = np.zeros(nmo); en[:len(wf.energies[s])] = np.asarray(wf.energies[s])[:nmo]
             occ_sorted = np.r_[occ[occ > 1e-10], np.zeros(nmo - int(np.sum(occ > 1e-10)))]
             for k in range(nmo):
-                mos.append({"MOCoefficients": [float(x) for x in C[s][o, k]], "Occupancy": float(occ_sorted[k]),
+                mos.append({"MOCoefficients": [float(x) for x in sg * C[s][o, k]], "Occupancy": float(occ_sorted[k]),
                             "OrbitalEnergy": float(en[k]) if k < len(en) else 0.0, "Spin": lab})
         hftyp = "UHF"
     else:
@@ -1489,7 +1515,7 @@ def container(wf: Wavefunction, path, extra=None) -> dict:
         nocc = int(np.sum(occ0 > 1e-10))
         occ_sorted = np.r_[occ0[occ0 > 1e-10], np.zeros(nmo - nocc)]
         en = np.r_[np.asarray(wf.energies[0])[occ0 > 1e-10], np.zeros(nmo - nocc)]
-        mos = [{"MOCoefficients": [float(x) for x in C[0][o, k]], "Occupancy": float(occ_sorted[k]),
+        mos = [{"MOCoefficients": [float(x) for x in sg * C[0][o, k]], "Occupancy": float(occ_sorted[k]),
                 "OrbitalEnergy": float(en[k])} for k in range(nmo)]
         hftyp = {"RHF": "RHF", "ROHF": "ROHF"}.get(wf.kind, "RHF")
     raw = wf.raw

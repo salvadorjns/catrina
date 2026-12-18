@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -254,20 +255,37 @@ def load(path_or_smiles: str, charge: int | None = None, multiplicity: int | Non
         syms, xyz, title, meta = from_smiles(s[7:])
         source = f"SMILES {s[7:]} (RDKit ETKDGv3 + {meta.get('force_field')}; starting geometry, not optimized)"
     else:
+        from catrina import structure_formats as SF
         p = Path(s)
         ext = p.suffix.lower()
+        if not p.exists() and (re.match(r"^[A-Za-z0-9_+-]+:", s) or re.search(r"\.(xyz|extxyz)@-?\d+$", s, re.I)):
+            syms, xyz, title, meta = SF.read(s)                 # 'format:path' or 'traj.xyz@N'
+            return _finish(syms, xyz, title, meta, s, charge, multiplicity, mass_numbers)
+        if SF.detect(p):
+            syms, xyz, title, meta = SF.read(str(p))
+            text = p.read_bytes()
+            return _finish(syms, xyz, title, meta, f"{p.name} (sha256 {hashlib.sha256(text).hexdigest()[:16]})",
+                           charge, multiplicity, mass_numbers)
         if ext == ".cchk":                              # CATRINA checkpoint: geometry (optimized), charge, multiplicity
             from catrina import checkpoint
             m = checkpoint.molecule(p, charge, multiplicity)
             m.mass_numbers = dict(mass_numbers or {})
             return m
-        reader = {".xyz": read_xyz, ".mol": read_mol, ".sdf": read_mol, ".sd": read_mol, ".pdb": read_pdb}.get(ext)
+        reader = {".xyz": read_xyz, ".mol": read_mol, ".sdf": read_mol, ".sd": read_mol, ".pdb": read_pdb,
+                  ".ent": read_pdb, ".pqr": read_pdb}.get(ext)
         if reader is None:
             # files of other programs: Gaussian, GAMESS, ORCA, Molden, AIM, outputs and inputs
             from catrina import wavefunction_io as W
             if not W.is_readable(p):
-                raise ValueError(f"unsupported structure format '{ext}' (structures: xyz, mol, sdf, pdb, mol2, cube, "
-                                 "smiles:; files of other programs: " + W.ALL_FILTER.split("(", 1)[1].rstrip(")") + ")")
+                try:                                            # ASE, then Open Babel
+                    syms, xyz, title, meta = SF.read_any(str(p))
+                    return _finish(syms, xyz, title, meta, f"{p.name} ({title})", charge, multiplicity,
+                                   mass_numbers)
+                except ValueError as exc:
+                    raise ValueError(f"unsupported structure format '{ext}': {exc}. Native: xyz, mol, sdf, pdb, "
+                                     "mol2, cube, smiles:, " + ", ".join(sorted(SF.EXTENSIONS)) + ", POSCAR/CONTCAR, "
+                                     "geometry.in; files of other programs: "
+                                     + W.ALL_FILTER.split("(", 1)[1].rstrip(")")) from None
             g = W.geometry(p)
             syms, xyz, title = list(g.symbols), np.asarray(g.coords, float), g.title
             meta = {k: v for k, v in (("charge", g.charge), ("multiplicity", g.multiplicity)) if v is not None}
@@ -276,6 +294,11 @@ def load(path_or_smiles: str, charge: int | None = None, multiplicity: int | Non
             text = p.read_text(encoding="utf-8", errors="replace")
             syms, xyz, title, meta = reader(text)
             source = f"{p.name} (sha256 {hashlib.sha256(text.encode()).hexdigest()[:16]})"
+    return _finish(syms, xyz, title, meta, source, charge, multiplicity, mass_numbers)
+
+
+def _finish(syms, xyz, title, meta, source, charge, multiplicity, mass_numbers):
+    meta = {k: v for k, v in (meta or {}).items() if v is not None}
     if charge is None:
         charge = int(meta.get("charge", meta.get("formal_charge", 0)))
     if multiplicity is None:

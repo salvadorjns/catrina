@@ -1,5 +1,8 @@
 # CATRINA self-test pb_corr_sfx2c_cisd: CISD on RHF SFX2C (PbH4, valence)
 ! RHF SFX2C CISD x2c-SVPall
+%corr
+  frozencore 39      # valence: [Xe]4f14 5d10 frozen (8 correlated electrons)
+end
 * xyz 0 1
   Pb  0.000000  0.000000  0.000000
   H   1.010363  1.010363  1.010363

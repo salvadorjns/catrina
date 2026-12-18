@@ -184,13 +184,15 @@ def test_two_component_casscf_pt2_equal_scalar(tmp_path):
     (water STO-3G; the lowest CASSCF solution from the natural-orbital starts)."""
     xyz = tmp_path / "w.xyz"
     xyz.write_text("3\n\nO 0 0 0\nH 0 0.757 0.587\nH 0 -0.757 0.587\n")
-    out = {}
-    for meth, cas in (("rhf", "4,4"), ("ghf", "4,8")):
-        r = subprocess.run([sys.executable, "-m", "catrina.scf_cli", str(xyz), "--method", meth, "--hamiltonian", "nr",
-                            "--basis", "sto-3g", "--correlation", "casscf,nevpt2,caspt2", "--cas", cas,
-                            "--outdir", str(tmp_path / meth)], capture_output=True, text=True, timeout=1500)
-        assert r.returncode == 0, r.stdout[-1500:]
-        d = json.loads((tmp_path / meth / f"w_{meth}_scf.json").read_text())["correlation_methods"]
-        out[meth] = {k: v["e_total"] for k, v in d.items()}
-    for k in ("casscf", "nevpt2", "caspt2"):
-        assert abs(out["rhf"][k] - out["ghf"][k]) < 1e-7, (k, out)
+    for fc, basis in (("0", "sto-3g"), ("1", "6-31g")):          # also with a frozen core (canonical inactive)
+        out = {}
+        for meth, cas in (("rhf", "4,4"), ("ghf", "4,8")):
+            r = subprocess.run([sys.executable, "-m", "catrina.scf_cli", str(xyz), "--method", meth, "--hamiltonian",
+                                "nr", "--basis", basis, "--frozen-core", fc, "--correlation", "casscf,nevpt2,caspt2",
+                                "--cas", cas, "--outdir", str(tmp_path / (meth + fc))], capture_output=True, text=True,
+                               timeout=1500)
+            assert r.returncode == 0, r.stdout[-1500:]
+            d = json.loads((tmp_path / (meth + fc) / f"w_{meth}_scf.json").read_text())["correlation_methods"]
+            out[meth] = {k: v["e_total"] for k, v in d.items()}
+        for k in ("casscf", "nevpt2", "caspt2"):
+            assert abs(out["rhf"][k] - out["ghf"][k]) < 1e-7, (fc, k, out)

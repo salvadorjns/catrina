@@ -23,11 +23,20 @@ import scipy.linalg
 def _lowdin(C, S):
     M = C.conj().T @ S @ C
     w, U = np.linalg.eigh(M)
+    if w.min() < 1e-12 * max(1.0, w.max()):
+        raise ValueError("IAO/IBO: the reference minimal basis does not span the occupied orbitals (linear "
+                         "dependence); give a fuller minimal basis (--minao ano-rcc-mb)")
     return C @ (U @ np.diag(w ** -0.5) @ U.conj().T)
 
 
 def _minao(mol, minao="minao"):
+    """Reference minimal basis. PySCF's MINAO stops at the valence shells of heavy atoms (Pb: s, p, d only, 17
+    functions for PbH4 against 45 occupied orbitals), so atoms beyond Kr take ANO-RCC-MB (all-electron minimal
+    basis: Pb 6s5p3d1f) unless a basis is given."""
     from pyscf.lo.iao import reference_mol
+    if isinstance(minao, str) and minao.lower() == "minao" and any(z > 36 for z in mol.atom_charges()):
+        minao = {mol.atom_pure_symbol(i): ("ano-rcc-mb" if mol.atom_charge(i) > 36 else "minao")
+                 for i in range(mol.natm)}
     return reference_mol(mol, minao)
 
 

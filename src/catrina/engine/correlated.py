@@ -104,6 +104,132 @@ def nopair_eri(mol, C, c):
     return eri
 
 
+def _batched_transform(mol, intor, A, B, Cc, D, ao_loc, max_block_mb=1500.0):
+    """(pq|rs) = sum A*_ip B_jq C*_kr D_ls (ij|kl) without the four-index AO tensor: the AO integrals are
+    computed in batches of shells of the first index (block <= max_block_mb) and transformed at once.
+    intor is a PySCF integral name ('int2e', 'int2e_spinor', ...); ao_loc the matching AO offsets."""
+    nbas = mol.nbas
+    n = int(ao_loc[-1])
+    out = np.zeros((A.shape[1], B.shape[1], Cc.shape[1], D.shape[1]), complex)
+    per_row = n ** 3 * 16 / 1e6
+    i0 = 0
+    while i0 < nbas:
+        i1 = i0 + 1
+        while i1 < nbas and (ao_loc[i1 + 1] - ao_loc[i0]) * per_row <= max_block_mb:
+            i1 += 1
+        blk = mol.intor(intor, shls_slice=(i0, i1, 0, nbas, 0, nbas, 0, nbas))
+        a0, a1 = int(ao_loc[i0]), int(ao_loc[i1])
+        blk = blk.reshape(a1 - a0, n, n, n)
+        e = np.einsum("ijkl,ls->ijks", blk, D, optimize=True)
+        del blk
+        e = np.einsum("ijks,kr->ijrs", e, Cc.conj(), optimize=True)
+        e = np.einsum("ijrs,jq->iqrs", e, B, optimize=True)
+        out += np.einsum("iqrs,ip->pqrs", e, A[a0:a1].conj(), optimize=True)
+        i0 = i1
+    return out
+
+
+def nopair_eri_batched(mol, C, c, max_block_mb=1500.0):
+    """nopair_eri without the n2c^4 AO tensors (shell batches): memory ~ nmo^4 + one block. For PbH4 /
+    x2c-SVPall (n2c = 164) the AO tensors alone are 3 x 11.6 GB and crashed PySCF on the cluster."""
+    n2c = int(mol.nao_2c())
+    c1 = 0.5 / float(c)
+    CL = np.asarray(C[:n2c], complex)
+    CS = np.asarray(C[n2c:], complex) * c1
+    loc = mol.ao_loc_2c()
+    eri = _batched_transform(mol, "int2e_spinor", CL, CL, CL, CL, loc, max_block_mb)
+    x = _batched_transform(mol, "int2e_spsp1_spinor", CS, CS, CL, CL, loc, max_block_mb)
+    eri += x + x.transpose(2, 3, 0, 1)
+    del x
+    eri += _batched_transform(mol, "int2e_spsp1spsp2_spinor", CS, CS, CS, CS, loc, max_block_mb)
+    return eri
+
+
+def nopair_hamiltonian(mol, h4, C, nfrozen, c, max_block_mb=1500.0):
+    """No-pair Dirac-Coulomb Hamiltonian over the positive-energy spinors C[:, nfrozen:], with the first
+    nfrozen spinors frozen and folded in through the DHF Coulomb/exchange potential of their density (no
+    four-index tensor over the frozen spinors). Same result as SpinorHamiltonian(...).fold_core(nfrozen)."""
+    from pyscf.scf import dhf
+    C = np.asarray(C, complex)
+    Cc, Ca = C[:, :nfrozen], C[:, nfrozen:]
+    ecore = float(mol.energy_nuc())
+    h = np.asarray(h4, complex)
+    if nfrozen:
+        dm = Cc @ Cc.conj().T
+        vj, vk = dhf.get_jk(mol, dm, hermi=1)
+        G = vj - vk
+        ecore += float(np.real(np.trace(h @ dm) + 0.5 * np.trace(G @ dm)))
+        h = h + G
+    hmo = Ca.conj().T @ h @ Ca
+    eri = nopair_eri_batched(mol, Ca, c, max_block_mb)
+    H = SpinorHamiltonian(hmo, eri, int(mol.nelectron) - nfrozen, ecore)
+    H.prefolded = nfrozen
+    return H
+
+
+def ghf_fock(mol, h, D):
+    """h + J[D] - K[D] for a GHF-layout density (alpha AOs, then beta), spin-free Coulomb interaction."""
+    from pyscf.scf import ghf, hf
+
+    def jk(m, d, he, wj, wk, om):
+        return hf.get_jk(m, d, he, None, wj, wk, om)
+    vj, vk = ghf.get_jk(mol, D, hermi=1, jkbuild=jk)
+    return np.asarray(h, complex) + vj - vk
+
+
+def dhf_fock(mol, h4, D):
+    """h + J[D] - K[D] of the four-component Dirac-Coulomb operator (PySCF layout and kinetic balance)."""
+    from pyscf.scf import dhf
+    vj, vk = dhf.get_jk(mol, D, hermi=1)
+    return np.asarray(h4, complex) + vj - vk
+
+
+def canonical_inactive(C, ninact, dm1_occ, fock):
+    """Rotate the inactive spinors C[:, :ninact] to the eigenvectors (ascending) of the generalized Fock
+    operator of the CASSCF density (dm1_occ over C[:, :nocc]); a frozen core is then the true core. CASSCF
+    energies are invariant to this rotation, frozen-core PT2 energies are not."""
+    C = np.array(C, complex)
+    nocc = dm1_occ.shape[0]
+    Co = C[:, :nocc]
+    F = fock(Co @ np.asarray(dm1_occ) @ Co.conj().T)
+    Ci = C[:, :ninact]
+    w, U = np.linalg.eigh(Ci.conj().T @ F @ Ci)
+    C[:, :ninact] = Ci @ U[:, np.argsort(w)]
+    return C
+
+
+def spinorbital_hamiltonian(mol, h, C, nelec, nfrozen, max_block_mb=1500.0):
+    """Spin-orbital (GHF layout: alpha AOs then beta AOs) Hamiltonian with the spin-free Coulomb interaction
+    over C[:, nfrozen:], the first nfrozen spin-orbitals frozen through their GHF J/K potential; the AO integrals
+    are used in shell batches (no (2n)^4 spin-orbital tensor over all orbitals)."""
+    from pyscf.scf import ghf
+    C = np.asarray(C, complex)
+    n = mol.nao_nr()
+    Cc, Ca = C[:, :nfrozen], C[:, nfrozen:]
+    ecore = float(mol.energy_nuc())
+    h = np.asarray(h, complex)
+    if nfrozen:
+        dm = Cc @ Cc.conj().T
+        from pyscf.scf import hf
+
+        def jk(m, d, he, wj, wk, om):                         # PySCF's direct J/K on the spin blocks
+            return hf.get_jk(m, d, he, None, wj, wk, om)
+        vj, vk = ghf.get_jk(mol, dm, hermi=1, jkbuild=jk)
+        G = vj - vk
+        ecore += float(np.real(np.trace(h @ dm) + 0.5 * np.trace(G @ dm)))
+        h = h + G
+    hmo = Ca.conj().T @ h @ Ca
+    A, B = Ca[:n], Ca[n:]
+    loc = mol.ao_loc_nr()
+    eri = 0
+    for X in (A, B):
+        for Y in (A, B):
+            eri = eri + _batched_transform(mol, "int2e", X, X, Y, Y, loc, max_block_mb)
+    H = SpinorHamiltonian(hmo, eri, int(nelec) - nfrozen, ecore)
+    H.prefolded = nfrozen
+    return H
+
+
 def _tr4g(eri, A, B, Cc, D):
     """(pq|rs) = sum A*_ip B_jq C*_kr D_ls (ij|kl): a different coefficient set for each index."""
     e = np.einsum("ijkl,ls->ijks", eri, D, optimize=True)
@@ -146,8 +272,61 @@ def ao_blocks(mol, interaction="coulomb"):
     return out
 
 
+def ao_blocks_or_batched(mol, interaction="coulomb", fraction=0.35):
+    """ao_blocks when the AO tensors fit in a fraction of the memory budget, otherwise the marker
+    'batched:<interaction>' understood by mo_integrals (AO integrals recomputed in shell batches)."""
+    from catrina.resources import memory_cap_mb
+    n2c = int(mol.nao_2c())
+    nblk = 3 if str(interaction).lower() == "coulomb" else 5
+    need = nblk * n2c ** 4 * 16 / 1e6
+    have = memory_cap_mb()
+    if not have:
+        import os
+        try:
+            have = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e6
+        except (ValueError, OSError, AttributeError):
+            have = None
+    if need > 2000 and (have is None or need > fraction * have):
+        return f"batched:{str(interaction).lower()}"
+    return ao_blocks(mol, interaction)
+
+
+def _mo_integrals_batched(mol, interaction, C1, C2, C3, C4, c):
+    """mo_integrals with the AO integrals in shell batches (no four-index AO tensor); same blocks as ao_blocks."""
+    n2c = int(mol.nao_2c())
+    c1 = 0.5 / float(c)
+    P = [{"L": np.asarray(Cx, complex)[:n2c], "S": np.asarray(Cx, complex)[n2c:] * c1} for Cx in (C1, C2, C3, C4)]
+    loc = mol.ao_loc_2c()
+
+    def tr(name, t):
+        return _batched_transform(mol, name, P[0][t[0]], P[1][t[1]], P[2][t[2]], P[3][t[3]], loc)
+
+    def trT(name, t):           # block transposed (2,3,0,1): electrons swapped
+        return _batched_transform(mol, name, P[2][t[2]], P[3][t[3]], P[0][t[0]], P[1][t[1]],
+                                  loc).transpose(2, 3, 0, 1)
+    out = tr("int2e_spinor", "LLLL") + tr("int2e_spsp1_spinor", "SSLL") + trT("int2e_spsp1_spinor", "LLSS") \
+        + tr("int2e_spsp1spsp2_spinor", "SSSS")
+    inter = str(interaction).lower()
+    if inter in ("gaunt", "breit"):
+        pre = "int2e_breit_" if inter == "breit" else "int2e_"
+        sgn = 1.0 if inter == "breit" else -1.0
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            out = out + sgn * tr(pre + "ssp1ssp2_spinor", "LSLS") + sgn * tr(pre + "ssp1sps2_spinor", "LSSL") \
+                + sgn * trT(pre + "ssp1sps2_spinor", "SLLS")
+            # A.transpose(1,0,3,2).conj() with tags SLSL: conj(tr(A; C2, C1, C4, C3)).transpose(1,0,3,2)
+            x = _batched_transform(mol, pre + "ssp1ssp2_spinor", P[1]["L"], P[0]["S"], P[3]["L"], P[2]["S"], loc)
+            out = out + sgn * x.conj().transpose(1, 0, 3, 2)
+    elif inter != "coulomb":
+        raise ValueError(f"unknown two-electron interaction {interaction}")
+    return out
+
+
 def mo_integrals(mol, blocks, C1, C2, C3, C4, c):
     """(pq|rs) over 4c spinor sets C1..C4 ([L;S] layout) from AO blocks (see ao_blocks)."""
+    if isinstance(blocks, str) and blocks.startswith("batched:"):
+        return _mo_integrals_batched(mol, blocks.split(":", 1)[1], C1, C2, C3, C4, c)
     n2c = int(mol.nao_2c())
     c1 = 0.5 / float(c)
     parts = []
@@ -666,7 +845,20 @@ def gas_spaces(method, nocc, nmo, cas=None):
     raise ValueError(method)
 
 
-def ci_states(method, H, nfrozen=0, cas=None, nroots=1, *, tol=1e-9, max_iter=300, max_det=2_000_000, log=print,
+def _max_determinants(nroots=1):
+    """Largest CI space for the memory budget: about 40 vectors of 16 bytes per determinant per root."""
+    from catrina.resources import memory_cap_mb
+    import os
+    mem = memory_cap_mb()
+    if not mem:
+        try:
+            mem = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e6
+        except (ValueError, OSError, AttributeError):
+            mem = 8000.0
+    return int(max(2_000_000, min(5e8, 0.6 * mem * 1e6 / (16 * 40 * max(1, nroots)))))
+
+
+def ci_states(method, H, nfrozen=0, cas=None, nroots=1, *, tol=1e-9, max_iter=300, max_det=None, log=print,
               guess=None):
     """GAS-CI states (several roots) of H with nfrozen frozen core spinors; RDMs embedded in the basis of H."""
     from catrina.engine import gasci
@@ -678,9 +870,11 @@ def ci_states(method, H, nfrozen=0, cas=None, nroots=1, *, tol=1e-9, max_iter=30
         a = np.arange(nci)
         Hc = SpinorHamiltonian(Hc.h[np.ix_(a, a)], Hc.eri[np.ix_(a, a, a, a)], Hc.nelec, Hc.ecore)
     ndet = gasci.count_gas_determinants(Hc.n, Hc.nelec, spaces)
+    if max_det is None:
+        max_det = _max_determinants(nroots)
     if ndet > max_det:
-        raise RuntimeError(f"{method}: {ndet} determinants exceed the limit of {max_det}; reduce the active space, "
-                           "freeze core spinors or drop virtuals")
+        raise RuntimeError(f"{method}: {ndet} determinants exceed the limit of {max_det} (memory); freeze the core "
+                           f"(FrozenCore, or %corr frozencore N), reduce the active space or ask for more memory")
     ci = gasci.GASCI(Hc.h, Hc.eri, Hc.nelec, spaces, ecore=Hc.ecore, log=log)
     e, X = ci.kernel(nroots=nroots, tol=tol, max_iter=max_iter, guess=guess)
     states = []

@@ -22,7 +22,15 @@ Command line (catrina-field):
     catrina-field integrate rho.cube [--positive] [--above 0.001]
     catrina-field flux benzene_rhf_current.cplane.npz             # J_n through the plane, nA/T
     catrina-field stats rho.cube
-    catrina-field convert benzene_rhf_current.cplane.npz --to vtk|csv|cube [--prop J_abs]
+    catrina-field convert benzene_rhf_current.cplane.npz --to vtk|vts|csv|cube|dat|npz [--prop J_abs]
+    catrina-field convert rho.cube --to vti|dx|xsf|vtk|csv|npz
+
+Properties straight from a wave-function file of any program (WFX, WFN, Molden, fchk, gbw, ...; as AIMAll
+starts from the WFX; catrina.wfn_fields):
+
+    catrina-field plane water.wfx --plane atoms:1,2,3 --props rho,lap,elf,H --points 151 --formats npz,vtk,csv
+    catrina-field cube water.molden --props rho,elf,esp,mo:homo --spacing 0.15 --formats cube,vti,dx,xsf
+    catrina-field points water.fchk --at "0,0,0.5;0,0.7,0.6" --props rho,lap,G,V,H     # values at points (A)
 """
 from __future__ import annotations
 
@@ -315,6 +323,55 @@ def _load_any(p):
     return "plane", planeio.load(p)
 
 
+def _sym(z):
+    from pyscf.data import elements
+    return elements.ELEMENTS[int(z)]
+
+
+def _from_wavefunction(a, WF):
+    """catrina-field plane | cube | points FILE: properties of the density of a wave-function file."""
+    f = WF.WaveFunctionField.from_file(a.wavefunction)
+    props = [p.strip() for p in a.props.split(",") if p.strip()]
+    for p in props:
+        if p not in WF.PROPS and not p.startswith("mo"):
+            raise SystemExit(f"unknown property {p!r}; known: {', '.join(WF.PROPS)}, mo:N")
+    print(f"{f.source}: {f.mol.natm} atoms, {f.mol.nao_nr()} basis functions"
+          f"{' (Cartesian)' if f.mol.cart else ''}, {f.nelectron:.4f} electrons"
+          f"{', unrestricted' if f.unrestricted else ''}")
+    stem = a.out if getattr(a, "out", None) else str(Path(a.wavefunction).with_suffix(""))
+    if a.cmd == "points":
+        if Path(a.at).is_file():
+            P = np.loadtxt(a.at, ndmin=2)[:, -3:]
+        else:
+            P = np.array([[float(q) for q in t.split(",")] for t in a.at.split(";") if t.strip()])
+        vals = f.evaluate(P / BOHR_A, props)
+        rows = [{"point_angstrom": P[i].tolist(), **{k: float(v[i]) for k, v in vals.items()}} for i in range(len(P))]
+        for r in rows:
+            print("  ".join(f"{k} {v:.6e}" if isinstance(v, float) else f"{k} {v}" for k, v in r.items()))
+        if a.json:
+            Path(a.json).write_text(json.dumps({"source": f.source, "units": {k: WF.UNITS.get(k, "au") for k in props},
+                                                "points": rows}, indent=1))
+        return 0
+    if a.cmd == "plane":
+        rect = [float(t) for t in a.rect.split(",")] if a.rect else None
+        pm = f.plane(a.plane, props, size=a.size, points=a.points, height=a.height, rect=rect)
+        files = WF.save_plane(f"{stem}_plane", pm, f.atoms(), [t.strip() for t in a.formats.split(",") if t.strip()])
+        for k, g in pm["grids"].items():
+            print(f"  {k:8s} min {np.min(g): .5e}  max {np.max(g): .5e}  ({WF.UNITS.get(k, 'au')})")
+    else:
+        npts = [int(t) for t in a.npoints.split(",")] if a.npoints else None
+        o, axes, fields = f.cube(props, spacing=a.spacing, margin=a.margin, points=npts)
+        files = WF.save_volume(f"{stem}_grid", o, axes, fields, f.atoms(),
+                               [t.strip() for t in a.formats.split(",") if t.strip()])
+        dv = abs(np.linalg.det(axes))
+        for k, g in fields.items():
+            extra = f"  integral {g.sum() * dv:.5f}" if k in ("rho", "spin") else ""
+            print(f"  {k:8s} min {np.min(g): .5e}  max {np.max(g): .5e}{extra}  ({WF.UNITS.get(k, 'au')})")
+    for p_ in files:
+        print(f"wrote {p_}")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="catrina-field", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -333,10 +390,36 @@ def main(argv=None):
     f.add_argument("--positive", action="store_true"); f.add_argument("--negative", action="store_true")
     f.add_argument("--rect", default=None); f.add_argument("--disc", default=None)
     v = sub.add_parser("convert", help="export a plane map or a cube")
-    v.add_argument("file"); v.add_argument("--to", choices=("vtk", "csv", "cube", "npz", "dat"), required=True)
+    v.add_argument("file"); v.add_argument("--to", choices=("vtk", "vts", "vti", "dx", "xsf", "csv", "cube", "npz", "dat"),
+                                         required=True)
     v.add_argument("--prop", default=None); v.add_argument("-o", "--out", default=None)
+    from catrina import wfn_fields as WF
+    hp = "rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp,spin,mo:N|homo|lumo[+-k]|a:N|b:N"
+    pl = sub.add_parser("plane", help="properties on a plane from a wave-function file (WFX, WFN, Molden, fchk, ...)")
+    pl.add_argument("wavefunction"); pl.add_argument("--plane", default="",
+                                                     help="atoms:i,j,k | points:x,y,z;x,y,z;x,y,z | vectors:o;a;b (A)")
+    pl.add_argument("--props", default="rho,lap", help=hp)
+    pl.add_argument("--size", type=float, default=None, help="half width (A); default: the molecule + 2.5 A")
+    pl.add_argument("--rect", default=None, help="umin,umax,vmin,vmax (A, plane coordinates)")
+    pl.add_argument("--points", type=int, default=101); pl.add_argument("--height", type=float, default=0.0,
+                                                                         help="shift along the normal (A)")
+    pl.add_argument("--formats", default="npz,csv,vtk", help=",".join(WF.PLANE_FORMATS))
+    pl.add_argument("-o", "--out", default=None, help="output stem")
+    cu = sub.add_parser("cube", help="properties on a 3D grid from a wave-function file")
+    cu.add_argument("wavefunction"); cu.add_argument("--props", default="rho", help=hp)
+    cu.add_argument("--spacing", type=float, default=0.2, help="grid step (bohr)")
+    cu.add_argument("--margin", type=float, default=4.0, help="space around the nuclei (bohr)")
+    cu.add_argument("--npoints", default=None, metavar="N1,N2,N3", help="number of points (overrides --spacing)")
+    cu.add_argument("--formats", default="cube,vti", help=",".join(WF.VOLUME_FORMATS))
+    cu.add_argument("-o", "--out", default=None, help="output stem")
+    pt = sub.add_parser("points", help="properties at points from a wave-function file")
+    pt.add_argument("wavefunction"); pt.add_argument("--at", required=True, help="x,y,z;x,y,z (A) or a file of x y z")
+    pt.add_argument("--props", default="rho,grad,lap,G,K,V,H,elf", help=hp)
+    pt.add_argument("--json", default=None)
     a = ap.parse_args(argv)
     from catrina import planeio
+    if a.cmd in ("plane", "cube", "points"):
+        return _from_wavefunction(a, WF)
     if a.cmd == "calc":
         files = dict(x.split("=", 1) for x in a.vars)
         kinds = {k: _load_any(p) for k, p in files.items()}
@@ -382,13 +465,29 @@ def main(argv=None):
                 print(planeio.save_cube_csv(obj, stem if stem.endswith(".csv") else stem + ".csv"))
             elif a.to == "npz":
                 print(planeio.save_cube_npz(obj, stem if stem.endswith(".npz") else stem + ".npz"))
+            elif a.to in ("vti", "dx", "xsf"):
+                from catrina import wfn_fields as WF2
+                st = stem[:-len(a.to) - 1] if stem.endswith("." + a.to) else stem
+                nm = (a.prop or "value")
+                if a.to == "vti":
+                    print(WF2.write_vti(st + ".vti", o, axes, {nm: V}))
+                elif a.to == "dx":
+                    print(WF2.write_dx(st + ".dx", o, axes, V, nm))
+                else:
+                    ats = [(int(t[0]), tuple(t[-3:])) for t in atoms] if len(atoms) else []
+                    ats = [(_sym(z), r) for z, r in ats]
+                    print(WF2.write_xsf(st + ".xsf", o, axes, {nm: V}, ats))
             else:
-                raise SystemExit("a cube converts to vtk, csv or npz")
+                raise SystemExit("a cube converts to vtk, vti, dx, xsf, csv or npz")
         else:
             prop = a.prop or next(iter(obj["grids"]))
             G = obj["grids"]
             vec = ("J_u", "J_v", "J_n") if all(k in G for k in ("J_u", "J_v", "J_n")) else None
+            if a.to in ("vti", "dx", "xsf"):
+                raise SystemExit("a plane converts to vtk, vts, csv, cube, dat or npz")
+            from catrina import wfn_fields as WF2
             fn = {"vtk": lambda: save_plane_vtk(obj, stem + ".vtk", vectors=vec),
+                  "vts": lambda: WF2.write_vts_plane(stem + ".vts", obj),
                   "csv": lambda: planeio.save_csv(obj, stem + ".csv"),
                   "dat": lambda: planeio.save_dat(obj, stem + ".dat", prop),
                   "cube": lambda: planeio.save_cube(obj, stem + ".cube", prop, obj.get("atoms_cube") or []),

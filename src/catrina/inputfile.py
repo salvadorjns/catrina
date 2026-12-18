@@ -65,7 +65,9 @@ FLAGS = {"recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--reco
          "point-nucleus": "--point-nucleus", "freezethaw": "--freeze-thaw",
          "currentdensity": "--current-density", "gimic": "--current-density", "bondanalysis": "--bond-analysis",
          "aimproperties": "--aim-properties", "aimall": "--aim-all", "aimehrenfest": "--aim-ehrenfest",
-         "aimfeynman": "--aim-feynman", "aimias": "--aim-ias", "aimids": "--aim-ids"}
+         "aimfeynman": "--aim-feynman", "aimias": "--aim-ias", "aimids": "--aim-ids",
+         "magnetizability": "--magnetizability", "chi": "--magnetizability", "wfx": "--wfx", "aim-wfx": "--wfx",
+         "wfn": "--wfx", "noscf": "--no-scf", "no-scf": "--no-scf"}
 FLAG_VALUES = {"selfenergy": ("--self-energy", "fg"), "fgse": ("--self-energy", "fg"), "pzse": ("--self-energy", "pz"),
                "fermi": ("--nucleus", "fermi"), "gaunt": ("--interaction", "gaunt"),
                "breit": ("--interaction", "breit"), "iqa": ("--iqa", "qtaim"), "sp": None, "energy": None,
@@ -90,7 +92,7 @@ SOLV_MODEL = {"cpcm": "C-PCM", "cosmo": "COSMO", "pcm": "IEF-PCM", "iefpcm": "IE
               "ssvpe": "SS(V)PE"}
 TD_RE = re.compile(r"^(td|tddft|cis|tda)\((?:nroots=)?(\d+)\)$")
 KNOWN_BLOCKS = ("benchmark", "orca", "gaussian", "corr", "mdci", "casscf", "nucleus", "rel", "pal", "maxcore", "resources", "cluster", "basis", "scf", "method", "tddft", "freq", "eprnmr", "epr",
-                "elprop", "cpcm", "solvation", "fde", "embedding", "pointcharges", "aromaticity", "iqa", "md", "qtaim", "current", "bond",
+                "elprop", "cpcm", "solvation", "fde", "embedding", "pointcharges", "aromaticity", "iqa", "md", "qtaim", "current", "bond", "nics",
                 "options", "moinp", "output", "geom", "natorbs")
 
 
@@ -468,6 +470,8 @@ def resolve(steps, base: Path, name: str):
                 xc = t
             elif _is_basis(tok):
                 basis = tok
+            elif t in ("filebasis", "basisfromfile", "readbasis"):
+                basis = "file"
             else:
                 vocab = (list(METHOD_KEYS) + list(HAMILTONIAN_KEYS) + list(ERI_KEYS) + list(SCF_CONV) + list(FLAGS)
                          + list(FLAG_VALUES) + list(CORRELATED) + ["b3lyp", "pbe0", "cc-pvdz", "def2-svp"])
@@ -663,6 +667,13 @@ def resolve(steps, base: Path, name: str):
             for k, v in _kv(B.get(blk, [])):
                 if k in ("hyperfine", "nuclei"):
                     a += ["--hyperfine", v]
+                elif k in ("ssc", "spinspin", "jcoupling"):
+                    a += ["--ssc", "all" if v.strip().lower() in ("", "true", "yes", "on", "all")
+                          else ",".join(v.replace(",", " ").split())]
+                elif k in ("magnetizability", "chi") and _truthy(v):
+                    a.append("--magnetizability")
+                elif k == "nmr" and _truthy(v):
+                    a.append("--nmr")
                 elif k in ("gnuclear", "g_nuclear"):
                     a += ["--g-nuclear", v]
                 elif k == "gtensor" and _truthy(v):
@@ -691,6 +702,20 @@ def resolve(steps, base: Path, name: str):
                     a += [opt, v]
         if B.get("pointcharges"):
             a += ["--point-charges", _unq(B["pointcharges"][0])]
+        for k, v in _kv(B.get("nics", [])):
+            if k in ("ring", "points", "atoms", "point", "bond"):
+                kind = {"point": "points", "bond": "atoms"}.get(k, k)
+                nspec = f"{kind}:{v.replace(' ', '')}"
+                if "--nics" in a:
+                    j = a.index("--nics"); a[j + 1] += "|" + nspec
+                else:
+                    a += ["--nics", nspec]
+            elif k == "plane":
+                a += ["--nics-plane", v.strip()]
+            elif k in ("height", "size", "points_plane", "gridpoints"):
+                a += [{"height": "--nics-height", "size": "--nics-size"}.get(k, "--nics-points"), v]
+            else:
+                raise InputError(f"%nics: unknown key '{k}' (ring, points, atoms, plane, height, size, gridpoints)")
         for k, v in _kv(B.get("aromaticity", [])):
             a += {"ring": ["--aromaticity", v], "partition": ["--partition", v]}.get(k, [])
         for k, v in _kv(B.get("current", [])):
@@ -863,11 +888,30 @@ def _write_xyz(path, symbols, coords_A, title):
         f"{s:<3s} {x:16.10f} {y:16.10f} {z:16.10f}\n" for s, (x, y, z) in zip(symbols, coords_A)))
 
 
+def _file_basis_name(st, name):
+    """'! ... filebasis' with '* xyzfile C M file.wfx': the step runs on a copy of the wave-function file (the
+    basis and the starting orbitals come from it), named like the step."""
+    g = st.geometry
+    if getattr(st, "basis", "") != "file" or g.get("kind") != "file":
+        return None
+    from catrina import wavefunction_io as W
+    if not W.is_wavefunction_file(g["file"]):
+        raise InputError(f"step {st.number}: 'filebasis' needs a wave-function file (WFX, WFN, Molden, fchk, gbw, "
+                         f"...) in '* xyzfile', not {g['file']}")
+    return f"{name}_step{st.number}{W.suffix(g['file'])}"
+
+
 def geometry_file(st, prev_ck, base, name):
     """Write the geometry of a step as <name>_stepN.xyz; returns (path, charge, multiplicity)."""
     from catrina import molecule as M
     g = st.geometry
     xyz = base / f"{name}_step{st.number}.xyz"
+    fb = _file_basis_name(st, name)
+    if fb:
+        import shutil
+        src = Path(g["file"]) if Path(g["file"]).is_absolute() else base / g["file"]
+        if src.resolve() != (base / fb).resolve():
+            shutil.copyfile(src, base / fb)
     if g["kind"] == "xyz":
         _write_xyz(xyz, [a[0] for a in g["atoms"]], [a[1:] for a in g["atoms"]], f"{name} step {st.number}")
         return xyz, g["charge"], g["mult"]
@@ -888,7 +932,7 @@ def commands(steps, base, name, nprocs=None, memory_mb=None, prev_ck_of=None):
     out = []
     methods = {st.number: st.method for st in steps}
     for st in steps:
-        xyz = f"{name}_step{st.number}.xyz"
+        xyz = _file_basis_name(st, name) or f"{name}_step{st.number}.xyz"
         g = st.geometry
         cm = ["--charge", str(g.get("charge", "<prev>")), "--multiplicity", str(g.get("mult", "<prev>"))]
         res = []

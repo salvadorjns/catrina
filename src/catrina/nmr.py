@@ -91,11 +91,14 @@ def vxc_giao_u(scf_obj, dms, block=4096):
     return vmat - vmat.transpose(0, 1, 3, 2)
 
 
-def shielding(scf_obj, result, gauge="giao", nuclei=None):
+def shielding(scf_obj, result, gauge="giao", nuclei=None, points=None):
+    """Shielding tensors (ppm) at the nuclei, or at arbitrary points (bohr; nucleus-independent chemical
+    shifts: NICS = -sigma at a point, Schleyer et al., J. Am. Chem. Soc. 118, 6317 (1996))."""
     mol = scf_obj.mol
     if scf_obj.kind != "r" or scf_obj.hamiltonian != "nr":
         raise NotImplementedError("NMR shielding: nonrelativistic closed-shell rhf/rks states")
     nuclei = range(mol.natm) if nuclei is None else nuclei
+    sites = [mol.atom_coord(n) for n in nuclei] if points is None else [np.asarray(p, float) for p in points]
     C, e, occ = np.asarray(result.mo_coeff), np.asarray(result.mo_energy), np.asarray(result.mo_occ)
     dm0 = np.asarray(result.dm)
     o, v = occ > 0, occ == 0
@@ -140,8 +143,9 @@ def shielding(scf_obj, result, gauge="giao", nuclei=None):
     from pyscf.data import nist
     ppm = nist.ALPHA ** 2 * 1e6
     out = []
-    for n in nuclei:
-        with mol.with_rinv_origin(mol.atom_coord(n)):
+    dm10 = np.array([C @ (2 * U[k]) @ Co.T for k in range(3)])
+    for site in sites:
+        with mol.with_rinv_origin(site):
             if gauge == "giao":
                 h11 = mol.intor("int1e_giao_a11part", comp=9)
             else:
@@ -152,11 +156,42 @@ def shielding(scf_obj, result, gauge="giao", nuclei=None):
             if gauge == "giao":
                 e11 = e11 + np.einsum("xij,ij->x", mol.intor("int1e_a01gp", comp=9), dm0).reshape(3, 3)
             h01i = mol.intor_asymmetric("int1e_prinvxp", 3)
-        dm10 = np.array([C @ (2 * U[k]) @ Co.T for k in range(3)])
         para = 2 * np.einsum("xji,yij->xy", dm10, h01i)
         out.append((e11 + para) * ppm)
     del unit
     return np.array(out)
+
+
+def nics_points(mol, spec):
+    """Points of --nics (bohr) with labels: 'ring:1,2,3,4,5,6@0,1' (ring centroid and points along the ring
+    normal at the given heights in Angstrom: NICS(0), NICS(1)), 'points:x,y,z;x,y,z' (Angstrom), or
+    'atoms:i,j' (midpoints of pairs, e.g. bond NICS). Returns [(label, point, normal or None)]."""
+    from catrina.currents import BOHR_A
+    out = []
+    for part in [x.strip() for x in str(spec).split("|") if x.strip()]:
+        kind, _, rest = part.partition(":")
+        kind = kind.lower()
+        if kind == "ring":
+            idx, _, h = rest.partition("@")
+            at = [int(x) - 1 for x in idx.split(",")]
+            X = np.array([mol.atom_coord(i) for i in at])
+            c = X.mean(axis=0)
+            _, _, vt = np.linalg.svd(X - c)
+            nrm = vt[-1] / np.linalg.norm(vt[-1])
+            for hh in [float(x) for x in (h.split(",") if h else ["0", "1"])]:
+                out.append((f"NICS({hh:g}) ring {idx}", c + nrm * hh / BOHR_A, nrm))
+        elif kind == "points":
+            for k, xyz in enumerate(rest.split(";")):
+                out.append((f"point {k + 1}", np.array([float(v) for v in xyz.split(",")]) / BOHR_A, None))
+        elif kind == "atoms":
+            ij = [int(x) - 1 for x in rest.split(",")]
+            if len(ij) % 2:
+                raise ValueError(f"--nics atoms:{rest}: pairs of atoms (bond midpoints); for a nucleus use --nmr")
+            for a_, b_ in zip(ij[::2], ij[1::2]):
+                out.append((f"midpoint {a_ + 1}-{b_ + 1}", 0.5 * (mol.atom_coord(a_) + mol.atom_coord(b_)), None))
+        else:
+            raise ValueError(f"--nics: '{part}' (ring:i,j,k@h1,h2 | points:x,y,z;... | atoms:i,j)")
+    return out
 
 
 def isotropic(tensors):

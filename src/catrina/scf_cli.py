@@ -26,8 +26,87 @@ def build(args):
     m = cmol.load(args.structure, charge=args.charge, multiplicity=args.multiplicity)
     if args.nuclear_mass_numbers:
         mass = _mass_numbers(args.nuclear_mass_numbers, list(m.symbols))
+    if str(args.basis).strip().lower() in ("file", "from-file", "wavefunction"):
+        return (m,) + _file_basis_molecule(args, m, mass)
     mol, bprov, nuc = build_pyscf_molecule(m, args.basis, finite_nucleus=not args.point_nucleus, mass_overrides=mass)
     return m, mol, bprov, nuc
+
+
+def _file_basis_molecule(args, m, mass=None):
+    """--basis file: the basis set (exponents, contractions, spherical or Cartesian functions) of the wave-function
+    file given as the structure (WFX, WFN, Molden, fchk, gbw, ...), so the file's orbitals are reproduced exactly."""
+    from catrina import wavefunction_io as W
+    from catrina import nuclear
+    if str(args.structure).startswith("smiles:") or not W.is_wavefunction_file(args.structure):
+        raise SystemExit("--basis file needs a wave-function file (WFX, WFN, Molden, fchk, gbw, ...) as the structure")
+    wf = W.wavefunction(args.structure)
+    mol = wf.mol.copy()
+    mol.charge = int(m.charge)
+    mol.spin = int(m.spin)
+    mol.verbose = 0
+    if not args.point_nucleus:
+        mol.nucmod = {mol.atom_symbol(i): "G" for i in range(mol.natm)}
+    mol.build(False, False)
+    nuc = None
+    if not args.point_nucleus:
+        ov = dict(m.mass_numbers or {})
+        ov.update(mass or {})
+        nuc = nuclear.apply_to_mole(mol, ov)
+    args._file_wavefunction = wf
+    bprov = {"source": f"basis of {Path(args.structure).name} ({wf.raw.program} {wf.raw.fmt})",
+             "functions": int(mol.nao_nr()), "cartesian": bool(mol.cart),
+             "primitive_shells": int(mol.nbas)}
+    return mol, bprov, nuc
+
+
+def _file_result(args, mol, log):
+    """--no-scf: the orbitals of the wave-function file as the result (density analyses without an SCF)."""
+    from catrina.scf_native import SCFResult
+    wf = getattr(args, "_file_wavefunction", None)
+    if wf is None:
+        raise SystemExit("--no-scf needs --basis file and a wave-function file as the structure")
+    unr = len(wf.C) == 2
+    C = np.array(wf.C) if unr else np.asarray(wf.C[0])
+    occ = np.array(wf.occ) if unr else np.asarray(wf.occ[0])
+    ene = np.array([e if e is not None else np.zeros(len(o)) for e, o in zip(wf.energies, wf.occ)])
+    ene = ene if unr else ene[0]
+    if unr:
+        dm = np.array([(c * o) @ c.T for c, o in zip(C, occ)])
+    else:
+        dm = (C * occ) @ C.T
+    S = mol.intor("int1e_ovlp")
+    ne = float(np.einsum("ij,ji->", dm.sum(0) if dm.ndim == 3 else dm, S))
+    e_file = getattr(wf.raw, "energy", None)
+    log(f"--no-scf: orbitals of {Path(args.structure).name} used as they are ({wf.raw.program} {wf.raw.fmt}, "
+        f"{'unrestricted' if unr else 'restricted'}; {ne:.6f} electrons in the overlap metric"
+        + (f"; file energy {e_file:.10f} Eh" if e_file is not None else "") + ")")
+    return SCFResult(method=args.method, hamiltonian=args.hamiltonian, xc=args.xc, two_electron={"source": "file"},
+                     converged=True, iterations=0, e_tot=float(e_file or 0.0), e_nuc=float(mol.energy_nuc()),
+                     e_one=0.0, e_coul=0.0, e_exch=0.0, e_xc=0.0, mo_energy=ene, mo_coeff=C, mo_occ=occ, dm=dm,
+                     history=[])
+
+
+def _export_wavefunction(args, mol, r, outdir, stem, log):
+    """--wfx: the SCF orbitals as AIMAll WFX and AIMPAC WFN files (AIMAll, Multiwfn, Critic2, NCIPLOT, ...)."""
+    from catrina import wfn_fields as WF
+    C, occ, e = np.asarray(r.mo_coeff), np.asarray(r.mo_occ), np.asarray(r.mo_energy)
+    if C.ndim == 3:
+        C, occ, e = list(C), list(occ), list(e)
+    else:
+        C, occ, e = [C], [occ], [e]
+    title = f"CATRINA {args.method.upper()}/{args.basis} {args.hamiltonian}"
+    out = {}
+    out["wfx"] = WF.write_wfx(outdir / f"{stem}.wfx", mol, C, occ, e, r.e_tot, title)
+    try:
+        out["wfn"] = WF.write_wfn(outdir / f"{stem}.wfn", mol, C, occ, e, r.e_tot, title)
+    except ValueError as exc:
+        out["wfn"] = {"skipped": str(exc)}
+    log(f"wave function written: {outdir / (stem + '.wfx')} ({out['wfx']['primitives']} primitives)"
+        + (f", {outdir / (stem + '.wfn')}" if "file" in out["wfn"] else f"; WFN skipped: {out['wfn']['skipped']}"))
+    if args.hamiltonian != "nr":
+        log("  (scalar-relativistic orbitals in the nonrelativistic WFX layout: densities are exact, picture-change "
+            "effects on properties are not included)")
+    return out
 
 
 def _mass_numbers(spec, symbols):
@@ -281,6 +360,133 @@ def _geometry_full(args, mol, log):
         res["energy_evaluations"] = srf.calls
         srf.cleanup()
     return res
+
+
+def _pyscf_mf(args, mol, s, r):
+    """A PySCF mean-field object carrying CATRINA's converged orbitals (for pyscf.prop modules)."""
+    from pyscf import dft, scf as pscf
+    ks = args.method in ("rks", "uks")
+    unr = args.method in ("uhf", "uks")
+    if ks:
+        mf = (dft.UKS if unr else dft.RKS)(mol)
+        mf.xc = args.xc
+        mf.grids.level = args.grid_level
+    else:
+        mf = (pscf.UHF if unr else pscf.RHF)(mol)
+    mf.verbose = 0
+    mf.mo_coeff, mf.mo_occ, mf.mo_energy = np.asarray(r.mo_coeff), np.asarray(r.mo_occ), np.asarray(r.mo_energy)
+    mf.e_tot, mf.converged = float(r.e_tot), True
+    return mf
+
+
+def _magnetic(args, mol, ctx, log):
+    """NICS at points and on planes (induced magnetic field), magnetizability, spin-spin couplings and
+    nonrelativistic hyperfine tensors."""
+    import warnings
+    warnings.filterwarnings("ignore", message=r"Module .* (under testing|not fully tested)")
+    from catrina import nmr
+    from catrina.currents import BOHR_A
+    s, r = ctx["scf"], ctx["result"]
+    out = {}
+    if args.nics:
+        pts = nmr.nics_points(mol, args.nics)
+        T = nmr.shielding(s, r, points=[p for _, p, _ in pts])
+        rows = []
+        for (lab, pnt, nrm), t in zip(pts, T):
+            row = {"label": lab, "point_angstrom": (pnt * BOHR_A).tolist(), "NICS_iso_ppm": float(-np.trace(t) / 3),
+                   "shielding_tensor_ppm": t.tolist()}
+            if nrm is not None:
+                row["NICS_zz_ppm"] = float(-nrm @ t @ nrm)
+            rows.append(row)
+            log(f"NICS {lab}: iso {row['NICS_iso_ppm']:+.3f} ppm" + (f", zz {row['NICS_zz_ppm']:+.3f} ppm"
+                                                                     if "NICS_zz_ppm" in row else ""))
+        out["nics"] = rows
+    if args.nics_plane:
+        from catrina import currents as CU, planeio, fieldops
+        o, e1, e2, n = CU.plane_frame(mol, args.nics_plane)
+        o = o + args.nics_height / BOHR_A * n
+        half, npts = args.nics_size / BOHR_A, int(args.nics_points)
+        g = np.linspace(-half, half, npts)
+        S_, T_ = np.meshgrid(g, g, indexing="xy")
+        P = o[None, :] + S_.reshape(-1)[:, None] * e1 + T_.reshape(-1)[:, None] * e2
+        log(f"NICS plane: {npts} x {npts} points, {2 * args.nics_size:g} A wide, {args.nics_height:g} A from the plane")
+        sig = nmr.shielding(s, r, points=list(P))
+        iso = (-np.einsum("pii->p", sig) / 3).reshape(S_.shape)
+        zz = (-np.einsum("i,pij,j->p", n, sig, n)).reshape(S_.shape)
+        pm = {"definition": f"NICS (induced magnetic field for B along the normal), {args.nics_height:g} A",
+              "spec": args.nics_plane, "origin_bohr": o.tolist(), "u": e1.tolist(), "v": e2.tolist(),
+              "normal": n.tolist(), "x_bohr": g.tolist(), "y_bohr": g.tolist(),
+              "grids": {"NICS_iso": iso, "NICS_zz": zz, "B_ind_z": zz},
+              "units": {"NICS_iso": "ppm", "NICS_zz": "ppm", "B_ind_z": "ppm of B_ext"}, "annotations": {}}
+        od, nm_ = _outdir_name(args)
+        stem = od / f"{nm_}_{args.method}_nics"
+        X = mol.atom_coords()
+        atoms3 = [(mol.atom_pure_symbol(i), tuple(X[i])) for i in range(mol.natm)]
+        planeio.save_npz(pm, f"{stem}.cplane.npz", molecule=nm_, atoms=[[a_, list(x)] for a_, x in atoms3])
+        planeio.save_csv(pm, f"{stem}.csv")
+        fieldops.save_plane_vtk(pm, f"{stem}.vtk", atoms=atoms3)
+        out["nics_plane"] = {"file": f"{stem}.cplane.npz", "csv": f"{stem}.csv", "vtk": f"{stem}.vtk",
+                             "NICS_zz_min_ppm": float(zz.min()), "NICS_zz_max_ppm": float(zz.max())}
+        log(f"NICS_zz on the plane: {zz.min():+.2f} to {zz.max():+.2f} ppm -> {stem}.cplane.npz/.vtk/.csv")
+    if args.magnetizability:
+        from pyscf.prop import magnetizability
+        if args.method not in ("rhf", "rks") or args.hamiltonian != "nr":
+            raise SystemExit("--magnetizability: nonrelativistic rhf/rks states (PySCF's GIAO magnetizability)")
+        mf = _pyscf_mf(args, mol, s, r)
+        chi = np.asarray((magnetizability.RHF if args.method == "rhf" else magnetizability.RKS)(mf).kernel())
+        out["magnetizability_au"] = {"tensor": chi.tolist(), "isotropic": float(np.trace(chi) / 3),
+                                     "units": "au (e^2 a0^2 / m_e); 1 au = 78.9104e-30 J/T^2", "gauge": "GIAO"}
+        log(f"magnetizability (GIAO): isotropic {np.trace(chi) / 3:.6f} au = {np.trace(chi) / 3 * 78.9104:.4f}e-30 J/T^2")
+    if args.ssc:
+        from pyscf.prop import ssc
+        if args.method not in ("rhf", "uhf") or args.hamiltonian != "nr":
+            raise SystemExit("--ssc: nonrelativistic rhf/uhf states (PySCF: FC, SD, PSO, DSO terms)")
+        mf = _pyscf_mf(args, mol, s, r)
+        obj = (ssc.RHF if args.method == "rhf" else ssc.UHF)(mf)
+        pairs = None
+        if args.ssc not in ("all", "1"):
+            ij = [int(x) - 1 for x in args.ssc.split(",")]
+            pairs = list(zip(ij[::2], ij[1::2]))
+            obj.nuc_pair = pairs
+        obj.with_fc = True
+        obj.with_fcsd = True
+        e11 = np.asarray(obj.kernel())
+        from pyscf.data import nist
+        from pyscf.data.gyro import get_nuc_g_factor
+        unit = nist.HARTREE2J / nist.PLANCK * (.5 * nist.E_MASS / nist.PROTON_MASS) ** 2   # au -> Hz (K)
+        gyro = []
+        for i in range(mol.natm):     # most abundant magnetic isotope (e.g. 17O, 13C)
+            try:
+                gyro.append(float(get_nuc_g_factor(mol.atom_pure_symbol(i))))
+            except Exception:
+                gyro.append(0.0)
+        pairs = obj.nuc_pair
+        rows = []
+        for (i, j), t in zip(pairs, e11):
+            Jt = unit * gyro[i] * gyro[j] * t
+            iso = float(np.trace(Jt) / 3)
+            rows.append({"pair": f"{mol.atom_pure_symbol(i)}{i + 1}-{mol.atom_pure_symbol(j)}{j + 1}",
+                         "J_iso_Hz": iso, "K_iso_au": float(np.trace(t) / 3), "tensor_Hz": Jt.tolist(),
+                         "g_factors": [float(gyro[i]), float(gyro[j])]})
+            log(f"spin-spin coupling J({rows[-1]['pair']}) = {iso:.3f} Hz  (FC+SD+PSO+DSO)")
+        out["spin_spin_couplings"] = {"pairs": rows, "note": "isotopes of PySCF's nuclear g-factors (most "
+                                      "abundant magnetic isotope)"}
+    if args.hyperfine and args.method in ("uhf", "uks"):
+        from pyscf.prop import hfc
+        if args.hamiltonian != "nr":
+            raise SystemExit("--hyperfine with uhf/uks: nonrelativistic (four-component: --method dhf)")
+        mf = _pyscf_mf(args, mol, s, r)
+        A = np.asarray((hfc.uhf.HFC if args.method == "uhf" else hfc.uks.HFC)(mf).kernel())
+        atoms = [int(x) - 1 for x in args.hyperfine.split(",")]
+        out["hyperfine_nr"] = {}
+        for a_ in atoms:
+            t = A[a_]
+            w = np.linalg.eigvalsh(0.5 * (t + t.T))
+            out["hyperfine_nr"][f"{mol.atom_pure_symbol(a_)}{a_ + 1}"] = {
+                "A_MHz": t.tolist(), "principal_MHz": w.tolist(), "isotropic_MHz": float(np.trace(t) / 3)}
+            log(f"hyperfine {mol.atom_pure_symbol(a_)}{a_ + 1} (UHF/UKS): A_iso = {np.trace(t) / 3:.3f} MHz, "
+                f"principal " + ", ".join(f"{x:.3f}" for x in w) + " MHz")
+    return out
 
 
 def _current_density(args, mol, ctx, log):
@@ -683,7 +889,13 @@ def build_parser():
                    "of another program (Gaussian .fchk/.chk/.log/.gjf, GAMESS .log/.dat/.inp, ORCA .gbw/.out/.inp, "
                    "Molden, .wfx/.wfn, Psi4/NWChem/Molpro/Q-Chem/Dalton/Molcas outputs): its geometry, charge and "
                    "multiplicity are used, and its orbitals as the starting guess (see --guess-from)")
-    p.add_argument("--basis", default="cc-pVDZ", help="basis specification, e.g. 'cc-pVDZ; Au=dyall-v2z'")
+    p.add_argument("--basis", default="cc-pVDZ", help="basis specification, e.g. 'cc-pVDZ; Au=dyall-v2z'; 'file': the "
+                                                         "basis of the wave-function file given as the structure")
+    p.add_argument("--no-scf", action="store_true",
+                   help="with --basis file: use the file's orbitals as they are (density analyses, export); response "
+                        "and correlation options still converge the SCF from the file density")
+    p.add_argument("--wfx", action="store_true",
+                   help="write the SCF wave function as AIMAll .wfx and AIMPAC .wfn files (rhf/uhf/rks/uks)")
     p.add_argument("--charge", type=int, default=None,
                    help='total molecular charge (default: from the file, else 0)')
     p.add_argument("--guess-from", default="auto",
@@ -741,6 +953,18 @@ def build_parser():
     p.add_argument("--current-density", action="store_true",
                    help="magnetically induced current density (GIAO, GIMIC-type; closed-shell nonrelativistic rhf/rks): "
                         "streamlines and modulus in a plane, an animation of the current flow, ring-current strengths")
+    p.add_argument("--nics", default="", metavar="SPEC",
+                   help="nucleus-independent chemical shifts (GIAO, rhf/rks): 'ring:1,2,3,4,5,6@0,1' (ring centre and "
+                        "1 A above), 'points:x,y,z;...' (A), 'atoms:i,j' (bond midpoint); several separated by |")
+    p.add_argument("--nics-plane", default="", metavar="SPEC",
+                   help="NICS_iso and NICS_zz (= induced magnetic field for B along the normal) on a plane: "
+                        "atoms:i,j,k | points:... | vectors:...; writes .cplane.npz, .csv and .vtk")
+    p.add_argument("--nics-height", type=float, default=1.0, help="distance (A) of the NICS plane from the plane")
+    p.add_argument("--nics-size", type=float, default=5.0, help="half width (A) of the NICS plane")
+    p.add_argument("--nics-points", type=int, default=41, help="points per side of the NICS plane")
+    p.add_argument("--magnetizability", action="store_true", help="GIAO magnetizability tensor (rhf/rks, PySCF)")
+    p.add_argument("--ssc", default="", metavar="PAIRS",
+                   help="NMR spin-spin coupling constants J (Hz): 'all' or atom pairs '1,2,1,3' (rhf/uhf, PySCF)")
     p.add_argument("--current-field", default="", metavar="X,Y,Z",
                    help="direction of the magnetic field (default: normal of the best plane through the molecule)")
     p.add_argument("--current-plane", default="", metavar="SPEC",
@@ -881,8 +1105,8 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.fde and args.method not in ("rhf", "uhf", "rks", "uks"):
         p.error("--fde: rhf/uhf/rks/uks subsystems")
-    if args.hyperfine and args.method not in ("dhf", "dks"):
-        p.error("--hyperfine: four-component dhf/dks states")
+    if args.hyperfine and args.method not in ("dhf", "dks", "uhf", "uks"):
+        p.error("--hyperfine: four-component dhf/dks or nonrelativistic uhf/uks states")
     if args.gtensor and args.method not in ("dhf", "dks"):
         p.error("--gtensor: four-component dhf/dks states (spin-orbit coupling to all orders)")
     if args.method in ("rks", "uks", "gks", "dks") and not args.xc:
@@ -1132,7 +1356,21 @@ def _run(args, p, ctx):
             log(f"double hybrid {args._double_hybrid.upper()}: SCF with {args.xc}, then the scaled MP2 part")
         s = NativeSCF(mol, args.method, args.hamiltonian, args.xc, args.eri, args.cd_tau, args.auxbasis,
                       args.grid_level, args.conv, args.max_iter, log=log, nuclear_model=nmodel, environment=env)
-        r = s.kernel(dm0=_guess(args, mol, log))
+        if getattr(args, "no_scf", False):
+            needs = [o for o in ("nmr", "current_density", "nics", "nics_plane", "magnetizability", "ssc", "hyperfine",
+                                 "excited", "polarizability", "correlation", "optimize", "frequencies")
+                     if getattr(args, o, None)]
+            if needs:
+                log(f"--no-scf ignored: {', '.join('--' + n.replace('_', '-') for n in needs)} need the Fock operator "
+                    f"and the response of the orbitals; CATRINA converges the SCF in the basis of the file starting "
+                    f"from its density and computes them (GIAO response included)")
+                r = s.kernel(dm0=_guess(args, mol, log))
+            else:
+                r = _file_result(args, mol, log)
+        else:
+            r = s.kernel(dm0=_guess(args, mol, log))
+        if getattr(args, "_file_wavefunction", None) is not None and r.iterations:
+            log(f"SCF in the basis of {Path(args.structure).name}: {r.iterations} cycles from the file density")
         ctx["result"], ctx["scf"] = r, s
         out = {**r.summary(), "orbital_energies": np.asarray(r.mo_energy).tolist(), "history": r.history}
         if getattr(r, "convergence_note", ""):
@@ -1167,6 +1405,9 @@ def _run(args, p, ctx):
             out["nmr_shielding_ppm"] = {"tensors": t.tolist(), "isotropic": isotropic(t).tolist(), "gauge": "GIAO"}
             for i, v in enumerate(isotropic(t)):
                 log(f"NMR shielding {mol.atom_pure_symbol(i)}{i + 1}: {v:.3f} ppm")
+        if args.nics or args.nics_plane or args.magnetizability or args.ssc or (
+                args.hyperfine and args.method in ("uhf", "uks")):
+            out.update(_magnetic(args, mol, ctx, log))
         if args.ibo:
             from catrina import orbital_analysis as oa
             Cocc = np.asarray(r.mo_coeff)
@@ -1216,6 +1457,9 @@ def _run(args, p, ctx):
                 else:
                     molden.orbital_coeff(mol, fh, r.mo_coeff, ene=r.mo_energy, occ=r.mo_occ)
             out["molden"] = str(mf_path)
+            if getattr(args, "wfx", False):
+                out["wavefunction_export"] = _export_wavefunction(args, mol, r, outdir, Path(args.structure).stem
+                                                                  + f"_{args.method}", log)
     if pert is not None:
         out["e_tot"] += pert.energy_classical()
         out["external_perturbation"] = {"field_au": pert.field.tolist(), "point_charges": len(pert.charges),

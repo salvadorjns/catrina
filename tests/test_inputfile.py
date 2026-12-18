@@ -157,7 +157,7 @@ def test_check_mode_and_custom_basis_job(tmp_path):
     ("! HF sto-3g CASSCF(2,2)", ["--correlation", "casscf", "--cas", "2,2"]),
     ("! HF sto-3g NEVPT2(2,2)", ["--correlation", "nevpt2", "--cas", "2,2"]),
     ("! DHF sto-3g DCG Fermi QED FCI", ["--method", "dhf", "--interaction", "gaunt", "--nucleus", "fermi",
-                                        "--uehling", "--correlation", "fci"]),
+                                        "--qed", "--correlation", "fci"]),
     ("! HF X2C sto-3g CCSD Recoil", ["--method", "ghf", "--hamiltonian", "x2c1e", "--recoil", "--correlation"]),
     ("! HF cc-pVDZ Decontract", ["cc-pVDZ:unc"]),
 ])
@@ -240,3 +240,22 @@ def test_external_orca_step_runs_and_next_step_reads_its_geometry(tmp_path):
     x2 = (tmp_path / "h2_step2.xyz").read_text()
     assert "0.7414" in x2                                       # step 2 used the geometry ORCA wrote
     assert "correlation" in json.loads((tmp_path / "h2_step2_rhf_scf.json").read_text())
+
+
+def test_magnetic_and_wavefunction_file_keywords(tmp_path):
+    """'! ... filebasis Magnetizability WFX', %nics and %eprnmr ssc; the step runs on a copy of the WFX file."""
+    from catrina import inputfile as I
+    (tmp_path / "w.wfx").write_text("placeholder")
+    txt = ("! RHF filebasis NMR Magnetizability WFX\n%nics\n ring 1,2,3@0,1\n atoms 1,2\n plane atoms:1,2,3\n"
+           " height 1.0\nend\n%eprnmr\n ssc 1,2\nend\n* xyzfile 0 1 w.wfx\n")
+    steps = I.parse(txt)
+    I.resolve(steps, tmp_path, "w")
+    a = steps[0].scf_args
+    assert a[a.index("--basis") + 1] == "file"
+    for x in ("--magnetizability", "--wfx", "--nmr"):
+        assert x in a
+    assert a[a.index("--nics") + 1] == "ring:1,2,3@0,1|atoms:1,2"
+    assert a[a.index("--nics-plane") + 1] == "atoms:1,2,3" and a[a.index("--nics-height") + 1] == "1.0"
+    assert a[a.index("--ssc") + 1] == "1,2"
+    cmd = I.commands(steps, tmp_path, "w")[0][0]
+    assert cmd[1] == "w_step1.wfx"

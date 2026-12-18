@@ -25,6 +25,8 @@ CHARGES = "Point charges (*.pc *.txt *.dat)"
 CAMPAIGN = "Campaign files (*.json *.yaml *.yml)"
 QTAIM_INPUTS = STRUCTURES
 FIGURES = "Figures (*.pdf *.png *.svg)"
+WAVEFUNCTIONS = ("Wave functions (*.wfx *.wfn *.molden *.molden.input *.fchk *.fch *.gbw *.dat *.log *.out *.json "
+                 "*.cchk)")
 
 METHODS = ("rhf", "uhf", "ghf", "rks", "uks", "gks", "dhf", "dks")
 HAMILTONIANS = ("nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora", "zora-so")
@@ -136,7 +138,8 @@ CALCS: list[Calc] = [
              Field("--eri", "choice", "Two-electron integrals", "exact", choices=("exact", "cd", "df"),
                    help="exact four-index, cd = Cholesky decomposition, df = density fitting"),
              Field("--grid-level", "int", "DFT grid level (0–9)", 3, omit_if=3), CONV,
-             Field("--max-iter", "int", "Maximum SCF iterations", 100, omit_if=100)),
+             Field("--max-iter", "int", "Maximum SCF iterations", 100, omit_if=100),
+             Field("--wfx", "bool", "Also write WFX/WFN (AIMAll, Multiwfn)", False)),
          example="rks-b3lyp", outputs="<name>_<method>_scf.json and .log, molden file of the orbitals"),
     Calc("scf-smiles", "scf", "From a SMILES string",
          "Builds a 3D structure from SMILES (RDKit) and runs the SCF on it — no file needed.",
@@ -281,6 +284,38 @@ CALCS: list[Calc] = [
              Field("--no-current-animation", "bool", "No flow animation", False)),
          fixed=("--current-density",), example="current-benzene", slow=True,
          outputs="_current.png, _current_flow.gif, _current_plane.npz and ring currents in the JSON"),
+    Calc("props-magnetic", "props", "Magnetic properties: NICS, magnetizability, J couplings",
+         "Nucleus-independent chemical shifts at ring centres, bond midpoints or any point, NICS_zz maps (the "
+         "induced magnetic field) on a plane, the GIAO magnetizability tensor, NMR spin–spin coupling constants "
+         "(FC + SD + PSO + DSO) and nonrelativistic hyperfine tensors (uhf/uks).",
+         "catrina-scf", scf_kit("rhf", "6-31G*", ("rhf", "rks", "uhf", "uks")) + (
+             Field("--nmr", "bool", "Nuclear shieldings too", True),
+             Field("--nics", "text", "NICS points (ring:1,2,3,4,5,6@0,1 | atoms:i,j | points:x,y,z;…)", "",
+                   help="several separated by |; ring:… gives NICS(0) and NICS(1) with NICS_zz along the ring normal"),
+             Field("--nics-plane", "text", "NICS map plane (atoms:1,2,3 | points:… | vectors:…; empty = none)", ""),
+             Field("--nics-height", "float", "Map distance from the plane (Å)", 1.0),
+             Field("--nics-size", "float", "Half width of the map (Å)", 5.0),
+             Field("--nics-points", "int", "Points per side of the map", 41),
+             Field("--magnetizability", "bool", "Magnetizability tensor (rhf/rks)", False),
+             Field("--ssc", "text", "Spin–spin couplings J (all | pairs 1,2,1,3; empty = none)", "",
+                   help="rhf/uhf; isotopes: the most abundant magnetic one of each element (¹H, ¹³C, ¹⁷O, ...)"),
+             Field("--hyperfine", "text", "Hyperfine tensors of atoms (uhf/uks; 1,2,…)", "")),
+         example="nics-benzene",
+         outputs="NICS table and _nics.cplane.npz/.vtk/.csv map, χ (au and 10⁻³⁰ J/T²), J (Hz), A (MHz) in the JSON"),
+    Calc("props-from-wfx", "props", "Magnetic response from a WFX / WFN / Molden file",
+         "Starts from the wave function of another program (AIMAll WFX/WFN, Molden, fchk, gbw): the basis of the "
+         "file is used as it is, the SCF converges from the file's density, and CATRINA computes the GIAO response "
+         "the file does not contain — shieldings, NICS, induced currents — and can write the result as WFX/WFN.",
+         "catrina-scf", (Field("structure", "file", "Wave-function file", required=True, filter=WAVEFUNCTIONS),
+                         method("rhf", ("rhf", "rks", "uhf", "uks")), XC, CHARGE, MULT,
+                         Field("--nmr", "bool", "NMR shieldings (GIAO)", True),
+                         Field("--nics", "text", "NICS points (ring:… | atoms:i,j | points:…)", ""),
+                         Field("--nics-plane", "text", "NICS map plane (empty = none)", ""),
+                         Field("--current-density", "bool", "Induced current density map", False),
+                         Field("--current-plane", "text", "Current plane (empty = molecule)", ""),
+                         Field("--wfx", "bool", "Write the converged wave function as WFX/WFN", True)),
+         fixed=("--basis", "file"), example="wfx-nmr-water",
+         outputs="shieldings, NICS, current maps; _rhf.wfx/.wfn for AIMAll or Multiwfn"),
     Calc("props-pauli", "props", "Pauli relativistic corrections",
          "First-order mass–velocity and Darwin corrections of a nonrelativistic SCF.",
          "catrina-scf", scf_kit("rhf"), fixed=("--pauli",), example="pauli", outputs="corrections in Eh"),
@@ -484,6 +519,31 @@ CALCS: list[Calc] = [
                           Field("--shape", "choice", "Line shape", "gaussian", choices=("gaussian", "lorentzian")),
                           Field("--out", "save", "Figure file", "figure.pdf", required=True, filter=FIGURES)),
          example="plot-uvvis", outputs="PDF/PNG/SVG figure with provenance metadata"),
+    Calc("tool-wfn-plane", "tools", "Plane maps from a wave-function file",
+         "As AIMAll does from a WFX: ρ, ∇ρ, ∇²ρ, G, K, V, H, ELF, LOL, RDG, sign(λ₂)ρ, IRI, ESP, spin density and "
+         "orbitals on any plane, from WFX, WFN, Molden, fchk, gbw or CATRINA files, exported for ParaView, VisIt, "
+         "Excel/Origin and CATRINA's Plot Studio.",
+         "catrina-field", (Field("subcommand", "choice", "Grid", "plane", choices=("plane",)),
+                           Field("wavefunction", "file", "Wave-function file", required=True, filter=WAVEFUNCTIONS),
+                           Field("--plane", "text", "Plane (atoms:1,2,3 | points:… | vectors:…; empty = molecule)", ""),
+                           Field("--props", "text", "Properties", "rho,lap,elf,H",
+                                 help="rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp,spin,mo:homo,mo:lumo,mo:N"),
+                           Field("--points", "int", "Points per side", 151),
+                           Field("--height", "float", "Shift along the normal (Å)", 0.0, omit_if=0.0),
+                           Field("--size", "text", "Half width (Å; empty = automatic)", ""),
+                           Field("--formats", "text", "Formats (npz,csv,vtk,vts,cube,dat)", "npz,csv,vtk,vts")),
+         example="wfx-plane-water", outputs="_plane.cplane.npz (Plot Studio), .vtk/.vts (ParaView), .csv, cubes"),
+    Calc("tool-wfn-cube", "tools", "3D grids from a wave-function file",
+         "Cubes of any density property or orbital of a WFX, WFN, Molden, fchk or gbw file, in the common volume "
+         "formats: Gaussian cube, VTK XML (.vti, ParaView), OpenDX (.dx: VMD, PyMOL, Chimera), XCrySDen (.xsf: "
+         "VESTA, Ovito) and NumPy.",
+         "catrina-field", (Field("subcommand", "choice", "Grid", "cube", choices=("cube",)),
+                           Field("wavefunction", "file", "Wave-function file", required=True, filter=WAVEFUNCTIONS),
+                           Field("--props", "text", "Properties", "rho,elf"),
+                           Field("--spacing", "float", "Grid step (bohr)", 0.2),
+                           Field("--margin", "float", "Space around the nuclei (bohr)", 4.0),
+                           Field("--formats", "text", "Formats (cube,vti,vtk,dx,xsf,npz)", "cube,vti")),
+         example="wfx-cube-water", outputs="cube/.vti/.dx/.xsf files of each property"),
     Calc("tool-cube", "tools", "Render a cube file (VTK)",
          "Isosurfaces, volume rendering or a cut plane of a cube file, as a high-resolution picture.",
          "catrina-view", (Field("--cube", "file", "Cube file", required=True, filter=CUBE, copy=False),

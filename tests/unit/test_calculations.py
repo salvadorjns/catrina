@@ -44,7 +44,8 @@ def test_scf_forms_build_commands_the_program_accepts(cid, tmp_path):
     vals = K.defaults(c)
     for f in c.fields:
         if f.kind == "file":
-            p = tmp_path / ("mol.xyz" if f.filter == K.STRUCTURES else "q.pc")
+            p = tmp_path / ("mol.xyz" if f.filter == K.STRUCTURES else "w.wfx" if f.filter == K.WAVEFUNCTIONS
+                            else "q.pc")
             p.write_text("1\n\nH 0 0 0\n")
             vals[f.key] = str(p)
     assert K.validate(c, vals) == []

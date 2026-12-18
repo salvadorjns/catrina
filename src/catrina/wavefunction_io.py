@@ -139,6 +139,9 @@ class Raw:
     scf_energy: float | None = None
     conventions: list = field(default_factory=list)     # candidate conventions, preferred first
     notes: list = field(default_factory=list)
+    # densities stored besides the orbitals (Gaussian fchk: 'Total CC Density', 'Spin MP2 Density', ...):
+    # name -> square matrix in the file's AO order
+    densities: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -611,6 +614,14 @@ def read_fchk(path) -> Raw | Geometry:
               ecp=any(k.startswith("ECP-") for k in data) or any(abs(q - z) > 1e-8 for q, z in zip(charges, Z)),
               title=title, conventions=_std_conventions(),
               scf_energy=float(data["SCF Energy"]) if "SCF Energy" in data else None)
+    nb = sum(len(sh.order) for sh in shells)
+    for k, v in data.items():
+        m = re.match(r"^(Total|Spin) (.+) Density$", k)
+        if m and isinstance(v, np.ndarray) and len(v) == nb * (nb + 1) // 2:
+            D = np.zeros((nb, nb))
+            D[np.tril_indices(nb)] = v
+            D = D + D.T - np.diag(np.diag(D))
+            raw.densities[f"{m.group(1).lower()}:{m.group(2)}"] = D
     return raw
 
 

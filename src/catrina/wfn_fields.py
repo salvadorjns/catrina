@@ -52,10 +52,42 @@ class WaveFunctionField:
         self.unrestricted = len(self.C) == 2
 
     @classmethod
-    def from_file(cls, path):
+    def from_file(cls, path, density="auto"):
+        """density: 'auto' (a correlated density stored in the file if there is one, e.g. the 'Total CC Density'
+        of a Gaussian fchk; else the orbitals), 'orbitals' (the orbitals and occupations of the file), or the name
+        of a stored density ('CC', 'MP2', 'CI', 'SCF', ...)."""
         from catrina import wavefunction_io as W
         wf = W.wavefunction(path)
-        return cls(wf.mol, wf.C, wf.occ, wf.energies, source=f"{wf.raw.program} {wf.raw.fmt} {Path(path).name}")
+        src = f"{wf.raw.program} {wf.raw.fmt} {Path(path).name}"
+        stored = {k.split(":", 1)[1]: k for k in getattr(wf.raw, "densities", {}) if k.startswith("total:")}
+        name = None
+        if density == "auto":
+            name = next((n for n in stored if n.upper() != "SCF"), None)
+        elif density not in ("orbitals", "scf-orbitals"):
+            name = next((n for n in stored if n.upper() == str(density).upper()), None)
+            if name is None:
+                raise ValueError(f"{Path(path).name}: no stored '{density}' density "
+                                 f"(found: {', '.join(stored) or 'none'})")
+        if name is None:
+            return cls(wf.mol, wf.C, wf.occ, wf.energies, source=src)
+        B = _file_to_pyscf(wf)
+        Dt = B @ wf.raw.densities[f"total:{name}"] @ B.T
+        Ds = wf.raw.densities.get(f"spin:{name}")
+        S = wf.mol.intor("int1e_ovlp")
+        if Ds is not None and np.max(np.abs(Ds)) > 1e-10:
+            Ds = B @ Ds @ B.T
+            chans = [0.5 * (Dt + Ds), 0.5 * (Dt - Ds)]
+        else:
+            chans = [Dt]
+        C, occ = zip(*(natural_orbitals(D, S) for D in chans))
+        return cls(wf.mol, list(C), list(occ), None, source=f"{src} ({name} density, natural orbitals)")
+
+    @classmethod
+    def from_density(cls, mol, dms, source="density matrix"):
+        """From AO density matrices (one total or alpha, beta) through their natural orbitals."""
+        S = mol.intor("int1e_ovlp")
+        C, occ = zip(*(natural_orbitals(np.asarray(D), S) for D in dms))
+        return cls(mol, list(C), list(occ), None, source)
 
     @classmethod
     def from_result(cls, mol, r, source="CATRINA SCF"):
@@ -221,6 +253,28 @@ class WaveFunctionField:
         G = np.stack(np.meshgrid(*g, indexing="ij"), axis=-1).reshape(-1, 3)
         vals = self.evaluate(G, props)
         return o, axes, {k: np.asarray(a).reshape(shape) for k, a in vals.items()}
+
+
+def natural_orbitals(D, S):
+    """Natural orbitals of an AO density matrix: C^T S C = 1, D = C n C^T (occupations descending)."""
+    w, U = np.linalg.eigh(S)
+    X = U @ np.diag(w ** -0.5) @ U.T
+    Sh = U @ np.diag(w ** 0.5) @ U.T
+    n, V = np.linalg.eigh(Sh @ D @ Sh)
+    o = np.argsort(-n)
+    return X @ V[:, o], n[o]
+
+
+def _file_to_pyscf(wf):
+    """B with C_pyscf = B C_file (densities: D_pyscf = B D_file B^T), from the orbitals of the file."""
+    Cp = np.hstack([np.asarray(c) for c in wf.C])
+    Cf = np.hstack([np.asarray(c) for c in wf.raw.C])
+    n = min(Cp.shape[1], Cf.shape[1])
+    B, *_ = np.linalg.lstsq(Cf[:, :n].T, Cp[:, :n].T, rcond=None)
+    B = B.T
+    if np.max(np.abs(B @ Cf[:, :n] - Cp[:, :n])) > 1e-8:
+        raise ValueError("the basis transformation of the file could not be recovered from its orbitals")
+    return B
 
 
 # ---------------------------------------------------------------------------------------------- volume writers

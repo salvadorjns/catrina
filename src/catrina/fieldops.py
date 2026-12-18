@@ -330,7 +330,7 @@ def _sym(z):
 
 def _from_wavefunction(a, WF):
     """catrina-field plane | cube | points FILE: properties of the density of a wave-function file."""
-    f = WF.WaveFunctionField.from_file(a.wavefunction)
+    f = WF.WaveFunctionField.from_file(a.wavefunction, density=a.density)
     props = [p.strip() for p in a.props.split(",") if p.strip()]
     for p in props:
         if p not in WF.PROPS and not p.startswith("mo"):
@@ -416,6 +416,11 @@ def main(argv=None):
     pt.add_argument("wavefunction"); pt.add_argument("--at", required=True, help="x,y,z;x,y,z (A) or a file of x y z")
     pt.add_argument("--props", default="rho,grad,lap,G,K,V,H,elf", help=hp)
     pt.add_argument("--json", default=None)
+    for q in (pl, cu, pt):
+        q.add_argument("--density", default="auto",
+                       help="auto: a correlated density stored in the file (Gaussian fchk 'Total CC/MP2/CI "
+                            "Density') if any, else the orbitals; 'orbitals'; or the name of a stored density (CC, "
+                            "MP2, SCF, ...)")
     a = ap.parse_args(argv)
     from catrina import planeio
     if a.cmd in ("plane", "cube", "points"):

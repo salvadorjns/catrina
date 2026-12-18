@@ -238,3 +238,25 @@ def test_cli_from_wfx_file_basis_and_no_scf(tmp_path, water):
     out = json.loads((tmp_path / "b" / "w_rhf_scf.json").read_text())
     assert out["converged"] and out["iterations"] >= 1
     assert out["e_tot"] <= mf.e_tot + 1e-8                           # uncontracted primitives: variationally lower
+
+
+def test_stored_correlated_density_from_fchk(tmp_path):
+    """A 'Total CC Density' block of a Gaussian fchk is used (through its natural orbitals) when present; here it
+    is a copy of the SCF density, so every property must equal the one from the orbitals."""
+    import re
+    from pathlib import Path
+    src = Path(__file__).parents[1] / "data" / "other_programs" / "gaussian16_water_ccsd.fchk"
+    t = src.read_text()
+    blk = re.search(r"Total SCF Density.*?\n((?:\s+-?\d\.\d+E[+-]\d+.*\n)+)", t).group(0)
+    (tmp_path / "cc.fchk").write_text(t.replace(blk, blk + blk.replace("Total SCF Density", "Total CC Density ")))
+    f0 = WF.WaveFunctionField.from_file(src)
+    f1 = WF.WaveFunctionField.from_file(tmp_path / "cc.fchk")
+    assert "CC density" in f1.source and abs(f1.nelectron - 10) < 1e-6
+    P = _points(40)
+    a, b = f0.evaluate(P, ["rho", "lap", "elf", "esp"]), f1.evaluate(P, ["rho", "lap", "elf", "esp"])
+    for k in a:
+        assert np.max(np.abs(a[k] - b[k])) < 1e-5 * max(1.0, np.max(np.abs(a[k])))
+    f2 = WF.WaveFunctionField.from_file(tmp_path / "cc.fchk", density="orbitals")
+    assert "density" not in f2.source
+    with pytest.raises(ValueError):
+        WF.WaveFunctionField.from_file(src, density="MP2")

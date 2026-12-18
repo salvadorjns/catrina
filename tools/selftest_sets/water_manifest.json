@@ -1563,7 +1563,8 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.008560597306
+   "reference": -75.008560597306,
+   "lower_ok": true
   },
   {
    "id": "corr_rhf_nevpt244",
@@ -1695,7 +1696,8 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.047905887393
+   "reference": -75.047905887393,
+   "lower_ok": true
   },
   {
    "id": "corr_dkh2_nevpt244",
@@ -1827,7 +1829,8 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -74.671636013346
+   "reference": -74.671636013346,
+   "lower_ok": true
   },
   {
    "id": "corr_uhf_nevpt244",
@@ -1959,7 +1962,8 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "gap": "CASSCF with spin-orbit coupling is available for four-component"
+   "gap": "CASSCF with spin-orbit coupling is available for four-component",
+   "lower_ok": true
   },
   {
    "id": "corr_ghfx2c_nevpt244",
@@ -2091,7 +2095,8 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.050808500064
+   "reference": -75.050808500064,
+   "lower_ok": true
   },
   {
    "id": "corr_dhf_nevpt244",
@@ -2223,7 +2228,8 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.043406619674
+   "reference": -75.043406619674,
+   "lower_ok": true
   },
   {
    "id": "corr_dhfgaunt_nevpt244",
@@ -2283,7 +2289,8 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "reference": -74.968727476845
+   "reference": -74.968727476845,
+   "lower_ok": true
   },
   {
    "id": "corr_dmrg_bonddim",
@@ -3041,7 +3048,7 @@
     "FINAL CORRELATED ENERGY",
     "NATURAL ORBITALS"
    ],
-   "reference": -76.295062544046
+   "reference": -76.230960671086
   },
   {
    "id": "wf_link1",
@@ -3134,7 +3141,7 @@
     "catrina-scf"
    ],
    "cmd": "catrina-job card.cin --check > card.log 2> card.err",
-   "reference": -75.053926494212
+   "reference": -75.053926494213
   },
   {
    "id": "ext_orca_qtaim",

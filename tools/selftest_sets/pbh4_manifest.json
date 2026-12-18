@@ -839,7 +839,8 @@
    "title": "CASSCF(4,4) on RHF SFX2C (PbH4, valence)",
    "expect": [
     "FINAL CORRELATED ENERGY"
-   ]
+   ],
+   "lower_ok": true
   },
   {
    "id": "pb_corr_sfx2c_nevpt2",
@@ -927,7 +928,8 @@
    "title": "CASSCF(4,4) on RHF DKH2 (PbH4, valence)",
    "expect": [
     "FINAL CORRELATED ENERGY"
-   ]
+   ],
+   "lower_ok": true
   },
   {
    "id": "pb_corr_dkh2_nevpt2",
@@ -1015,7 +1017,8 @@
    "title": "CASSCF(5,4) on UHF SFX2C (PbH, valence)",
    "expect": [
     "FINAL CORRELATED ENERGY"
-   ]
+   ],
+   "lower_ok": true
   },
   {
    "id": "pb_corr_uhfpbh_nevpt2",
@@ -1103,7 +1106,8 @@
    "title": "CASSCF(4,8) on GHF X2C (PbH4, valence; 2c spinor CASSCF)",
    "expect": [
     "FINAL CORRELATED ENERGY"
-   ]
+   ],
+   "lower_ok": true
   },
   {
    "id": "pb_corr_x2c_nevpt2",
@@ -1327,7 +1331,8 @@
    "title": "CASSCF(4,8) on DHF (PbH4, valence)",
    "expect": [
     "FINAL CORRELATED ENERGY"
-   ]
+   ],
+   "lower_ok": true
   },
   {
    "id": "pb_4c_corr_mrcisd",

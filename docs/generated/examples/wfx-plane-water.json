@@ -1,0 +1,27 @@
+{
+ "id": "wfx-plane-water",
+ "command": "catrina-field plane h2o.wfx --plane atoms:1,2,3 --props rho,lap,elf,H,rdg --points 101 --formats npz,csv,vtk,vts",
+ "returncode": 0,
+ "seconds": 1.0,
+ "date": "2026-12-18",
+ "excerpt": [
+  "AIM (.wfx) aim h2o.wfx: 3 atoms, 36 basis functions (Cartesian), 10.0000 electrons",
+  "  rho      min  3.28207e-15  max  1.59464e+02  (e/bohr^3)",
+  "  lap      min -8.23417e+04  max  1.26458e+03  (e/bohr^5)",
+  "  elf      min  0.00000e+00  max  9.99982e-01  (1)",
+  "  H        min -2.58415e+04  max  3.53503e-01  (Eh/bohr^3)",
+  "  rdg      min  4.38016e-02  max  1.31356e+04  (1)",
+  "wrote h2o_plane.cplane.npz",
+  "wrote h2o_plane.csv",
+  "wrote h2o_plane.vtk",
+  "wrote h2o_plane.vts"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_plane.cplane.npz",
+  "h2o_plane.csv",
+  "h2o_plane.vtk",
+  "h2o_plane.vts",
+  "h2o_plane_atoms.vtk"
+ ]
+}

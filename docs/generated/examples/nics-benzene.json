@@ -1,0 +1,27 @@
+{
+ "id": "nics-benzene",
+ "command": "catrina-scf benzene.xyz --basis 6-31G --method rhf --nics ring:1,2,3,4,5,6@0,1 --nics-plane atoms:1,2,3 --nics-points 31 --nics-size 4.0 --nics-height 1.0 --magnetizability",
+ "returncode": 0,
+ "seconds": 129.1,
+ "date": "2026-12-18",
+ "excerpt": [
+  "NICS NICS(0) ring 1,2,3,4,5,6: iso -8.569 ppm, zz -8.450 ppm",
+  "NICS NICS(1) ring 1,2,3,4,5,6: iso -11.961 ppm, zz -28.972 ppm",
+  "NICS plane: 31 x 31 points, 8 A wide, 1 A from the plane",
+  "NICS_zz on the plane: -37.34 to +4.21 ppm -> benzene_rhf_nics.cplane.npz/.vtk/.csv",
+  "magnetizability (GIAO): isotropic -13.270109 au = -1047.1496e-30 J/T^2",
+  "SCF RESULT  E = -230.623487459584 Eh   converged: True   cycles: 9"
+ ],
+ "shown": {},
+ "produced": [
+  "benzene_rhf.bibtex",
+  "benzene_rhf.cchk",
+  "benzene_rhf.log",
+  "benzene_rhf_nics.cplane.npz",
+  "benzene_rhf_nics.csv",
+  "benzene_rhf_nics.vtk",
+  "benzene_rhf_nics_atoms.vtk",
+  "benzene_rhf_scf.json",
+  "benzene_scf.molden"
+ ]
+}

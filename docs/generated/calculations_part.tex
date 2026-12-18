@@ -6,7 +6,7 @@ Everything CATRINA computes is one click away from the button \ui{Calculate} ---
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/20_calculate_form.png}\caption{The form of a calculation (IQA of a Hartree--Fock density), filled with the worked example.}\label{fig:hubform}\end{figure}
 \paragraph{QTAIM calculations} (group \emph{Relativistic QTAIM}) ask for the structures or \cli{.gbw} files and continue in the \ui{Run QTAIM} dialog (Chapter~\ref{ch:native}) with the right options already set (other SCF states, post-HF densities, Laplacian and cube files); there every engine option can be changed, and the runs join the queue of the progress window.
 \section{All the calculations}
-Table~\ref{tab:hub} lists the 52 entries of the hub, the program that runs each one and what its form asks for.
+Table~\ref{tab:hub} lists the 56 entries of the hub, the program that runs each one and what its form asks for.
 {\small\begin{longtable}{@{}p{0.27\linewidth}p{0.17\linewidth}p{0.50\linewidth}@{}}
 \caption{The calculations of the hub (menu \ui{Calculate}).}\label{tab:hub}\\\toprule
 Calculation & Program & The form asks for\\\midrule\endfirsthead
@@ -41,6 +41,8 @@ Dipole polarizability & \cli{catrina-scf} & Molecule (structure, or file of anot
 Electric field gradients & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 NMR shielding (GIAO) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Induced current density (GIAO) & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Magnetic properties: NICS, magnetizability, J couplings & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Magnetic response from a WFX / WFN / Molden file & \cli{catrina-scf} & Wave-function file (*.wfx *.wfn *.molden *.molden.input *.fchk *.fch *.gbw *.dat *.log *.out *.json *.cchk)\\
 Pauli relativistic corrections & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 Molecule in an electric field & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Field Fx,Fy,Fz (au)\\
 \addlinespace
@@ -79,6 +81,8 @@ QTAIM of an ORCA calculation & \cli{catrina-engine} & structures or \cli{.gbw} f
 \addlinespace
 \multicolumn{3}{@{}l}{\textbf{Figures and tools} --- \emph{Plots, 3D rendering, campaigns, checks}}\\
 Publication figure of a spectrum & \cli{catrina-plot} & Result files (*\_scf.json *.json); Figure file (*.pdf *.png *.svg)\\
+Plane maps from a wave-function file & \cli{catrina-field} & Wave-function file (*.wfx *.wfn *.molden *.molden.input *.fchk *.fch *.gbw *.dat *.log *.out *.json *.cchk)\\
+3D grids from a wave-function file & \cli{catrina-field} & Wave-function file (*.wfx *.wfn *.molden *.molden.input *.fchk *.fch *.gbw *.dat *.log *.out *.json *.cchk)\\
 Render a cube file (VTK) & \cli{catrina-view} & Cube file (*.cube *.cub); Picture (*.png)\\
 Animate a vibrational mode & \cli{catrina-view} & Frequencies result (*\_scf.json *.json)\\
 Run a campaign of jobs & \cli{catrina-campaign} & Campaign file (*.json *.yaml *.yml)\\

@@ -1,0 +1,20 @@
+{
+ "id": "wfx-noscf-water",
+ "command": "catrina-scf h2o.wfx --basis file --method rhf --no-scf --ibo",
+ "returncode": 0,
+ "seconds": 2.2,
+ "date": "2026-12-18",
+ "excerpt": [
+  "--no-scf: orbitals of h2o.wfx used as they are (AIM (.wfx) aim, restricted; 10.000000 electrons in the overlap metric; file energy -76.0091080324 Eh)",
+  "IAO charges: O1 -0.7037, H2 +0.3519, H3 +0.3519",
+  "SCF RESULT  E = -76.009108032377 Eh   converged: True   cycles: 0"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf.bibtex",
+  "h2o_rhf.cchk",
+  "h2o_rhf.log",
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

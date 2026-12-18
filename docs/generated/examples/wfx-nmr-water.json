@@ -1,0 +1,26 @@
+{
+ "id": "wfx-nmr-water",
+ "command": "catrina-scf h2o.wfx --basis file --method rhf --nmr --nics atoms:1,2 --wfx",
+ "returncode": 0,
+ "seconds": 4.2,
+ "date": "2026-12-18",
+ "excerpt": [
+  "starting orbitals: AIM (.wfx) aim file h2o.wfx (RHF), density projected onto this basis (10.0000 of 10 electrons)",
+  "SCF in the basis of h2o.wfx: 9 cycles from the file density",
+  "NMR shielding O1: 335.778 ppm",
+  "NMR shielding H2: 31.675 ppm",
+  "NMR shielding H3: 31.675 ppm",
+  "NICS midpoint 1-2: iso -79.819 ppm",
+  "wave function written: h2o_rhf.wfx (36 primitives), h2o_rhf.wfn"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf.bibtex",
+  "h2o_rhf.cchk",
+  "h2o_rhf.log",
+  "h2o_rhf.wfn",
+  "h2o_rhf.wfx",
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

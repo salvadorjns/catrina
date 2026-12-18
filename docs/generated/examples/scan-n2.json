@@ -1,0 +1,23 @@
+{
+ "id": "scan-n2",
+ "command": "catrina-scf n2.xyz --basis cc-pVDZ --method rhf --scan 1,2,0.9,2.1,5",
+ "returncode": 0,
+ "seconds": 3.0,
+ "date": "2026-12-18",
+ "excerpt": [
+  "scan of the N1-N2 distance: 5 points from 0.9000 to 2.1000 A",
+  "  point   0: R = 0.9000 A  E = -108.7827850993 Eh",
+  "  point   1: R = 1.2000 A  E = -108.9140381994 Eh",
+  "  point   2: R = 1.5000 A  E = -108.6775000439 Eh",
+  "  point   3: R = 1.8000 A  E = -108.4510294239 Eh",
+  "  point   4: R = 2.1000 A  E = -108.2790314082 Eh",
+  "scan written: n2_scan.csv, .json, .png, _maps.gif"
+ ],
+ "shown": {},
+ "produced": [
+  "n2_scan",
+  "n2_scan.csv",
+  "n2_scan.json",
+  "n2_scan.png"
+ ]
+}

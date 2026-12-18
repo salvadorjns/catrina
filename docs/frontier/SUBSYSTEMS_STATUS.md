@@ -133,8 +133,13 @@ Common electronic-state model (`electronic_state.py`): every own SCF state → 4
 | **Induced current density** (GIAO, GIMIC-type; RHF/RKS/UHF/UKS; planes by atoms/points/vectors, cubes, ring currents, animations; `--current-density`) | ✅ | `test_currents.py`: translation invariance (RHF, UHF/UKS cation); UHF = RHF for CO; no flux through the molecular plane; benzene ring current +12.95 nA/T |
 | **Scalar-relativistic current density** (London derivative of Δh by RI; sfX2C-1e/DKH/ZORA; `--current-relativistic`) | ✅ | `test_currents.py` (slow): HBr residual gauge error < 0.5 %; AuH relativistic change 6.7 % vs gauge error 0.26 % |
 | **catrina-field** (integrate, flux, stats, arithmetic on planes and cubes; VTK/cube/CSV) | ✅ | `test_currents.py`: |J| recomputed from components to 1e-12; cube round trip |
+| **NICS** at points (ring centres, bond midpoints, any point) and NICS_iso/NICS_zz maps on planes (`--nics`, `--nics-plane`) | ✅ | `test_wfn_fields.py`: NICS at a nucleus = −σ(nucleus) to 1e-6 ppm; benzene NICS(1)_zz −29.0 ppm (RHF/6-31G) |
+| **Magnetizability** (GIAO, rhf/rks, PySCF prop) | ✅ | `test_wfn_fields.py`: water −2.87 au (RHF/6-31G); benzene −1.047e-27 J/T² vs ≈ −0.91e-27 exp. |
+| **NMR spin–spin couplings** J (FC+SD+PSO+DSO, rhf/uhf, PySCF prop; `--ssc`) | ✅ | `test_wfn_fields.py`: water ¹J(¹⁷O,¹H) −85 to −102 Hz (RHF), symmetric pairs equal |
+| **Nonrelativistic hyperfine** (uhf/uks, PySCF prop) | ✅ | `test_wfn_fields.py`: OH radical, A_iso(H) < 0 |
+| **Wave-function files**: properties on planes/cubes/points from WFX/WFN/Molden/fchk/gbw (`catrina-field plane|cube|points`), stored fchk correlated densities, `--basis file`, `--no-scf`, WFX/WFN export (`--wfx`); VTI/VTS/DX/XSF writers | ✅ | `test_wfn_fields.py`: WFX round trip 1e-15, WFN 1e-9 (RHF, UHF); ∇ρ, ∇²ρ vs finite differences; local virial theorem; ESP vs PySCF 1e-10; VTK 9 re-reading |
 | Spin–orbit / four-component current density; reading Gaussian's perturbed densities | ⬜ | — |
-| Noncollinear (three-axis) hyperfine; finite-nucleus magnetization (Bohr–Weisskopf); relativistic (2c/4c) NMR shielding; spin–spin couplings | ⬜ | — |
+| Noncollinear (three-axis) hyperfine; finite-nucleus magnetization (Bohr–Weisskopf); relativistic (2c/4c) NMR shielding and spin–spin couplings; nonrelativistic g tensor (PySCF module fails); finite-field SCF with London orbitals | ⬜ | — |
 
 ## 9. Response & Spectroscopy
 
@@ -226,7 +231,7 @@ Common electronic-state model (`electronic_state.py`): every own SCF state → 4
 
 | Item | Status | Evidence / gap |
 |---|---|---|
-| <!-- sync:tests -->Engine self-test (59/59 contracts); pytest suite (437 tests + 22 slow, 51 files)<!-- /sync:tests --> | ✅ | `tests/` |
+| <!-- sync:tests -->Engine self-test (59/59 contracts); pytest suite (529 tests + 26 slow, 60 files)<!-- /sync:tests --> | ✅ | `tests/` |
 | Certificates per dimension, uncertainty model, CI | 🟡 | — |
 
 ## 19. Visualization Studio

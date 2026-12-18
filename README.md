@@ -120,12 +120,26 @@ from the file, and the orbitals (checked: orthonormal in the basis read) are the
 `catrina-scf` or the starting point of the QTAIM engine (`--import-mode orbitals|geometry`).
 `catrina-convert file` says what a file holds; `catrina-geom file` analyses its geometry.
 
+As AIMAll does from a WFX, CATRINA works directly on the wave function of these files:
+`catrina-field plane|cube|points file.wfx --props rho,lap,elf,H,esp,...` writes density properties on planes,
+grids or points (cube, VTK `.vtk/.vts/.vti` for ParaView, OpenDX `.dx`, XCrySDen `.xsf`, CSV, NumPy), using a
+correlated density stored in a Gaussian fchk when there is one; `catrina-scf file.wfx --basis file` computes in
+the basis of the file (`--no-scf`: its orbitals as they are), adding what the file lacks (GIAO shieldings, NICS,
+induced currents), and `--wfx` writes WFX/WFN files back. Structures are also read from Z-matrices, POSCAR, CIF,
+Quantum ESPRESSO, CASTEP, FHI-aims, GROMACS and more (ASE and Open Babel as fallbacks when installed).
+
+### Magnetic properties
+
+GIAO NMR shieldings, NICS at points and NICS_zz maps (`--nics`, `--nics-plane`), induced current densities
+(planes, cubes, ring currents, open shells, scalar-relativistic), GIAO magnetizabilities, spin-spin couplings
+(`--ssc`), hyperfine tensors (nonrelativistic UHF/UKS and four-component) and four-component g tensors.
+
 ## Starting
 
 * From the menu or desktop icon, or `catrina` in a terminal (`catrina molecule.gbw` opens the run
   dialog with that file; `catrina results_folder` opens a result).
 * Command-line engine: `catrina-engine molecule.gbw [options]`; `catrina-engine --help` lists them,
-  `catrina-engine --self-test` runs the <!-- sync:selftest -->59<!-- /sync:selftest --> internal tests; `python -m pytest tests` runs the test suite (<!-- sync:tests -->459 tests in 51 files, 22 of them slow<!-- /sync:tests -->)
+  `catrina-engine --self-test` runs the <!-- sync:selftest -->59<!-- /sync:selftest --> internal tests; `python -m pytest tests` runs the test suite (<!-- sync:tests -->555 tests in 60 files, 26 of them slow<!-- /sync:tests -->)
   (`--run-slow` adds the end-to-end and heavy-element tests). `python tools/h2_matrix.py --gbw validation/h2.gbw`
   runs every calculation CATRINA offers on one ORCA file and writes a pass/fail table (`matrix.md`).
 * QTAIM basin integration as in AIMAll: `--qtaim-integration auto|proaim|promega1|promega5` (cheapest first; `auto`
@@ -213,7 +227,7 @@ GPL-3.0 and is not installed by default.
 
 ## Documentation
 
-`docs/CATRINA_manual.pdf` (also under Help ▸ User manual, <!-- sync:pages -->339<!-- /sync:pages --> pages): Part I, the program
+`docs/CATRINA_manual.pdf` (also under Help ▸ User manual, <!-- sync:pages -->428<!-- /sync:pages --> pages): Part I, the program
 and its interface; Part II, the theory of everything CATRINA computes (units, the molecular
 Hamiltonian, the Dirac equation and the DCB Hamiltonian, X2C/DKH2/ZORA, basis sets, HF/DHF and
 MMF-X2C, MP2/CI/CC, correlated relativistic QTAIM, the density and energy densities, critical points, basins and their integration,

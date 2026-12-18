@@ -1,0 +1,21 @@
+{
+ "id": "ssc-water",
+ "command": "catrina-scf h2o.xyz --basis '6-31G**' --method rhf --ssc all",
+ "returncode": 0,
+ "seconds": 3.2,
+ "date": "2026-12-18",
+ "excerpt": [
+  "spin-spin coupling J(H2-O1) = -102.093 Hz  (FC+SD+PSO+DSO)",
+  "spin-spin coupling J(H3-O1) = -102.093 Hz  (FC+SD+PSO+DSO)",
+  "spin-spin coupling J(H3-H2) = -21.835 Hz  (FC+SD+PSO+DSO)",
+  "SCF RESULT  E = -76.022598590055 Eh   converged: True   cycles: 11"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf.bibtex",
+  "h2o_rhf.cchk",
+  "h2o_rhf.log",
+  "h2o_rhf_scf.json",
+  "h2o_scf.molden"
+ ]
+}

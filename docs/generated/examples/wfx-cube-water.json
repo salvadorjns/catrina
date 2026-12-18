@@ -1,0 +1,32 @@
+{
+ "id": "wfx-cube-water",
+ "command": "catrina-field cube h2o.wfx --props rho,elf,esp --spacing 0.3 --formats cube,vti,dx,xsf",
+ "returncode": 0,
+ "seconds": 3.2,
+ "date": "2026-12-18",
+ "excerpt": [
+  "AIM (.wfx) aim h2o.wfx: 3 atoms, 36 basis functions (Cartesian), 10.0000 electrons",
+  "  rho      min  1.87480e-12  max  5.90992e+01  integral 10.40712  (e/bohr^3)",
+  "  elf      min  0.00000e+00  max  9.99361e-01  (1)",
+  "  esp      min -9.99661e-02  max  5.71813e+01  (Eh/e)",
+  "wrote h2o_grid_rho.cube",
+  "wrote h2o_grid_elf.cube",
+  "wrote h2o_grid_esp.cube",
+  "wrote h2o_grid.vti",
+  "wrote h2o_grid_rho.dx",
+  "wrote h2o_grid_elf.dx",
+  "wrote h2o_grid_esp.dx",
+  "wrote h2o_grid.xsf"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_grid.vti",
+  "h2o_grid.xsf",
+  "h2o_grid_elf.cube",
+  "h2o_grid_elf.dx",
+  "h2o_grid_esp.cube",
+  "h2o_grid_esp.dx",
+  "h2o_grid_rho.cube",
+  "h2o_grid_rho.dx"
+ ]
+}

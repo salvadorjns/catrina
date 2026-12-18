@@ -1,0 +1,13 @@
+# CATRINA SbH3 validation bench_dry: SbH curve, 5 Hamiltonians x 4 methods x 2 contractions (dry run)
+%benchmark
+  dimer Sb,H
+  distances 1.4:3.4:0.25
+  hamiltonians nr,sfx2c1e,dkh2,x2c1e,dc
+  methods hf,mp2,ccsd(t),casscf
+  cas 6,6
+  basis x2c-SVPall
+  contraction both
+  multiplicity 3
+  workdir bench
+  dryrun true
+end

@@ -357,7 +357,8 @@ def write_vts_plane(path, pm):
         fh.write('<Points>\n<DataArray type="Float64" NumberOfComponents="3" format="ascii">\n')
         fh.write("".join(f"{p[0]:.8e} {p[1]:.8e} {p[2]:.8e}\n" for p in P))
         fh.write("</DataArray>\n</Points>\n<PointData>\n")
-        for nm, g in pm["grids"].items():
+        from catrina.planeio import grids as _grids
+        for nm, g in _grids(pm).items():         # decoded (a plane read back from .cplane.npz/.json stores them encoded)
             fh.write(f'<DataArray type="Float64" Name="{nm}" format="ascii">\n')
             fh.write("\n".join(f"{q:.8e}" for q in np.asarray(g, float).reshape(-1)) + "\n</DataArray>\n")
         fh.write("</PointData>\n</Piece>\n</StructuredGrid>\n</VTKFile>\n")

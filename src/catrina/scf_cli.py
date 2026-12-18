@@ -1356,6 +1356,10 @@ def _run(args, p, ctx):
             log(f"double hybrid {args._double_hybrid.upper()}: SCF with {args.xc}, then the scaled MP2 part")
         s = NativeSCF(mol, args.method, args.hamiltonian, args.xc, args.eri, args.cd_tau, args.auxbasis,
                       args.grid_level, args.conv, args.max_iter, log=log, nuclear_model=nmodel, environment=env)
+        if getattr(args, "_file_wavefunction", None) is not None and mol.cart:
+            # WFX/WFN files hold uncontracted Cartesian primitives: with heavy atoms (shared exponents, the s-type
+            # part of the d/f primitives) the basis is nearly linearly dependent (overlap eigenvalues ~1e-11)
+            s.lindep = 1e-7
         if getattr(args, "no_scf", False):
             needs = [o for o in ("nmr", "current_density", "nics", "nics_plane", "magnetizability", "ssc", "hyperfine",
                                  "excited", "polarizability", "correlation", "optimize", "frequencies")

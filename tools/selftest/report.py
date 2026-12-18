@@ -44,7 +44,8 @@ def state_of(root, cid):
             with open(os.path.join(sdir, cid + ".lsf")) as fh:
                 lsf = fh.read().strip()
         s["status"] = {"PEND": "PENDING", "RUN": "RUNNING", "PSUSP": "SUSPENDED", "USUSP": "SUSPENDED",
-                       "SSUSP": "SUSPENDED"}.get(lsf, "SUBMITTED")
+                       "SSUSP": "SUSPENDED", "PENDING": "PENDING", "RUNNING": "RUNNING", "COMPLETING": "RUNNING",
+                       "CONFIGURING": "RUNNING", "SUSPENDED": "SUSPENDED", "REQUEUED": "PENDING"}.get(lsf, "SUBMITTED")
     return s
 
 
@@ -72,9 +73,10 @@ def collect(root, cid):
             shutil.rmtree(old)
     dst = os.path.join(root, "logs", verdict, cid)
     os.makedirs(dst)
-    pats = ["card.cin", "card.log", "card.err", "status.json", "FAILURE.txt", "job.*.out", "job.*.err", "card_first.log"]
+    pats = ["card.cin", "card.log", "card.err", "status.json", "FAILURE.txt", "job.*.out", "job.*.err", "card_first.log",
+            "slurm-*.out", "sched.txt", "run.sh", "attempts.txt"]
     if verdict == "FAIL":
-        pats += ["*.scf.out", "*.engine.out", "*_orca.out", "*_gaussian.log", "card_step*_*.log", "*.err"]
+        pats += ["*.scf.out", "*.engine.out", "*_orca.out", "*_gaussian.log", "card_step*_*.log", "*.err", "step*.out"]
     done = set()
     for p in pats:
         for f in sorted(glob.glob(os.path.join(run, p))):
@@ -105,11 +107,12 @@ def summary_lines(root, man, states):
         alive = "controller alive (last beat %d s ago)" % age if age < 900 else "CONTROLLER NOT RUNNING (last beat %d min ago)" % (age // 60)
     L = ["CATRINA SELF-TEST  -  %s" % time.strftime("%Y-%m-%d %H:%M:%S"),
          "built %s from CATRINA %s   queue %s, %s cores, %s MB per job, at most %s jobs in the queue" % (
-             man.get("built", "?"), man.get("catrina_build", "?"), man.get("queue", "q_residual"),
+             man.get("built", "?"), man.get("catrina_build", "?"),
+             load(os.path.join(root, "state", "config.json"), {}).get("queue", man.get("queue", "q_residual")),
              man.get("cores", 8), load(os.path.join(root, "state", "config.json"), {}).get("mem_mb", "?"),
              load(os.path.join(root, "state", "config.json"), {}).get("max_active", 8)),
          "%d cases: %d finished (%d PASS, %d FAIL, %d GAP = not implemented yet, %d TIMEOUT = too slow, %d NOT RUN by "
-         "the deadline), %d running, %d pending in LSF, %d waiting to be sent.  %s" % (
+         "the deadline), %d running, %d pending in the queue, %d waiting to be sent.  %s" % (
              n, fin, count.get("PASS", 0), count.get("FAIL", 0), count.get("GAP", 0), count.get("TIMEOUT", 0),
              count.get("NOT RUN", 0), count.get("RUNNING", 0),
              count.get("PENDING", 0) + count.get("SUBMITTED", 0) + count.get("SUSPENDED", 0), count.get("QUEUED", 0), alive)]
@@ -189,7 +192,7 @@ def report(root):
     with open(os.path.join(root, "report.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["id", "category", "title", "status", "seconds", "energy_Eh", "diff_vs_reference_Eh", "host",
-                    "lsf_job", "reasons_or_notes"])
+                    "job", "reasons_or_notes"])
         w.writerows(rows)
     with open(os.path.join(root, "report.json"), "w") as fh:
         json.dump({"summary": head, "cases": states}, fh, indent=1)

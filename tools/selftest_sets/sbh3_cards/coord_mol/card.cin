@@ -1,0 +1,3 @@
+# CATRINA SbH3 validation coord_mol: geometry from sbh3.mol
+! RHF SFX2C x2c-SVPall
+* xyzfile 0 1 sbh3.mol

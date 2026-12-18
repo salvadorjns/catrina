@@ -1,0 +1,12 @@
+# CATRINA SbH3 validation nuc_dhf_qed_nomag: DHF: QED without the magnetic SE term
+! DHF x2c-SVPall
+%nucleus
+  qed true
+  magnetic false
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

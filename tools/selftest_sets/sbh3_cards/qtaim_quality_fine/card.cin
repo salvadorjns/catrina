@@ -1,0 +1,11 @@
+# CATRINA SbH3 validation qtaim_quality_fine: QTAIM with the fine quality preset
+! RHF SFX2C x2c-SVPall QTAIM
+%qtaim
+  quality fine
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

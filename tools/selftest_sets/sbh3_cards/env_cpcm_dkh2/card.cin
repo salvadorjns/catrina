@@ -1,0 +1,12 @@
+# CATRINA SbH3 validation env_cpcm_dkh2: C-PCM water, RHF DKH2
+! RHF DKH2 x2c-SVPall
+%cpcm
+  model C-PCM
+  solvent water
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

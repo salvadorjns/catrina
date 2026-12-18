@@ -1,0 +1,1 @@
+<molecule><atomArray><atom id="a1" elementType="Sb" x3="0.000000" y3="0.000000" z3="0.000000"/><atom id="a2" elementType="H" x3="1.414282" y3="0.000000" z3="-0.955853"/><atom id="a3" elementType="H" x3="-0.707141" y3="1.224804" z3="-0.955853"/><atom id="a4" elementType="H" x3="-0.707141" y3="-1.224804" z3="-0.955853"/></atomArray></molecule>

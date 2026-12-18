@@ -1,0 +1,11 @@
+# CATRINA SbH3 validation geom_isotopes: frequencies of SbD3 (isotopes)
+! RKS PBE0 SFX2C x2c-SVPall Freq
+%freq
+  isotopes "2=2,3=2,4=2"
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

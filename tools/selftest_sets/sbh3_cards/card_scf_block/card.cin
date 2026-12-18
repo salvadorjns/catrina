@@ -1,0 +1,18 @@
+# CATRINA SbH3 validation card_scf_block: %scf block (hamiltonian, nucleus, eri, grid)
+! RKS PBE0
+%basis
+  basis "x2c-SVPall"
+end
+%scf
+  hamiltonian dkh3
+  nucleus fermi
+  eri cd
+  grid 4
+  maxiter 200
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

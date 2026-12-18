@@ -45,6 +45,9 @@ CTRL = REPO / "tools" / "selftest"
 SET_INFO = {
     "water": {"package": "test-catrina", "molecule": "water",
               "headline": "water (the cation for open shells, benzene for aromaticity)"},
+    "sbh3": {"package": "test-catrina-sbh3-nibi", "molecule": "SbH3, SbH3+ and SbH",
+             "headline": "stibine SbH3, its cation and SbH: every calculation of CATRINA, on Nibi (Slurm)",
+             "scheduler": "slurm"},
     "pbh4": {"package": "test-catrina-pbh4", "molecule": "PbH4 and the PbH radical: a heavy atom",
              "headline": "PbH4 and the PbH radical: a heavy atom"},
 }
@@ -111,6 +114,8 @@ def check_cards(man, cards, only=None):
         if only and not re.search(only, c["id"]):
             continue
         n += 1
+        if (c.get("cmd") and "run.sh" in c["cmd"]) or c.get("check") is False:
+            continue                                  # a script of several programs: checked when it runs
         with tempfile.TemporaryDirectory() as td:
             shutil.copytree(cards / c["id"], td, dirs_exist_ok=True)
             r = subprocess.run([sys.executable, "-m", "catrina.inputfile", "card.cin", "--check"], cwd=td,
@@ -170,15 +175,21 @@ def write_package(set_, man, cards, out_dir: Path, only=None):
             shutil.copytree(cards / c["id"], root / "cards" / c["id"])
     else:
         shutil.copytree(cards, root / "cards")
-    for f in ("check.py", "daemon.sh", "mkjob.py", "report.py"):
-        shutil.copy2(CTRL / f, root / "selftest" / f)
-    shutil.copy2(CTRL / "self-test.sh", root / "self-test.sh")
+    if info.get("scheduler") == "slurm":            # Nibi (Alliance Canada): Slurm controller
+        for f in ("check.py", "report.py"):
+            shutil.copy2(CTRL / f, root / "selftest" / f)
+        shutil.copy2(REPO / "tools" / "selftest_nibi" / "mkjob_slurm.py", root / "selftest" / "mkjob_slurm.py")
+        shutil.copy2(REPO / "tools" / "selftest_nibi" / "catrina-nibi-test.sh", root / "catrina-nibi-test.sh")
+    else:
+        for f in ("check.py", "daemon.sh", "mkjob.py", "report.py"):
+            shutil.copy2(CTRL / f, root / "selftest" / f)
+        shutil.copy2(CTRL / "self-test.sh", root / "self-test.sh")
     man = dict(man)
     man["built"] = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     man["catrina_build"] = build_id()
     (root / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
     nref = sum(1 for c in man["cases"] if c.get("reference") is not None)
-    (root / "README.txt").write_text(README.format(n=len(man["cases"]), headline=info["headline"], pkg=pkg,
+    (root / "README.txt").write_text((README_NIBI if info.get("scheduler") == "slurm" else README).format(n=len(man["cases"]), headline=info["headline"], pkg=pkg,
                                                    built=man["built"], build=man["catrina_build"], nref=nref))
     out_dir.mkdir(parents=True, exist_ok=True)
     zpath = out_dir / f"{pkg}.zip"
@@ -244,6 +255,59 @@ A CASE PASSES WHEN
     (combinations not implemented yet) pass as GAP when CATRINA refuses them with their message.
 
 Built {built} from CATRINA build {build}. References: {nref} of {n} cases.
+"""
+
+
+README_NIBI = """CATRINA VALIDATION ON NIBI  ({n} cases, {headline})
+==========================================================================================
+
+Every calculation CATRINA offers, as input cards (cards/<id>/card.cin, or run.sh for the cases that use several
+programs), each one its own Slurm job: 8 cores and 256 GB, account def-ayers, at most 15 jobs in the queue at a
+time. Every 10 minutes a check sends the next case as soon as one ends, decides PASS / FAIL / GAP / TIMEOUT with
+the reasons, copies its files into logs/ and rewrites REPORT.txt. When every case is finished, one job packs
+everything into a single .tar.xz (xz -9e, verified) and removes the loose files.
+
+ON NIBI   (in /scratch or /project; /home is too small for the outputs)
+    # 1. CATRINA-cluster of the same build (once; it uses Nibi's modules where it can):
+    cd $PROJECT/$USER && bash CATRINA_v1.0_cluster.sh            # -> $PROJECT/$USER/catrina-cluster
+    # 2. this test:
+    cd $SCRATCH && unzip -q {pkg}.zip && cd {pkg}
+    ./catrina-nibi-test.sh self-test          # the controller with a fake Slurm (seconds; optional)
+    ./catrina-nibi-test.sh start --catrina $PROJECT/$USER/catrina-cluster
+    # (options: --account def-ayers --max-jobs 15 --cores 8 --mem 256G --poll 10 --wall-factor 1 --keep-files)
+    ./catrina-nibi-test.sh status             # summary now;   watch = live view (Ctrl-C leaves it)
+
+    You can close the terminal: a loop on the login node (nohup) and a small keeper job in Slurm (1 core, 2 GB,
+    20 min, every 10 min) each run the checks; either one alone is enough (a lock makes them take turns).
+
+    ./catrina-nibi-test.sh only 'corr_dhf|qtaim_'   # only some cases (regular expression on the ids)
+    ./catrina-nibi-test.sh retry-failed             # send the FAIL/TIMEOUT cases again (after an update)
+    ./catrina-nibi-test.sh stop [--kill]            # stop the checks (--kill: also scancel the jobs)
+    ./catrina-nibi-test.sh list                     # every case, with its run limit
+
+THE FIRST JOB IS A PROBE
+    A 20-minute job checks on a compute node that CATRINA starts and that it can write here. If not, nothing
+    else is sent and PROBLEM.txt says why.
+
+WHAT HAPPENS TO A JOB
+    PASS      catrina exits 0, its log ends with CATRINA TERMINATED NORMALLY, no step failed, no SCF reports
+              converged: False, no Python exception in any output, no NaN, and what the case must produce exists
+    FAIL      with every reason (logs/FAIL/<id>/FAILURE.txt: the reasons, the card, the last lines of each output,
+              Slurm's state, exit code, elapsed time and peak memory from sacct)
+    GAP       a combination CATRINA does not do yet, refused with its clear message
+    TIMEOUT   the run limit was reached: the case is sent once more with twice the time (at most 7 days); 10 min
+              before the limit CATRINA is told (USR1) to save its checkpoints and stop cleanly
+    Cases that CATRINA must refuse (category 21, impossible FCI, IQA with relativity, ...) pass when it stops
+    with the expected message. NODE_FAIL / PREEMPTED jobs are simply sent again (up to 3 times).
+
+RESULTS
+    REPORT.txt, report.csv, report.json      summary by category, every failure with its reasons, every case
+    catrina-validation-<folder>-<date>.tar.xz  EVERYTHING the cases wrote (runs/), logs/, reports, the diary
+    ARCHIVE.txt                              size, sha256 and file count of the archive
+    catrina-selftest-logs.tar.gz             small: summary, report and the failures (the file to send back)
+    state/controller.log                     the diary of the checks
+
+Built {built} from CATRINA build {build}.
 """
 
 

@@ -69,6 +69,34 @@ def lsf_reason(run):
             if m:
                 info[key] = m.group(1).strip()
         info["file"] = os.path.basename(f)
+    # Slurm (Nibi): sched.txt written by the controller from sacct, and the job's slurm-<id>.out
+    sched = read(os.path.join(run, "sched.txt")).strip()
+    if sched:
+        p = (sched.splitlines()[-1].split("|") + [""] * 7)[:7]
+        info.update(scheduler="slurm", state=p[0], exit_code_slurm=p[1], run_time=p[2] or info.get("run_time"),
+                    max_memory=p[3] or info.get("max_memory"), requested_memory=p[4] or info.get("requested_memory"),
+                    node=p[5])
+        why = {"TIMEOUT": "SLURM TIMEOUT: the job reached its --time limit (RUNLIMIT)",
+               "OUT_OF_MEMORY": "SLURM OUT_OF_MEMORY: the job used more than its --mem (%s, peak %s)" % (p[4], p[3]),
+               "NODE_FAIL": "SLURM NODE_FAIL: the compute node failed", "PREEMPTED": "SLURM PREEMPTED",
+               "CANCELLED": "SLURM CANCELLED: removed with scancel (or by the administrators)",
+               "BOOT_FAIL": "SLURM BOOT_FAIL", "DEADLINE": "SLURM DEADLINE"}.get(p[0].split()[0] if p[0] else "")
+        if why:
+            info["term"] = info.get("term", []) + [why]
+        if p[0].startswith("COMPLETED"):
+            info["completed"] = True
+        m = re.match(r"(\d+):(\d+)", p[1])
+        if m and "exit_code" not in info:
+            info["exit_code"] = int(m.group(1))
+    for f in sorted(glob.glob(os.path.join(run, "slurm-*.out"))):
+        t = read(f, 200000)
+        info["file"] = os.path.basename(f)
+        for rx, msg in ((r"DUE TO TIME LIMIT", "SLURM TIMEOUT: the job reached its --time limit (RUNLIMIT)"),
+                        (r"(?i)oom.kill|out.of.memory|Exceeded job memory limit",
+                         "SLURM OUT_OF_MEMORY: the job was killed for using more than its --mem"),
+                        (r"DUE TO NODE FAILURE", "SLURM NODE_FAIL: the compute node failed")):
+            if re.search(rx, t) and msg not in info.get("term", []):
+                info["term"] = info.get("term", []) + [msg]
     return info
 
 
@@ -115,8 +143,8 @@ def check(root, case, rc, t0, t1, host, jobid, post_mortem=False):
             reasons.append("LSF stopped the job: " + "; ".join(lsf["term"]) +
                            (" (memory used %s)" % lsf["max_memory"] if lsf.get("max_memory") else ""))
         elif not lsf:
-            reasons.append("the job ended without checking itself and LSF left no job.<id>.out "
-                           "(killed, node failure, or removed with bkill)")
+            reasons.append("the job ended without checking itself and the scheduler left no output "
+                           "(killed, node failure, or removed with bkill/scancel)")
         else:
             reasons.append("the job ended without checking itself (exit code %s)" % lsf.get("exit_code", "?"))
     # ---- cases that CATRINA must refuse with a clear message
@@ -223,11 +251,11 @@ def check(root, case, rc, t0, t1, host, jobid, post_mortem=False):
     reasons = uniq
     st["status"] = "FAIL" if reasons else "PASS"
     if reasons and not case.get("allow_rc") and (
-            "INTERRUPTED by SIGUSR1" in log or any("RUNLIMIT" in t for t in lsf.get("term", []))):
+            "INTERRUPTED by SIGUSR1" in log or any("RUNLIMIT" in t or "TIMEOUT" in t for t in lsf.get("term", []))):
         st["status"] = "TIMEOUT"
         reasons = ["the case did not finish within its run limit (%s); CATRINA saved its checkpoints and stopped "
                    "cleanly where it could. It is too slow for this test, not wrong" % (
-                       "; ".join(lsf.get("term", [])) or "LSF warning signal USR1")] + reasons[:2]
+                       "; ".join(lsf.get("term", [])) or "warning signal USR1 before the time limit")] + reasons[:2]
     if reasons and case.get("gap"):
         allt = log + "\n" + err + "\n".join(read(f, 200000) for f in glob.glob(os.path.join(run, "*.scf.out")))
         m = re.search(case["gap"], allt)

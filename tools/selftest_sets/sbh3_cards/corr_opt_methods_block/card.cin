@@ -1,0 +1,12 @@
+# CATRINA SbH3 validation corr_opt_methods_block: %corr methods list (ORCA/Gaussian names)
+! RHF DKH2 x2c-SVPall
+%corr
+  methods mp2,mp4,ccsd(t),qcisd(t)
+  frozencore auto
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

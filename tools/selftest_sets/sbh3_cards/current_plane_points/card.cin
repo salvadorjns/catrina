@@ -1,0 +1,14 @@
+# CATRINA SbH3 validation current_plane_points: induced current density: plane_points
+! RHF x2c-SVPall CurrentDensity
+%current
+  plane points:0,0,0.6;1,0,0.6;0,1,0.6
+  size 8
+  points 81
+  noanimation
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

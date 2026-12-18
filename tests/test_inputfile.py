@@ -259,3 +259,20 @@ def test_magnetic_and_wavefunction_file_keywords(tmp_path):
     assert a[a.index("--ssc") + 1] == "1,2"
     cmd = I.commands(steps, tmp_path, "w")[0][0]
     assert cmd[1] == "w_step1.wfx"
+
+
+def test_qtaim_quality_and_planes(tmp_path):
+    """%qtaim quality expands to the Run QTAIM dialog's preset; planes/plane map to the engine's map options."""
+    from catrina import inputfile as I
+    from catrina.jobs import QUALITY_PRESETS
+    steps = I.parse("! RHF sto-3g QTAIM\n%qtaim\n quality fine\n planes 1,2,3\n plane atoms:1,2,3\nend\n"
+                    "* xyz 0 1\nH 0 0 0\nH 0 0 0.74\nH 0 1 0\nH 1 0 0\n*\n")
+    I.resolve(steps, tmp_path, "x")
+    e = steps[0].engine_args
+    for a in QUALITY_PRESETS["fine"]["args"]:
+        assert a in e
+    assert e[e.index("--qtaim-plane") + 1] == "1,2,3" and e[e.index("--laplacian-plane") + 1] == "atoms:1,2,3"
+    import pytest
+    with pytest.raises(I.InputError):
+        s2 = I.parse("! RHF sto-3g QTAIM\n%qtaim\n quality superb\nend\n* xyz 0 1\nH 0 0 0\nH 0 0 0.74\n*\n")
+        I.resolve(s2, tmp_path, "y")

@@ -1,0 +1,12 @@
+# CATRINA SbH3 validation qtaim_corr_casscf: QTAIM of the correlated casscf density (DHF reference)
+! DHF x2c-SVPall QTAIM
+%qtaim
+  correlated casscf
+  cas 8,14
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

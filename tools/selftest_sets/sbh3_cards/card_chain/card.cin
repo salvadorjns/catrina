@@ -1,0 +1,16 @@
+# CATRINA SbH3 validation card_chain: 3 chained steps: PBE0 Opt -> CCSD(T)/sfX2C -> QTAIM/DHF
+! RKS PBE0 SFX2C x2c-SVPall Opt
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*
+
+$new_job
+! RHF SFX2C CCSD(T) x2c-SVPall FrozenCore
+* read
+
+$new_job
+! DHF x2c-SVPall QTAIM
+* read

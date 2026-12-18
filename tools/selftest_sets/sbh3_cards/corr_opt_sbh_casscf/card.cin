@@ -1,0 +1,6 @@
+# CATRINA SbH3 validation corr_opt_sbh_casscf: CASSCF(6,6) of SbH (triplet) and NEVPT2
+! RHF SFX2C CASSCF(6,6) NEVPT2(6,6) x2c-SVPall FrozenCore
+* xyz 0 3
+  Sb     0.000000     0.000000     0.000000
+  H      0.000000     0.000000     1.711000
+*

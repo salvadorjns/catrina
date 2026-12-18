@@ -321,7 +321,9 @@ def _truthy(v):
 
 ENGINE_ALIASES = {"integration": "--qtaim-integration", "correlated": "--post-hf", "posthf": "--post-hf",
                   "post-hf": "--post-hf", "cas": "--post-hf-cas", "roots": "--post-hf-roots", "frozen": "--post-hf-frozen",
-                  "interaction": "--dhf-interaction", "quality": "--qtaim-quality", "cubes": "--cube-properties",
+                  "interaction": "--dhf-interaction", "cubes": "--cube-properties", "plane": "--laplacian-plane",
+                  "planes": "--qtaim-plane", "planegrid": "--qtaim-plane-grid",
+                  "spacing": "--cube-spacing", "stopafter": "--stop-after",
                   "states": "--scf-states", "laplacian": "--laplacian-cps-atoms"}
 
 
@@ -838,6 +840,12 @@ def resolve(steps, base: Path, name: str):
                 p = l.split(None, 1)
                 k = p[0]
                 v = _unq(p[1]) if len(p) > 1 else ""
+                if k.lower() == "quality":           # the presets of the Run QTAIM dialog (catrina.jobs)
+                    from catrina.jobs import QUALITY_PRESETS
+                    if v.lower() not in QUALITY_PRESETS:
+                        raise InputError(f"%qtaim quality {v}: one of {', '.join(QUALITY_PRESETS)}")
+                    e += list(QUALITY_PRESETS[v.lower()]["args"])
+                    continue
                 opt = ENGINE_ALIASES.get(k.lower(), k if k.startswith("--") else "--" + k)
                 e += [opt] + ([v] if v != "" else [])
             st.engine_args = e

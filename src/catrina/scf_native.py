@@ -560,8 +560,12 @@ class NativeSCF:
             h = h.astype(complex)
         # orthonormal basis (canonical orthogonalization; linear dependencies removed)
         w, U = np.linalg.eigh(s)
-        keep = w > 1e-10
+        lindep = float(getattr(self, "lindep", 1e-10) or 1e-10)
+        keep = w > lindep
         X = U[:, keep] / np.sqrt(w[keep])
+        if (~keep).any():
+            self.log(f"native SCF: {int((~keep).sum())} near-linear dependencies removed (overlap eigenvalues < "
+                     f"{lindep:.0e}); {int(keep.sum())} of {len(w)} functions kept")
         dm = self._guess(s) if dm0 is None else dm0
         diis = _DIIS()                           # one extrapolation for all spin blocks (common coefficients)
         e_old, history, conv = None, [], False

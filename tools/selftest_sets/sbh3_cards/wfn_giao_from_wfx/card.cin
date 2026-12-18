@@ -1,0 +1,2 @@
+# CATRINA SbH3 validation wfn_giao_from_wfx: WFX file -> CATRINA computes the GIAO response the file lacks (shieldings, NICS, currents)
+# this case is the script run.sh (several programs); the card only holds the geometry

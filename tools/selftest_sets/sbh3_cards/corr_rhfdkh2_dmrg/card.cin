@@ -1,0 +1,8 @@
+# CATRINA SbH3 validation corr_rhfdkh2_dmrg: DMRG(8,7) on RHF DKH2
+! RHF DKH2 DMRG(8,7) x2c-SVPall FrozenCore
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

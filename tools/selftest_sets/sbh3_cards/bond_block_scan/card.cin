@@ -1,0 +1,11 @@
+# CATRINA SbH3 validation bond_block_scan: %bond: Sb-H scan with AIM at every point
+! HF SFX2C x2c-SVPall
+%bond
+  atoms 1 2
+  scan 1,2,1.5,2.7,5
+  aim true
+end
+* xyz 0 3
+  Sb     0.000000     0.000000     0.000000
+  H      0.000000     0.000000     1.711000
+*

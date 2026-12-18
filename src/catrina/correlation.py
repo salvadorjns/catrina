@@ -393,6 +393,8 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
         ne, no = cas
         nroots = int(getattr(args, "corr_roots", 1) or 1)
 
+        _cas_size_guard(method, ne, no, int(mol.spin), nroots)
+
         def make_mc():
             mc = (mcscf.CASCI if method == "casci" else mcscf.CASSCF)(mf, no, ne)
             # keep the CI in the spin state of the molecule (otherwise CASSCF can walk into another spin state:
@@ -836,6 +838,21 @@ def _gasscf2c(args, ne, no_s, log):
             raise SystemExit(f"two-component CASSCF({ne},{no_s}) did not converge from any start")
         cache[key] = best
     return cache[key]
+
+
+def _cas_size_guard(method, ne, no, spin2, nroots=1):
+    """Refuse, with the numbers, an active space whose CI vector cannot fit in memory (instead of being killed)."""
+    from math import comb
+    from catrina.engine.correlated import _max_determinants
+    na, nb = (ne + spin2) // 2, (ne - spin2) // 2
+    if na > no or nb < 0:
+        raise SystemExit(f"{method.upper()}({ne},{no}): {ne} electrons do not fit in {no} active orbitals")
+    ndet = comb(no, na) * comb(no, nb)
+    cap = _max_determinants(nroots)
+    if ndet > cap:
+        raise SystemExit(f"{method.upper()}({ne},{no}): the active space has {ndet:.2e} determinants, too many for "
+                         f"the memory of this job (at most about {cap:.1e}); choose a smaller active space, or "
+                         f"DMRG({ne},{no}) for large ones")
 
 
 def _pt2_guard(method, ncore, nact, nv, ne):

@@ -1,0 +1,6 @@
+# CATRINA SbH3 validation 4c_dhf_sbh: DHF of SbH (triplet)
+! DHF x2c-SVPall
+* xyz 0 3
+  Sb     0.000000     0.000000     0.000000
+  H      0.000000     0.000000     1.711000
+*

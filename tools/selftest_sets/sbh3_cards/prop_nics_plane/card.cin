@@ -1,0 +1,14 @@
+# CATRINA SbH3 validation prop_nics_plane: NICS_zz map on the H3 plane, 1 A below
+! RHF x2c-SVPall
+%nics
+  plane atoms:2,3,4
+  height 1.0
+  size 4
+  gridpoints 31
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

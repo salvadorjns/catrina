@@ -260,3 +260,28 @@ def test_stored_correlated_density_from_fchk(tmp_path):
     assert "density" not in f2.source
     with pytest.raises(ValueError):
         WF.WaveFunctionField.from_file(src, density="MP2")
+
+
+def test_plane_read_back_converts_to_vts(tmp_path, water):
+    """A plane saved as .cplane.npz and read back (grids stored encoded) converts to VTK XML (.vts)."""
+    from catrina import fieldops
+    mol, mf = water
+    f = WF.WaveFunctionField.from_result(mol, mf)
+    WF.save_plane(str(tmp_path / "p"), f.plane("atoms:1,2,3", ["rho", "lap"], points=11), f.atoms(), ("npz",))
+    assert fieldops.main(["convert", str(tmp_path / "p.cplane.npz"), "--to", "vts", "-o", str(tmp_path / "q")]) == 0
+    txt = (tmp_path / "q.vts").read_text()
+    assert txt.count("<DataArray") >= 3 and 'Name="rho"' in txt
+
+
+def test_heavy_atom_wfx_basis_converges(tmp_path):
+    """SbH3: a WFX file holds uncontracted Cartesian primitives, nearly linearly dependent for Sb (overlap eigenvalues
+    ~1e-11); --basis file removes them and the SCF (and GIAO shieldings) converge."""
+    from catrina import scf_cli
+    p = tmp_path / "sbh3.xyz"
+    p.write_text("4\nSbH3\nSb 0 0 0\nH 1.414 0 -0.956\nH -0.707 1.2246 -0.956\nH -0.707 -1.2246 -0.956\n")
+    assert scf_cli.main([str(p), "--method", "rhf", "--basis", "x2c-SVPall", "--wfx", "--outdir", str(tmp_path)]) == 0
+    assert scf_cli.main([str(tmp_path / "sbh3_rhf.wfx"), "--basis", "file", "--method", "rhf", "--nmr",
+                         "--outdir", str(tmp_path / "b")]) == 0
+    out = json.loads((tmp_path / "b" / "sbh3_rhf_rhf_scf.json").read_text())
+    assert out["converged"] and out["iterations"] < 100
+    assert len(out["nmr_shielding_ppm"]["isotropic"]) == 4

@@ -1,0 +1,14 @@
+# CATRINA SbH3 validation qtaim_planes: QTAIM maps in the Sb-H-H and H3 planes, Laplacian maps, basins filled
+! DHF x2c-SVPall QTAIM
+%qtaim
+  planes 1,2,3;2,3,4
+  plane atoms:1,2,3
+  laplacian-maps
+  qtaim-plane-fill-basins
+end
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

@@ -1,0 +1,8 @@
+# CATRINA SbH3 validation corr_rhfnr_mp2: MP2 on RHF (frozen core)
+! RHF MP2 x2c-SVPall FrozenCore
+* xyz 0 1
+  Sb     0.000000     0.000000     0.000000
+  H      1.414282     0.000000    -0.955853
+  H     -0.707141     1.224804    -0.955853
+  H     -0.707141    -1.224804    -0.955853
+*

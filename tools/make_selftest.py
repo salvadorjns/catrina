@@ -127,6 +127,13 @@ def check_cards(man, cards, only=None):
 
 
 def final_energy(log_text):
+    """The energy the checker of the package compares (tools/selftest/check.py): the last 'E = ... Eh' of the
+    SUMMARY OF THE STEPS (the last step of a chain), else the last FINAL ... ENERGY line."""
+    i = log_text.rfind("SUMMARY OF THE STEPS")
+    if i >= 0:
+        vals = re.findall(r"E = (-?\d+\.\d+) Eh", log_text[i:])
+        if vals:
+            return float(vals[-1])
     for rx in ENERGY_RE:
         m = rx.findall(log_text)
         if m:

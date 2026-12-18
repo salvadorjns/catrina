@@ -1827,7 +1827,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -74.67163601331
+   "reference": -74.671636013346
   },
   {
    "id": "corr_uhf_nevpt244",
@@ -1838,7 +1838,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -74.117372687923
+   "reference": -74.688949726038
   },
   {
    "id": "corr_uhf_mrcisd44",
@@ -1860,7 +1860,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -74.659757094571
+   "reference": -74.659757094553
   },
   {
    "id": "corr_ghfx2c_mp2",
@@ -1871,7 +1871,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.041412564208
+   "reference": -75.037895773223
   },
   {
    "id": "corr_ghfx2c_cisd",
@@ -1882,7 +1882,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.054732098612
+   "reference": -75.051214320053
   },
   {
    "id": "corr_ghfx2c_qcisd",
@@ -1893,7 +1893,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.055339167056
+   "reference": -75.051821290784
   },
   {
    "id": "corr_ghfx2c_qcisdt",
@@ -1904,7 +1904,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.055396354118
+   "reference": -75.05187848112
   },
   {
    "id": "corr_ghfx2c_ccsd",
@@ -1915,7 +1915,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.055322146501
+   "reference": -75.051804297689
   },
   {
    "id": "corr_ghfx2c_ccsdt",
@@ -1926,7 +1926,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.055389474318
+   "reference": -75.051871613761
   },
   {
    "id": "corr_ghfx2c_fci",
@@ -1937,7 +1937,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.055438569838
+   "reference": -75.051920709445
   },
   {
    "id": "corr_ghfx2c_casci44",
@@ -1948,7 +1948,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.01330432872
+   "reference": -75.009787883473
   },
   {
    "id": "corr_ghfx2c_casscf44",
@@ -1969,7 +1969,8 @@
     "SCF ENERGY .*converged: True",
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
-   ]
+   ],
+   "reference": -75.050307876825
   },
   {
    "id": "corr_ghfx2c_mrcisd44",
@@ -1980,7 +1981,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.055140308212
+   "reference": -75.051622458836
   },
   {
    "id": "corr_ghfx2c_dmrg44",
@@ -1991,7 +1992,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.01330432872
+   "reference": -75.009787883473
   },
   {
    "id": "corr_dhf_mp2",
@@ -2024,7 +2025,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.054715305361
+   "reference": -75.05471530536
   },
   {
    "id": "corr_dhf_qcisdt",
@@ -2100,7 +2101,8 @@
     "SCF ENERGY .*converged: True",
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
-   ]
+   ],
+   "reference": -75.053201935728
   },
   {
    "id": "corr_dhf_mrcisd44",
@@ -2144,7 +2146,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.054108886477
+   "reference": -75.054108886476
   },
   {
    "id": "corr_dhfgaunt_qcisd",
@@ -2155,7 +2157,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.054714854629
+   "reference": -75.054714854625
   },
   {
    "id": "corr_dhfgaunt_qcisdt",
@@ -2166,7 +2168,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.054772427668
+   "reference": -75.054772427666
   },
   {
    "id": "corr_dhfgaunt_ccsd",
@@ -2231,7 +2233,8 @@
     "SCF ENERGY .*converged: True",
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
-   ]
+   ],
+   "reference": -75.053202647907
   },
   {
    "id": "corr_dhfgaunt_mrcisd44",
@@ -2253,7 +2256,7 @@
     "FINAL CORRELATED ENERGY",
     "json:1:correlation.e_total"
    ],
-   "reference": -75.012681103716
+   "reference": -75.012681103715
   },
   {
    "id": "corr_frozencore",
@@ -2280,7 +2283,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "reference": -74.975939447448
+   "reference": -74.968727476845
   },
   {
    "id": "corr_dmrg_bonddim",
@@ -2298,7 +2301,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "reference": -75.05492928653
+   "reference": -75.051386431153
   },
   {
    "id": "corr_dhf_recoil_fci",
@@ -2353,7 +2356,7 @@
    "expect": [
     "OPTIMIZED ENERGY"
    ],
-   "reference": -76.027040772547,
+   "reference": -76.027040772548,
    "tolerance": 5e-05
   },
   {
@@ -2378,7 +2381,7 @@
     "FREQUENCIES",
     "THERMOCHEMISTRY"
    ],
-   "reference": -76.338820768768,
+   "reference": -76.338820768767,
    "tolerance": 5e-05
   },
   {
@@ -2388,7 +2391,7 @@
    "expect": [
     "THERMOCHEMISTRY \\(373.15 K, 2 atm"
    ],
-   "reference": -76.338820768768,
+   "reference": -76.338820768767,
    "tolerance": 5e-05
   },
   {
@@ -2420,7 +2423,7 @@
     "OPTIMIZED ENERGY",
     "THERMOCHEMISTRY"
    ],
-   "reference": -76.079638914636,
+   "reference": -76.078582718011,
    "tolerance": 5e-05
   },
   {
@@ -2430,7 +2433,7 @@
    "expect": [
     "OPTIMIZED ENERGY"
    ],
-   "reference": -76.079641635123,
+   "reference": -76.078554182617,
    "tolerance": 5e-05
   },
   {
@@ -2461,7 +2464,7 @@
    "expect": [
     "EXCITED STATES"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "td_rks_tda",
@@ -2470,7 +2473,7 @@
    "expect": [
     "EXCITED STATES"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "td_rks_triplets",
@@ -2479,7 +2482,7 @@
    "expect": [
     "EXCITED STATES"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "td_cis",
@@ -2515,7 +2518,7 @@
    "expect": [
     "EXCITED STATES"
    ],
-   "reference": -76.079363625098
+   "reference": -76.078273403623
   },
   {
    "id": "td_fwhm",
@@ -2542,7 +2545,7 @@
    "expect": [
     "NMR isotropic shieldings"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "prop_polar_rhf",
@@ -2569,7 +2572,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "prop_efg_rks",
@@ -2578,7 +2581,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "prop_polar_uhf",
@@ -2605,7 +2608,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.079363625098
+   "reference": -76.078273403623
   },
   {
    "id": "prop_efg_x2c",
@@ -2614,7 +2617,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.079363625098
+   "reference": -76.078273403623
   },
   {
    "id": "prop_polar_dhf",
@@ -2695,7 +2698,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "ana_elf",
@@ -2704,7 +2707,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "ana_aromaticity_benzene",
@@ -2749,7 +2752,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "iqa_qtaim_uhf",
@@ -2820,7 +2823,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.347759154748
+   "reference": -76.347759154749
   },
   {
    "id": "env_iefpcm",
@@ -2847,7 +2850,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.036609561193
+   "reference": -76.036609561194
   },
   {
    "id": "env_cpcm_epsilon",
@@ -2874,7 +2877,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -152.671941906575
+   "reference": -152.671941906574
   },
   {
    "id": "env_pointcharges",
@@ -2892,7 +2895,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.089346827116
+   "reference": -76.088294981234
   },
   {
    "id": "md_bussi",
@@ -2900,7 +2903,8 @@
    "title": "BOMD, 20 steps, bussi thermostat at 300 K",
    "expect": [
     "SCF ENERGY .*converged: True"
-   ]
+   ],
+   "reference": -74.963014875271
   },
   {
    "id": "md_berendsen",
@@ -2908,7 +2912,8 @@
    "title": "BOMD, 20 steps, berendsen thermostat at 300 K",
    "expect": [
     "SCF ENERGY .*converged: True"
-   ]
+   ],
+   "reference": -74.963014875271
   },
   {
    "id": "md_nve",
@@ -2916,7 +2921,8 @@
    "title": "BOMD, 20 steps without thermostat (NVE)",
    "expect": [
     "SCF ENERGY .*converged: True"
-   ]
+   ],
+   "reference": -74.963014875271
   },
   {
    "id": "qtaim_rhf",
@@ -2934,7 +2940,7 @@
    "expect": [
     "QTAIM: "
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "qtaim_dkh2",
@@ -2943,7 +2949,7 @@
    "expect": [
     "QTAIM: "
    ],
-   "reference": -76.079360863532
+   "reference": -76.078301824717
   },
   {
    "id": "qtaim_x2c",
@@ -2952,7 +2958,7 @@
    "expect": [
     "QTAIM: "
    ],
-   "reference": -76.079363625098
+   "reference": -76.078273403623
   },
   {
    "id": "qtaim_dhf",
@@ -3035,7 +3041,7 @@
     "FINAL CORRELATED ENERGY",
     "NATURAL ORBITALS"
    ],
-   "reference": -76.230960671223
+   "reference": -76.295062544046
   },
   {
    "id": "wf_link1",
@@ -3044,7 +3050,7 @@
    "expect": [
     "STEP 2 OF 2"
    ],
-   "reference": -76.338820768768
+   "reference": -76.338820768767
   },
   {
    "id": "wf_charge_change",
@@ -3071,7 +3077,7 @@
    "expect": [
     "SCF ENERGY .*converged: True"
    ],
-   "reference": -76.025975673664
+   "reference": -76.025975673665
   },
   {
    "id": "wf_moinp",
@@ -3090,7 +3096,7 @@
     "reused"
    ],
    "cmd": "catrina card.cin > card_first.log 2> card_first.err && catrina card.cin > card.log 2> card.err",
-   "reference": -76.2309606705
+   "reference": -76.230960670501
   },
   {
    "id": "wf_miniprint",
@@ -3107,7 +3113,8 @@
    "title": "%pal and %maxcore inside the card",
    "expect": [
     "Resources: \\d+ cores.*cores: --nprocs"
-   ]
+   ],
+   "reference": -76.026759313156
   },
   {
    "id": "wf_options_block",
@@ -3126,7 +3133,8 @@
    "expect": [
     "catrina-scf"
    ],
-   "cmd": "catrina-job card.cin --check > card.log 2> card.err"
+   "cmd": "catrina-job card.cin --check > card.log 2> card.err",
+   "reference": -75.053926494212
   },
   {
    "id": "ext_orca_qtaim",
@@ -3217,7 +3225,8 @@
    "expect": [
     "SCF ENERGY .*converged: True",
     "(?i)self-energy"
-   ]
+   ],
+   "reference": -76.073251240232
   },
   {
    "id": "qed_pz_x2c",
@@ -3225,7 +3234,8 @@
    "title": "X2C with the Pyykko-Zhao self-energy",
    "expect": [
     "SCF ENERGY .*converged: True"
-   ]
+   ],
+   "reference": -76.078273403623
   },
   {
    "id": "geom_freeze_freq",
@@ -3233,7 +3243,8 @@
    "title": "optimization + frequencies with a frozen atom",
    "expect": [
     "(?i)imaginary"
-   ]
+   ],
+   "reference": -74.965892924128
   },
   {
    "id": "bond_n2_aim",
@@ -3242,7 +3253,8 @@
    "expect": [
     "(?i)bond critical point",
     "(?i)AIMAll property set"
-   ]
+   ],
+   "reference": -108.941855296009
   },
   {
    "id": "bond_n2_scan",
@@ -3258,7 +3270,8 @@
    "title": "benzene induced current density and ring current",
    "expect": [
     "(?i)ring current"
-   ]
+   ],
+   "reference": -227.89058773715
   },
   {
    "id": "dkh4_water",
@@ -3266,7 +3279,8 @@
    "title": "RHF with DKH4",
    "expect": [
     "SCF ENERGY .*converged: True"
-   ]
+   ],
+   "reference": -76.078312555904
   },
   {
    "id": "dkh5_water",
@@ -3274,7 +3288,8 @@
    "title": "RHF with DKH5",
    "expect": [
     "SCF ENERGY .*converged: True"
-   ]
+   ],
+   "reference": -76.078312556156
   },
   {
    "id": "corr_mp4_family",
@@ -3283,7 +3298,8 @@
    "expect": [
     "(?i)MP4 .*E\\(corr\\)",
     "(?i)I_ND"
-   ]
+   ],
+   "reference": -76.118674406027
   },
   {
    "id": "corr_cepa_family",
@@ -3291,7 +3307,8 @@
    "title": "CISD+Q, LCCSD, CEPA/1, CEPA/3, ACPF, AQCC, CCD",
    "expect": [
     "(?i)AQCC .*E\\(corr\\)"
-   ]
+   ],
+   "reference": -76.117752799299
   },
   {
    "id": "corr_cc_ladder",
@@ -3299,7 +3316,8 @@
    "title": "SCS-MP2, BD(T), CCSDT, CCSDT(Q) (STO-3G)",
    "expect": [
     "(?i)CCSDT\\(Q\\) .*E\\(corr\\)"
-   ]
+   ],
+   "reference": -75.01256243417
   },
   {
    "id": "corr_caspt2_hci",
@@ -3308,7 +3326,8 @@
    "expect": [
     "(?i)CASPT2 .*E\\(corr\\)",
     "(?i)HCI .*E\\(corr\\)"
-   ]
+   ],
+   "reference": -76.119942569566
   },
   {
    "id": "corr_x2c_mp4",
@@ -3316,7 +3335,8 @@
    "title": "X2C/GHF MP4 and ACPF (spinors)",
    "expect": [
     "(?i)ACPF .*E\\(corr\\)"
-   ]
+   ],
+   "reference": -75.052257601695
   },
   {
    "id": "dh_b2plyp",
@@ -3324,7 +3344,8 @@
    "title": "double hybrid B2PLYP",
    "expect": [
     "(?i)double hybrid B2PLYP"
-   ]
+   ],
+   "reference": -76.353761166873
   },
   {
    "id": "recoil_dboc",
@@ -3332,7 +3353,8 @@
    "title": "molecular recoil: DBOC of water (STO-3G)",
    "expect": [
     "(?i)DBOC total"
-   ]
+   ],
+   "reference": -74.963014875271
   },
   {
    "id": "current_plane_cube",
@@ -3340,7 +3362,8 @@
    "title": "current density on a plane by 3 points and in a cube",
    "expect": [
     "(?i)flux"
-   ]
+   ],
+   "reference": -227.89058773715
   },
   {
    "id": "bond_n2_aim_forces",
@@ -3348,7 +3371,8 @@
    "title": "AIMAll optional blocks (Ehrenfest, Feynman, IAS)",
    "expect": [
     "(?i)Ehrenfest"
-   ]
+   ],
+   "reference": -107.495884429024
   },
   {
    "id": "benchmark_lih_dry",

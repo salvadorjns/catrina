@@ -1,0 +1,131 @@
+\chapter{Magnetic properties and wave-function files}\label{ch:magnetic}
+
+This chapter covers two things that go together in practice. The first is the set of molecular properties CATRINA
+obtains by putting a molecule in a magnetic field or by coupling the magnetic moments of its nuclei: shieldings,
+NICS and the induced field, magnetizability, spin--spin couplings and hyperfine tensors. The second is the way to
+start any of these, and every real-space analysis, from the wave-function file of another program, as AIMAll does
+from a WFX \cite{keith-aimall}, with export of the results in the formats that ParaView \cite{ahrens2005}, VMD,
+VESTA, Multiwfn \cite{lu2012multiwfn} and spreadsheets read.
+
+\section{What CATRINA computes in a magnetic field}
+\begin{center}\small
+\begin{tabular}{p{4.2cm}p{3.3cm}p{7.2cm}}
+\hline
+property & states & how \\
+\hline
+NMR shielding $\sigma$ & rhf, rks (NR) & GIAO linear response (\cli{-{}-nmr}) \cite{ditchfield1974,wolinski1990}\\
+NICS at points, NICS$_{zz}$ & rhf, rks (NR) & $-\sigma$ at a point (\cli{-{}-nics}, \cli{-{}-nics-plane}) \cite{schleyer1996,fallahbagher2006}\\
+induced current density & rhf, rks, uhf, uks; scalar relativistic & GIAO response, planes, cubes, ring currents (Chapter~\ref{ch:currents})\\
+magnetizability $\xi$ & rhf, rks (NR) & GIAO second derivative (\cli{-{}-magnetizability}) \cite{ruud1993}\\
+spin--spin couplings $J$ & rhf, uhf (NR) & FC + SD + PSO + DSO (\cli{-{}-ssc}) \cite{ramsey1953,helgaker2008ssc}\\
+hyperfine tensors $A$ & uhf, uks (NR); dhf, dks (4c) & \cli{-{}-hyperfine}\\
+electronic $g$ tensor & dhf, dks (4c) & \cli{-{}-gtensor}, spin--orbit to all orders\\
+\hline
+\end{tabular}
+\end{center}
+The nonrelativistic magnetizability, spin--spin and hyperfine modules are those of PySCF \cite{pyscf2020}, run on
+CATRINA's converged orbitals; NICS and the shieldings use CATRINA's own GIAO response (Chapter~\ref{ch:currents}).
+Not available: relativistic (two- or four-component) NMR shieldings and spin--spin couplings, a nonrelativistic $g$
+tensor (the PySCF module installed with CATRINA fails in its coupled-perturbed step, so CATRINA offers the
+four-component one only), and SCF calculations in a finite magnetic field with London orbitals (complex
+wave functions; needed for strong fields and for the field dependence beyond second order).
+
+\section{NICS and the induced magnetic field}
+For an external field $\ve B$ the electrons induce a field $\ve B^{\rm ind}(\ve r)=-\boldsymbol\sigma(\ve r)\ve B$,
+where $\boldsymbol\sigma(\ve r)$ is the shielding tensor of a ghost nucleus at $\ve r$: the same second derivative
+$\partial^2E/\partial\ve B\,\partial\ve m$ as a nuclear shielding, with the magnetic moment $\ve m$ at $\ve r$.
+NICS is $-\sigma_{\rm iso}(\ve r)$ \cite{schleyer1996}; its component along the ring normal $\hat n$,
+$\mathrm{NICS}_{zz}=-\hat n^{\rm T}\boldsymbol\sigma\hat n$, measured 1\,\AA{} above the ring (NICS(1)$_{zz}$), is
+the better aromaticity probe because it is dominated by the $\pi$ current \cite{fallahbagher2006}. A map of
+NICS$_{zz}$ on a plane is the $z$ component of $\ve B^{\rm ind}$ (in ppm of $B$) for a field along the normal.
+
+\cli{-{}-nics} takes several specifications separated by \cli{|}: \cli{ring:1,2,3,4,5,6@0,1} (ring centroid and
+points along its normal at 0 and 1\,\AA), \cli{atoms:i,j} (bond midpoints), \cli{points:x,y,z;\ldots} (\AA).
+\cli{-{}-nics-plane} uses the plane syntax of the current maps (\cli{atoms:}, \cli{points:}, \cli{vectors:}) shifted
+by \cli{-{}-nics-height}\,\AA{} along its normal, and writes \cli{\_nics.cplane.npz}, \cli{.csv} and \cli{.vtk}.
+
+\paragraph{Checks.} NICS at the position of a nucleus equals minus that nucleus's shielding to $10^{-6}$\,ppm (the
+same response, two code paths). Benzene, RHF/6-31G: NICS(0) $=-8.6$, NICS(1) $=-12.0$, NICS(1)$_{zz}=-29.0$\,ppm;
+the NICS$_{zz}$ map 1\,\AA{} above the ring ranges from $-37$ (inside the ring) to $+4$\,ppm (outside: the
+deshielding region of the ring current).
+
+\section{Magnetizability}
+$\xi_{ab}=-\partial^2E/\partial B_a\partial B_b$ with GIAOs (gauge-origin independent) \cite{ruud1993}, in atomic
+units ($e^2a_0^2/m_e = 78.9104\times10^{-30}$\,J\,T$^{-2}$). Water, RHF/6-31G: $\xi_{\rm iso}=-2.87$\,au; benzene,
+RHF/6-31G: $-13.27$\,au $=-1.047\times10^{-27}$\,J\,T$^{-2}$, against about $-0.91\times10^{-27}$\,J\,T$^{-2}$ from the
+experimental molar susceptibility ($-54.8\times10^{-6}$\,cm$^3$\,mol$^{-1}$).
+
+\section{Spin--spin coupling constants}
+The reduced coupling $\mathbf K_{MN}=\partial^2E/\partial\ve m_M\partial\ve m_N$ has four terms (Ramsey
+\cite{ramsey1953}): the diamagnetic and paramagnetic spin--orbit terms (DSO, PSO) and the Fermi-contact and
+spin--dipole terms (FC, SD), the last two from triplet response \cite{helgaker2008ssc}. CATRINA reports
+$J_{MN}=\frac{h}{4\pi^2}\gamma_M\gamma_N K_{MN}$ in Hz with the most abundant magnetic isotope of each element
+($^1$H, $^{13}$C, $^{15}$N, $^{17}$O, \ldots), all four terms included, as tensors and isotropic values. RHF is known
+to overestimate the FC term (near-triplet instabilities); use the values qualitatively or with correlated
+references. Water, RHF/6-31G**: $^1J(^{17}$O,$^1$H$)=-102$\,Hz (experiment about $-80$\,Hz),
+$^2J(^1$H,$^1$H$)=-22$\,Hz (experiment $-7$\,Hz).
+
+\section{Hyperfine tensors}
+For uhf and uks states \cli{-{}-hyperfine 1,2} gives the nonrelativistic tensors (Fermi contact plus spin dipole) in
+MHz; for dhf and dks states the four-component tensors of Chapter~\ref{ch:dirac} remain the reference for heavy
+atoms. OH radical, UHF/6-31G: $A_{\rm iso}(^{17}$O$)=-251$\,MHz, $A_{\rm iso}(^1$H$)=-103$\,MHz (negative spin
+density at H, from spin polarization of the O--H bond).
+
+\section{Starting from a wave-function file}
+Every reader of Chapter~\ref{ch:otherprograms} gives a basis set and orbitals with their occupations: AIMAll WFX
+and AIMPAC WFN, Molden files (ORCA, Molpro, Psi4, CFOUR, Turbomole, Dalton, PySCF, CATRINA), Gaussian fchk, ORCA
+gbw, GAMESS punch files and program outputs. From them CATRINA does three things.
+
+\paragraph{Real-space properties without any calculation} (\cli{catrina-field plane|cube|points FILE}). The density
+$\rho=\sum_i n_i|\phi_i|^2$ (per spin for unrestricted files) and, analytically from the first and second
+derivatives of the basis functions: $|\nabla\rho|$, $\nabla^2\rho$, the kinetic energy densities
+$G=\frac12\sum_i n_i|\nabla\phi_i|^2$ and $K=G-\frac14\nabla^2\rho$, the potential energy density
+$V=\frac14\nabla^2\rho-2G$ (local virial theorem), $H=G+V$ \cite{cremer1984}, ELF \cite{becke1990,savin1997}
+(spin-resolved for open shells), LOL \cite{schmider2000}, the reduced density gradient and sign$(\lambda_2)\rho$
+\cite{johnson2010}, IRI \cite{lu2021iri}, the electrostatic potential, the spin density and any orbital
+(\cli{mo:homo}, \cli{mo:lumo+1}, \cli{mo:7}, \cli{mo:b:homo}). Gaussian fchk files that store a correlated density
+(\cli{Total CC Density}, \cli{Total MP2 Density}, \ldots) are used through its natural orbitals unless
+\cli{-{}-density orbitals} is given; $G$ and the quantities built on it are then those of the natural orbitals, as
+in AIMAll and Multiwfn.
+
+\paragraph{Calculations in the basis of the file} (\cli{catrina-scf FILE -{}-basis file}). The molecule is built with
+the exponents, contractions and Cartesian or spherical functions of the file, so the file's orbitals are reproduced
+exactly. With \cli{-{}-no-scf} they are used as they are (density analyses, IBO, export; the energy reported is the
+file's); otherwise the SCF converges from the file's density. Options that need the Fock operator or the orbital
+response --- \cli{-{}-nmr}, \cli{-{}-nics}, \cli{-{}-current-density}, correlation, excited states --- always converge
+the SCF and the log says so: this is how CATRINA supplies the GIAO response that a WFX or WFN file does not contain.
+A WFX or WFN file stores uncontracted Cartesian primitives, a slightly larger basis than the contracted set it came
+from, so the energy can drop a little during this SCF (water, 6-31G*: from $-76.0091$ to $-76.0098$\,Eh).
+
+\paragraph{Export} (\cli{-{}-wfx}). The SCF orbitals as WFX and WFN files (AIMAll, Multiwfn, Critic2, NCIPLOT,
+DGrid): each Cartesian basis function is expanded in unnormalized primitives, its PySCF normalization fixed on
+sample points (reproduction error $10^{-16}$). Re-reading reproduces $\rho$, $\nabla^2\rho$ and ELF to $10^{-15}$
+(WFX) and $10^{-9}$ (WFN, eight-digit coefficients), restricted and unrestricted. WFN holds primitives up to $g$;
+WFX up to $h$.
+
+\section{File formats of planes and grids}
+\begin{center}\small
+\begin{tabular}{lll}
+\hline
+format & content & read by \\
+\hline
+\cli{.cplane.npz} & plane maps, all properties, frame, atoms & CATRINA Plot Studio, NumPy \\
+\cli{.csv}, \cli{.dat} & plane: $x$, $y$ (and $u$, $v$ in space), values & Excel, Origin, gnuplot \\
+\cli{.vtk} (legacy) & plane (structured grid) or cube (structured points) & ParaView, VisIt, Mayavi \\
+\cli{.vts} (VTK XML) & plane as structured grid, all properties & ParaView, VisIt \\
+\cli{.vti} (VTK XML) & 3D grid, all properties in one file & ParaView, VisIt \\
+\cli{.cube} & Gaussian cube, one property & every chemistry viewer \\
+\cli{.dx} & OpenDX scalar field & VMD, PyMOL, Chimera, ParaView \\
+\cli{.xsf} & XCrySDen 3D datagrids (\AA) with atoms & VESTA, XCrySDen, Ovito, Jmol \cite{kokalj1999}\\
+\cli{.npz} & NumPy arrays with origin and axes & Python \\
+\hline
+\end{tabular}
+\end{center}
+Every plane and cube CATRINA writes (density maps, current maps, NICS maps) goes through \cli{catrina-field} for
+arithmetic, integration, flux and conversion between these formats (Chapter~\ref{ch:currents}).
+
+\paragraph{Checks.} The analytic gradient and Laplacian agree with finite differences of $\rho$ (relative $10^{-4}$
+at $h=10^{-4}$\,bohr); $2G+V=\frac14\nabla^2\rho$ and $H=G+V$ hold pointwise; ELF $=1$ everywhere for one doubly
+occupied orbital (H$_2$); the ESP agrees with PySCF's $1/r$ integrals to $10^{-10}$\,au; the density and the spin
+density integrate to $N$ and $2S$ on the grids; the VTK XML files are re-read with VTK~9 and the maximum of $\rho$
+falls on the oxygen nucleus.

@@ -28,6 +28,37 @@ File & Programs & What is read\\\midrule
 \cli{.gjf .com .inp .nw}, \cli{coord} & Gaussian, ORCA, GAMESS (C1), NWChem inputs; Turbomole & geometry, charge, multiplicity\\
 \cli{.cube} & any & geometry\\\bottomrule
 \end{tabular}\end{center}
+
+\section{Coordinate formats}
+Any of these gives a structure to start from scratch (\cli{catrina-scf}, \cli{catrina-engine}, \cli{* xyzfile} in
+input files, the GUI). CATRINA's own readers (no external program) cover:
+\begin{center}\small
+\begin{tabular}{@{}p{0.32\linewidth}p{0.62\linewidth}@{}}\toprule
+Files & Notes\\\midrule
+\cli{.xyz} (multi-frame: \cli{traj.xyz@N}, \cli{@-1} the last), extended XYZ, \cli{.mol .sdf .pdb .ent .pqr .mol2} & charge
+and multiplicity from the comment line (\cli{charge=1 mult=2})\\
+Z-matrices \cli{.zmat .zmt .gzmt .gzmat} & Gaussian/ORCA/Molpro style: variables by name, dummy atoms, references by
+number or label; also inside Gaussian inputs, ORCA \cli{*int}/\cli{*gzmt} blocks, Psi4 and Q-Chem inputs\\
+\cli{.gjf .com .inp .nw .qcin .psi4 .mpro .mop}, Turbomole \cli{coord} & inputs of Gaussian, ORCA, GAMESS, NWChem,
+Q-Chem, Psi4, Molpro, MOPAC\\
+\cli{POSCAR CONTCAR .vasp}, \cli{.gen}, \cli{geometry.in}, \cli{.pwi}, \cli{.cell}, \cli{.cif}, \cli{.res .ins},
+\cli{.xsf .axsf} & VASP, DFTB+, FHI-aims, Quantum ESPRESSO, CASTEP, CIF (asymmetric unit), SHELX, XCrySDen: the atoms
+of the cell, as a molecule (no periodic images)\\
+\cli{.gro .crd .car .arc .hin .cml} & GROMACS, CHARMM, Materials Studio, HyperChem, CML\\\bottomrule
+\end{tabular}\end{center}
+Anything else goes to ASE (about 80 formats) and Open Babel (about 110), when installed (the installer adds them
+as optional libraries; \cli{pip install "catrina[formats]"}). A prefix forces a reader: \cli{zmat:file.txt},
+\cli{poscar:file}, \cli{ase:file.extxyz}, \cli{obabel:file.ml2}.
+
+\section{Working on the wave function of a file}
+The orbitals of a file are not only a starting guess. \cli{catrina-field plane|cube|points FILE} computes the
+density, its derivatives, the energy densities, ELF, LOL, NCI quantities, the electrostatic potential and orbitals
+on planes, grids or points straight from a WFX, WFN, Molden, fchk or gbw file, as AIMAll does from a WFX, and
+writes them for ParaView (\cli{.vtk .vts .vti}), VMD/PyMOL/Chimera (\cli{.dx}), VESTA/XCrySDen (\cli{.xsf}),
+cube viewers, spreadsheets and the Plot Studio. \cli{catrina-scf FILE -{}-basis file} computes in the basis of the
+file: with \cli{-{}-no-scf} on its orbitals as they are, otherwise converging the SCF from its density, which is how
+NMR shieldings, NICS and induced currents (absent from the file) are obtained; \cli{-{}-wfx} writes the result back
+as WFX and WFN. Chapter~\ref{ch:magnetic} gives the details and the checks.
 Outputs are read with the cclib library \cite{cclib} (BSD licence) and, when cclib does not recognise a
 file, with CATRINA's own reader of the coordinate tables of ORCA, Gaussian, GAMESS, Q-Chem, NWChem, Psi4 and
 Molpro (on the regression outputs of cclib both give the same coordinates to $10^{-9}$~bohr).

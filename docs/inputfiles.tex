@@ -122,7 +122,12 @@ Excited states, solvent & \cli{TD(n)}, \cli{CIS(n)}, \cli{TDA}; \cli{CPCM(water)
 \cli{\%tddft} & \cli{nroots tda triplets fwhm}\\
 \cli{\%freq} & \cli{isotopes "2=2"}, \cli{raman true}, \cli{temp 298.15}, \cli{pressure 1}, \cli{symmetrynumber 2}\\
 \cli{\%output} & \cli{printlevel mini} (only the live part of every step)\\
-\cli{\%epr} & \cli{hyperfine "1,2"}, \cli{gnuclear}, \cli{gtensor true}\\
+\cli{\%epr}, \cli{\%eprnmr} & \cli{hyperfine "1,2"}, \cli{gnuclear}, \cli{gtensor true}, \cli{nmr true},
+\cli{ssc all} or \cli{ssc 1,2}, \cli{magnetizability true}\\
+\cli{\%nics} & \cli{ring 1,2,3,4,5,6@0,1}, \cli{atoms 1,2}, \cli{points 0,0,1} (several lines add points),
+\cli{plane atoms:1,2,3}, \cli{height 1.0} (\AA), \cli{size 5}, \cli{gridpoints 41}\\
+\cli{!} \cli{filebasis}, \cli{NoSCF}, \cli{WFX}, \cli{Magnetizability} & with \cli{* xyzfile 0 1 molecule.wfx}: the
+basis and orbitals of the file, no new SCF, WFX/WFN export, magnetizability\\
 \cli{\%elprop} & \cli{field "0,0,0.001"}, \cli{polar true}, \cli{efg true}\\
 \cli{\%cpcm} & \cli{model solvent epsilon}\\
 \cli{\%fde} & \cli{environment file}, \cli{charge kinetic xc freezethaw}\\

@@ -78,3 +78,29 @@ def test_native_water_with_catrina_scf_states(tmp_path):
     for st in q.values():
         assert abs(sum(st.values())) < 2e-3                          # neutral molecule
     assert abs(q["scf_rhf_nr"]["O1"] - q["x2c_projected_dhf"]["O1"]) < 2e-3
+
+
+def test_container_signs_match_the_engine_transform():
+    """The container's AO order and phases are exactly the engine's deterministic ORCA->PySCF angular map (a
+    signed permutation for every l); without the phases the engine's AO map fails for f and higher functions."""
+    import numpy as np
+    from catrina.engine.core import _qtaim_deterministic_orca_pyscf_angular_transform as T
+    from catrina.native import _orca_perm, _orca_signs, container_ao_order, container_ao_signs
+    for l in range(7):
+        O, _ = T(l)
+        n = 2 * l + 1
+        P = np.zeros((n, n))
+        for j, (i, s) in enumerate(zip(_orca_perm(l), _orca_signs(l))):
+            P[i, j] = s
+        assert np.array_equal(P, O), l
+        assert np.allclose(np.abs(O).sum(0), 1) and np.allclose(np.abs(O).sum(1), 1)
+    from pyscf import gto
+    mol = gto.M(atom="Pb 0 0 0; H 0 0 1.75", basis={"Pb": "x2c-svpall", "H": "sto-3g"}, spin=1, verbose=0)
+    sg, o = container_ao_signs(mol), container_ao_order(mol)
+    assert sorted(o) == list(range(mol.nao_nr())) and (sg < 0).any()
+    # the overlap in the container representation is the engine's transform of the PySCF overlap
+    S = mol.intor("int1e_ovlp")
+    Sc = sg[:, None] * S[np.ix_(o, o)] * sg[None, :]
+    assert np.allclose(np.diag(Sc), 1.0)
+    w = np.linalg.eigvalsh(Sc)
+    assert np.allclose(np.sort(w), np.sort(np.linalg.eigvalsh(S)))

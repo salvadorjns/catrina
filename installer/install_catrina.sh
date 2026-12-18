@@ -187,6 +187,8 @@ if [ "$OPTIONAL" = 1 ] && [ -z "$OFFLINE" ]; then
     step "Optional libraries (the installation works without them)"
     "$UV" pip install --python "$VPY" "vtk>=9.2" Pillow || echo "VTK not installed: CATRINA's own 3D viewer is used"
     "$UV" pip install --python "$VPY" "block2>=0.5.3" || echo "block2 not installed: DMRG unavailable"
+    "$UV" pip install --python "$VPY" "ase>=3.22,<4" "openbabel-wheel>=3.1,<4" \
+        || echo "ASE/Open Babel not installed: CATRINA's own readers cover the common structure formats"
     if command -v nvidia-smi >/dev/null 2>&1; then
         "$UV" pip install --python "$VPY" cupy-cuda12x || echo "CuPy not installed: processor only"
     fi

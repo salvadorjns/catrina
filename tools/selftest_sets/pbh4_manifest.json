@@ -1100,20 +1100,19 @@
   {
    "id": "pb_corr_x2c_casscf",
    "cat": "11 Correlation",
-   "title": "CASSCF(4,8) on GHF X2C (PbH4, valence)",
+   "title": "CASSCF(4,8) on GHF X2C (PbH4, valence; 2c spinor CASSCF)",
    "expect": [
     "FINAL CORRELATED ENERGY"
-   ],
-   "gap": "(CASSCF with spin-orbit coupling is available for four-component|NEVPT2 is available for rhf/uhf)"
+   ]
   },
   {
    "id": "pb_corr_x2c_nevpt2",
    "cat": "11 Correlation",
-   "title": "NEVPT2(4,8) on GHF X2C (PbH4, valence)",
+   "title": "NEVPT2(4,8) on GHF X2C (PbH4, valence; spin-orbital SC-NEVPT2 on 2c CASSCF spinors)",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "gap": "(too many|NEVPT2 works in the space)"
+   "gap": "too many determinants"
   },
   {
    "id": "pb_corr_x2c_mrcisd",
@@ -1183,10 +1182,11 @@
   {
    "id": "pb_iqa_sfx2c",
    "cat": "13 QTAIM / IQA",
-   "title": "IQA of RHF SFX2C",
+   "title": "IQA of RHF SFX2C (gap: relativistic IQA not implemented)",
    "expect": [
     "SCF ENERGY .*converged: True"
-   ]
+   ],
+   "gap": "relativistic IQA is not implemented"
   },
   {
    "id": "pb_4c_dhf_coulomb",

@@ -49,6 +49,7 @@ dmrg = ["block2>=0.5.3,<0.6"]                   # relativistic DMRG; GPL-3.0, in
 viz = ["vtk>=9.2,<10", "Pillow>=9,<13"]          # VTK viewer, GIF export (BSD-3, HPND)
 mpi = ["mpi4py>=3.1,<5"]                        # campaign jobs over MPI ranks (BSD-2; task level only)
 yaml = ["PyYAML>=6,<7"]                         # YAML campaign files
+formats = ["ase>=3.22,<4", "openbabel-wheel>=3.1,<4"]   # extra structure formats (LGPL-2.1, GPL-2.0)
 
 [project.gui-scripts]
 catrina = "catrina.programs:catrina_main"

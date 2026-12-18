@@ -5626,6 +5626,22 @@
    "error": "(?i)(nonrelativistic|rhf/rks)"
   },
   {
+   "id": "err_nmr_sfx2c",
+   "cat": "21 Clear refusals",
+   "title": "must be refused: RHF SFX2C x2c-SVPall NMR",
+   "expect": [],
+   "wall": 360,
+   "error": "(?i)nonrelativistic closed-shell"
+  },
+  {
+   "id": "err_ssc_x2c",
+   "cat": "21 Clear refusals",
+   "title": "must be refused: spin-spin couplings on GHF X2C",
+   "expect": [],
+   "wall": 360,
+   "error": "(?i)nonrelativistic"
+  },
+  {
    "id": "err_read_first",
    "cat": "21 Clear refusals",
    "title": "'* read' in the first step",

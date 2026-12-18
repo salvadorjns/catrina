@@ -553,9 +553,12 @@ for k, route, rx in [("unknown_keyword", f"B3LPY {BASIS}", r"(?i)unknown keyword
                      ("nmr_dhf", f"DHF {BASIS} NMR", r"(?i)(nonrelativistic|rhf/rks|NMR)"),
                      ("gtensor_closed", f"DHF {BASIS} GTensor", r"(?i)(Kramers doublet|odd number)"),
                      ("pauli_uhf", f"UHF {BASIS} Pauli", r"(?i)(pauli|rhf/rks)"),
-                     ("magnetizability_x2c", f"GHF X2C {BASIS} Magnetizability", r"(?i)(nonrelativistic|rhf/rks)")]:
+                     ("magnetizability_x2c", f"GHF X2C {BASIS} Magnetizability", r"(?i)(nonrelativistic|rhf/rks)"),
+                     ("nmr_sfx2c", f"RHF SFX2C {BASIS} NMR", r"(?i)nonrelativistic closed-shell")]:
     add(f"err_{k}", "21 Clear refusals", f"must be refused: {route}", route, geom="c" if k == "pauli_uhf" else "n",
         error=rx)
+add("err_ssc_x2c", "21 Clear refusals", "must be refused: spin-spin couplings on GHF X2C", f"GHF X2C {BASIS}",
+    blocks="%eprnmr\n  ssc all\nend\n", error=r"(?i)nonrelativistic")
 add("err_read_first", "21 Clear refusals", "'* read' in the first step", body=f"! RHF {BASIS}\n* read\n",
     error=r"(?i)no previous step|first step")
 

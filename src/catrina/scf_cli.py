@@ -1107,6 +1107,15 @@ def main(argv=None):
         p.error("--fde: rhf/uhf/rks/uks subsystems")
     if args.hyperfine and args.method not in ("dhf", "dks", "uhf", "uks"):
         p.error("--hyperfine: four-component dhf/dks or nonrelativistic uhf/uks states")
+    nr_closed = args.method in ("rhf", "rks") and args.hamiltonian == "nr"
+    for opt, on in (("--nmr", args.nmr), ("--nics", args.nics), ("--nics-plane", args.nics_plane),
+                    ("--magnetizability", args.magnetizability)):
+        if on and not nr_closed:
+            p.error(f"{opt}: GIAO response of nonrelativistic closed-shell rhf/rks states (this is {args.method}"
+                    f"{'' if args.hamiltonian == 'nr' else ' with ' + args.hamiltonian}); relativistic NMR and "
+                    f"magnetizabilities are not implemented")
+    if args.ssc and not (args.method in ("rhf", "uhf") and args.hamiltonian == "nr"):
+        p.error("--ssc: nonrelativistic rhf/uhf states (relativistic spin-spin couplings are not implemented)")
     if args.gtensor and args.method not in ("dhf", "dks"):
         p.error("--gtensor: four-component dhf/dks states (spin-orbit coupling to all orders)")
     if args.method in ("rks", "uks", "gks", "dks") and not args.xc:

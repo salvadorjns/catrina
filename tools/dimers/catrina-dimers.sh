@@ -200,6 +200,7 @@ upgrade)
         read -r h p < "$ST/controller.pid"
         if [ "$h" = "$(hostname)" ] && kill -0 "$p" 2>/dev/null; then
             kill "$p" 2>/dev/null; sleep 2; echo "controller of the old version stopped ($h $p)"
+            rm -f "$ST/controller.pid" "$ST/heartbeat"      # so the new controller does not take it for a live one
         elif [ "$(beat_age)" -lt 1500 ]; then
             echo "the controller runs on $h (pid $p): log in there and run ./catrina-dimers.sh stop, then upgrade here"
             exit 1

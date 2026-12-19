@@ -118,6 +118,33 @@ Resources: 8 cores, 30 GB (cores: slurm allocation; memory: slurm allocation)
 In the interface the same two numbers are \ui{Cores} and \ui{RAM} in the \ui{Other} tab of
 \ui{Run QTAIM} (\emph{automatic} = take them from the machine or the job).
 
+\paragraph{How the memory is used.} With these two numbers CATRINA chooses its algorithms, as Gaussian
+(\cli{\%Mem}) and ORCA (\cli{\%MaxCore}) do:
+\begin{itemize}
+\item \textbf{SCF integrals.} The SCF of \cli{catrina-scf} keeps the 8-fold symmetric two-electron integrals in
+memory when they take at most half of the memory (conventional SCF, computed once). Otherwise it recomputes them
+in every iteration with Schwarz screening (integral-direct SCF). All the density blocks of a Fock matrix
+(UHF: two; GHF: four spin blocks, real and imaginary parts) go through one pass over the integrals: GHF/X2C of
+Cr$_2$/cc-pVDZ went from 207\,s to 5\,s for 12 iterations. The in-core integrals are freed when the SCF ends,
+so the correlation that follows gets the memory. \cli{CATRINA\_SCF\_INCORE=0} forces direct, \cli{=1} in-core.
+\item \textbf{Four-component SCF.} The DHF/DKS uses Schwarz screening of every integral class and an
+incremental Fock matrix, built from the density change and fully rebuilt every 8 iterations and before
+convergence is accepted. With Gaunt or Breit, the SCF first converges with the Coulomb interaction to
+$|g|<10^{-4}$; it then switches the full interaction on and rebuilds its matrices only when the density has
+moved. One Breit build costs about 80 Coulomb builds, and the converged state is identical. To switch these
+off: \cli{CATRINA\_INCREMENTAL\_FOCK=0}, \cli{CATRINA\_DHF\_STAGED=0}.
+\item \textbf{CCSD(T) densities.} The (T) response densities need the whole $o^3v^3$ triples tensor. When it does
+not fit in half the memory, the CCSD (Lambda) densities are analysed instead, and the log says so; the CCSD(T)
+energy is unaffected.
+\item \textbf{Frozen natural orbitals.} \cli{-{}-fno 1e-5} drops the MP2 natural virtual orbitals (or spinors:
+GHF, DHF) with an occupation below $10^{-5}$ before MP2, CCSD or CCSD(T), and adds back the MP2 energy of the
+dropped part (Taube \& Bartlett; relativistic: Yuan, Visscher \& Gomes 2022). This is the usual way to make
+relativistic CCSD(T) affordable in large uncontracted bases.
+\item \textbf{SCF accelerator.} \cli{CATRINA\_SCF\_ACCELERATOR=adiis+diis} uses ADIIS far from convergence and
+DIIS near it (Hu \& Yang 2010; Garza \& Scuseria 2012). The default is DIIS: in the tests, ADIIS did not
+converge in fewer iterations, and in FeO it reached a higher state.
+\end{itemize}
+
 \section{One command per calculation, or an input file}\label{sec:submit}
 An input file (Chapter~\ref{ch:inputfiles}) is submitted as it is; cores and memory come from
 \cli{\%pal}/\cli{\%maxcore}, and the job from a \cli{\%cluster} block (\cli{cluster account queue time email}),

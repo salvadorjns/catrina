@@ -446,10 +446,42 @@ def _primitive_expansion(mol, C, occ, energies):
     return emol, recs, prim
 
 
+def anderson_records_2c(mol, C, occ, energies):
+    """Records of a two-component (GHF/GKS) state in J. S. M. Anderson's GKS-component convention: every occupied
+    complex spinor (alpha and beta components over the spatial basis of ``mol``) gives up to four real orbitals
+    (Re/Im of each component) with occupation n_i times the component norm; the density is exactly the spinor
+    density. Coefficients on the Cartesian AOs (WFX primitives)."""
+    from catrina.engine import core as E
+    C = np.asarray(C)
+    n = mol.nao_nr()
+    occ = np.asarray(occ, float)
+    ene = np.zeros(len(occ)) if energies is None else np.asarray(energies, float)
+    k = occ > 1e-10
+    S = mol.intor_symmetric("int1e_ovlp")
+    recs, _ = E._wfn_records([("Alpha", "LargeAlpha", C[:n, k]), ("Beta", "LargeBeta", C[n:, k])], occ[k], ene[k], S)
+    T = np.eye(n) if mol.cart else mol.cart2sph_coeff()
+    return [(sp, int(i), tag, o, e, T @ R) for sp, i, tag, o, e, R in recs]
+
+
+def write_wfx_2c(path, mol, C, occ, energies=None, energy=0.0, title="CATRINA 2c"):
+    """AIMAll WFX of a two-component state (Anderson GKS-component convention); returns the summary dict."""
+    return _write_wfx_records(path, mol, anderson_records_2c(mol, C, occ, energies), energy, title)
+
+
 def write_wfx(path, mol, C, occ, energies=None, energy=0.0, title="CATRINA", virial=None):
     """AIMAll WFX file (also read by Multiwfn, Critic2, IOData, Horton) of real orbitals: restricted orbitals are
     written once with spin type 'Alpha and Beta', unrestricted ones as 'Alpha' then 'Beta'."""
     emol, recs, prim = _primitive_expansion(mol, C, occ, energies)
+    return _write_wfx_records(path, mol, recs, energy, title, virial, prim)
+
+
+def _write_wfx_records(path, mol, recs, energy=0.0, title="CATRINA", virial=None, prim=None):
+    if prim is None:
+        from catrina.engine import core as E
+        emol = mol.copy()
+        emol.cart = True
+        emol.build(False, False)
+        prim = E._wfn_primitive_table(emol)
     Cp = np.asarray([r[5] for r in recs]) @ prim["P"]
     occs = np.asarray([r[3] for r in recs])
     nel = float(occs.sum())
@@ -526,3 +558,93 @@ def write_wfn(path, mol, C, occ, energies=None, energy=0.0, title="CATRINA", vir
         fh.write("END DATA\n")
         fh.write(f" THE SCF ENERGY = {float(energy):20.12f} THE VIRIAL(-V/T)= {float(virial or 2.0):12.8f}\n")
     return {"file": str(path), "orbitals": len(recs), "primitives": int(len(prim["centers"]))}
+
+
+def export_anderson_4c(mol, C4, occ, energies, energy, out_dir, base, title="", c=None, rho_check=True):
+    """Wave-function folder of a four-component state in J. S. M. Anderson's GKS-component convention, the same
+    files catrina-engine writes: <base>_4c.wfx (complete positive-energy 4c density as real Re/Im parts of the
+    large and small components), <base>_4c.molden (basis up to g), <base>_large.molden (large components in the
+    spherical basis: the two-component layout of the Anderson script), <base>_monorm.txt, <base>_overlap.txt,
+    <base>_spinors.npz and wavefunction_manifest.json.  C4: columns in the common 4c layout
+    [L_alpha, L_beta, S_alpha, S_beta] with RKB small components -i/(2c) sigma.grad chi.  The WFX density is
+    checked pointwise against the spinor density before the folder is accepted."""
+    import json
+    from pathlib import Path
+    from pyscf import lib
+    from catrina.engine import core as E
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    c = float(lib.param.LIGHT_SPEED if c is None else c)
+    n = int(mol.nao_nr())
+    C4 = np.asarray(C4, complex)
+    occ = np.asarray(occ, float)
+    ene = np.zeros(len(occ)) if energies is None else np.asarray(energies, float)
+    La, Lb, a, b = E._wfn_spinor_components(C4, n, c)
+    S_ao = mol.intor_symmetric("int1e_ovlp")
+    files = []
+    large_recs, _ = E._wfn_records([("Alpha", "LargeAlpha", La), ("Beta", "LargeBeta", Lb)], occ, ene, S_ao)
+    try:
+        E._wfn_write_molden_records(out / f"{base}_large.molden", mol, large_recs)
+        files.append(f"{base}_large.molden")
+    except Exception:
+        pass
+    xb = E._wfn_export_basis(mol)
+    to_E = lambda V: xb["L"] @ V
+    toS = lambda g: xb["D"][0] @ g[0] + xb["D"][1] @ g[1] + xb["D"][2] @ g[2]
+    parts = [("Alpha", "LargeAlpha", to_E(La)), ("Alpha", "SmallAlpha", toS(a)),
+             ("Beta", "LargeBeta", to_E(Lb)), ("Beta", "SmallBeta", toS(b))]
+    recs, norms = E._wfn_records(parts, occ, ene, xb["S"])
+    audit = {"basis_representation_residual": float(xb["residual"])}
+    if rho_check:
+        from catrina.bonding import orbital_values
+        rng = np.random.default_rng(1107)
+        Rn = np.asarray(mol.atom_coords(), float)
+        pts = np.vstack([Rn + rng.normal(scale=s, size=Rn.shape) for s in (0.01, 0.05, 0.2, 0.6, 1.5)] * 4)
+        psi = orbital_values(mol, C4, pts)[0]
+        rho_ref = np.einsum("k,pck->p", occ, np.abs(psi) ** 2)
+        ao_E = xb["emol"].eval_gto("GTOval_cart", pts)
+        Cr = np.asarray([r[5] for r in recs], float).T
+        rho_exp = np.einsum("m,pm->p", np.asarray([r[3] for r in recs]), (ao_E @ Cr) ** 2)
+        big = rho_ref > 1e-8
+        err = float(np.max(np.abs(rho_exp - rho_ref)[big] / rho_ref[big])) if np.any(big) else 0.0
+        audit.update({"points": int(len(pts)), "max_relative_error": err, "PASS": bool(err <= 1e-7)})
+        if not audit["PASS"]:
+            raise RuntimeError(f"4c wave-function export does not reproduce the spinor density: {audit}")
+    lmax = int(max(xb["emol"].bas_angular(i) for i in range(xb["emol"].nbas)))
+    wfx = None
+    if lmax <= 5:
+        prim = E._wfn_primitive_table(xb["emol"])
+        wfx = E._wfn_write_wfx(out / f"{base}_4c.wfx", mol, prim, recs, float(energy),
+                               title or f"{base}: positive-energy 4c spinors (Anderson GKS components), CATRINA")
+        files.append(f"{base}_4c.wfx")
+    if lmax <= 4:
+        E._wfn_write_molden_records(out / f"{base}_4c.molden", xb["emol"], recs)
+        files.append(f"{base}_4c.molden")
+    m = C4.shape[1]
+    with open(out / f"{base}_monorm.txt", "w", encoding="utf-8") as fh:
+        for i in range(m):
+            g = lambda k: float(norms[k][i])
+            aL = g("ReLargeAlpha") + g("ImLargeAlpha"); bL = g("ReLargeBeta") + g("ImLargeBeta")
+            aS = g("ReSmallAlpha") + g("ImSmallAlpha"); bS = g("ReSmallBeta") + g("ImSmallBeta")
+            for lab, val in (("a ", aL), ("b ", bL), ("f ", aL + bL), ("ar", g("ReLargeAlpha")), ("br", g("ReLargeBeta")),
+                             ("ai", g("ImLargeAlpha")), ("bi", g("ImLargeBeta")), ("ff", aL + bL),
+                             ("aS", aS), ("bS", bS), ("arS", g("ReSmallAlpha")), ("brS", g("ReSmallBeta")),
+                             ("aiS", g("ImSmallAlpha")), ("biS", g("ImSmallBeta")), ("F ", aL + bL + aS + bS)):
+                fh.write(f"{lab} {i} {val:.16e}\n")
+            fh.write(" \n")
+    files.append(f"{base}_monorm.txt")
+    with open(out / f"{base}_overlap.txt", "w", encoding="utf-8") as fh:
+        for i in range(n):
+            fh.write("".join(f"{i} {j} {S_ao[i, j]:.16e}\n" for j in range(n)))
+    files.append(f"{base}_overlap.txt")
+    np.savez_compressed(out / f"{base}_spinors.npz", spinors_scalar_layout=C4, occupations=occ, energies=ene,
+                        layout=np.array("rows: [L_alpha(n), L_beta(n), S_alpha(n), S_beta(n)] over PySCF spherical AOs; "
+                                        "S columns multiply -i/(2c) sigma.grad(chi alpha), -i/(2c) sigma.grad(chi beta)"),
+                        speed_of_light=c, atom_coords_bohr=np.asarray(mol.atom_coords()),
+                        atomic_numbers=np.asarray(mol.atom_charges()))
+    files.append(f"{base}_spinors.npz")
+    man = {"convention": "Anderson GKS components (Re/Im of large and small alpha/beta components)",
+           "files": files, "spinors": int(m), "energy": float(energy), "audit": audit,
+           "wfx": {k: v for k, v in (wfx or {}).items() if isinstance(v, (int, float, str))}}
+    (out / "wavefunction_manifest.json").write_text(json.dumps(man, indent=1))
+    return man

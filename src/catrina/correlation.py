@@ -622,12 +622,28 @@ def _ghf_hamiltonian(args, mol, ctx):
     order = np.lexsort((eps, occ < 0.5))                         # occupied first, by energy
     C, eps = C[:, order], eps[order]
     nelec = int(round(np.sum(occ)))
+    C = _virtual_cut(args, C, eps, nelec)
     nf = _frozen_spinors(args, mol)
     _memory_check(args, mol, C.shape[1] - nf, log=getattr(args, "_log", print))
     from catrina.engine.correlated import spinorbital_hamiltonian
     H = spinorbital_hamiltonian(mol, h, C, nelec, nf)               # frozen core folded, AO integrals batched
     args._spinor_C, args._spinor_nf = C, nf                       # the spinors of H (for natural-spinor starts)
     return H, float(ctx["result"].e_tot)
+
+
+def _virtual_cut(args, C, eps, nocc):
+    """--virtual-cutoff EH: drop the virtual spinors above EH hartree from the correlation space (as DIRAC's
+    virtual cutoff); the occupied ones (the first nocc columns) always stay. 0 keeps every spinor."""
+    cut = float(getattr(args, "virtual_cutoff", 0) or 0)
+    if cut <= 0:
+        return C
+    keep = np.ones(C.shape[1], bool)
+    keep[nocc:] = np.asarray(eps)[nocc:] <= cut
+    n_drop = int((~keep).sum())
+    log = getattr(args, "_log", print)
+    log(f"correlation: virtual cutoff {cut:g} Eh: {n_drop} of {C.shape[1] - nocc} virtual spinors dropped, "
+        f"{int(keep.sum()) - nocc} kept")
+    return C[:, keep]
 
 
 def _frozen_spinors(args, mol):
@@ -662,6 +678,7 @@ def _dirac_hamiltonian(args, mol, d):
     h4, _S, _n2c = d.matrices()
     npos0 = int(d.n_negative_energy)
     C = np.asarray(d.mo_coeff)[:, npos0:]
+    C = _virtual_cut(args, C, np.asarray(d.mo_energy)[npos0:], int(mol.nelectron))
     nf = _frozen_spinors(args, mol)
     _memory_check(args, mol, C.shape[1] - nf, log=getattr(args, "_log", print))
     H = nopair_hamiltonian(mol, h4, C, nf, lib.param.LIGHT_SPEED)  # frozen core folded, AO integrals batched

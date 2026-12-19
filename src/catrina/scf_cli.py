@@ -90,6 +90,12 @@ def _export_wavefunction(args, mol, r, outdir, stem, log):
     """--wfx: the SCF orbitals as AIMAll WFX and AIMPAC WFN files (AIMAll, Multiwfn, Critic2, NCIPLOT, ...)."""
     from catrina import wfn_fields as WF
     C, occ, e = np.asarray(r.mo_coeff), np.asarray(r.mo_occ), np.asarray(r.mo_energy)
+    if C.ndim == 2 and C.shape[0] == 2 * mol.nao_nr() and np.iscomplexobj(C):
+        title = f"CATRINA {args.method.upper()}/{args.basis} {args.hamiltonian} (2c, Anderson GKS components)"
+        out = {"wfx": WF.write_wfx_2c(outdir / f"{stem}.wfx", mol, C, occ, e, r.e_tot, title)}
+        log(f"wave function written: {outdir / (stem + '.wfx')} (two-component state in the Anderson GKS-component "
+            f"convention: Re/Im of the alpha and beta components; {out['wfx']['primitives']} primitives)")
+        return out
     if C.ndim == 3:
         C, occ, e = list(C), list(occ), list(e)
     else:
@@ -895,7 +901,9 @@ def build_parser():
                    help="with --basis file: use the file's orbitals as they are (density analyses, export); response "
                         "and correlation options still converge the SCF from the file density")
     p.add_argument("--wfx", action="store_true",
-                   help="write the SCF wave function as AIMAll .wfx and AIMPAC .wfn files (rhf/uhf/rks/uks)")
+                   help="write the SCF wave function as AIMAll .wfx and AIMPAC .wfn files (rhf/uhf/rks/uks; ghf/gks: WFX in "
+                        "the Anderson GKS-component convention; dhf/dks: the <name>_wavefunction folder of the "
+                        "Anderson script, as catrina-engine writes it)")
     p.add_argument("--charge", type=int, default=None,
                    help='total molecular charge (default: from the file, else 0)')
     p.add_argument("--guess-from", default="auto",
@@ -1075,6 +1083,9 @@ def build_parser():
                         "spin-orbit x2c1e/zora-so on ghf, four-component dhf with Fermi nuclei, Uehling, Gaunt/Breit)")
     p.add_argument("--cas", default="", help="active space electrons,orbitals for casci/casscf/nevpt2/mrcisd/dmrg "
                                              "(spatial orbitals for rhf/uhf, spinors for ghf/dhf)")
+    p.add_argument("--virtual-cutoff", type=float, default=0.0, metavar="EH",
+                   help="spinor correlation (ghf/gks, dhf/dks and rhf/uhf in spin orbitals): drop virtual spinors "
+                        "above EH hartree (DIRAC-style; 0 = keep all)")
     p.add_argument("--frozen-core", default="0", help="frozen core orbitals for --correlation: a number or auto "
                                                       "(noble-gas cores)")
     p.add_argument("--corr-roots", type=int, default=1, help="roots of fci/casci/casscf/mrcisd/dmrg")
@@ -1470,9 +1481,6 @@ def _run(args, p, ctx):
                 else:
                     molden.orbital_coeff(mol, fh, r.mo_coeff, ene=r.mo_energy, occ=r.mo_occ)
             out["molden"] = str(mf_path)
-            if getattr(args, "wfx", False):
-                out["wavefunction_export"] = _export_wavefunction(args, mol, r, outdir, Path(args.structure).stem
-                                                                  + f"_{args.method}", log)
     if pert is not None:
         out["e_tot"] += pert.energy_classical()
         out["external_perturbation"] = {"field_au": pert.field.tolist(), "point_charges": len(pert.charges),
@@ -1552,6 +1560,23 @@ def _run(args, p, ctx):
             good = [allr[k_] for k_ in ms if "error" not in allr[k_]]
             if good:
                 out["correlation"] = good[-1]
+    if getattr(args, "wfx", False) and args.method in ("dhf", "dks"):
+        from catrina import wfn_fields as WF
+        from catrina.bonding import occupied_orbitals_4c
+        outdir = Path(args.outdir or Path(args.structure).parent if not args.structure.startswith("smiles:") else ".")
+        stem = Path(args.structure).stem + f"_{args.method}"
+        C4, o4, e4 = occupied_orbitals_4c(mol, ctx, args)
+        folder = outdir / f"{stem}_wavefunction"
+        out["wavefunction_export"] = WF.export_anderson_4c(
+            mol, C4, o4, e4, out["e_tot"], folder, stem,
+            f"{stem}: positive-energy 4c spinors (Anderson GKS components), CATRINA catrina-scf "
+            f"{args.method.upper()} {args.interaction}" + (" + QED" if getattr(args, "qed", False) else ""))
+        log(f"wave function written: {folder}/ (4c, Anderson GKS-component convention: "
+            + ", ".join(out["wavefunction_export"]["files"]) + ")")
+    if getattr(args, "wfx", False) and args.method in ("rhf", "rks", "uhf", "uks", "ghf", "gks"):
+        outdir = Path(args.outdir or Path(args.structure).parent if not args.structure.startswith("smiles:") else ".")
+        out["wavefunction_export"] = _export_wavefunction(args, mol, r, outdir, Path(args.structure).stem
+                                                          + f"_{args.method}", log)
     if getattr(args, "current_density", False) or getattr(args, "ring_current", ""):
         out["current_density"] = _current_density(args, mol, ctx, log)
     if any(getattr(args, f"aim_{k}", False) for k in ("ehrenfest", "feynman", "ias", "ids", "all")):

@@ -55,7 +55,14 @@ def first_order_density(scf_obj, result, gauge="giao", h_core10=None):
         if h_core10 is None:
             h_core10 = -(mol.intor_asymmetric("int1e_ignuc", 3) + mol.intor("int1e_igkin", 3))
         h_one = -0.5 * mol.intor("int1e_giao_irjxp", 3) + h_core10
-        vj, _ = nmr._giao_jk(mol, dm0)
+        # one pass over the London integrals for every density needed (total, and each spin for exchange);
+        # restricted: K10[D/2] = K10[D]/2, so the total density alone is enough
+        if scf_obj.kind == "r":
+            vj, vk_all = nmr._giao_jk(mol, dm0)
+            vk_spin = [0.5 * vk_all, 0.5 * vk_all]
+        else:
+            vj_all, vk_all = nmr._giao_jk(mol, np.array([dm0, dms[0], dms[1]]))
+            vj, vk_spin = vj_all[0], [vk_all[1], vk_all[2]]
         vxc = None
         if scf_obj.dft:
             vxc = nmr.vxc_giao_u(scf_obj, dms) if scf_obj.kind == "u" else [0.5 * nmr.vxc_giao(scf_obj, dm0)] * 2
@@ -69,7 +76,7 @@ def first_order_density(scf_obj, result, gauge="giao", h_core10=None):
         v = ~o
         Co, Cv, eo, ev = C[:, o], C[:, v], e[o], e[v]
         if gauge == "giao":
-            _, vk = nmr._giao_jk(mol, dms[sp])
+            vk = vk_spin[sp]
             # restricted: J10[D] - a_x/2 K10[D] with D = 2 D_sigma  ==  J10[D] - a_x K10[D_sigma] per spin
             h10 = h_one + vj - ax * vk
             if vxc is not None:
@@ -157,20 +164,23 @@ class CurrentDensity:
             Q = P[i0:i0 + block]
             a = numint.eval_ao(self.mol, Q, deriv=1)
             chi, g = a[0], a[1:4]                                        # (p, n), (3, p, n)
+            # matrix products instead of 3- and 4-index einsums (no BLAS without contraction paths)
+            cD0 = chi @ self.D0                                          # (p, n)
+            rho = np.einsum("pn,pn->p", cD0, chi)
+            cc = cD0 * chi                                               # D0 chi chi, summed over m later
             for tau in range(3):
                 et = np.zeros(3); et[tau] = 1.0
                 # paramagnetic: sum D1 chi_mu grad chi_nu
-                para = np.einsum("pm,mn,gpn->pg", chi, self.D1[tau], g)
+                para = np.einsum("pn,gpn->pg", chi @ self.D1[tau], g)
                 # GIAO phase term: 1/4 sum D0 [(e x (R_mu - R_nu)).r](chi_mu grad chi_nu - chi_nu grad chi_mu)
                 exR = np.cross(et, R)                                    # (n, 3): e x R_mu
                 fm = Q @ exR.T                                           # (p, n): (e x R_mu).r
                 # sum_mn D0 (f_m - f_n) chi_m grad chi_n  and the transposed term; D0 symmetric
-                t1 = np.einsum("pm,pm,mn,gpn->pg", fm, chi, self.D0, g) - np.einsum("pm,mn,pn,gpn->pg", chi, self.D0, fm, g)
+                t1 = np.einsum("pn,gpn->pg", (fm * chi) @ self.D0 - cD0 * fm, g)
                 giao = 0.25 * 2 * t1                                     # (chi_m grad chi_n - chi_n grad chi_m) doubles
                 # diamagnetic: 1/2 sum D0 chi_m chi_n e x (r - (R_m + R_n)/2)
-                rho = np.einsum("pm,mn,pn->p", chi, self.D0, chi)
                 exr = np.cross(et[None, :], Q)                           # (p, 3)
-                cm = np.einsum("pm,mn,pn,mg->pg", chi, self.D0, chi, exR)   # sum D0 chi chi (e x R_m)
+                cm = cc @ exR                                            # sum D0 chi chi (e x R_m), D0 symmetric
                 dia = 0.5 * (rho[:, None] * exr - cm)                    # (R_m + R_n)/2 symmetric in m, n
                 out[i0:i0 + len(Q), :, tau] = self.S_PARA * para + self.S_GIAO * giao + self.S_DIA * dia
         return out

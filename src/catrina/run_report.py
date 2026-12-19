@@ -54,12 +54,15 @@ SKULL = r"""
 
 def _versions():
     out = {"python": platform.python_version()}
+    # package metadata, not imports: importing PySide6/rdkit/cclib only to print their versions cost ~2 s per run
+    from importlib import metadata
+    dist = {"PySide6": "PySide6", "rdkit": "rdkit", "basis_set_exchange": "basis_set_exchange"}
     for m in ("numpy", "scipy", "pyscf", "zquatev", "PySide6", "cclib", "rdkit", "basis_set_exchange"):
         try:
-            mod = __import__(m)
-            out[m] = getattr(mod, "__version__", "installed")
+            out[m] = metadata.version(dist.get(m, m))
         except Exception:
-            pass
+            if m in sys.modules:
+                out[m] = getattr(sys.modules[m], "__version__", "installed")
     try:
         from pyscf.dft import libxc
         out["libxc"] = libxc.libxc_version()

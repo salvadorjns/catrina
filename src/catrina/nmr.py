@@ -20,6 +20,7 @@ import numpy as np
 
 
 def _giao_jk(mol, dm):
+    """London-orbital J10, K10 of one AO density, or of a stack (ndm, n, n) in one pass over the integrals."""
     from pyscf.scf import _vhf
     vj, vk = _vhf.direct_mapdm(mol._add_suffix("int2e_ig1"), "a4ij", ("lk->s1ij", "jk->s1il"),
                                np.ascontiguousarray(dm), 3, mol._atm, mol._bas, mol._env)

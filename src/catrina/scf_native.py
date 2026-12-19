@@ -375,11 +375,11 @@ class TwoElectron:
         dms = np.ascontiguousarray(np.asarray(dms, float))
         if self.mode == "exact":
             from pyscf.scf import hf
-            if self._eri is None and self._opt is None:          # released after the SCF: direct from now on
-                from pyscf import scf as _scf
-                m = _scf.RHF(self.mol)
-                m.direct_scf_tol = 1e-13
-                self._opt = m.init_direct_scf(self.mol)
+            if self._eri is None and self._opt is None:
+                # released after the SCF and needed again (CPHF/TDDFT/NMR/currents/hessians make tens of builds):
+                # the same conventional-or-direct choice with the memory available now
+                self._setup_exact()
+                self.info["rebuilt_after_release"] = True
             # symmetric densities (RHF, UHF, the real parts of Hermitian blocks) take the hermi=1 kernels: no
             # symmetrization pass and half the contractions (in-core: 3x faster, measured in frequency runs)
             hermi = 1 if all(np.abs(d - d.T).max() < 1e-14 * max(1.0, np.abs(d).max()) for d in dms) else 0

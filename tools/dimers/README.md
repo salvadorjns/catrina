@@ -98,6 +98,25 @@ The first job is a 15-minute probe. It checks that the compute nodes see CATRINA
 Miztli, put both under /tmpu, not /baul1). `start` refuses an installed CATRINA build that differs from the one in
 `BUILD`.
 
+## Upgrading CATRINA while the campaign runs
+
+1. Install the new CATRINA: `bash CATRINA_v1.0_cluster.sh` (same prefix as before).
+2. Unpack the new campaign package over the old one: `unzip -o catrina-dimers-miztli.zip` in the folder that holds
+   `catrina-dimers/`. Results and the controller state are not in the zip and are not touched.
+3. `./catrina-dimers.sh upgrade`
+
+What `upgrade` does:
+- It stops the controller, checks the new build, and starts the controller again.
+- Jobs in LSF (pending or running) are left alone. Each keeps the build it was submitted with. If one ends
+  without finishing, its failed steps are reset and the job is sent again once with the new build.
+- Finished jobs are kept as they are.
+- Failed jobs are unarchived, their failed steps are reset, their cards are regenerated with the new build, and
+  they go back to the queue.
+- Waiting jobs get new cards.
+
+Every job writes its integral and temporary files to a `catrina_scratch_*` folder and deletes it at the end,
+also after a time-limit kill.
+
 ## Systems and starting values
 
 `./catrina-dimers.sh plan` prints the list with the source of every starting bond length and bond order:

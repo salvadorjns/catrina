@@ -51,7 +51,45 @@ GRID_PRESETS = {           # radial points (first row / beyond), Lebedev points,
 
 # ------------------------------------------------------------------------------------- spherical harmonics
 def real_sph_harm(lmax, dirs):
-    """Orthonormal real spherical harmonics Y_lm(dirs) for l <= lmax; dirs (n, 3) unit vectors -> (n, (lmax+1)^2)."""
+    """Orthonormal real spherical harmonics Y_lm(dirs) for l <= lmax; dirs (n, 3) unit vectors -> (n, (lmax+1)^2).
+    Fully normalized associated Legendre recurrences (vectorized over the points): the same functions as the
+    SciPy sph_harm_y form below (real_sph_harm_scipy) to round-off, about ten times faster."""
+    d = np.asarray(dirs, float)
+    ct = np.clip(d[:, 2], -1.0, 1.0)
+    st = np.sqrt(np.maximum(0.0, 1.0 - ct * ct))
+    phi = np.arctan2(d[:, 1], d[:, 0])
+    n = len(d)
+    P = {}
+    pmm = np.full(n, 1.0 / np.sqrt(4 * np.pi))
+    for m in range(lmax + 1):
+        if m > 0:
+            pmm = np.sqrt((2 * m + 1) / (2.0 * m)) * st * pmm
+        P[(m, m)] = pmm
+        if m + 1 <= lmax:
+            P[(m + 1, m)] = np.sqrt(2 * m + 3.0) * ct * pmm
+        for l in range(m + 2, lmax + 1):
+            a_ = np.sqrt((4.0 * l * l - 1) / (l * l - m * m))
+            b_ = np.sqrt(((l - 1.0) ** 2 - m * m) / (4.0 * (l - 1) ** 2 - 1))
+            P[(l, m)] = a_ * (ct * P[(l - 1, m)] - b_ * P[(l - 2, m)])
+    cosm = [np.cos(m * phi) for m in range(lmax + 1)]
+    sinm = [np.sin(m * phi) for m in range(lmax + 1)]
+    out = np.empty((n, (lmax + 1) ** 2))
+    k = 0
+    r2 = np.sqrt(2.0)
+    for l in range(lmax + 1):
+        for m in range(-l, l + 1):
+            if m == 0:
+                out[:, k] = P[(l, 0)]
+            elif m > 0:
+                out[:, k] = r2 * P[(l, m)] * cosm[m]
+            else:
+                out[:, k] = r2 * P[(l, -m)] * sinm[-m]
+            k += 1
+    return out
+
+
+def real_sph_harm_scipy(lmax, dirs):
+    """Reference form of real_sph_harm through SciPy's complex harmonics (kept for the tests)."""
     from scipy.special import sph_harm_y
     x, y, z = dirs[:, 0], dirs[:, 1], dirs[:, 2]
     theta = np.arccos(np.clip(z, -1.0, 1.0))
@@ -69,6 +107,60 @@ def real_sph_harm(lmax, dirs):
                 out[:, k] = np.sqrt(2.0) * (-1) ** m * Y.imag
             k += 1
     return out
+
+
+_NB = {}
+
+
+def _interp_kernel():
+    """numba kernel: V[g, s] += sum_lm Y[g, lm] * sum_k w[g, k] U[i0[g] + k, lm, s] (Lagrange interpolation of
+    the radial solutions and the angular sum fused, threads over the grid points), or None without numba."""
+    if "k" in _NB:
+        return _NB["k"]
+    try:
+        import numba
+
+        @numba.njit(parallel=True, cache=True, fastmath=True)
+        def k(V, Y, W, I0, U, far, tail, rq, lv):
+            ng = V.shape[0]
+            order = W.shape[1]
+            nlm = U.shape[1]
+            ns = U.shape[2]
+            for g in numba.prange(ng):
+                if far[g]:
+                    for lm in range(nlm):
+                        f = Y[g, lm] / rq[g] ** (lv[lm] + 1)
+                        for s in range(ns):
+                            V[g, s] += f * tail[lm, s]
+                else:
+                    i0 = I0[g]
+                    for lm in range(nlm):
+                        y = Y[g, lm]
+                        for kk in range(order):
+                            c = y * W[g, kk]
+                            for s in range(ns):                  # contiguous in s: vectorized
+                                V[g, s] += c * U[i0 + kk, lm, s]
+        _NB["k"] = k
+    except Exception:
+        _NB["k"] = None
+    return _NB["k"]
+
+
+def _lagrange_weights(xnodes, xq, order=6):
+    """Dense form of _lagrange_matrix: first node index i0 (len(xq),) and weights (len(xq), order)."""
+    n = len(xnodes)
+    order = min(order, n)
+    i0 = np.clip(np.searchsorted(xnodes, xq) - order // 2, 0, n - order)
+    W = np.empty((len(xq), order))
+    for k in range(order):
+        Lk = np.ones_like(xq)
+        xk = xnodes[i0 + k]
+        for j in range(order):
+            if j != k:
+                xj = xnodes[i0 + j]
+                Lk = Lk * (xq - xj) / (xk - xj)
+        W[:, k] = Lk
+    return i0.astype(np.int64), W
 
 
 def _lagrange_matrix(xnodes, xq, order=6):
@@ -173,7 +265,11 @@ class MolecularGrid:
             at = self.atoms[c]
             xq = (r - at["rm"]) / (r + at["rm"])
             tq = (np.pi - np.arccos(np.clip(xq, -1, 1))) / at["h"]          # nodes at t = 1..n
-            M = _lagrange_matrix(np.arange(1.0, at["n"] + 1), np.clip(tq, 1.0, float(at["n"])), order=8)
+            tn = np.clip(tq, 1.0, float(at["n"]))
+            if _interp_kernel() is not None:
+                M = _lagrange_weights(np.arange(1.0, at["n"] + 1), tn, order=8)
+            else:
+                M = _lagrange_matrix(np.arange(1.0, at["n"] + 1), tn, order=8)
             self._Ycache[c] = Y
             self._Mcache[c] = (M, r)
         return self._Ycache[c], self._Mcache[c]
@@ -217,12 +313,27 @@ class MolecularGrid:
                     U[:, sl, :] = 4 * np.pi / (2 * l + 1) * (inner + outer * r[:, None, None] ** l)
                 Y, (M, rq) = self._geometry(c)
                 far = rq > r[-1]
-                for lm in range(self.nlm):
-                    Ug = M @ U[:, lm, :]                                      # (ng, ns)
-                    if far.any():
-                        l = self.lvals[lm]
-                        Ug[far] = (U[-1, lm, :] * r[-1] ** (l + 1))[None, :] / rq[far, None] ** (l + 1)
-                    V[:, s0:s0 + ns] += Y[:, lm, None] * Ug
+                # all (l, m) at once: one sparse product with nlm*ns right-hand sides per block of grid points
+                # (instead of nlm sparse products and nlm passes over the grid), then a batched dot over lm
+                Uf = U.reshape(n, self.nlm * ns)
+                tail = (U[-1] * (r[-1] ** (self.lvals + 1))[:, None])                # (nlm, ns)
+                ng = len(rq)
+                if isinstance(M, tuple):                       # numba: fused interpolation + angular sum
+                    Vs = np.ascontiguousarray(V[:, s0:s0 + ns])
+                    _interp_kernel()(Vs, np.ascontiguousarray(Y), M[1], M[0], np.ascontiguousarray(U), far,
+                                     np.ascontiguousarray(tail), rq, self.lvals.astype(np.int64))
+                    V[:, s0:s0 + ns] = Vs
+                    if not self.cache:
+                        self.clear()
+                    continue
+                rows = max(256, int(2.0e7 // max(1, self.nlm * ns)))
+                for g0 in range(0, ng, rows):
+                    g1 = min(ng, g0 + rows)
+                    Ug = np.asarray(M[g0:g1] @ Uf).reshape(g1 - g0, self.nlm, ns)
+                    fb = far[g0:g1]
+                    if fb.any():
+                        Ug[fb] = tail[None] / rq[g0:g1][fb][:, None, None] ** (self.lvals + 1)[None, :, None]
+                    V[g0:g1, s0:s0 + ns] += np.matmul(Y[g0:g1, None, :], Ug)[:, 0, :]
                 if not self.cache:
                     self.clear()
         return V[:, 0] if one else V

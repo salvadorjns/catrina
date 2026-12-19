@@ -361,15 +361,42 @@ def density_fields(mol, dm4, P, block=2048):
     c = _light()
     D = np.asarray(dm4)
     rho = np.empty(len(P)); grad = np.empty((len(P), 3)); G = np.empty(len(P))
+    n = mol.nao_nr()
+    if D.shape[0] == 4 * n and float(np.abs(D[2 * n:, 2 * n:]).max()) == 0.0:
+        # no small component (NR, scalar and 2c states without picture change): with real basis functions only
+        # the real symmetric part of D_aa + D_bb contributes, so everything is real BLAS products
+        # (rho = chi^T D chi, grad = 2 dchi^T D chi, G = 1/2 sum_k dchi_k^T D dchi_k)
+        from pyscf.dft import numint
+        Ds = np.real(D[:n, :n] + D[n:2 * n, n:2 * n])
+        Ds = 0.5 * (Ds + Ds.T)
+        for i0 in range(0, len(P), block):
+            Q = P[i0:i0 + block]
+            a = numint.eval_ao(mol, Q, deriv=1)
+            t0 = a[0] @ Ds
+            sl = slice(i0, i0 + len(Q))
+            rho[sl] = np.sum(t0 * a[0], axis=1)
+            Gq = np.zeros(len(Q))
+            for k in range(3):
+                grad[sl, k] = 2.0 * np.sum(t0 * a[1 + k], axis=1)
+                Gq += np.sum((a[1 + k] @ Ds) * a[1 + k], axis=1)
+            G[sl] = 0.5 * Gq
+        return rho, grad, G
     for i0 in range(0, len(P), block):
         Q = P[i0:i0 + block]
         F = _spinor_rows(mol, Q, c, 1)
-        FD = np.einsum("prj,jk->prk", F[0], D)
-        rho[i0:i0 + len(Q)] = np.einsum("prk,prk->p", FD, F[0].conj()).real
+        m4 = F.shape[-1]
+
+        def FD_(d):                                    # BLAS: (p*4, 4n) @ (4n, 4n)
+            return (F[d].reshape(-1, m4) @ D).reshape(F[d].shape)
+
+        def dot(A, B):                                 # Re sum_rk A conj(B)
+            return np.sum(A.real * B.real + A.imag * B.imag, axis=(1, 2))
+        FD0 = FD_(0)
+        rho[i0:i0 + len(Q)] = dot(FD0, F[0])
         for k in range(3):
-            grad[i0:i0 + len(Q), k] = 2 * np.einsum("prk,prk->p", np.einsum("prj,jk->prk", F[1 + k], D), F[0].conj()).real
-        G[i0:i0 + len(Q)] = 0.5 * sum(np.einsum("prk,prk->p", np.einsum("prj,jk->prk", F[1 + k], D), F[1 + k].conj()).real
-                                      for k in range(3))
+            FDk = FD_(1 + k)
+            grad[i0:i0 + len(Q), k] = 2 * dot(FDk, F[0])
+            G[i0:i0 + len(Q)] = (G[i0:i0 + len(Q)] if k else 0.0) + 0.5 * dot(FDk, F[1 + k])
     return rho, grad, G
 
 

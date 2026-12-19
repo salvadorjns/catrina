@@ -732,13 +732,11 @@ def _ovov(mol, Co, Cv, route):
     2c (GHF layout, spin-free Coulomb) or the no-pair Dirac-Coulomb operator (PySCF 4c layout, LL, SL+LS, SS)."""
     from catrina.engine.correlated import _batched_transform
     if route == "2c":
+        from catrina.engine.correlated import _batched_transform_sum
         n = mol.nao_nr()
         loc = mol.ao_loc_nr()
-        out = 0
-        for Xo, Xv in ((Co[:n], Cv[:n]), (Co[n:], Cv[n:])):
-            for Yo, Yv in ((Co[:n], Cv[:n]), (Co[n:], Cv[n:])):
-                out = out + _batched_transform(mol, "int2e", Xo, Xv, Yo, Yv, loc)
-        return out
+        sp = ((Co[:n], Cv[:n]), (Co[n:], Cv[n:]))
+        return _batched_transform_sum(mol, "int2e", [(Xo, Xv, Yo, Yv) for Xo, Xv in sp for Yo, Yv in sp], loc)
     from pyscf import lib
     n2c = int(mol.nao_2c())
     c1 = 0.5 / float(lib.param.LIGHT_SPEED)

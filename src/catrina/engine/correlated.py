@@ -129,6 +129,32 @@ def _batched_transform(mol, intor, A, B, Cc, D, ao_loc, max_block_mb=1500.0):
     return out
 
 
+def _batched_transform_sum(mol, intor, sets, ao_loc, max_block_mb=1500.0):
+    """sum over (A, B, C, D) in sets of _batched_transform, with ONE evaluation of every AO integral block for
+    all the sets (the spin-orbital route needs four spin combinations of the same scalar integrals)."""
+    nbas = mol.nbas
+    n = int(ao_loc[-1])
+    A0, B0, C0, D0 = sets[0]
+    out = np.zeros((A0.shape[1], B0.shape[1], C0.shape[1], D0.shape[1]), complex)
+    per_row = n ** 3 * 16 / 1e6
+    i0 = 0
+    while i0 < nbas:
+        i1 = i0 + 1
+        while i1 < nbas and (ao_loc[i1 + 1] - ao_loc[i0]) * per_row <= max_block_mb:
+            i1 += 1
+        blk = mol.intor(intor, shls_slice=(i0, i1, 0, nbas, 0, nbas, 0, nbas))
+        a0, a1 = int(ao_loc[i0]), int(ao_loc[i1])
+        blk = blk.reshape(a1 - a0, n, n, n)
+        for A, B, Cc, D in sets:
+            e = np.einsum("ijkl,ls->ijks", blk, D, optimize=True)
+            e = np.einsum("ijks,kr->ijrs", e, Cc.conj(), optimize=True)
+            e = np.einsum("ijrs,jq->iqrs", e, B, optimize=True)
+            out += np.einsum("iqrs,ip->pqrs", e, A[a0:a1].conj(), optimize=True)
+        del blk
+        i0 = i1
+    return out
+
+
 def nopair_eri_batched(mol, C, c, max_block_mb=1500.0):
     """nopair_eri without the n2c^4 AO tensors (shell batches): memory ~ nmo^4 + one block. For PbH4 /
     x2c-SVPall (n2c = 164) the AO tensors alone are 3 x 11.6 GB and crashed PySCF on the cluster."""
@@ -221,10 +247,7 @@ def spinorbital_hamiltonian(mol, h, C, nelec, nfrozen, max_block_mb=1500.0):
     hmo = Ca.conj().T @ h @ Ca
     A, B = Ca[:n], Ca[n:]
     loc = mol.ao_loc_nr()
-    eri = 0
-    for X in (A, B):
-        for Y in (A, B):
-            eri = eri + _batched_transform(mol, "int2e", X, X, Y, Y, loc, max_block_mb)
+    eri = _batched_transform_sum(mol, "int2e", [(X, X, Y, Y) for X in (A, B) for Y in (A, B)], loc, max_block_mb)
     H = SpinorHamiltonian(hmo, eri, int(nelec) - nfrozen, ecore)
     H.prefolded = nfrozen
     return H

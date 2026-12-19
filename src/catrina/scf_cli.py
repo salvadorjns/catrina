@@ -624,6 +624,11 @@ def _geometry(args, mol, log):
     if args.frequencies:
         iso = {int(k) - 1: int(v) for k, v in (t.split("=") for t in args.isotopes.split(",") if t.strip())}
         h = harmonic(srf, x, mass_numbers=iso or None)
+        res["derivatives"] = (f"Hessian by central differences of analytic gradients ({srf.analytic_used} gradients, "
+                              f"{srf.calls} SCFs)" if srf.analytic_used else
+                              f"Hessian by central differences of finite-difference gradients ({srf.calls} SCFs, "
+                              f"each started from the density of the previous geometry)")
+        log(res["derivatives"])
         res["masses_u"] = h["masses_u"]
         res["frequencies_cm1"] = h["frequencies_cm1"].tolist()
         mw = np.repeat(np.asarray(h["masses_u"]), 3)
@@ -917,8 +922,10 @@ def build_parser():
     p.add_argument("--xc", default=None, help="exchange-correlation functional (libxc names, e.g. b3lyp, pbe0, tpss)")
     p.add_argument("--hamiltonian", default="nr", choices=["nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora", "zora-so"],
                    help="one-electron Hamiltonian for rhf..gks (dhf/dks are always Dirac-Coulomb)")
-    p.add_argument("--eri", default="exact", choices=["exact", "cd", "df"],
-                   help='two-electron integrals: exact four-index, cd = Cholesky decomposition (--cd-tau), df = density fitting (--auxbasis)')
+    p.add_argument("--eri", default="exact", choices=["exact", "cd", "df", "sgx"],
+                   help='two-electron integrals: exact four-index (in memory when they fit, else direct), cd = Cholesky '
+                        'decomposition (--cd-tau), df = density fitting (--auxbasis), sgx = density-fitted Coulomb + '
+                        'seminumerical exchange (COSX; scalar and two-component; for large molecules)')
     p.add_argument("--cd-tau", type=float, default=1e-8,
                    help='Cholesky threshold of --eri cd (largest neglected diagonal integral)')
     p.add_argument("--auxbasis", default="weigend",
@@ -1121,6 +1128,9 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.fde and args.method not in ("rhf", "uhf", "rks", "uks"):
         p.error("--fde: rhf/uhf/rks/uks subsystems")
+    if getattr(args, "eri", "exact") == "sgx" and args.method in ("dhf", "dks"):
+        p.error("--eri sgx: seminumerical exchange is for the scalar and two-component methods; for dhf/dks use "
+                "exact (screened, incremental) or cd")
     if args.hyperfine and args.method not in ("dhf", "dks", "uhf", "uks"):
         p.error("--hyperfine: four-component dhf/dks or nonrelativistic uhf/uks states")
     nr_closed = args.method in ("rhf", "rks") and args.hamiltonian == "nr"

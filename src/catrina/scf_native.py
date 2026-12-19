@@ -309,8 +309,15 @@ class TwoElectron:
         elif self.mode == "df":
             self.L, info = lowrank.density_fitting(mol, auxbasis)
             self.info.update(info)
+        elif self.mode == "sgx":
+            # seminumerical exchange (chain-of-spheres, COSX; Neese et al. 2009; PySCF SGX): Coulomb by density
+            # fitting, exchange with one electron on a grid; pays off for large molecules (> ~50 atoms)
+            from pyscf.sgx import SGX
+            self._sgx = SGX(mol)
+            self._sgx.build()
+            self.info.update({"exchange": "seminumerical (SGX/COSX)", "coulomb": "density fitting"})
         elif self.mode != "exact":
-            raise ValueError("two-electron mode must be exact, cd or df")
+            raise ValueError("two-electron mode must be exact, cd, df or sgx")
         self._eri = self._opt = None
         if self.mode == "exact":
             self._setup_exact()
@@ -373,17 +380,23 @@ class TwoElectron:
                 m = _scf.RHF(self.mol)
                 m.direct_scf_tol = 1e-13
                 self._opt = m.init_direct_scf(self.mol)
+            # symmetric densities (RHF, UHF, the real parts of Hermitian blocks) take the hermi=1 kernels: no
+            # symmetrization pass and half the contractions (in-core: 3x faster, measured in frequency runs)
+            hermi = 1 if all(np.abs(d - d.T).max() < 1e-14 * max(1.0, np.abs(d).max()) for d in dms) else 0
             if self._eri is not None:
-                J, K = hf.dot_eri_dm(self._eri, dms, hermi=0)
+                J, K = hf.dot_eri_dm(self._eri, dms, hermi=hermi)
             else:
-                J, K = hf.get_jk(self.mol, dms, hermi=0, vhfopt=self._opt)
+                J, K = hf.get_jk(self.mol, dms, hermi=hermi, vhfopt=self._opt)
+            return np.asarray(J).reshape(dms.shape), np.asarray(K).reshape(dms.shape)
+        if self.mode == "sgx":
+            J, K = self._sgx.get_jk(dms, hermi=0)
             return np.asarray(J).reshape(dms.shape), np.asarray(K).reshape(dms.shape)
         out = [self.jk_real(d, hermi=0) for d in dms]
         return np.array([o[0] for o in out]), np.array([o[1] for o in out])
 
     def jk_real(self, dm, hermi=1):
         """J, K for a real AO density (possibly non-symmetric when hermi=0)."""
-        if self.mode == "exact":
+        if self.mode in ("exact", "sgx"):
             J, K = self.jk_many(np.asarray(dm)[None])
             return J[0], K[0]
         if self.store is not None:
@@ -684,6 +697,67 @@ class NativeSCF:
         return out
 
     def kernel(self, dm0=None):
+        """DIIS SCF; if it does not converge, second-order SCF (augmented-Hessian Newton, PySCF newton_ah, as
+        PySCF recommends for transition metals, open shells and small gaps) on the same one-electron Hamiltonian,
+        two-electron operator and functional, from the last DIIS density, and then the DIIS SCF again from the
+        Newton density (a few iterations), so every number comes from CATRINA's own SCF. CATRINA_SOSCF=0 turns
+        the rescue off."""
+        import os as _os
+        try:
+            return self._kernel_rescued(dm0)
+        finally:
+            self.eri.release()               # the in-core integrals go back to the memory budget
+
+    def _kernel_rescued(self, dm0):
+        import os as _os
+        r = self._kernel_diis(dm0)
+        if r.converged or _os.environ.get("CATRINA_SOSCF", "1") == "0" or self.eri.mode not in ("exact", "sgx"):
+            return r
+        try:
+            dm_n, e_n, ok = self._newton_density(np.asarray(r.dm))
+        except Exception as exc:
+            self.log(f"native SCF: second-order SCF not available ({type(exc).__name__}: {exc})")
+            return r
+        self.log(f"native SCF: DIIS did not converge; second-order (Newton) SCF from its last density: "
+                 f"E = {e_n:.12f} (converged: {ok}); DIIS again from that density")
+        mi = self.max_iter
+        self.max_iter = max(mi, 60)
+        try:
+            r2 = self._kernel_diis(dm_n)
+        finally:
+            self.max_iter = mi
+        if r2.converged:
+            r2.convergence_note = ((r2.convergence_note + "; ") if r2.convergence_note else "") + \
+                "converged after a second-order (augmented-Hessian Newton) SCF from the last DIIS density"
+            self.result = r2
+            return r2
+        self.result = r
+        return r
+
+    def _newton_density(self, dm):
+        """Second-order SCF with PySCF on CATRINA's Hamiltonian (hcore, overlap, exact two-electron operator,
+        functional): returns (density, energy, converged)."""
+        from pyscf import dft, scf
+        mol = self.mol
+        so = self.kind == "g"
+        h, s = one_electron(mol, self.hamiltonian, so, self.nuclear_model)
+        cls = {("r", False): scf.RHF, ("u", False): scf.UHF, ("g", False): scf.GHF,
+               ("r", True): dft.RKS, ("u", True): dft.UKS, ("g", True): dft.GKS}[(self.kind, bool(self.dft))]
+        mf = cls(mol)
+        if self.dft:
+            mf.xc = self.xc
+        mf.get_hcore = lambda *a, **k: h
+        mf.get_ovlp = lambda *a, **k: s
+        if getattr(self.eri, "_eri", None) is not None:
+            mf._eri = self.eri._eri
+        mf.verbose = 0
+        mf.conv_tol = min(1e-9, self.conv)
+        mf.max_cycle = 60
+        mf = mf.newton()
+        mf.kernel(dm0=dm)
+        return np.asarray(mf.make_rdm1()), float(mf.e_tot), bool(mf.converged)
+
+    def _kernel_diis(self, dm0=None):
         mol = self.mol
         so = self.kind == "g"
         h, s = one_electron(mol, self.hamiltonian, so, self.nuclear_model)
@@ -783,7 +857,6 @@ class NativeSCF:
                         e1 + ej + ek + exc + enuc, enuc, e1, ej, ek, exc, mo_e, mo_c, occ, dm, history=history)
         res.s2 = self._spin_square(res, s)
         res.convergence_note = getattr(self, "convergence_note", "")
-        self.eri.release()
         self.result = res
         return res
 

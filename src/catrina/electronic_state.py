@@ -234,7 +234,7 @@ def dm4_from_spinor(mol, D_spinor):
 
 
 def run_state(mol, spec, log=None, conv=1e-10, max_iter=200, grid_level=3, cd_tau=1e-8, auxbasis="weigend",
-              nuclear_model=None, picture_change=True):
+              nuclear_model=None, picture_change=True, dm0=None):
     """Run CATRINA's own SCF for a specification (dict from parse_state_spec or a string) and return the
     ElectronicState with its density in the common layout."""
     if isinstance(spec, str):
@@ -247,7 +247,7 @@ def run_state(mol, spec, log=None, conv=1e-10, max_iter=200, grid_level=3, cd_ta
         from catrina.scf_dirac import DiracSCF
         d = DiracSCF(mol, xc=xc if m == "dks" else None, conv=conv, max_iter=max_iter, grid_level=grid_level, log=log,
                      interaction=spec.get("interaction", "coulomb"), nuclear_model=nuclear_model)
-        e = d.kernel()
+        e = d.kernel(dm0=dm0)
         st = ElectronicState(m, "dc", xc, float(e), bool(d.converged), int(mol.nelectron), n,
                              dm4_from_spinor(mol, d.dm), np.asarray(d.dm), d.mo_energy, d.mo_coeff,
                              energies=dict(d.energy_terms))
@@ -255,7 +255,7 @@ def run_state(mol, spec, log=None, conv=1e-10, max_iter=200, grid_level=3, cd_ta
         from catrina.scf_native import NativeSCF, decoupling_spin_orbital
         s = NativeSCF(mol, m, h, xc, spec.get("eri", "exact"), cd_tau, auxbasis, grid_level, conv, max_iter, log=log,
                       nuclear_model=nuclear_model)
-        r = s.kernel()
+        r = s.kernel(dm0=dm0)
         D2 = spin_orbital_density(s.kind, np.asarray(r.dm), n)
         pc_info = None
         if picture_change and h in ("zora", "zora-so"):
@@ -276,6 +276,7 @@ def run_state(mol, spec, log=None, conv=1e-10, max_iter=200, grid_level=3, cd_ta
                           "spec": spec, "seconds": time.perf_counter() - t0,
                           "picture_change": _pc_label(st.hamiltonian, picture_change)})
     st.certify(mol)
+    st.scf_dm = np.asarray(d.dm) if m in ("dhf", "dks") else np.asarray(r.dm)    # guess for a nearby geometry
     return st
 
 

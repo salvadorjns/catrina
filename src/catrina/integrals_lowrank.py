@@ -158,10 +158,22 @@ def eri_from_vectors(L):
 def jk(L, dm):
     """Coulomb and exchange matrices from factorized integrals: J_pq = sum_P L^P_pq (L^P . D),
     K_pq = sum_P (L^P D L^P)_pq (real symmetric or complex Hermitian D)."""
-    dm = np.asarray(dm)
-    rho = np.einsum("Prs,sr->P", L, dm)
-    J = np.einsum("P,Ppq->pq", rho, L)
-    K = np.einsum("Ppr,rs,Psq->pq", L, dm, L, optimize=True)
+    return jk_gemm(L, np.asarray(dm))
+
+
+def jk_gemm(L, dm):
+    """J and K from vectors L (M, n, n) with matrix products only (the same sums as the einsum forms):
+    rho_P = vec(L_P) . vec(D^T); J = sum_P rho_P L_P; K = sum_P L_P D L_P = [L D]_(r,Ps) [L]_(Ps,q)."""
+    if np.iscomplexobj(dm) and not np.iscomplexobj(L):              # two real products, not a complex copy of L
+        jr, kr = jk_gemm(L, np.ascontiguousarray(dm.real))
+        ji, ki = jk_gemm(L, np.ascontiguousarray(dm.imag))
+        return jr + 1j * ji, kr + 1j * ki
+    M, n, _ = L.shape
+    Lf = L.reshape(M, n * n)
+    rho = Lf @ np.ascontiguousarray(dm.T).reshape(n * n)
+    J = (rho @ Lf).reshape(n, n)
+    T = np.matmul(L, dm)                                           # (M, n, n): L_P D
+    K = np.ascontiguousarray(T.transpose(1, 0, 2)).reshape(n, M * n) @ Lf.reshape(M * n, n)
     return J, K
 
 

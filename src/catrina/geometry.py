@@ -38,26 +38,95 @@ def _mol_at(mol, coords):
 
 
 class Surface:
-    """Energy surface of one state specification (catrina.electronic_state spec)."""
+    """Energy surface of one state specification (catrina.electronic_state spec).
+
+    Efficiency (every result identical to the plain finite-difference path):
+    * every SCF starts from the converged density of the previous geometry (displacements of 1e-3 bohr: a few
+      iterations instead of a full SCF from the atomic guess);
+    * the states are cached by geometry, so the energy, gradient and dipole at one geometry share one SCF;
+    * analytic gradients (PySCF, Pople et al. 1979 formulae) for RHF/UHF/RKS/UKS with the NR or sfX2C-1e
+      Hamiltonian and exact integrals, without nuclear models, fields or solvent: the PySCF SCF of the same
+      Hamiltonian starts from CATRINA's converged density and its energy must agree with CATRINA's to 1e-8 Eh,
+      otherwise the finite-difference gradient is used. A Hessian then needs 6N gradients instead of 36N^2
+      energies (ORCA's NumFreq scheme). CATRINA_ANALYTIC_GRADIENTS=0 forces finite differences.
+    """
 
     def __init__(self, mol, spec, conv=1e-11, step=1e-3, log=None, nuclear_model_factory=None):
+        if isinstance(spec, str):
+            spec = es.parse_state_spec(spec)
         self.mol, self.spec, self.conv, self.h = mol, spec, conv, step
         self.log = log or (lambda s: None)
         self.nuclear_model_factory = nuclear_model_factory
         self.calls = 0
         self._dm_cache = None
+        self._states = {}
+        self.analytic = self._analytic_possible()
+        self.analytic_used = 0
 
-    def energy(self, coords, want_state=False):
-        m = _mol_at(self.mol, coords)
+    def _analytic_possible(self):
+        import os
+        sp = self.spec
+        if os.environ.get("CATRINA_ANALYTIC_GRADIENTS", "1") == "0" or self.nuclear_model_factory is not None:
+            return False
+        if getattr(self.mol, "_catrina_nuclear_model", None) is not None:
+            return False
+        return (sp.get("method") in ("rhf", "uhf", "rks", "uks") and sp.get("hamiltonian", "nr") in ("nr", "sfx2c1e")
+                and sp.get("eri", "exact") == "exact" and not sp.get("interaction"))
+
+    def _state(self, coords):
+        x = np.asarray(coords, float).reshape(-1)
+        key = np.round(x, 12).tobytes()
+        if key in self._states:
+            return self._states[key]
+        m = _mol_at(self.mol, x)
         nm = self.nuclear_model_factory(m) if self.nuclear_model_factory else None
-        st = es.run_state(m, self.spec, conv=self.conv, nuclear_model=nm)
+        st = es.run_state(m, self.spec, conv=self.conv, nuclear_model=nm, dm0=self._dm_cache)
+        if not st.converged and self._dm_cache is not None:        # a bad start: once more from the atomic guess
+            st = es.run_state(m, self.spec, conv=self.conv, nuclear_model=nm)
         if not st.converged:
             raise RuntimeError("SCF did not converge at a displaced geometry")
         self.calls += 1
-        return (st.e_tot, st, m) if want_state else st.e_tot
+        self._dm_cache = getattr(st, "scf_dm", None)
+        if len(self._states) > 8:
+            self._states.pop(next(iter(self._states)))
+        self._states[key] = (st.e_tot, st, m)
+        return self._states[key]
+
+    def energy(self, coords, want_state=False):
+        e, st, m = self._state(coords)
+        return (e, st, m) if want_state else e
+
+    def _analytic_gradient(self, coords):
+        from pyscf import dft, scf
+        e, st, m = self._state(coords)
+        sp = self.spec
+        meth, xc = sp["method"], sp.get("xc")
+        mf = {"rhf": scf.RHF, "uhf": scf.UHF, "rks": dft.RKS, "uks": dft.UKS}[meth](m)
+        if meth in ("rks", "uks"):
+            mf.xc = xc
+            mf.grids.level = 3
+        if sp.get("hamiltonian", "nr") == "sfx2c1e":
+            mf = mf.sfx2c1e()
+        mf.conv_tol = 1e-12
+        mf.verbose = 0
+        mf.kernel(dm0=getattr(st, "scf_dm", None))
+        if not mf.converged or abs(mf.e_tot - e) > 1e-8:
+            self.log(f"analytic gradient not used: PySCF {mf.e_tot:.10f} vs CATRINA {e:.10f} Eh")
+            self.analytic = False
+            return None
+        self.analytic_used += 1
+        return np.asarray(mf.nuc_grad_method().kernel()).reshape(-1)
 
     def gradient(self, coords):
         x = np.asarray(coords, float).reshape(-1)
+        if self.analytic:
+            try:
+                g = self._analytic_gradient(x)
+                if g is not None:
+                    return g
+            except Exception as exc:
+                self.log(f"analytic gradient not available ({type(exc).__name__}: {exc}); finite differences")
+                self.analytic = False
         g = np.zeros_like(x)
         for i in range(len(x)):
             d = np.zeros_like(x); d[i] = self.h

@@ -87,11 +87,13 @@ class IntegralStore:
     # ------------------------------------------------------------ out-of-core consumers
     def jk_scalar(self, dm):
         """J and K of a (real or complex) AO density from scalar vectors, chunk by chunk."""
+        from catrina.integrals_lowrank import jk_gemm
         J = K = 0
+        dm = np.asarray(dm)
         for L in self.chunks():
-            rho = np.einsum("Prs,sr->P", L, dm)
-            J = J + np.einsum("P,Ppq->pq", rho, L)
-            K = K + np.einsum("Ppr,rs,Psq->pq", L, dm, L, optimize=True)
+            j, k = jk_gemm(np.asarray(L), dm)
+            J = J + j
+            K = K + k
         return J, K
 
     def jk_4c(self, dm):
@@ -105,9 +107,12 @@ class IntegralStore:
             A[:, :n2c, :n2c] = V[:, 0]
             if V.shape[1] == 2:
                 A[:, n2c:, n2c:] = V[:, 1]
-            tr = np.einsum("Prs,sr->P", A.conj(), dm)
-            J = J + np.einsum("P,Pqp->pq", tr, A)
-            K = K + np.einsum("Pqp,qr,Prs->ps", A, dm, A.conj(), optimize=True)
+            M, N = A.shape[0], A.shape[1]
+            Ac = A.conj()
+            tr = Ac.reshape(M, N * N) @ np.ascontiguousarray(np.asarray(dm).T).reshape(N * N)
+            J = J + (tr @ np.ascontiguousarray(A.transpose(0, 2, 1)).reshape(M, N * N)).reshape(N, N)
+            T = np.matmul(A.transpose(0, 2, 1), dm)                     # A_P^T D
+            K = K + np.ascontiguousarray(T.transpose(1, 0, 2)).reshape(N, M * N) @ Ac.reshape(M * N, N)
         return J, K
 
     def write_mo_vectors(self, name, C1, C2, chunk=None):

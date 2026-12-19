@@ -42,6 +42,14 @@ def _jax():
     return jax, jnp
 
 
+def _einsum(xp):
+    """xp.einsum, with BLAS contraction paths for NumPy (numpy.einsum without optimize= loops in C over all
+    indices: 50 s of 57 s of a GHF CCSD of O2/cc-pVDZ; JAX optimizes its paths itself)."""
+    if xp is np:
+        return lambda *a: np.einsum(*a, optimize=True)
+    return xp.einsum
+
+
 def antisym(eri, xp=np):
     """<pq||rs> from chemists' (pq|rs)."""
     g = xp.transpose(eri, (0, 2, 1, 3))            # <pq|rs> = (pr|qs)
@@ -59,15 +67,16 @@ def reference_energy(h, V, nocc, xp=np):
 
 def energy(t1, t2, f, V, nocc, xp=np):
     o, v = slice(0, nocc), slice(nocc, None)
-    return (xp.einsum("ia,ia", f[o, v], t1) + 0.25 * xp.einsum("ijab,ijab", V[o, o, v, v], t2)
-            + 0.5 * xp.einsum("ijab,ia,jb", V[o, o, v, v], t1, t1))
+    e = _einsum(xp)
+    return (e("ia,ia", f[o, v], t1) + 0.25 * e("ijab,ijab", V[o, o, v, v], t2)
+            + 0.5 * e("ijab,ia,jb", V[o, o, v, v], t1, t1))
 
 
 def residuals(t1, t2, f, V, nocc, xp=np):
     """Projected CCSD equations R1, R2 (zero at convergence); diagonal Fock terms included, so that
     t <- t + R/D is the usual Jacobi update."""
     o, v = slice(0, nocc), slice(nocc, None)
-    e = xp.einsum
+    e = _einsum(xp)
     fov, foo, fvv = f[o, v], f[o, o], f[v, v]
     tau_t = t2 + 0.5 * (e("ia,jb->ijab", t1, t1) - e("ib,ja->ijab", t1, t1))
     tau = t2 + e("ia,jb->ijab", t1, t1) - e("ib,ja->ijab", t1, t1)

@@ -936,6 +936,12 @@ def build_parser():
                    help="two- and four-component correlation (ghf/gks/dhf/dks references): MO integrals from the exact "
                         "AO integrals in shell batches (default) or from pivoted Cholesky vectors (threshold "
                         "--cd-tau): no n^4 AO blocks in memory, for large basis sets")
+    p.add_argument("--dispersion", default=None,
+                   choices=["d3zero", "d3bj", "d3mbj", "d3op", "d3zero-atm", "d3bj-atm", "d4"],
+                   help="empirical dispersion correction added to the SCF energy (Grimme D3 zero/BJ/modified-BJ/"
+                        "optimized-power damping, + ATM three-body; D4): simple-dftd3/dftd4 via pyscf-dispersion")
+    p.add_argument("--dispersion-xc", default=None, metavar="NAME",
+                   help="functional whose damping parameters --dispersion uses (default: --xc), e.g. b3lyp, pbe0")
     p.add_argument("--charges", nargs="?", const="all", default=None, metavar="SCHEMES",
                    help="atomic charges by mulliken, npa, hirshfeld, vdd, chelpg, msk, aim (comma list; no value or "
                         "'all' = the seven): every method, scalar, X2C and four-component (see the manual)")
@@ -1260,6 +1266,40 @@ def _run_with_report(args, p, argv):
     print(f"  output: {rep.path}  citations: {rep.path.with_suffix('.bibtex')}" + (f"  error: {err}" if err else ""),
           flush=True)
     return code
+
+
+def _dispersion(args, mol, out, log):
+    """Empirical dispersion energy (Grimme D3 with zero, Becke-Johnson or modified BJ damping, D4) from the
+    simple-dftd3 and dftd4 libraries (pyscf-dispersion): a function of the geometry only, added to the SCF
+    energy as e_total_dispersion_corrected (the density and every density analysis are unchanged). The damping
+    parameters are those of the functional named by --dispersion-xc (default: --xc)."""
+    model = args.dispersion.lower()
+    name = (getattr(args, "dispersion_xc", None) or args.xc or "").strip()
+    if not name:
+        raise SystemExit("--dispersion needs a functional: --xc or --dispersion-xc NAME (e.g. b3lyp, pbe0, r2scan)")
+    try:
+        if model == "d4":
+            from pyscf.dispersion import dftd4
+            r = dftd4.DFTD4Dispersion(mol, xc=name).get_dispersion()
+        else:
+            from pyscf.dispersion import dftd3
+            ver = {"d3zero": "d3zero", "d3bj": "d3bj", "d3mbj": "d3mbj", "d3op": "d3op",
+                   "d3zero-atm": "d3zero", "d3bj-atm": "d3bj"}[model]
+            r = dftd3.DFTD3Dispersion(mol, xc=name, version=ver, atm=model.endswith("-atm")).get_dispersion()
+    except ImportError:
+        raise SystemExit("--dispersion needs the pyscf-dispersion package (pip install pyscf-dispersion)")
+    except Exception as exc:
+        raise SystemExit(f"--dispersion {model}: no parameters for the functional '{name}' ({exc}); give one the "
+                         f"dispersion library knows with --dispersion-xc")
+    e = float(r["energy"])
+    res = {"model": model, "parameters_of": name, "energy": e,
+           "e_total_dispersion_corrected": float(out["e_tot"]) + e,
+           "library": "dftd4" if model == "d4" else "simple-dftd3"}
+    out["e_dispersion"] = e
+    out["e_total_dispersion_corrected"] = res["e_total_dispersion_corrected"]
+    log(f"dispersion {model.upper()} ({name} parameters): E_disp = {e:.12f} Eh   "
+        f"E(SCF) + E_disp = {res['e_total_dispersion_corrected']:.12f} Eh")
+    return res
 
 
 def _run(args, p, ctx):
@@ -1648,6 +1688,8 @@ def _run(args, p, ctx):
         res_b = bonding.analyse_dimer(mol, ctx, args, ij[0], ij[1], maps=True,
                                       outstem=str(od / f"{nm_}_{args.method}"), log=log, e_mol=e_mol)
         out["bond_analysis"] = res_b
+    if getattr(args, "dispersion", None):
+        out["dispersion"] = _dispersion(args, mol, out, log)
     if getattr(args, "charges", None):
         from catrina import bonding, charges as _ch
         sch = list(_ch.SCHEMES) if args.charges.strip().lower() == "all" else \

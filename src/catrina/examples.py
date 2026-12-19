@@ -402,6 +402,13 @@ EXAMPLES = [
       "The same option works on scalar and X2C states.",
       "charges.details says how each one was obtained (ESP points and fit RMS, traced QTAIM paths, the "
       "relativistic NPA definition).", (("auh_dks_scf.json", "charges"),)),
+    E("dft-d3", "rel", "B3LYP-D3(BJ) on a two-component X2C Kohn-Sham state", "catrina-scf",
+      ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "gks", "--hamiltonian", "x2c1e", "--xc", "b3lyp",
+       "--dispersion", "d3bj", "--dispersion-xc", "b3lyp"), ("h2o.xyz",),
+      "Grimme's D3 dispersion with Becke-Johnson damping and the B3LYP parameters (simple-dftd3), added to the "
+      "Kohn-Sham energy; d4 uses dftd4. The correction depends on the geometry only.",
+      "dispersion.energy and e_total_dispersion_corrected in the JSON; the log prints both energies.",
+      (("h2o_gks_scf.json", "dispersion"),)),
     E("dhf-visscher", "rel", "Dirac-Hartree-Fock without (SS|SS) integrals, Visscher correction", "catrina-scf",
       ("auh.xyz", "--basis", "dyall-v2z", "--method", "dhf", "--ssss", "visscher"), ("auh.xyz",),
       "The (SS|SS) class of two-electron integrals is left out of the SCF (most of the cost of a Dirac-Coulomb "

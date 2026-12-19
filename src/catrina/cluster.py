@@ -399,9 +399,16 @@ def runner_command(home: Path):
 
 
 # ----------------------------------------------------------------------------------------------- submit
-def _submit_command(sched, script):
-    return {"slurm": ["sbatch", script], "lsf": ["sh", "-c", f"bsub < {shlex.quote(script)}"],
-            "pbs": ["qsub", script]}[sched]
+def _submit_command(sched, script, after=""):
+    """The submission command; after = job id(s) (comma list) that must end first (any exit state), so jobs
+    run one after the other: Slurm --dependency=afterany, LSF -w ended(), PBS -W depend=afterany."""
+    ids = [x.strip() for x in str(after or "").replace(":", ",").split(",") if x.strip()]
+    if sched == "slurm":
+        return ["sbatch"] + (["--dependency=afterany:" + ":".join(ids)] if ids else []) + [script]
+    if sched == "lsf":
+        w = (" -w " + shlex.quote(" && ".join(f"ended({i})" for i in ids))) if ids else ""
+        return ["sh", "-c", f"bsub{w} < {shlex.quote(script)}"]
+    return ["qsub"] + (["-W", "depend=afterany:" + ":".join(ids)] if ids else []) + [script]
 
 
 def _job_id(sched, out):
@@ -410,7 +417,7 @@ def _job_id(sched, out):
     return m.group(1) if m else None
 
 
-def submit(card_path, dry_run=False, local=False, log=print):
+def submit(card_path, dry_run=False, local=False, log=print, after=""):
     card_path = Path(card_path).resolve()
     base = card_path.parent
     card = parse_card(card_path.read_text(), card_path.name)
@@ -432,7 +439,9 @@ def submit(card_path, dry_run=False, local=False, log=print):
     log(f"[catrina-submit] {j['scheduler']} script: {script}")
     if dry_run:
         return {"job_id": None, "status": "dry run", "script": str(script)}
-    sub = _submit_command(j["scheduler"], script.name)
+    if str(after).strip().lower() == "last":
+        after = _last_job_id(base)
+    sub = _submit_command(j["scheduler"], script.name, after)
     if shutil.which(sub[0] if sub[0] != "sh" else "bsub") is None:
         raise CardError(f"{sub[0] if sub[0] != 'sh' else 'bsub'} not found: run catrina-submit on a login node of "
                         f"the cluster, or use --remote user@host from your computer")
@@ -445,8 +454,20 @@ def submit(card_path, dry_run=False, local=False, log=print):
            "cores": j["cores"], "memory_mb": j["memory_mb"], "minutes": j["minutes"]}
     (base / f"{j['name']}.submitted.json").write_text(json.dumps(rec, indent=1))
     log(f"[catrina-submit] job {jid} submitted ({j['cores']} cores, {resources.format_memory(j['memory_mb'])}, "
-        f"{_hhmmss(j['minutes'])})")
+        f"{_hhmmss(j['minutes'])})" + (f"; it starts after job(s) {after} end" if after else ""))
+    try:
+        (Path.home() / ".catrina_last_job").write_text(f"{jid}\n")
+    except OSError:
+        pass
     return rec
+
+
+def _last_job_id(base):
+    """The job this user submitted last with catrina-submit (for --after last)."""
+    p = Path.home() / ".catrina_last_job"
+    if not p.exists():
+        raise CardError("--after last: no job submitted before with catrina-submit")
+    return p.read_text().strip()
 
 
 def status(card_or_id, cancel=False):
@@ -765,6 +786,9 @@ def submit_main(argv=None):
                     help="copy the card and its files to a cluster with ssh/scp and submit it there")
     ap.add_argument("--remote-catrina", default="", help="CATRINA installation on the cluster (default: on its PATH)")
     ap.add_argument("--fetch", action="store_true", help="bring back the results of a --remote job")
+    ap.add_argument("--after", default="", metavar="JOBID[,JOBID]|last",
+                    help="start only after these jobs end (whatever their exit state): jobs one after the other. "
+                         "'last' = the job submitted last with catrina-submit")
     ap.add_argument("--example", action="store_true", help="print an example card")
     argv = list(sys.argv[1:] if argv is None else argv)
     command = []
@@ -828,7 +852,7 @@ def submit_main(argv=None):
         if a.remote:
             print(remote_submit(a.card, a.remote, a.remote_catrina, a.dry_run))
             return 0
-        rec = submit(a.card, dry_run=a.dry_run, local=a.local)
+        rec = submit(a.card, dry_run=a.dry_run, local=a.local, after=a.after)
         return int(rec.get("rc", 0) or 0)
     except (CardError, FileNotFoundError) as exc:
         print(f"catrina-submit: {exc}", file=sys.stderr)

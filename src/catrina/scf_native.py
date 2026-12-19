@@ -637,6 +637,7 @@ class NativeSCF:
         self.grid_level = grid_level
         self.log = log or (lambda s: None)
         self.ax, self.omega, self.ax_lr = 1.0, 0.0, 0.0
+        self._nlc = False
         if self.dft:
             from pyscf.dft import numint, numint2c, gen_grid
             self.ni = numint2c.NumInt2C() if self.kind == "g" else numint.NumInt()
@@ -651,6 +652,11 @@ class NativeSCF:
             self.grids = gen_grid.Grids(mol)
             self.grids.level = grid_level
             self.grids.build()
+            self._nlc = bool(numint.NumInt().libxc.is_nlc(xc))
+            if self._nlc:
+                self._nlcgrids = gen_grid.Grids(mol)
+                self._nlcgrids.level = 1
+                self._nlcgrids.build()
 
     # ---------------------------------------------------------------- building blocks
     def _xc(self, dm):
@@ -664,6 +670,30 @@ class NativeSCF:
         else:
             n, exc, v = ni.nr_vxc(mol, self.grids, self.xc, dm)
         self._nelec_grid = n
+        if self._nlc:
+            # VV10 nonlocal correlation (B97M-V, wB97X-V, wB97M-V): a functional of the total density, on
+            # PySCF's nonlocal grid (level 1), as PySCF's RKS/UKS; for spinor states the total density is the sum
+            # of the two spin diagonal blocks and the potential goes on both
+            from pyscf.dft import numint as _nu
+            nao = mol.nao_nr()
+            d = np.asarray(dm)
+            if self.kind == "r":
+                tot = d
+            elif self.kind == "u":
+                tot = d[0] + d[1]
+            else:
+                tot = (d[:nao, :nao] + d[nao:, nao:]).real
+            tot = 0.5 * (tot + tot.T)
+            _n, enlc, vnlc = _nu.NumInt().nr_nlc_vxc(mol, self._nlcgrids, self.xc, tot)
+            exc = float(exc) + float(enlc)
+            if self.kind == "r":
+                v = v + vnlc
+            elif self.kind == "u":
+                v = v + np.asarray(vnlc)[None]
+            else:
+                v = np.array(v, copy=True)
+                v[:nao, :nao] += vnlc
+                v[nao:, nao:] += vnlc
         return float(exc), v
 
     def _jk(self, dm):

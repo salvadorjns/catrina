@@ -41,6 +41,7 @@ dependencies = [
     "basis_set_exchange>=0.11,<0.13",            # offline basis library for native calculations (BSD-3-Clause)
     "jax>=0.4.30,<0.13",                         # exact derivatives for CC Lambda and densities (Apache-2.0)
     "cclib>=1.8,<2",                             # outputs of Gaussian, GAMESS, ORCA, Psi4, NWChem, ... (BSD-3-Clause)
+    "pyscf-dispersion>=1.0,<2; sys_platform == 'linux'",   # --dispersion: simple-dftd3 / dftd4 (Apache-2.0, LGPL-3.0)
 ]
 
 [project.optional-dependencies]

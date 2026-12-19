@@ -74,13 +74,22 @@ class DiracSCF:
         self.gradient_stalled = None
         self.log = log or (lambda s: None)
         self.ax = 1.0
+        self.omega, self.ax_lr = 0.0, 0.0
         if xc:
             from pyscf.dft import r_numint, gen_grid
             self.ni = r_numint.RNumInt()
             omega, alpha, hyb = self.ni.rsh_and_hybrid_coeff(xc, spin=mol.spin)
-            if omega != 0:
-                raise NotImplementedError("range-separated functionals are not supported by the 4c DKS")
+            # range separation, as PySCF's (G)KS: exchange = hyb K + (alpha - hyb) K_lr(omega), K_lr with the
+            # erf(omega r12)/r12 Dirac-Coulomb integrals (libcint range-separated spinor integrals); the Gaunt/Breit
+            # exchange keeps the global factor hyb
             self.ax = float(hyb)
+            self.omega = float(omega)
+            self.ax_lr = float(alpha - hyb) if omega != 0 else 0.0
+            if self.omega != 0 and self.store is not None:
+                raise NotImplementedError("range-separated functionals with --eri cd in the 4c DKS")
+            if self.ni.libxc.is_nlc(xc) if hasattr(self.ni.libxc, "is_nlc") else False:
+                raise NotImplementedError("VV10 nonlocal correlation (B97M-V, wB97X-V, wB97M-V, ...) is not available "
+                                          "in the 4c DKS")
             self.grids = gen_grid.Grids(mol)
             self.grids.level = grid_level
             self.grids.build()
@@ -137,6 +146,12 @@ class DiracSCF:
             J = J + jg
             K = K + kg
         return J, K
+
+    def _k_lr(self, dm):
+        """Long-range exchange K[erf(omega r12)/r12] of the Dirac-Coulomb operator (full build)."""
+        from pyscf.scf import dhf
+        _, K = dhf.get_jk_coulomb(self.mol, dm, 1, "SSSS" if self.with_ssss else "SSLL", omega=self.omega)
+        return K
 
     def _xc(self, dm):
         if not self.xc:
@@ -216,6 +231,10 @@ class DiracSCF:
             e1 = float(np.einsum("ij,ji->", h, dm).real)
             ej = 0.5 * float(np.einsum("ij,ji->", J, dm).real)
             ek = -0.5 * self.ax * float(np.einsum("ij,ji->", K, dm).real)
+            if self.omega != 0 and self.ax_lr != 0:
+                Klr = self._k_lr(dm)
+                F = F - self.ax_lr * Klr
+                ek -= 0.5 * self.ax_lr * float(np.einsum("ij,ji->", Klr, dm).real)
             etot = e1 + ej + ek + exc + enuc
             err = X.conj().T @ (F @ dm @ S - S @ dm @ F) @ X
             g = float(np.abs(err).max())

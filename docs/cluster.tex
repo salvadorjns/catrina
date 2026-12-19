@@ -264,6 +264,96 @@ is configured there. The window shows a bash recipe: (1)~install once, (2)~copy 
 results back. \ui{Copy} and \ui{Save as .sh} keep it; \ui{Submit now} runs steps 2--3 directly, on this
 computer when it has the scheduler, or through \cli{ssh} when a login is given.
 
+\section{Updating CATRINA on a cluster}\label{sec:update}
+A new CATRINA build goes into the existing \cli{catrina-cluster} folder in seconds. Its Python and libraries stay;
+libraries that a newer build needs and the folder lacks are installed from the package itself, offline (since
+build 2026-12-19: \cli{pyscf-dispersion}, the D3/D4 libraries of \cli{-{}-dispersion}).
+\begin{lstlisting}
+# Nibi (the same on Miztli, with the folder under /tmpu)
+cp CATRINA_v1.0_cluster.sh $PROJECT/$USER/catrina-cluster/
+cd $PROJECT/$USER/catrina-cluster && bash CATRINA_v1.0_cluster.sh
+catrina-pack | head        # the build now installed
+\end{lstlisting}
+Jobs that are already running keep the files they loaded at start. Jobs that start later use the new build.
+For a campaign (\cli{catrina-dimers.sh} on Miztli, \cli{catrina-dft-dimers.sh} on Nibi):
+\begin{enumerate}
+\item update CATRINA as above;
+\item run \cli{unzip -o} with the new campaign package, in the folder that holds the campaign;
+\item run \cli{./catrina-dimers.sh upgrade} (or \cli{./catrina-dft-dimers.sh upgrade}).
+\end{enumerate}
+The \cli{upgrade} command does not touch jobs that are in the queue. Failed jobs are sent again with the new
+build. Results and finished jobs stay as they are.
+
+\section{Jobs one after the other}\label{sec:sequential}
+\cli{catrina-submit -{}-after JOBID} makes a job wait until the given jobs end, whatever their exit state:
+\cli{sbatch -{}-dependency=afterany} on Slurm, \cli{bsub -w ended()} on LSF, \cli{qsub -W depend=afterany} on
+PBS. \cli{-{}-after last} means the job submitted last with \cli{catrina-submit}. Several ids are separated by
+commas.
+\begin{lstlisting}
+catrina-submit --cluster nibi --account def-pi --cores 8 --memory 64GB -- catrina-scf n2.xyz --method dks --xc pbe0
+catrina-submit --cluster nibi --account def-pi --cores 8 --memory 64GB --after last -- catrina-scf n2.xyz --method dks --xc b3lyp
+catrina-submit --cluster nibi --account def-pi --cores 8 --memory 64GB --after last -- catrina-scf n2.xyz --method dks --xc tpssh
+\end{lstlisting}
+Inside one job, the steps of the \cli{\%run} block of a card always run one after the other. The campaigns send
+their jobs in a fixed order themselves and keep at most a given number in the queue.
+
+\section{The DFT bond-breaking campaign on Nibi}\label{sec:dftcampaign}
+\cli{catrina-dft-dimers.sh} (package \cli{catrina-dft-dimers-nibi.zip}) runs the 23 systems of the Miztli
+campaign with 120 functionals: 100 from the LDA to range-separated meta-GGA hybrids, plus 20 variants with D3
+or D4 dispersion. It uses the same 12 Hamiltonians and the ANO-RCC DZP and TZP bases.
+
+The points are the 4c Dirac--Coulomb CCSD(T) equilibrium distance and $+0.4,\ldots,+2.8$~\AA, frozen. The
+references can be imported from the Miztli results; a missing reference is optimized on Nibi first.
+
+At every point the job computes:
+\begin{itemize}
+\item the Kohn--Sham SCF and the wave-function file;
+\item the atomic charges of the seven population schemes (\cli{-{}-charges}, below);
+\item QTAIM and the bond analysis;
+\item ELF basins and, for the nonrelativistic Hamiltonian, IQA;
+\item planes and cubes of the density fields;
+\item the induced current density, for the scalar Hamiltonians except ZORA.
+\end{itemize}
+
+Each job asks for 8 cores, 8~GB per core and 7 days. A job that runs out of memory is sent again with 16, 24
+and 32~GB per core (256~GB in total). At most 32 jobs of the campaign are in Slurm at a time.
+
+A check every 10 minutes runs in two ways, and both survive closing the terminal: a loop on the login node,
+and a chain of 1-core keeper jobs. Its \cli{README.md} has the commands and the full list.
+
+\paragraph{Atomic charges: seven population schemes.} \cli{catrina-scf \ldots -{}-charges} (all seven, or a
+comma list) gives the charges of one state by each scheme. It works for every method, scalar, X2C and
+four-component alike, because every scheme starts from the occupied orbitals in the common four-component
+layout.
+\begin{itemize}
+\item \emph{Mulliken}, over the large and small components.
+\item \emph{NPA}: PySCF's natural atomic orbitals. For relativistic states, the NPA of the spin-summed
+large-component density plus the Mulliken population of each atom's small component. Relativistic NPA has no
+standard definition; this is CATRINA's.
+\item \emph{Hirshfeld} and the \emph{Voronoi deformation density}, with a promolecule of spherical free atoms
+(nonrelativistic ROHF in the molecular basis).
+\item \emph{CHELPG} and \emph{Merz--Singh--Kollman} fits to the analytic electrostatic potential, under the
+total-charge constraint. The radii are Breneman--Wiberg and Singh--Kollman for H, C, N, O and P, and $x_i/2$
+of UFF for every other element.
+\item \emph{QTAIM}: the exact mid-plane basins for homonuclear dimers. Otherwise, gradient paths of the
+actual density traced from every point of the molecular quadrature grid to the beta sphere of an atom.
+\end{itemize}
+\cli{charges.details} records how each one was obtained: the number of ESP points and the fit RMS, the
+number of traced paths, and the NPA definition used.
+
+\paragraph{Dispersion and the four-component functionals.}
+\begin{itemize}
+\item \cli{-{}-dispersion d3zero|d3bj|d3mbj|d3op|d3zero-atm|d3bj-atm|d4} adds Grimme's D3 or D4 energy to the
+SCF energy, through simple-dftd3 and dftd4 (\cli{pyscf-dispersion}). \cli{-{}-dispersion-xc NAME} names the
+damping parameters to use. The dispersion energy depends only on the geometry: the density and every analysis
+are unchanged.
+\item Range-separated hybrids (CAM-B3LYP, $\omega$B97X, HSE06, LC-$\omega$PBE, \ldots) now run in the
+four-component DKS. The long-range exchange uses the erf-attenuated Dirac--Coulomb integrals. With point nuclei
+the energies agree with PySCF's DKS to $10^{-7}$~E$_h$.
+\item VV10 nonlocal correlation (B97M-V, $\omega$B97X-V, $\omega$B97M-V) is evaluated for scalar and
+two-component states, on PySCF's nonlocal grid. It is not available in four components.
+\end{itemize}
+
 \section{What has and has not been tested}
 The commands, scripts and resource handling were tested on a Linux computer with test versions of \cli{sbatch},
 \cli{squeue}, \cli{bsub} and \cli{bjobs} that run the job at once with the environment variables of Slurm and LSF

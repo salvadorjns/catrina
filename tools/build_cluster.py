@@ -29,7 +29,8 @@ PY = "3.12"
 CORE = ["numpy>=1.24,<3", "scipy>=1.10,<2", "pyscf>=2.5,<2.16", "h5py>=3.8,<4", "psutil>=5.9,<8",
         "threadpoolctl>=3.1,<4", "matplotlib>=3.7,<4", "scikit-image>=0.20,<0.27", "rdkit>=2023.3",
         "numba>=0.59,<0.69", "basis_set_exchange>=0.11,<0.13", "jax>=0.4.30,<0.13", "cclib>=1.8,<2",
-        "scipy-openblas32", "PyYAML>=6,<7"]
+        "scipy-openblas32", "PyYAML>=6,<7",
+        "pyscf-dispersion>=1.0,<2"]
 EXTRA = ["block2>=0.5.3,<0.6", "mkl==2024.2.2", "tbb>=2021,<2022", "intel-openmp>=2024,<2025"]
 P2014 = ["--platform", "manylinux2014_x86_64", "--platform", "manylinux_2_17_x86_64"]
 
@@ -179,6 +180,7 @@ NEEDS = [("numpy", "numpy>=1.24,<3", True), ("scipy", "scipy>=1.10,<2", True), (
          ("matplotlib", "matplotlib>=3.7,<4", True), ("yaml", "PyYAML>=6,<7", True),
          ("numba", "numba>=0.59,<0.69", True), ("cclib", "cclib>=1.8,<2", True),
          ("scipy_openblas32", "scipy-openblas32", True),
+         ("pyscf.dispersion", "pyscf-dispersion>=1.0,<2", False),
          ("jax", "jax>=0.4.30,<0.13", False), ("block2", "block2>=0.5.3,<0.6", False), ("rdkit", "rdkit>=2023.3", False)]
 # modules to look for, in order of preference (the first one of each group that loads is used)
 MODULE_GROUPS = [["python/3.12", "python/3.11", "python/3.13", "python/3.10"],     # the interpreter
@@ -332,6 +334,9 @@ def module_build(a, src, dest):
             return False
     zq = src / "installer" / "wheels" / "zquatev-0.2.2-py3-none-manylinux2014_x86_64.whl"
     _sh(f"PIP_CONFIG_FILE=/dev/null '{vpy}' -m pip install -q --no-deps --no-index '{zq}' 2>&1", loads)
+    if have().get("pyscf.dispersion") is None:                 # D3/D4: the wheel in the package (offline)
+        for w in sorted((src / "installer" / "wheels").glob("pyscf_dispersion-*manylinux*x86_64*.whl"))[-1:]:
+            _sh(f"PIP_CONFIG_FILE=/dev/null '{vpy}' -m pip install -q --no-deps --no-index '{w}' 2>&1", loads)
     site = next((venv / "lib").glob("python3*/site-packages"))
     shutil.copytree(src / "src" / "catrina", site / "catrina", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "CATRINA_manual.pdf"))
@@ -398,6 +403,23 @@ def update(a, src, dest, t0):
     shutil.rmtree(site / "catrina", ignore_errors=True)
     tmp.rename(site / "catrina")
     modules = (dest / "venv").exists()
+    # libraries that newer builds need and an older folder may lack (installed from the wheels in the package,
+    # offline): pyscf-dispersion (D3/D4) since build 2026-12-19
+    vpy = (dest / "venv" / "bin" / "python") if modules else (dest / "python" / "bin" / "python3")
+    pre = f". '{dest / 'catrina-modules.sh'}' >/dev/null 2>&1; " if modules else ""
+    env0 = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    for mod, pat in (("pyscf.dispersion", "pyscf_dispersion-*manylinux*x86_64*.whl"),):
+        chk = subprocess.run(["bash", "-c", pre + f"'{vpy}' -s -c 'import {mod}'"], env=env0, capture_output=True)
+        if chk.returncode == 0:
+            continue
+        whl = sorted((src / "installer" / "wheels").glob(pat))
+        if not whl:
+            print(f"  {mod}: not installed and no wheel in the package (the options that need it will say so)")
+            continue
+        r = subprocess.run(["bash", "-c", pre + f"PIP_CONFIG_FILE=/dev/null '{vpy}' -m pip install -q --no-deps "
+                            f"--no-index '{whl[-1]}' 2>&1"], env=env0, capture_output=True, text=True)
+        print(f"  {mod}: " + ("installed (new in this build)" if r.returncode == 0 else
+                              "could not be installed: " + r.stdout.strip()[-200:]), flush=True)
     _finish(a, src, dest, WRAPPER_MOD if modules else WRAPPER,
             extra_env='. "$CATRINA_HOME/catrina-modules.sh"\n' if modules else "")
     if not modules:

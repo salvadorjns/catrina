@@ -495,7 +495,8 @@ def correlate(method, eps, eri, nocc, e_ref, *, conv_tol=1e-9, max_cycle=100, ca
         if method == "gccsd_t":
             et = float(np.real(gccsd_t.kernel(cc, eris, t1, t2, verbose=0)))
         l1, l2 = cc.solve_lambda(t1, t2, eris=eris)
-        if method == "gccsd_t":
+        t_rdm = _t_rdm_fits(method, nocc, t1.shape[1], log, out)
+        if t_rdm:
             dm1 = np.asarray(gccsd_t_rdm.make_rdm1(cc, t1, t2, l1, l2, eris=eris), complex)
             dm2 = np.asarray(gccsd_t_rdm.make_rdm2(cc, t1, t2, l1, l2, eris=eris), complex)
             # the (T) response densities reproduce E_CCSD(T) but do not contract exactly to the 1-RDM;
@@ -692,6 +693,30 @@ def single_reference(method, H, nfrozen=0, *, conv_tol=1e-9, max_cycle=100, log=
     return out
 
 
+
+def _t_rdm_fits(method, nocc, nv_, log, out):
+    """Whether PySCF's (T) response densities (full o^3 v^3 triples tensor plus einsum copies) fit in half
+    the memory budget; if not, the CCSD (Lambda) densities are analysed (O2/cc-pVDZ GHF: 12 occupied, 40
+    virtual spinors needed 8 GB and the process was killed). The CCSD(T) energy is never affected."""
+    if method != "gccsd_t":
+        return False
+    t3_mb = 6.0 * 16.0 * (nocc ** 3) * (nv_ ** 3) / 2 ** 20
+    try:
+        from catrina.resources import memory_cap_mb as _cap
+        budget_mb = _cap()
+        if not budget_mb:
+            import psutil as _ps
+            budget_mb = _ps.virtual_memory().available / 2 ** 20
+    except Exception:
+        budget_mb = 4000.0
+    if t3_mb <= 0.5 * budget_mb:
+        return True
+    log(f"CCSD(T): the (T) response densities need about {t3_mb / 1024:.1f} GB (o^3 v^3 triples, {nocc} occupied x "
+        f"{nv_} virtual spinors) and {budget_mb / 1024:.1f} GB are available: the densities analysed are the CCSD "
+        f"(Lambda) ones; the CCSD(T) energy is complete")
+    out["density_note"] = "CCSD Lambda densities (the (T) response densities did not fit in memory)"
+    return False
+
 def _run_pyscf_sr(method, Hs, eps, e_ref, *, conv_tol, max_cycle, log):
     nmo = Hs.n
     nocc = Hs.nelec
@@ -785,7 +810,7 @@ def _run_pyscf_sr(method, Hs, eps, e_ref, *, conv_tol, max_cycle, log):
                 et = et_own
             out.update(e_triples_catrina=et_own, e_triples_difference=et_own - et, fock_ov_max_triples=fov_max)
         l1, l2 = cc.solve_lambda(t1, t2, eris=eris)
-        if method == "gccsd_t":
+        if _t_rdm_fits(method, nocc, t1.shape[1], log, out):
             dm1 = np.asarray(gccsd_t_rdm.make_rdm1(cc, t1, t2, l1, l2, eris=eris), complex)
             dm2 = np.asarray(gccsd_t_rdm.make_rdm2(cc, t1, t2, l1, l2, eris=eris), complex)
             e_resp = Hs.energy(dm1, dm2) - e_ref

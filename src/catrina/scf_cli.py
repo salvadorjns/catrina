@@ -1086,6 +1086,11 @@ def build_parser():
     p.add_argument("--virtual-cutoff", type=float, default=0.0, metavar="EH",
                    help="spinor correlation (ghf/gks, dhf/dks and rhf/uhf in spin orbitals): drop virtual spinors "
                         "above EH hartree (DIRAC-style; 0 = keep all)")
+    p.add_argument("--fno", type=float, default=0.0, metavar="OCC",
+                   help="frozen natural orbitals/spinors for the single-reference correlation (mp2, ccsd, ccsd(t), "
+                        "qcisd, ...): MP2 natural virtuals with occupation below OCC are dropped (typical 1e-5 to "
+                        "1e-6); the MP2 energy of the dropped part is added back. Spinor routes (ghf, dhf; uhf in "
+                        "spin orbitals) and rhf/uhf through PySCF")
     p.add_argument("--frozen-core", default="0", help="frozen core orbitals for --correlation: a number or auto "
                                                       "(noble-gas cores)")
     p.add_argument("--corr-roots", type=int, default=1, help="roots of fci/casci/casscf/mrcisd/dmrg")

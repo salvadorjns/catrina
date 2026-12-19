@@ -173,26 +173,36 @@ def run(args, mol, ctx, log):
     args._ctx = ctx
     args._log = log
     _check_cas(method, cas, mol, args)
+    fno = float(getattr(args, "fno", 0) or 0) if method in SINGLE else 0.0
+    args._fno_now = fno
+    fno_info = None
     if ctx.get("dirac") is not None:
-        key = ("4c", _frozen_spinors(args, mol))
+        key = ("4c", _frozen_spinors(args, mol), fno)
         hc = ctx.setdefault("_spinor_H", {})
         if key not in hc:                                   # one Hamiltonian for all methods of this SCF
+            args._fno_info = None
             hc[key] = _dirac_hamiltonian(args, mol, ctx["dirac"])
+            ctx.setdefault("_fno_info", {})[key] = args._fno_info
         out = _spinor_route(method, *hc[key], fc, cas, args, log, spinor=True)
+        fno_info = ctx.get("_fno_info", {}).get(key)
     elif method in SCALAR_ONLY and (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c"):
         raise SystemExit(f"--correlation {method}: rhf/uhf references (spin-adapted solvers); with spin-orbit "
                          f"coupling use ccsd(t), qcisd(t), mp4, the coupled-pair methods or fci/hci")
     elif (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c" or method in ("mrcisd", "dmrg", "hci")
           or method in MANYBODY or (method == "caspt2" and args.method == "uhf")
-          or (args.method == "uhf" and method in ("qcisd", "qcisd(t)"))):
-        key = ("so", args.method, _frozen_spinors(args, mol))
+          or (args.method == "uhf" and method in ("qcisd", "qcisd(t)"))
+          or (args.method == "uhf" and fno > 0)):
+        key = ("so", args.method, _frozen_spinors(args, mol), fno)
         hc = ctx.setdefault("_spinor_H", {})
         if key not in hc:
+            args._fno_info = None
             hc[key] = (_ghf_hamiltonian(args, mol, ctx), (getattr(args, "_spinor_C", None),
                                                           getattr(args, "_spinor_nf", 0)))
+            ctx.setdefault("_fno_info", {})[key] = args._fno_info
         (H_, e_), (args._spinor_C, args._spinor_nf) = hc[key]
         args._H_spinor = H_
         out = _spinor_route(method, H_, e_, fc, cas, args, log, spinor=args.method == "ghf")
+        fno_info = ctx.get("_fno_info", {}).get(key)
     else:
         # PySCF's correlated solvers take their print level and stream from the molecule: iterations go to the log
         v0, so0 = mol.verbose, mol.stdout
@@ -201,6 +211,14 @@ def run(args, mol, ctx, log):
             out = _scalar_route(method, args, mol, ctx, fc, cas, log)
         finally:
             mol.verbose, mol.stdout = v0, so0
+    if not fno_info and isinstance(out.get("fno"), dict) and "e_corr_kept_space" not in out:
+        fno_info = out["fno"]                                 # scalar route (PySCF make_fno)
+    if fno_info:
+        d = float(fno_info["delta_mp2"])
+        out["fno"] = dict(fno_info)
+        out["e_corr_kept_space"] = out["e_corr"]
+        out["e_corr"] = out["e_corr"] + d
+        out["e_total"] = out["e_total"] + d
     out["method"] = method
     out["reference"] = args.method
     out["hamiltonian"] = "dirac-coulomb" + ("" if getattr(args, "interaction", "coulomb") == "coulomb"
@@ -361,7 +379,27 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             out["e_triples"] = et
             out["e_corr"] += et
     elif method in ("ccsd", "ccsd(t)"):
-        s = cc.CCSD(mf, frozen=frozen)
+        fno = float(getattr(args, "fno", 0) or 0)
+        if fno and not unr:
+            # MP2 frozen natural orbitals (Taube & Bartlett 2008; PySCF MP2.make_fno, semicanonical virtuals);
+            # the MP2 energy of the dropped virtuals is added back (as Psi4 / ORCA FNO-CCSD(T))
+            m_full = mp.MP2(mf, frozen=frozen)
+            m_full.kernel()
+            fr_no, c_no = m_full.make_fno(thresh=fno)
+            m_kept = mp.MP2(mf, frozen=fr_no, mo_coeff=c_no)
+            m_kept.kernel()
+            nv0 = mol.nao_nr() - mol.nelectron // 2
+            ncore_n = len(frozen) if hasattr(frozen, "__len__") else int(frozen or 0)
+            nkept = nv0 - (len(fr_no) - ncore_n)
+            delta = float(m_full.e_corr - m_kept.e_corr)
+            out["fno"] = {"threshold": fno, "virtuals_before": int(nv0), "virtuals_kept": int(max(nkept, 0)),
+                          "e_mp2_full": float(m_full.e_corr), "e_mp2_kept": float(m_kept.e_corr), "delta_mp2": delta,
+                          "reference": "MP2 frozen natural orbitals (Taube & Bartlett 2008; PySCF make_fno)"}
+            log(f"correlation: frozen natural orbitals (occupation > {fno:g}): {max(nkept, 0)} of {nv0} virtuals "
+                f"kept; MP2 {m_full.e_corr:.10f} (all) {m_kept.e_corr:.10f} (kept); {delta:+.10f} Eh added back")
+            s = cc.CCSD(mf, frozen=fr_no, mo_coeff=c_no)
+        else:
+            s = cc.CCSD(mf, frozen=frozen)
         s.conv_tol = 1e-9
         s.kernel()
         if not s.converged:
@@ -622,8 +660,10 @@ def _ghf_hamiltonian(args, mol, ctx):
     order = np.lexsort((eps, occ < 0.5))                         # occupied first, by energy
     C, eps = C[:, order], eps[order]
     nelec = int(round(np.sum(occ)))
-    C = _virtual_cut(args, C, eps, nelec)
+    C, eps = _virtual_cut(args, C, eps, nelec, with_eps=True)
     nf = _frozen_spinors(args, mol)
+    if getattr(args, "_fno_now", 0):
+        C, eps = frozen_natural_spinors(args, mol, C, eps, nelec, nf, "2c")
     _memory_check(args, mol, C.shape[1] - nf, log=getattr(args, "_log", print))
     from catrina.engine.correlated import spinorbital_hamiltonian
     H = spinorbital_hamiltonian(mol, h, C, nelec, nf)               # frozen core folded, AO integrals batched
@@ -631,19 +671,19 @@ def _ghf_hamiltonian(args, mol, ctx):
     return H, float(ctx["result"].e_tot)
 
 
-def _virtual_cut(args, C, eps, nocc):
+def _virtual_cut(args, C, eps, nocc, with_eps=False):
     """--virtual-cutoff EH: drop the virtual spinors above EH hartree from the correlation space (as DIRAC's
     virtual cutoff); the occupied ones (the first nocc columns) always stay. 0 keeps every spinor."""
     cut = float(getattr(args, "virtual_cutoff", 0) or 0)
     if cut <= 0:
-        return C
+        return (C, np.asarray(eps)) if with_eps else C
     keep = np.ones(C.shape[1], bool)
     keep[nocc:] = np.asarray(eps)[nocc:] <= cut
     n_drop = int((~keep).sum())
     log = getattr(args, "_log", print)
     log(f"correlation: virtual cutoff {cut:g} Eh: {n_drop} of {C.shape[1] - nocc} virtual spinors dropped, "
         f"{int(keep.sum()) - nocc} kept")
-    return C[:, keep]
+    return (C[:, keep], np.asarray(eps)[keep]) if with_eps else C[:, keep]
 
 
 def _frozen_spinors(args, mol):
@@ -678,11 +718,87 @@ def _dirac_hamiltonian(args, mol, d):
     h4, _S, _n2c = d.matrices()
     npos0 = int(d.n_negative_energy)
     C = np.asarray(d.mo_coeff)[:, npos0:]
-    C = _virtual_cut(args, C, np.asarray(d.mo_energy)[npos0:], int(mol.nelectron))
+    C, eps = _virtual_cut(args, C, np.asarray(d.mo_energy)[npos0:], int(mol.nelectron), with_eps=True)
     nf = _frozen_spinors(args, mol)
+    if getattr(args, "_fno_now", 0):
+        C, eps = frozen_natural_spinors(args, mol, C, eps, int(mol.nelectron), nf, "4c")
     _memory_check(args, mol, C.shape[1] - nf, log=getattr(args, "_log", print))
     H = nopair_hamiltonian(mol, h4, C, nf, lib.param.LIGHT_SPEED)  # frozen core folded, AO integrals batched
     return H, float(d.e_tot if hasattr(d, "e_tot") else np.nan)
+
+
+def _ovov(mol, Co, Cv, route):
+    """(ia|jb) over occupied Co and virtual Cv spinors, chemists' notation, without any other MO block:
+    2c (GHF layout, spin-free Coulomb) or the no-pair Dirac-Coulomb operator (PySCF 4c layout, LL, SL+LS, SS)."""
+    from catrina.engine.correlated import _batched_transform
+    if route == "2c":
+        n = mol.nao_nr()
+        loc = mol.ao_loc_nr()
+        out = 0
+        for Xo, Xv in ((Co[:n], Cv[:n]), (Co[n:], Cv[n:])):
+            for Yo, Yv in ((Co[:n], Cv[:n]), (Co[n:], Cv[n:])):
+                out = out + _batched_transform(mol, "int2e", Xo, Xv, Yo, Yv, loc)
+        return out
+    from pyscf import lib
+    n2c = int(mol.nao_2c())
+    c1 = 0.5 / float(lib.param.LIGHT_SPEED)
+    loc = mol.ao_loc_2c()
+    oL, vL, oS, vS = Co[:n2c], Cv[:n2c], Co[n2c:] * c1, Cv[n2c:] * c1
+    out = _batched_transform(mol, "int2e_spinor", oL, vL, oL, vL, loc)
+    out += _batched_transform(mol, "int2e_spsp1_spinor", oS, vS, oL, vL, loc)
+    out += _batched_transform(mol, "int2e_spsp1_spinor", oS, vS, oL, vL, loc).transpose(2, 3, 0, 1)
+    out += _batched_transform(mol, "int2e_spsp1spsp2_spinor", oS, vS, oS, vS, loc)
+    return out
+
+
+def frozen_natural_spinors(args, mol, C, eps, nocc, nfrozen, route):
+    """MP2 frozen natural spinors (Taube & Bartlett 2005/2008; relativistic: Yuan, Visscher & Gomes, J. Chem.
+    Phys. 156, 224108 (2022); Chamoli et al., arXiv:2412.18395): the virtual block of the MP2 one-particle
+    density, D_ab = 1/2 sum_ijc t_ij^ac* t_ij^bc, is diagonalized; the virtual natural spinors with occupation
+    below --fno are dropped and the kept ones are semicanonicalized (Fock matrix diagonal in the kept space),
+    so every single-reference method runs unchanged in the smaller space. The MP2 energy lost by the truncation
+    (MP2 full minus MP2 in the kept space) is returned in args._fno_info and added to the correlation energy
+    (as Psi4 and ORCA do for FNO-CCSD(T)). Only the (ia|jb) integrals are formed, no other MO block."""
+    log = getattr(args, "_log", print)
+    thr = float(getattr(args, "fno", 0) or 0)
+    eps = np.asarray(eps, float)
+    Co, Cv = C[:, nfrozen:nocc], C[:, nocc:]
+    eo, ev = eps[nfrozen:nocc], eps[nocc:]
+    no, nv = Co.shape[1], Cv.shape[1]
+    if no == 0 or nv == 0:
+        return C, eps
+    t0 = time.perf_counter()
+    g = _ovov(mol, Co, Cv, route)                                      # (ia|jb)
+    oovv = g.transpose(0, 2, 1, 3) - g.transpose(0, 2, 3, 1)           # <ij||ab> = (ia|jb) - (ib|ja)
+    del g
+    dnm = eo[:, None, None, None] + eo[None, :, None, None] - ev[None, None, :, None] - ev[None, None, None, :]
+    t2 = oovv / dnm
+    e_full = 0.25 * float(np.real(np.einsum("ijab,ijab->", oovv.conj(), t2)))
+    D = 0.5 * np.einsum("ijac,ijbc->ab", t2.conj(), t2)
+    D = 0.5 * (D + D.conj().T)
+    w, U = np.linalg.eigh(D)
+    order = np.argsort(w)[::-1]
+    w, U = w[order], U[:, order]
+    keep = int(np.sum(w > thr))
+    keep = max(keep, 1)
+    Uk = U[:, :keep]
+    Fk = Uk.conj().T @ np.diag(ev) @ Uk                                # Fock matrix of the kept natural spinors
+    ek, W = np.linalg.eigh(0.5 * (Fk + Fk.conj().T))
+    R = Uk @ W
+    oovv_k = np.einsum("ijab,ac,bd->ijcd", oovv, R, R, optimize=True)
+    dk = eo[:, None, None, None] + eo[None, :, None, None] - ek[None, None, :, None] - ek[None, None, None, :]
+    e_kept = 0.25 * float(np.real(np.einsum("ijab,ijab->", oovv_k.conj(), oovv_k / dk)))
+    Cnew = np.concatenate([C[:, :nocc], Cv @ R], axis=1)
+    epsnew = np.concatenate([eps[:nocc], ek])
+    info = {"threshold": thr, "virtuals_before": nv, "virtuals_kept": keep, "fraction_kept": keep / nv,
+            "e_mp2_full": e_full, "e_mp2_kept": e_kept, "delta_mp2": e_full - e_kept,
+            "seconds": time.perf_counter() - t0,
+            "reference": "MP2 frozen natural spinors (Taube & Bartlett 2008; Yuan, Visscher & Gomes 2022)"}
+    args._fno_info = info
+    log(f"correlation: frozen natural spinors (occupation > {thr:g}): {keep} of {nv} virtual spinors kept "
+        f"({100 * keep / nv:.1f} %); MP2 {e_full:.10f} (all) {e_kept:.10f} (kept); the difference "
+        f"{e_full - e_kept:+.10f} Eh is added to the correlation energies; {info['seconds']:.1f} s")
+    return Cnew, epsnew
 
 
 def gqcisd(H, nfrozen=0, triples=False, *, conv_tol=1e-9, max_cycle=200, log=print):

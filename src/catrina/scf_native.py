@@ -311,6 +311,9 @@ class TwoElectron:
             self.info.update(info)
         elif self.mode != "exact":
             raise ValueError("two-electron mode must be exact, cd or df")
+        self._eri = self._opt = None
+        if self.mode == "exact":
+            self._setup_exact()
         if out_of_core and self.mode in ("cd", "df"):
             # vectors to an HDF5 store (chunked, checksummed) and contracted chunk by chunk
             import os
@@ -323,14 +326,92 @@ class TwoElectron:
             self.store.check(mol)
             self.info["store"] = path
 
+    def _setup_exact(self):
+        """Conventional (in-core) or integral-direct exact two-electron integrals, as Gaussian (%Mem, SCF=Conven /
+        Direct) and ORCA (SCFMode Conventional / Direct) choose: the 8-fold symmetric AO integrals are computed
+        once and kept in memory when they take at most a fraction of the memory budget (CATRINA_MEMORY_MB, else
+        40 % of the memory available now); otherwise every Coulomb/exchange build recomputes them (direct SCF)
+        with Schwarz screening (libcint/libcvhf, |(ij|kl)| <= sqrt((ij|ij)(kl|kl)), tolerance 1e-13).
+        CATRINA_SCF_INCORE=0 forces direct, =1 forces in-core."""
+        import os
+        mol = self.mol
+        n = mol.nao_nr()
+        npair = n * (n + 1) // 2
+        need_mb = npair * (npair + 1) // 2 * 8 / 2 ** 20
+        from catrina.resources import memory_cap_mb
+        cap = memory_cap_mb()
+        if cap:
+            budget = 0.5 * cap
+        else:
+            try:
+                import psutil
+                budget = 0.4 * psutil.virtual_memory().available / 2 ** 20
+            except Exception:
+                budget = 2000.0
+        force = os.environ.get("CATRINA_SCF_INCORE", "").strip()
+        incore = (force == "1") or (force != "0" and need_mb <= budget)
+        self.info.update({"algorithm": "conventional (in-core)" if incore else "integral-direct",
+                          "eri_memory_mb": round(need_mb, 1), "memory_budget_mb": round(budget, 1)})
+        if incore:
+            self._eri = mol.intor("int2e", aosym="s8")
+        else:
+            from pyscf import scf as _scf
+            m = _scf.RHF(mol)
+            m.direct_scf_tol = 1e-13
+            self._opt = m.init_direct_scf(mol)
+
+    def jk_many(self, dms):
+        """J and K of several real AO densities (any symmetry) in ONE pass over the integrals: every integral
+        (or every in-core element) is contracted with all densities at once instead of being recomputed for
+        each spin block (UHF: 2 densities; GHF: alpha-alpha, beta-beta, alpha-beta, beta-alpha, real and
+        imaginary parts)."""
+        dms = np.ascontiguousarray(np.asarray(dms, float))
+        if self.mode == "exact":
+            from pyscf.scf import hf
+            if self._eri is None and self._opt is None:          # released after the SCF: direct from now on
+                from pyscf import scf as _scf
+                m = _scf.RHF(self.mol)
+                m.direct_scf_tol = 1e-13
+                self._opt = m.init_direct_scf(self.mol)
+            if self._eri is not None:
+                J, K = hf.dot_eri_dm(self._eri, dms, hermi=0)
+            else:
+                J, K = hf.get_jk(self.mol, dms, hermi=0, vhfopt=self._opt)
+            return np.asarray(J).reshape(dms.shape), np.asarray(K).reshape(dms.shape)
+        out = [self.jk_real(d, hermi=0) for d in dms]
+        return np.array([o[0] for o in out]), np.array([o[1] for o in out])
+
     def jk_real(self, dm, hermi=1):
         """J, K for a real AO density (possibly non-symmetric when hermi=0)."""
         if self.mode == "exact":
-            from pyscf.scf import hf
-            return hf.get_jk(self.mol, dm, hermi=hermi)
+            J, K = self.jk_many(np.asarray(dm)[None])
+            return J[0], K[0]
         if self.store is not None:
             return self.store.jk_scalar(dm)
         return lowrank.jk(self.L, dm)
+
+    def release(self):
+        """Free the in-core integrals (after the SCF: the memory goes to the correlation that may follow)."""
+        if self._eri is not None:
+            self._eri = None
+            self.info["in_core_released_after_scf"] = True
+
+    def jk_complex_many(self, dms):
+        """J, K of several general (complex) AO densities in one pass: real and imaginary parts stacked."""
+        dms = [np.asarray(d) for d in dms]
+        parts, where = [], []
+        for i, d in enumerate(dms):
+            parts.append(np.real(d)); where.append((i, 1.0))
+            if np.iscomplexobj(d) and np.abs(d.imag).max() > 0:
+                parts.append(np.imag(d)); where.append((i, 1j))
+        J, K = self.jk_many(parts)
+        cplx = any(np.iscomplexobj(d) for d in dms)
+        Js = [np.zeros(d.shape, complex if cplx else float) for d in dms]
+        Ks = [np.zeros(d.shape, complex if cplx else float) for d in dms]
+        for (i, f), j_, k_ in zip(where, J, K):
+            Js[i] = Js[i] + f * j_
+            Ks[i] = Ks[i] + f * k_
+        return Js, Ks
 
     def jk(self, dm):
         """J, K for a general (complex) AO density, linear in dm."""
@@ -357,6 +438,14 @@ class TwoElectron:
         if ax_lr:
             K = K + ax_lr * self.k_lr(dm, omega)
         return J, K
+
+    def kx_many(self, dms, ax, ax_lr, omega):
+        """kx of several densities with one pass over the integrals."""
+        Js, Ks = self.jk_complex_many(dms)
+        Ks = [ax * k for k in Ks]
+        if ax_lr:
+            Ks = [k + ax_lr * self.k_lr(d, omega) for k, d in zip(Ks, dms)]
+        return Js, Ks
 
 
 # ------------------------------------------------------------------------------------------------ DIIS
@@ -482,7 +571,7 @@ class NativeSCF:
             ej = 0.5 * float(np.einsum("ij,ji->", J, dm).real)
             ek = -0.25 * float(np.einsum("ij,ji->", K, dm).real)
         elif self.kind == "u":
-            Ja, Ka = self._jk(dm[0]); Jb, Kb = self._jk(dm[1])
+            (Ja, Jb), (Ka, Kb) = self.eri.kx_many([dm[0], dm[1]], self.ax, self.ax_lr, self.omega)
             exc, vxc = self._xc(dm)
             J = Ja + Jb
             F = np.array([h + J - Ka, h + J - Kb])
@@ -493,8 +582,7 @@ class NativeSCF:
             ek = -0.5 * float((np.einsum("ij,ji->", Ka, dm[0]) + np.einsum("ij,ji->", Kb, dm[1])).real)
         else:
             aa, ab, ba, bb = dm[:nao, :nao], dm[:nao, nao:], dm[nao:, :nao], dm[nao:, nao:]
-            Jaa, Kaa = self._jk(aa); Jbb, Kbb = self._jk(bb)
-            _, Kab = self._jk(ab); _, Kba = self._jk(ba)
+            (Jaa, Jbb, _, _), (Kaa, Kbb, Kab, Kba) = self.eri.kx_many([aa, bb, ab, ba], self.ax, self.ax_lr, self.omega)
             J = Jaa + Jbb
             JK = np.zeros((2 * nao, 2 * nao), complex)
             JK[:nao, :nao] = J - Kaa
@@ -640,6 +728,7 @@ class NativeSCF:
                         e1 + ej + ek + exc + enuc, enuc, e1, ej, ek, exc, mo_e, mo_c, occ, dm, history=history)
         res.s2 = self._spin_square(res, s)
         res.convergence_note = getattr(self, "convergence_note", "")
+        self.eri.release()
         self.result = res
         return res
 

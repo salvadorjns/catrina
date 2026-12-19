@@ -90,21 +90,46 @@ class DiracSCF:
         S[:n2c, :n2c] = s; S[n2c:, n2c:] = t * (0.5 / c ** 2)
         return h, S, n2c
 
-    def _veff(self, dm):
+    def _screening(self):
+        """Schwarz screening of the LLLL, SSLL, SSSS (and Gaunt/Breit LSLS, LSSL) integral classes, as PySCF's
+        DHF builds it (libcvhf q_cond/dm_cond, tolerance 1e-13): the same J and K to ~1e-12, three times faster
+        for Coulomb and twice for Gaunt/Breit (measured). Built once per SCF."""
+        if getattr(self, "_opts", None) is None:
+            from pyscf.scf import dhf
+            m = dhf.DHF(self.mol)
+            m.direct_scf_tol = 1e-13
+            m.with_gaunt = self.interaction != "coulomb"
+            m.with_breit = self.interaction == "breit"
+            o = m.init_direct_scf(self.mol)
+            self._opts = (tuple(o[:3]), (o[3], o[4]) if len(o) > 4 and o[3] is not None else None)
+        return self._opts
+
+    def _jk(self, dm, interaction=None):
+        """J and K of the two-electron interaction (Coulomb, + Gaunt or Breit) for a 4c density; linear in dm."""
         from pyscf.scf import dhf
+        interaction = interaction or self.interaction
+        coul, gb = self._screening() if self.store is None else ((None, None, None), None)
         if self.store is not None:
             J, K = self.store.jk_4c(dm)
         else:
-            J, K = dhf.get_jk_coulomb(self.mol, dm, hermi=1, coulomb_allow="SSSS" if self.with_ssss else "SSLL")
-        if self.interaction != "coulomb":
+            J, K = dhf.get_jk_coulomb(self.mol, dm, 1, "SSSS" if self.with_ssss else "SSLL", *coul)
+        if interaction != "coulomb":
             # Gaunt (-alpha1.alpha2/r12) or full Breit (gauge term included) through the LS|LS and LS|SL
             # integral classes (libcint); in DKS its exchange part is scaled like the Coulomb exchange
-            jg, kg = dhf._call_veff_gaunt_breit(self.mol, dm, 1, None, self.interaction == "breit")
+            jg, kg = dhf._call_veff_gaunt_breit(self.mol, dm, 1, gb, interaction == "breit")
             J = J + jg
             K = K + kg
-        exc, vxc = 0.0, 0.0
-        if self.xc:
-            n, exc, vxc = self.ni.r_vxc(self.mol, self.grids, self.xc, dm, hermi=1)
+        return J, K
+
+    def _xc(self, dm):
+        if not self.xc:
+            return 0.0, 0.0
+        n, exc, vxc = self.ni.r_vxc(self.mol, self.grids, self.xc, dm, hermi=1)
+        return float(exc), vxc
+
+    def _veff(self, dm):
+        J, K = self._jk(dm)
+        exc, vxc = self._xc(dm)
         return J, K, float(exc), vxc
 
     def kernel(self, dm0=None):
@@ -130,8 +155,46 @@ class DiracSCF:
         n_neg = int(np.sum(np.linalg.eigvalsh(S[n2c:, n2c:]) > 1e-12))
         if n_neg + int(np.sum(np.linalg.eigvalsh(S[:n2c, :n2c]) > 1e-12)) != int(np.sum(keep)):
             n_neg = int(np.sum(np.linalg.eigvalsh(X.conj().T @ h @ X) < -c2))
+        # Gaunt/Breit cost 7 and 80 times a Dirac-Coulomb Fock build (measured, ethane cc-pVDZ): as DIRAC does,
+        # the SCF first converges with the Coulomb interaction (to |g| < 1e-4) and then switches the full
+        # interaction on; the converged state is the same (every convergence test uses the full Hamiltonian).
+        # Incremental Fock build (Almlof, Faegri & Korsell 1982; Haser & Ahlrichs 1989): J, K are linear in D,
+        # so J(D_n) = J(D_{n-1}) + J(D_n - D_{n-1}); the density-difference screening skips ever more integrals
+        # as the SCF converges. A full build every 8 iterations, at the switch, and to confirm convergence.
+        import os as _os
+        staged = self.interaction != "coulomb" and _os.environ.get("CATRINA_DHF_STAGED", "1") != "0"
+        incremental = self.store is None and _os.environ.get("CATRINA_INCREMENTAL_FOCK", "1") != "0"
+        stage = "coulomb" if staged else self.interaction
+        # Lagged Gaunt/Breit: their matrices are small corrections; once switched on they are rebuilt only when
+        # the density moved by more than 1e-4 (max element) since the last build, and always at the current
+        # density before convergence is accepted, so the converged state is exactly the full-interaction one.
+        JK_prev = dm_prev = None
+        JKb = dm_b = None
+        n_inc = 0
+        self.stage_log = []
+        self.n_gaunt_breit_builds = 0
         for it in range(1, self.max_iter + 1):
-            J, K, exc, vxc = self._veff(dm)
+            full = (JK_prev is None or not incremental or n_inc >= 8)
+            if full:
+                J, K = self._jk(dm, "coulomb")
+                n_inc = 0
+            else:
+                dJ, dK = self._jk(dm - dm_prev, "coulomb")
+                J, K = JK_prev[0] + dJ, JK_prev[1] + dK
+                n_inc += 1
+            JK_prev, dm_prev = (J, K), dm
+            fresh_b = True
+            if stage != "coulomb":
+                if JKb is None or float(np.abs(dm - dm_b).max()) > 1e-4:
+                    from pyscf.scf import dhf as _dhf
+                    _gb = self._screening()[1] if self.store is None else None
+                    JKb = _dhf._call_veff_gaunt_breit(self.mol, dm, 1, _gb, stage == "breit")
+                    dm_b = dm
+                    self.n_gaunt_breit_builds += 1
+                else:
+                    fresh_b = dm_b is dm
+                J, K = J + JKb[0], K + JKb[1]
+            exc, vxc = self._xc(dm)
             F = h + J - self.ax * K + vxc
             e1 = float(np.einsum("ij,ji->", h, dm).real)
             ej = 0.5 * float(np.einsum("ij,ji->", J, dm).real)
@@ -142,7 +205,28 @@ class DiracSCF:
             de = None if e_old is None else etot - e_old
             hist.append({"iteration": it, "energy": etot, "dE": de, "max_gradient": g})
             self.log(f"native 4c {'DKS ' + self.xc if self.xc else 'DHF'} it {it:3d} E = {etot:.12f} |g| = {g:.2e}")
+            if stage != self.interaction and (g < 1e-4 or it >= self.max_iter // 2):
+                stage = self.interaction
+                self.stage_log.append({"iteration": it, "switched_to": stage, "max_gradient": g})
+                self.log(f"native 4c: Coulomb stage converged to |g| = {g:.1e}; the {stage.capitalize()} interaction is "
+                         f"switched on from the next iteration")
+                diis = _DIIS()
+                JK_prev = None                      # full build with the full interaction
+                JKb = None
+                e_old = None
+                Fd = F
+                e, c = np.linalg.eigh(X.conj().T @ Fd @ X)
+                C = X @ c
+                occ = slice(n_neg, n_neg + nelec)
+                dm = C[:, occ] @ C[:, occ].conj().T
+                continue
             if de is not None and abs(de) < self.conv and g < self.conv_grad:
+                if not full or not fresh_b:
+                    JK_prev = None                  # confirm with full builds at this density before accepting
+                    JKb = None if not fresh_b else JKb
+                    n_inc = 99
+                    e_old = etot
+                    continue
                 conv = True
                 break
             if e_old is not None and etot > e_old + 1.0:

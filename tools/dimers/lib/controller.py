@@ -5,6 +5,8 @@
     controller.py once ROOT       one cycle and leave (for tests)
     controller.py report ROOT     rewrite INVENTORY.csv and REPORT.txt now
     controller.py retry ROOT      failed jobs: their failed steps are tried again (archives are opened again)
+    controller.py upgrade ROOT B  a new CATRINA build B is installed: jobs in LSF are left alone, failed jobs are
+                                  sent again, waiting jobs get the new run.sh
 
 What a cycle does (every POLL seconds, 600 by default):
   1. reads bjobs -a -w and finds the jobs of the campaign that left LSF;
@@ -187,6 +189,15 @@ class Ctl:
                 rec["reasons"].append("%s: step %s killed by LSF (%s)" % (time.strftime("%F %T"), n, why))
             os.remove(running)
         state, steps = CP.job_state(d, self.cfg["max_tries_step"])
+        if rec.get("upgrade_pending") and state != "done":
+            # it ran with the build that was installed before the upgrade: what failed gets one new chance
+            self.reset_failed_steps(jid, rec)
+            self.regenerate(jid, rec)
+            rec["reasons"].append("%s: left LSF after the upgrade to build %s: failed or interrupted steps sent again "
+                                  "with the new build" % (time.strftime("%F %T"), rec["upgrade_pending"]))
+            rec.pop("upgrade_pending", None)
+            state, steps = CP.job_state(d, self.cfg["max_tries_step"])
+        rec.pop("upgrade_pending", None) if state == "done" else None
         rec["steps"] = steps
         if state == "done":
             rec["state"] = "done"
@@ -292,7 +303,7 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             env = dict(os.environ, XZ_OPT="-9e -T2")
             t0 = time.time()
-            rc = subprocess.call(["nice", "-n", "19", "tar", "-cJf", dst + ".part", "-C", os.path.dirname(src),
+            rc = subprocess.call(["nice", "-n", "19", "tar", "--exclude=catrina_scratch_*", "-cJf", dst + ".part", "-C", os.path.dirname(src),
                                   os.path.basename(src)], env=env)
             if rc == 0:
                 rc = subprocess.call(["tar", "-tJf", dst + ".part"], stdout=subprocess.DEVNULL)
@@ -421,6 +432,78 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             return False
         return True
 
+    def regenerate(self, jid, rec):
+        """Write run.sh (and job.json) of a job again with this version of the campaign; the step markers
+        (.done_, .tries_, .fail_) and every result already in the folder stay."""
+        sysd = CP.sysdict(rec["system"])
+        if rec["kind"] == "opt":
+            CP.write_opt_job(self.root, self.cfg, sysd)
+            return
+        lev = [l for l in CP.levels() if l[0] == rec["level"]]
+        if not lev or rec.get("basis") not in self.settings["bases"]:
+            return
+        CP.write_level_job(self.root, self.cfg, self.settings, sysd, rec["point"], rec["basis"], lev[0])
+
+    def reset_failed_steps(self, jid, rec):
+        d = self.jdir(jid)
+        _, steps = CP.job_state(d, self.cfg["max_tries_step"])
+        for k, v in steps.items():
+            if v in ("failed", "error", "interrupted"):
+                for f in (".tries_" + k, ".fail_" + k):
+                    try:
+                        os.remove(os.path.join(d, f))
+                    except OSError:
+                        pass
+
+    def unarchive(self, rec):
+        g = rec.get("group") or ("%s/%s-opt" % (rec["system"], rec["system"]))
+        gr = self.db["groups"].get(g)
+        if gr and gr["state"] == "archived" and gr.get("archive"):
+            dst = os.path.join(self.root, gr["archive"])
+            if os.path.exists(dst):
+                subprocess.check_call(["tar", "-xJf", dst, "-C", os.path.dirname(os.path.join(self.root, g))])
+                os.remove(dst)
+            gr["state"] = "open"
+            for r2 in self.db["jobs"].values():
+                if r2.get("archived") == gr.get("archive"):
+                    r2.pop("archived", None)
+
+    def upgrade(self, build):
+        """A new CATRINA build (and campaign version) is installed while the campaign runs:
+        - jobs still in LSF (queued/running) are NOT touched or sent again; when one of them leaves LSF, the
+          steps that failed or were interrupted get one new chance with the new version (run.sh rewritten);
+        - failed jobs are opened again (their point is extracted from its archive if it was compressed), their
+          failed steps are reset and they are sent again with the new version;
+        - jobs waiting to be sent get their run.sh rewritten;
+        - finished jobs stay as they are."""
+        cnt = {"in_lsf": 0, "failed_resent": 0, "waiting_rewritten": 0, "done_kept": 0}
+        for jid, rec in self.db["jobs"].items():
+            st = rec["state"]
+            if st == "queued":
+                rec["upgrade_pending"] = build
+                cnt["in_lsf"] += 1
+            elif st == "failed":
+                self.unarchive(rec)
+                self.reset_failed_steps(jid, rec)
+                self.regenerate(jid, rec)
+                rec.update(state="waiting", submits=0, refused=0)
+                rec["reasons"].append("%s: sent again with CATRINA build %s (upgrade)" % (time.strftime("%F %T"), build))
+                cnt["failed_resent"] += 1
+            elif st == "waiting":
+                if os.path.isdir(self.jdir(jid)):
+                    self.regenerate(jid, rec)
+                cnt["waiting_rewritten"] += 1
+            else:
+                cnt["done_kept"] += 1
+        self.db.setdefault("upgrades", []).append({"when": time.strftime("%F %T"), "build": build, **cnt})
+        self.save()
+        self.say("upgrade to CATRINA build %s: %d jobs in LSF left alone (a failed step of theirs gets one new chance "
+                 "with the new build), %d failed jobs sent again, %d waiting jobs rewritten, %d finished jobs kept"
+                 % (build, cnt["in_lsf"], cnt["failed_resent"], cnt["waiting_rewritten"], cnt["done_kept"]))
+        print("upgrade to build %s: %d jobs in LSF left alone, %d failed jobs will be sent again, %d waiting jobs "
+              "rewritten, %d finished jobs kept" % (build, cnt["in_lsf"], cnt["failed_resent"],
+                                                    cnt["waiting_rewritten"], cnt["done_kept"]))
+
     def retry(self):
         n = 0
         for jid, rec in self.db["jobs"].items():
@@ -499,6 +582,9 @@ def main(argv):
         return 0
     if argv[1] == "retry":
         Ctl(argv[2]).retry()
+        return 0
+    if argv[1] == "upgrade":
+        Ctl(argv[2]).upgrade(argv[3] if len(argv) > 3 else "?")
         return 0
     print(__doc__)
     return 1

@@ -150,9 +150,9 @@ def apply(nprocs=None, memory=None, environ=None, pyscf=True):
         env["CATRINA_MEMORY_MB"] = f"{r['memory_mb']:.0f}"
         # PySCF reads PYSCF_MAX_MEMORY (MB) for the default Mole.max_memory
         env["PYSCF_MAX_MEMORY"] = f"{0.85 * r['memory_mb']:.0f}"
-    if not env.get("PYSCF_TMPDIR"):
-        # PySCF's scratch files (h5 of CC/CI intermediates) go to the working folder, not to /tmp: on cluster
-        # nodes /tmp is small (Miztli: "Errno 28 ... file write failed" in GHF QCISD(T) of PbH4)
+    if environ is None:
+        scratch_dir(env)                     # every temporary file of this run in one folder, removed at the end
+    elif not env.get("PYSCF_TMPDIR"):
         env["PYSCF_TMPDIR"] = os.getcwd()
     if pyscf:
         try:
@@ -168,6 +168,79 @@ def apply(nprocs=None, memory=None, environ=None, pyscf=True):
         except Exception:
             pass
     return r
+
+
+_SCRATCH = {}
+
+
+def scratch_dir(env=None):
+    """The scratch folder of this process: <base>/catrina_scratch_<host>_<pid>, base = CATRINA_SCRATCH or the
+    working folder (on cluster nodes /tmp is small: Miztli "Errno 28 ... file write failed" in GHF QCISD(T) of
+    PbH4). PySCF's files (CC/CI/ao2mo h5), Cholesky/DF integral stores, DMRG and optimizer scratch and every
+    tempfile.mkdtemp() of CATRINA go there (TMPDIR, PYSCF_TMPDIR, tempfile.tempdir). The folder is removed when
+    the program ends - normally, by an exception, or by SIGTERM/SIGHUP/SIGINT (converted to an orderly exit) -
+    so no integral file stays behind. A folder left by a process killed with SIGKILL (LSF memory limit, node
+    failure) is removed by the next CATRINA run in the same folder once that process no longer exists on this
+    host. CATRINA_KEEP_SCRATCH=1 keeps it (debugging)."""
+    import atexit
+    import shutil
+    import signal
+    import socket
+    import tempfile
+    env = os.environ if env is None else env
+    if _SCRATCH.get("path") and _SCRATCH.get("pid") == os.getpid():
+        return _SCRATCH["path"]
+    base = env.get("CATRINA_SCRATCH") or os.getcwd()
+    host = socket.gethostname().split(".")[0]
+    _remove_stale_scratch(base, host)
+    path = os.path.join(base, f"catrina_scratch_{host}_{os.getpid()}")
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError:
+        path = tempfile.mkdtemp(prefix="catrina_scratch_")
+    me = os.getpid()
+    _SCRATCH.update(path=path, pid=me)
+    for k in ("PYSCF_TMPDIR", "TMPDIR", "TMP", "TEMP"):
+        env[k] = path
+    tempfile.tempdir = path
+
+    def _clean():
+        if os.getpid() != me or env.get("CATRINA_KEEP_SCRATCH") == "1":
+            return
+        shutil.rmtree(path, ignore_errors=True)
+    atexit.register(_clean)
+
+    def _orderly(signum, frame):
+        raise SystemExit(128 + signum)
+    import threading
+    if threading.current_thread() is threading.main_thread():
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            try:
+                if signal.getsignal(sig) in (signal.SIG_DFL, None):
+                    signal.signal(sig, _orderly)
+            except (ValueError, OSError, AttributeError):
+                pass
+    return path
+
+
+def _remove_stale_scratch(base, host):
+    """Remove catrina_scratch_<host>_<pid> folders of processes that no longer exist on this host."""
+    import glob
+    import shutil
+    for d in glob.glob(os.path.join(base, f"catrina_scratch_{host}_*")):
+        try:
+            pid = int(d.rsplit("_", 1)[1])
+        except ValueError:
+            continue
+        if pid == os.getpid():
+            continue
+        try:
+            os.kill(pid, 0)
+            continue                                   # still running
+        except ProcessLookupError:
+            shutil.rmtree(d, ignore_errors=True)
+        except PermissionError:
+            continue
 
 
 def memory_cap_mb(environ=None):

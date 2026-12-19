@@ -106,12 +106,22 @@ def main():
         if not events["memkill"] and db.get("points") and not os.path.exists(os.path.join(fake, "preempt_next")):
             open(os.path.join(fake, "memkill_next"), "w").write("")
             events["memkill"] = True
+        if not events.get("upgrade") and db.get("points") and q >= 3:
+            before = {j: r["lsf"] for j, r in db["jobs"].items() if r["state"] == "queued"}
+            subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "upgrade", root, "test-build"],
+                            env=env, stdout=subprocess.DEVNULL)
+            db2 = json.load(open(os.path.join(st, "jobs.json")))
+            events["upgrade"] = all(db2["jobs"][j]["state"] == "queued" and db2["jobs"][j]["lsf"] == l
+                                    for j, l in before.items())
+            events["upgrade_n"] = len(before)
         if os.path.exists(os.path.join(st, "FINISHED")):
             break
         time.sleep(1.0)
     db = json.load(open(os.path.join(st, "jobs.json")))
     J = db["jobs"]
     log = open(os.path.join(st, "controller.log")).read()
+    check(events.get("upgrade") is True, "upgrade in the middle of the campaign: the %s jobs in LSF were left alone"
+          % events.get("upgrade_n"), errs)
     check(os.path.exists(os.path.join(st, "FINISHED")), "the campaign finished (%d jobs, %.0f s)" % (len(J), time.time() - t0), errs)
     check("probe OK" in log, "the probe job ran first", errs)
     check(seen_max <= 5, "never more than MAX_ACTIVE (5) jobs in LSF (most seen: %d)" % seen_max, errs)
@@ -138,10 +148,11 @@ def main():
     opt = json.load(open(os.path.join(root, "results", "N2", "N2-opt", "optimization", "reference.json")))
     check(abs(opt["q"]["R"] - 1.0977 * 0.98) < 2e-3, "the optimization found the minimum of the model surface "
           "(R = %.5f, expected %.5f)" % (opt["q"]["R"], 1.0977 * 0.98), errs)
-    # retry: the failing step works now
+    # a new build fixes the failing step: upgrade opens its archive and sends it again
     env["CATRINA_DIMERS_FAKE_FAIL"] = ""
     os.remove(os.path.join(st, "FINISHED"))
-    subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "retry", root], env=env, stdout=subprocess.DEVNULL)
+    subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "upgrade", root, "test-build-2"], env=env,
+                    stdout=subprocess.DEVNULL)
     t1 = time.time()
     while time.time() - t1 < 120:
         subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "once", root], env=env)
@@ -149,8 +160,8 @@ def main():
             break
         time.sleep(1.0)
     db = json.load(open(os.path.join(st, "jobs.json")))
-    check(db["jobs"]["U2/U2-0.4/dz_scalar-zora"]["state"] == "done", "retry: the failed job ran again and is done", errs)
-    check(os.path.exists(tf) and db["groups"]["U2/U2-0.4"]["state"] == "archived", "retry: its point is compressed again", errs)
+    check(db["jobs"]["U2/U2-0.4/dz_scalar-zora"]["state"] == "done", "upgrade: the failed job ran again with the new build and is done", errs)
+    check(os.path.exists(tf) and db["groups"]["U2/U2-0.4"]["state"] == "archived", "upgrade: its point is compressed again", errs)
     print()
     if errs:
         print("SELF-TEST FAILED (%d): %s\nfolder kept: %s" % (len(errs), "; ".join(errs), tmp))

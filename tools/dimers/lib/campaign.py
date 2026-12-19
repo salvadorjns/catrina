@@ -101,6 +101,8 @@ HEADER = """#!/bin/bash
 #BSUB -e job.%J.err
 {wall}
 cd {dir}
+rm -rf catrina_scratch_* 2>/dev/null     # scratch of a run killed before it could clean up (integrals, CC files)
+trap 'rm -rf catrina_scratch_* 2>/dev/null' EXIT
 trap '' USR1                       # LSF's warning signal is for CATRINA (it saves its checkpoint); the script goes on
 source {catrina_home}/catrina-env.sh
 export CATRINA_NPROCS={cores} OMP_NUM_THREADS={cores} PYTHONUNBUFFERED=1

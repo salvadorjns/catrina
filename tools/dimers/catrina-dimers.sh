@@ -11,6 +11,8 @@
 #   ./catrina-dimers.sh status         summary now (REPORT.txt; INVENTORY.csv has every job)
 #   ./catrina-dimers.sh watch          live view (Ctrl+C leaves it; the campaign goes on)
 #   ./catrina-dimers.sh retry          send again the jobs that failed (their archives are opened again)
+#   ./catrina-dimers.sh upgrade        after installing a new CATRINA build and unzipping the new package over
+#                                      this folder: jobs in LSF are left alone, failed ones are sent again
 #   ./catrina-dimers.sh stop [--kill]  stop the controller (--kill also removes the campaign's jobs from LSF)
 #   ./catrina-dimers.sh plan           systems, levels and the number of jobs
 #   ./catrina-dimers.sh selftest       checks the controller here with a simulated LSF (seconds; no CATRINA run)
@@ -190,6 +192,24 @@ for j,r in sorted(d['jobs'].items()):
     done ;;
 retry)
     . "$ST/env.sh"; "$PY" "$LIB/controller.py" retry "$ROOT"; install_clock; [ "$(beat_age)" -lt $(( 2 * POLL + 300 )) ] || start_daemon ;;
+upgrade)
+    # after: CATRINA_v1.0_cluster.sh of the new build installed, and this package unzipped over the campaign
+    # folder (unzip -o: lib/, catrina-dimers.sh, BUILD change; state/, settings.json and every job stay)
+    [ -f "$ST/jobs.json" ] || { echo "no campaign here yet: use ./catrina-dimers.sh start"; exit 1; }
+    if [ -f "$ST/controller.pid" ]; then
+        read -r h p < "$ST/controller.pid"
+        if [ "$h" = "$(hostname)" ] && kill -0 "$p" 2>/dev/null; then
+            kill "$p" 2>/dev/null; sleep 2; echo "controller of the old version stopped ($h $p)"
+        elif [ "$(beat_age)" -lt 1500 ]; then
+            echo "the controller runs on $h (pid $p): log in there and run ./catrina-dimers.sh stop, then upgrade here"
+            exit 1
+        fi
+    fi
+    setup
+    . "$ST/env.sh"
+    "$PY" "$LIB/controller.py" upgrade "$ROOT" "$(cat "$ROOT/BUILD")"
+    install_clock
+    start_daemon ;;
 stop)
     touch "$ST/STOPPED"
     crontab -l 2>/dev/null | grep -v "catrina-dimers:$ROOT" | crontab - 2>/dev/null

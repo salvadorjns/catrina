@@ -1,0 +1,119 @@
+# CATRINA bond formation/breaking campaign (Miztli, LSF)
+
+Twenty diatomics with a high bond order (experimental, or predicted by theory for the heavy elements), from the
+second period to the actinides, plus ethane, ethene and ethyne. Every bond is first optimized at the
+four-component Dirac-Coulomb CCSD(T) level. The bond is then stretched in frozen steps up to +2.8 Å, and every
+point is recomputed with every Hamiltonian, correlation method and analysis that CATRINA has.
+
+## Use
+
+```
+cp CATRINA_v1.0_cluster.sh /tmpu/<group>/<user>/catrina-cluster/
+(cd /tmpu/<group>/<user>/catrina-cluster && bash CATRINA_v1.0_cluster.sh)   # same build as this package
+unzip catrina-dimers-miztli.zip -d /tmpu/<group>/<user>/
+cd /tmpu/<group>/<user>/catrina-dimers
+./catrina-dimers.sh selftest     # about one minute, on the login node: the controller with a simulated LSF
+./catrina-dimers.sh plan         # systems, levels, number of jobs
+./catrina-dimers.sh start        # starts the campaign; the terminal can be closed
+./catrina-dimers.sh watch        # live view (Ctrl+C leaves; the campaign goes on)
+./catrina-dimers.sh status
+./catrina-dimers.sh retry        # sends the failed jobs again
+./catrina-dimers.sh stop [--kill]
+```
+
+Settings are environment variables given before the first `start`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `QUEUE` | q_residual | LSF queue |
+| `CORES` | 8 | cores per job |
+| `MAX_ACTIVE` | 16 | most jobs in LSF at one time |
+| `MEM_MB` | detected | memory per job: the queue's MEMLIMIT, otherwise 90 % of its smallest node |
+| `POLL` | 600 | seconds between checks |
+| `WALL_MINUTES` | 0 | run limit per job (0 = none) |
+| `ONLY` | | regular expression: only these systems |
+
+To change the bases, the stretches, the optimization levels or the virtual cutoff, write `settings.json` before
+the first start (see `settings.example.json`).
+
+## What runs
+
+**Reference geometry.** The bond is optimized at 4c Dirac-Coulomb CCSD(T), with frozen noble-gas cores. The
+optimizer is Newton on the symmetric internal coordinates: R for the diatomics; for the hydrocarbons, r(CC),
+r(CH) and the HCC angle (ethyne has no angle). Every energy is cached, so an interrupted optimization goes on
+from the energies it already has. The basis levels are tried in this order:
+
+1. contracted QZ (ANO-RCC-VQZP);
+2. QZ with a 20 Eh virtual cutoff;
+3. TZ (ANO-RCC-VTZP);
+4. TZ with the cutoff.
+
+A level is abandoned after two failed energies, or after three returns in a row that add no new energy (for
+example, memory or time kills). If every level fails, the starting value from the literature is used, and
+`reference.json` records this.
+
+**Points.** These points are written as soon as the optimization finishes: `SYS/SYS-opt`, `SYS-0.4`, `SYS-0.8`,
+…, `SYS-2.8` (Å added to the reference bond, with all other coordinates frozen). In the hydrocarbons, the CH3,
+CH2 or CH fragments stay rigid.
+
+**Jobs.** Each point gets 2 bases (ANO-RCC-VDZP and VTZP) × 12 levels:
+
+| Level | Hamiltonian | Steps |
+|---|---|---|
+| scalar-nr, -sfx2c1e, -dkh2, -dkh4, -zora | scalar relativistic (RHF/UHF, RKS/UKS) | HF + WFX + QTAIM (`--aim-all`, bond analysis); MP2, CCSD, CCSD(T); PBE0 + WFX + QTAIM; CASSCF, NEVPT2, CASPT2 (DMRG above 2·10⁶ determinants); planes (rho, grad, Laplacian, G, K, V, H, ELF, LOL, RDG) and cubes of the HF and DFT densities. NR closed shells also get the induced-current plane and IQA. |
+| 2c-x2c1e, -x2c1e-snso, -zora-so | two-component with spin-orbit (GHF/GKS) | the same steps; WFX in the Anderson GKS-component convention; spinor correlation with a 20 Eh virtual cutoff; spinor CAS of twice the orbitals |
+| 4c-coulomb, -gaunt, -breit | Dirac-Coulomb, Dirac-Coulomb-Gaunt, Dirac-Coulomb-Breit | catrina-engine: relativistic QTAIM, Laplacian and QTAIM planes, cubes; GMP2, GCCSD and GCCSD(T) with QTAIM of the correlated densities; CASSCF or DMRG. catrina-scf: DHF and DKS (PBE0) + `--aim-all` + the Anderson wave-function folder (plus the relativistic induced-current plane for DC closed shells). Planes and cubes of the 4c densities. |
+| 4c-qed | Dirac-Coulomb-Breit + QED (vacuum polarization, self-energy), Fermi nucleus | DHF + QTAIM + Anderson folder; MP2, CCSD, CCSD(T); CASSCF or DMRG; planes and cubes |
+
+Every step that computes a state writes its wave-function file:
+
+- scalar: `.wfx`, `.wfn` and `.molden`;
+- 2c: `.wfx`;
+- 4c: the folder `*_wavefunction/` of the Anderson script, which holds `*_4c.wfx`, `*_4c.molden`,
+  `*_large.molden`, `*_monorm.txt`, `*_overlap.txt` and `*_spinors.npz`.
+
+Every SCF also writes a `.cchk` restart file.
+
+## The controller
+
+It runs on the login node with nohup, and cron restarts it every 10 minutes if it stopped. It remembers every
+job it has sent (`state/jobs.json`). On every check it does the following:
+
+1. A job that left LSF is classified:
+   - **preempted** (`TERM_PREEMPT`, since q_residual is preemptable): sent again, and the interrupted step does not
+     lose an attempt;
+   - **killed** by the memory or time limit, a node failure, or removal: sent again, and it goes on from its last
+     finished step and from CATRINA's checkpoints;
+   - **failed**: a step that failed twice is not tried again. Its logs stay, and the job is marked failed.
+2. A finished optimization writes the points of its system and their jobs.
+3. A point whose jobs have all finished is compressed. First, the small result files (JSON, `.sum`, histories)
+   are copied to `results/`. Then the whole folder, failed jobs included, goes into
+   `archive/SYS/SYS-<point>.tar.xz` (xz -9e). The archive is checked before the folder is removed.
+4. The next jobs are sent, while fewer than `MAX_ACTIVE` are in LSF: first the optimizations, then the lighter
+   systems.
+5. `INVENTORY.csv` (every job: state, LSF job, submissions, preemptions, steps done and failed, last reason,
+   archive) and `REPORT.txt` are rewritten.
+
+The first job is a 15-minute probe. It checks that the compute nodes see CATRINA-cluster and this folder (on
+Miztli, put both under /tmpu, not /baul1). `start` refuses an installed CATRINA build that differs from the one in
+`BUILD`.
+
+## Systems and starting values
+
+`./catrina-dimers.sh plan` prints the list with the source of every starting bond length and bond order:
+
+- **Experimental:** N2, CO, C2, O2, P2, As2, Sb2 and Bi2 (Huber & Herzberg); V2, Nb2, Cr2 and Mo2 (spectroscopy);
+  ThO.
+- **Theoretical:** W2 (Roos, Borin, Gagliardi 2007), Tc2 and Re2 (Borin, Gobbo, Roos 2009), Ce2 (bond order above
+  3 is a hypothesis), Th2, Pa2 and U2 (Roos, Malmqvist, Gagliardi 2006; Gagliardi & Roos 2005).
+
+The optimized 4c CCSD(T) geometry, not the starting value, is the reference of every curve.
+
+## Expected cost and limits
+
+The campaign has 23 optimizations and 4416 point jobs (23 × 8 × 2 × 12). Single-reference CCSD(T) is not reliable
+for Cr2, the stretched points or the f-element dimers; the CASSCF, NEVPT2, CASPT2 and DMRG steps are there for
+those cases. 4c CCSD(T) of the actinide dimers in QZ may exceed the memory of a node; the optimization then falls
+back to TZ, as described above. Spinor correlation and the 4c post-HF steps use the 20 Eh virtual cutoff.
+
+Python ≥ 3.6 and the standard library are enough for the controller. The jobs use CATRINA-cluster.

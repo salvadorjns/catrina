@@ -423,6 +423,9 @@ def main(argv=None):
                             "MP2, SCF, ...)")
     a = ap.parse_args(argv)
     from catrina import planeio
+    if getattr(a, "out", None):
+        from pathlib import Path as _P
+        _P(a.out).parent.mkdir(parents=True, exist_ok=True)     # -o dir/stem: the folder is made
     if a.cmd in ("plane", "cube", "points"):
         return _from_wavefunction(a, WF)
     if a.cmd == "calc":

@@ -1,0 +1,210 @@
+#!/bin/bash
+# CATRINA bond formation/breaking campaign on Miztli (LSF): 20 diatomics with high bond orders (N2 ... U2, ThO)
+# and ethane, ethene, ethyne. Each system: reference optimization at 4c Dirac-Coulomb CCSD(T) (contracted QZ,
+# else TZ), then 8 points (R_e, +0.4 ... +2.8 A, frozen) x 2 bases (DZ, TZ) x 12 Hamiltonians (scalar NR, sfX2C,
+# DKH2, DKH4, ZORA; 2c X2C, X2C-SNSO, ZORA-SO; 4c DC, DCG, DCB; DCB+QED with a Fermi nucleus), each with HF, DFT,
+# MP2/CCSD/CCSD(T), CASSCF/NEVPT2/CASPT2 (DMRG for large active spaces), QTAIM, planes and cubes of rho, the
+# Laplacian, ELF, H, ..., induced-current planes, and the wave-function files (WFX/Molden; for 4c the folder of the
+# Anderson script).
+#
+#   ./catrina-dimers.sh start          start (or continue): at most 16 jobs in q_residual, checked every 10 min
+#   ./catrina-dimers.sh status         summary now (REPORT.txt; INVENTORY.csv has every job)
+#   ./catrina-dimers.sh watch          live view (Ctrl+C leaves it; the campaign goes on)
+#   ./catrina-dimers.sh retry          send again the jobs that failed (their archives are opened again)
+#   ./catrina-dimers.sh stop [--kill]  stop the controller (--kill also removes the campaign's jobs from LSF)
+#   ./catrina-dimers.sh plan           systems, levels and the number of jobs
+#   ./catrina-dimers.sh selftest       checks the controller here with a simulated LSF (seconds; no CATRINA run)
+#
+# Settings (environment variables, before the first start):
+#   CATRINA_HOME=/path/catrina-cluster   QUEUE=q_residual  CORES=8  MAX_ACTIVE=16  POLL=600 (s)
+#   MEM_MB=(the most a node of the queue has)  WALL_MINUTES=0 (no run limit)  ONLY=REGEX (only these systems)
+#   settings.json (optional) changes bases, stretches, the optimization levels, the virtual cutoff, ...
+set -u
+USER=${USER:-$(id -un)}; export USER
+ROOT=$(cd "$(dirname "$0")" && pwd)
+ST="$ROOT/state"
+LIB="$ROOT/lib"
+mkdir -p "$ST"
+CMD=${1:-start}
+find_catrina() {
+    # CATRINA_HOME first; then folders the compute nodes see (/tmpu on Miztli) before the others (/baul1 is
+    # not mounted on Miztli's compute nodes)
+    local c
+    for c in "${CATRINA_HOME:-}" "$ROOT/../catrina-cluster" "$ROOT/../../catrina-cluster" /tmpu/*/"$USER"/catrina-cluster \
+             "$(dirname "$(dirname "$(command -v catrina 2>/dev/null || echo /x/x/x)")")" \
+             "$HOME/catrina-cluster" /baul*/*/"$USER"/catrina-cluster; do
+        [ -n "$c" ] && [ -f "$c/catrina-env.sh" ] && { (cd "$c" && pwd); return 0; }
+    done
+    return 1
+}
+lsf_unit() {   # unit of #BSUB -M: LSF_UNIT_FOR_LIMITS of lsf.conf (LSF 9.1 without it: KB)
+    local conf b u
+    for conf in "${LSF_ENVDIR:+$LSF_ENVDIR/lsf.conf}" /etc/lsf.conf; do [ -n "$conf" ] && [ -r "$conf" ] && break; conf=""; done
+    if [ -z "$conf" ] && b=$(command -v bsub 2>/dev/null); then
+        conf="$(dirname "$(dirname "$(dirname "$(dirname "$b")")")")/conf/lsf.conf"; [ -r "$conf" ] || conf=""
+    fi
+    [ -z "$conf" ] && { echo "MB lsf.conf-not-found:assumed-MB"; return; }
+    u=$(awk -F= '$0 !~ /^[[:space:]]*#/ {k=$1; gsub(/[[:space:]]/,"",k); if (k=="LSF_UNIT_FOR_LIMITS") {v=$2; gsub(/["[:space:]]/,"",v); val=toupper(v)}} END{print val}' "$conf")
+    case "$u" in KB|MB|GB|TB) echo "$u LSF_UNIT_FOR_LIMITS=$u($conf)" ;; *) echo "KB LSF_UNIT_FOR_LIMITS-absent-in-$conf:LSF-default" ;; esac
+}
+to_mb() {   # LSF sizes: 192G, 187.5G, 196608M, 201326592K, 192 GB, plain number = MB
+    echo "$1" | awk '{v=$1; u=toupper($2 $1); gsub(/[0-9.]/,"",u); n=v; gsub(/[^0-9.]/,"",n);
+        if (u ~ /^T/) n*=1048576; else if (u ~ /^G/) n*=1024; else if (u ~ /^K/) n/=1024; printf "%d\n", n}'
+}
+detect_mem() {   # the most memory a job of the queue can ask for: queue MEMLIMIT, else the smallest node of the queue
+    local ml hosts h mins=0 m g
+    ml=$(bqueues -l "$QUEUE" 2>/dev/null | awk '/MEMLIMIT/{getline; print $1, $2; exit}')
+    if [ -n "$ml" ]; then to_mb "$ml"; return; fi
+    hosts=$(bqueues -l "$QUEUE" 2>/dev/null | awk -F: '/^HOSTS:/{print $2; exit}' | tr -d '+/' )
+    local list=""
+    for h in $hosts; do
+        [ "$h" = "all" ] && { list="all"; break; }
+        g=$(bmgroup -w "$h" 2>/dev/null | awk 'NR>1{for(i=2;i<=NF;i++) print $i}' | tr -d '/')
+        list="$list ${g:-$h}"
+    done
+    if [ "$list" = "all" ] || [ -z "$list" ]; then
+        m=$(lshosts -w 2>/dev/null | awk 'NR>1 && $6 ~ /[0-9]/ {print $6}')
+    else
+        m=$(lshosts -w $list 2>/dev/null | awk 'NR>1 && $6 ~ /[0-9]/ {print $6}')
+    fi
+    for h in $m; do
+        g=$(to_mb "$h"); [ "$g" -gt 0 ] && { [ $mins = 0 ] || [ "$g" -lt $mins ]; } && mins=$g
+    done
+    [ $mins -gt 0 ] && echo $(( mins * 90 / 100 )) || echo ""
+}
+
+setup() {
+    QUEUE=${QUEUE:-q_residual}; CORES=${CORES:-8}; MAX_ACTIVE=${MAX_ACTIVE:-16}; POLL=${POLL:-600}
+    CH=$(find_catrina) || { echo "CATRINA-cluster not found. Give it:  CATRINA_HOME=/path/to/catrina-cluster ./catrina-dimers.sh"; exit 1; }
+    command -v bsub > /dev/null || { echo "bsub not found: this runs on a login node of Miztli (LSF)"; exit 1; }
+    if [ -x "$CH/python/bin/python3" ]; then PY="$CH/python/bin/python3"
+    elif [ -x "$CH/venv/bin/python" ]; then
+        printf '#!/bin/bash\n. "%s/catrina-modules.sh" > /dev/null 2>&1\nexec "%s/venv/bin/python" "$@"\n' "$CH" "$CH" > "$ST/py"
+        chmod +x "$ST/py"; PY="$ST/py"
+    else PY=$(command -v python3); fi
+    if [ -f "$ST/config.json" ] && [ -z "${MEM_MB:-}" ]; then
+        MEM_MB=$("$PY" -c "import json,sys; print(json.load(open(sys.argv[1]))['mem_mb'])" "$ST/config.json")
+        MEMSRC="as before (state/config.json)"
+    elif [ -z "${MEM_MB:-}" ]; then
+        MEM_MB=$(detect_mem)
+        if [ -z "$MEM_MB" ] || [ "$MEM_MB" -lt 4000 ]; then MEM_MB=64000; MEMSRC="default (could not read the queue or its nodes)"
+        else MEMSRC="the most a node of $QUEUE has (90%)"; fi
+    else MEMSRC="MEM_MB"; fi
+    set -- $(lsf_unit); LIMIT_UNIT=$1; local usrc="${2:-}"
+    case "$LIMIT_UNIT" in KB) MEM_LIMIT=$((MEM_MB * 1024)) ;; GB) MEM_LIMIT=$(((MEM_MB + 1023) / 1024)) ;;
+                          TB) MEM_LIMIT=1 ;; *) MEM_LIMIT=$MEM_MB ;; esac
+    {   echo "# written by catrina-dimers.sh $(date)"
+        printf 'export PATH=%q\n' "$PATH"
+        env | grep -E '^(LSF_|LSB_|LS_)[A-Z_]*=' | grep -vE '^LSB_(JOBID|JOBINDEX|JOBNAME)=' | \
+            while IFS='=' read -r k v; do printf 'export %s=%q\n' "$k" "$v"; done
+        printf 'ROOT=%q\nPY=%q\nPOLL=%q\n' "$ROOT" "$PY" "$POLL"
+    } > "$ST/env.sh"
+    "$PY" - "$ST/config.json" "$CH" "$PY" "$QUEUE" "$CORES" "$MAX_ACTIVE" "$MEM_MB" "$POLL" "$MEMSRC" "$LIMIT_UNIT" \
+        "$MEM_LIMIT" "${WALL_MINUTES:-0}" "${ONLY:-}" <<'PYEOF'
+import json, os, sys
+a = sys.argv[1:]
+p = a[0]
+d = json.load(open(p)) if os.path.exists(p) else {}
+d.update(catrina_home=a[1], py=a[2], queue=a[3], cores=int(a[4]), max_active=int(a[5]), mem_mb=int(a[6]),
+         poll=int(a[7]), mem_source=a[8], limit_unit=a[9], mem_limit=int(a[10]), wall_minutes=int(a[11]))
+if "only" not in d:
+    d["only"] = a[12]
+json.dump(d, open(p, "w"), indent=1)
+PYEOF
+    local inst want
+    inst=$("$PY" -c "from catrina._build import build; print(build().split()[0])" 2>/dev/null)
+    want=$(cat "$ROOT/BUILD" 2>/dev/null)
+    echo "CATRINA-cluster : $CH  (build ${inst:-unknown})"
+    if [ -n "$inst" ] && [ -n "$want" ] && [ "$inst" != "$want" ] && [ "$inst" != unknown ]; then
+        echo "STOP            : this campaign was made with CATRINA build $want; the one the compute nodes will use"
+        echo "                  ($CH) is build $inst (without the 2c/4c wave-function export and --virtual-cutoff"
+        echo "                  the jobs would fail). Update it (seconds; Python and libraries stay):"
+        echo ""
+        echo "    cp CATRINA_v1.0_cluster.sh $CH/ && (cd $CH && bash CATRINA_v1.0_cluster.sh)"
+        echo "    ./catrina-dimers.sh start"
+        echo ""
+        echo "                  ALLOW_OLD_BUILD=1 ./catrina-dimers.sh start runs it anyway."
+        [ "${ALLOW_OLD_BUILD:-0}" = 1 ] || exit 3
+    fi
+    echo "queue           : $QUEUE, $CORES cores per job, at most $MAX_ACTIVE jobs in LSF at a time, check every $POLL s"
+    echo "memory per job  : $MEM_MB MB  ($MEMSRC) -> #BSUB -M $MEM_LIMIT ($LIMIT_UNIT: $usrc)"
+    case "$CH$ROOT" in /baul*) echo "WARNING         : /baul1 is not visible from Miztli's compute nodes: put CATRINA-cluster and this folder"
+                                echo "                  in /tmpu (the first job, a 1-minute probe, checks it and stops everything if not)" ;; esac
+}
+
+install_clock() {
+    local line="*/10 * * * * $ROOT/catrina-dimers.sh ensure >> $ST/cron.log 2>&1 # catrina-dimers:$ROOT"
+    if ( crontab -l 2>/dev/null | grep -v "catrina-dimers:$ROOT"; echo "$line" ) | crontab - 2>/dev/null; then
+        echo "clock           : cron checks every 10 minutes that the controller is alive and restarts it if not"
+    else
+        echo "clock           : crontab is not allowed here; the controller runs with nohup (if the login node"
+        echo "                  restarts, run ./catrina-dimers.sh start again: it continues where it was)"
+    fi
+}
+
+start_daemon() {
+    rm -f "$ST/STOPPED" "$ST/FINISHED" "$ROOT/PROBLEM.txt"
+    nohup setsid "$PY" "$LIB/controller.py" run "$ROOT" > "$ST/controller.out" 2>&1 < /dev/null &
+    sleep 3
+    echo "controller      : running in the background ($(cat "$ST/controller.pid" 2>/dev/null)); log: state/controller.log"
+}
+
+beat_age() { [ -f "$ST/heartbeat" ] && echo $(( $(date +%s) - $(stat -c %Y "$ST/heartbeat") )) || echo 999999; }
+
+case "$CMD" in
+start)
+    setup
+    install_clock
+    start_daemon
+    echo
+    echo "Follow it: ./catrina-dimers.sh watch (or status). Results: REPORT.txt, INVENTORY.csv, results/ (small files),"
+    echo "archive/<system>/<system>-<point>.tar.xz (everything of a finished point, wave functions included)."
+    ;;
+ensure)
+    . "$ST/env.sh"
+    if [ -f "$ST/FINISHED" ] || [ -f "$ST/STOPPED" ]; then
+        crontab -l 2>/dev/null | grep -v "catrina-dimers:$ROOT" | crontab - 2>/dev/null; exit 0
+    fi
+    if [ "$(beat_age)" -lt $(( 2 * POLL + 300 )) ]; then exit 0; fi
+    echo "$(date '+%F %T') cron: the controller was not beating (last beat $(beat_age) s ago): starting it again on $(hostname)" >> "$ST/controller.log"
+    nohup setsid "$PY" "$LIB/controller.py" run "$ROOT" > "$ST/controller.out" 2>&1 < /dev/null &
+    ;;
+status)
+    . "$ST/env.sh"; "$PY" "$LIB/controller.py" report "$ROOT"; sed -n '1,40p' "$ROOT/REPORT.txt"
+    echo; echo "controller: last beat $(beat_age) s ago ($(cat "$ST/controller.pid" 2>/dev/null))"; echo "details: $ROOT/REPORT.txt, $ROOT/INVENTORY.csv" ;;
+watch)
+    . "$ST/env.sh"
+    while true; do
+        clear 2>/dev/null || printf '\n\n'
+        sed -n '1,6p' "$ROOT/REPORT.txt" 2>/dev/null
+        echo; echo "IN LSF NOW:"
+        "$PY" -c "
+import json,sys,time
+d=json.load(open(sys.argv[1]))
+for j,r in sorted(d['jobs'].items()):
+    if r['state']=='queued': print('  %-60s job %-9s %5d min' % (j, r['lsf'], (time.time()-r['submitted'])/60))" "$ST/jobs.json" 2>/dev/null
+        echo; echo "LAST EVENTS:"
+        tail -12 "$ST/controller.log" 2>/dev/null | cut -c1-160
+        echo; echo "(refreshes every 30 s; Ctrl+C leaves the view, the campaign goes on)"
+        sleep 30
+    done ;;
+retry)
+    . "$ST/env.sh"; "$PY" "$LIB/controller.py" retry "$ROOT"; install_clock; [ "$(beat_age)" -lt $(( 2 * POLL + 300 )) ] || start_daemon ;;
+stop)
+    touch "$ST/STOPPED"
+    crontab -l 2>/dev/null | grep -v "catrina-dimers:$ROOT" | crontab - 2>/dev/null
+    if [ "${2:-}" = "--kill" ]; then
+        . "$ST/env.sh"
+        "$PY" -c "
+import json,sys
+d=json.load(open(sys.argv[1]))
+print(' '.join(r['lsf'] for r in d['jobs'].values() if r['state']=='queued' and r['lsf']))" "$ST/jobs.json" | xargs -r bkill
+    fi
+    echo "controller stopped (it leaves at its next check); ./catrina-dimers.sh start continues later" ;;
+plan)
+    "${PY:-python3}" "$LIB/plan.py" ;;
+selftest)
+    "${PY:-python3}" "$LIB/selftest.py" ;;
+*)
+    sed -n '2,24p' "$0" ;;
+esac

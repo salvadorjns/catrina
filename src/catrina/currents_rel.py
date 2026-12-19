@@ -93,7 +93,14 @@ def relativistic_h10(mol, hamiltonian, nuclear_model=None, augmented=True):
         model = copy.copy(nuclear_model)
         model.mol = pmol
     base, nprim = (_augmented(pmol) if augmented and model is None else (pmol, pmol.nao_nr()))
-    hrel, _ = _one_electron_basis(base, hamiltonian, False, model)
+    try:
+        hrel, _ = _one_electron_basis(base, hamiltonian, False, model)
+    except np.linalg.LinAlgError:
+        # the auxiliary functions made the metric of the Dirac matrix singular (near-linear dependence, small
+        # bases): the London derivative is taken in the decontracted basis alone
+        base, nprim = pmol, pmol.nao_nr()
+        hrel, _ = _one_electron_basis(base, hamiltonian, False, model)
+        relativistic_h10.fallback = "auxiliary functions dropped (near-linear dependence)"
     if model is None:
         hnr = base.intor_symmetric("int1e_kin") + base.intor_symmetric("int1e_nuc")
     else:

@@ -1,0 +1,508 @@
+#!/usr/bin/env python3
+"""Controller of the bond formation/breaking campaign on Miztli (LSF).
+
+    controller.py run ROOT        the loop (catrina-dimers.sh starts it with nohup; cron restarts it)
+    controller.py once ROOT       one cycle and leave (for tests)
+    controller.py report ROOT     rewrite INVENTORY.csv and REPORT.txt now
+    controller.py retry ROOT      failed jobs: their failed steps are tried again (archives are opened again)
+
+What a cycle does (every POLL seconds, 600 by default):
+  1. reads bjobs -a -w and finds the jobs of the campaign that left LSF;
+  2. a job that left: preempted (TERM_PREEMPT) -> sent again, the step it was in is not counted; finished with
+     every step done -> done; with steps not done yet (killed: memory, time, node, removed) -> sent again (it goes on
+     from its last finished step and from CATRINA's checkpoints); with steps that failed twice -> failed (its logs are
+     kept);
+  3. a finished reference optimization -> writes the 8 points of that system (frozen geometries) and their jobs;
+  4. a point whose jobs are all finished -> its small result files are copied to results/ and the folder is
+     compressed (tar.xz -9e) into archive/ (failed jobs included, so nothing is lost) and removed;
+  5. sends the next jobs (priority: optimizations, then light systems first) while fewer than MAX_ACTIVE are in LSF;
+  6. rewrites state/jobs.json (memory of what was sent), INVENTORY.csv and REPORT.txt.
+Python >= 3.6, standard library only."""
+import csv
+import json
+import os
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import campaign as CP  # noqa: E402
+import systems as SY  # noqa: E402
+
+ACTIVE = ("PEND", "RUN", "PSUSP", "USUSP", "SSUSP", "WAIT", "PROV")
+
+
+class Ctl:
+    def __init__(self, root):
+        self.root = os.path.abspath(root)
+        self.st_dir = os.path.join(self.root, "state")
+        self.cfg = json.load(open(os.path.join(self.st_dir, "config.json")))
+        self.settings = CP.settings(self.root)
+        self.cfg.setdefault("max_tries_step", self.settings["max_tries_step"])
+        self.cfg["lib"] = HERE
+        self.db_p = os.path.join(self.st_dir, "jobs.json")
+        self.db = json.load(open(self.db_p)) if os.path.exists(self.db_p) else {"jobs": {}, "groups": {}, "points": {}}
+        self.bj = {}
+        self.bj_ok = False
+
+    # ------------------------------------------------------------------ utilities
+    def say(self, s):
+        with open(os.path.join(self.st_dir, "controller.log"), "a") as fh:
+            fh.write("%s %s\n" % (time.strftime("%F %T"), s))
+
+    def save(self):
+        tmp = self.db_p + ".tmp"
+        json.dump(self.db, open(tmp, "w"), indent=1)
+        os.replace(tmp, self.db_p)
+
+    def jdir(self, jid):
+        return os.path.join(self.root, jid)
+
+    def add_job(self, jdir, kind, sysd, prio, **kw):
+        jid = os.path.relpath(jdir, self.root)
+        if jid in self.db["jobs"]:
+            return
+        rec = {"kind": kind, "system": sysd["name"], "state": "waiting", "lsf": None, "submits": 0, "preempts": 0,
+               "refused": 0, "reasons": [], "prio": prio, "submitted": 0}
+        rec.update(kw)
+        self.db["jobs"][jid] = rec
+
+    # ------------------------------------------------------------------ setup of the campaign
+    def init(self):
+        """The optimization jobs of every system (once)."""
+        if self.db.get("initialized"):
+            return
+        for i, s in enumerate(SY.systems()):
+            only = self.cfg.get("only") or ""
+            if only and not re.search(only, s["name"]):
+                continue
+            d = CP.write_opt_job(self.root, self.cfg, s)
+            self.add_job(d, "opt", s, [0, i], point="opt", basis="", level="optimization")
+        self.db["initialized"] = time.strftime("%F %T")
+        self.save()
+        self.say("campaign created: %d reference optimizations" % len(self.db["jobs"]))
+
+    def make_points(self, name):
+        sysd = CP.sysdict(name)
+        si = [s["name"] for s in SY.systems()].index(name)
+        ref = json.load(open(os.path.join(self.root, name, "%s-opt" % name, "optimization", "reference.json")))
+        CP.make_points(self.root, name)
+        levs = CP.levels()
+        n = 0
+        for pi, d in enumerate(self.settings["stretches"]):
+            lab = CP.point_label(d)
+            grp = "%s/%s-%s" % (name, name, lab)
+            self.db["groups"].setdefault(grp, {"state": "open"})
+            for bi, bkey in enumerate(sorted(self.settings["bases"], key=lambda k: ["dz", "tz", "qz"].index(k)
+                                             if k in ("dz", "tz", "qz") else 9)):
+                for li, lev in enumerate(levs):
+                    jd = CP.write_level_job(self.root, self.cfg, self.settings, sysd, lab, bkey, lev)
+                    self.add_job(jd, "level", sysd, [1, si, pi, bi, li], point=lab, basis=bkey, level=lev[0],
+                                 group=grp)
+                    n += 1
+        self.db["points"][name] = {"made": time.strftime("%F %T"), "reference": ref}
+        self.say("%s: reference %s (%s%s) -> %d jobs in %d points" % (
+            name, ref["q"], ref["level"], ", basis %s" % ref["basis"] if ref.get("basis") else "", n,
+            len(self.settings["stretches"])))
+        self.save()
+
+    # ------------------------------------------------------------------ LSF
+    def bjobs(self):
+        try:
+            p = subprocess.run(["bjobs", "-a", "-w"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               universal_newlines=True, timeout=300)
+        except Exception as exc:
+            self.bj_ok = False
+            self.say("bjobs did not answer: %s" % exc)
+            return
+        self.bj = {}
+        for line in p.stdout.splitlines()[1:]:
+            f = line.split()
+            if len(f) >= 3 and f[0].isdigit():
+                self.bj[f[0]] = f[2]
+        self.bj_ok = p.returncode == 0 or re.search(r"no (unfinished )?job found", p.stderr, re.I) is not None
+
+    def submit(self, jid, rec):
+        d = self.jdir(jid)
+        try:
+            p = subprocess.run("bsub < run.sh", shell=True, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               universal_newlines=True, timeout=300)
+            out = p.stdout
+        except Exception as exc:
+            out = str(exc)
+        m = re.search(r"Job <(\d+)>", out)
+        if not m:
+            rec["refused"] += 1
+            self.say("bsub did not accept %s (try %d of 3): %s" % (jid, rec["refused"], " ".join(out.split())[:300]))
+            if rec["refused"] >= 3:
+                rec["state"] = "failed"
+                rec["reasons"].append("LSF refused the job 3 times: " + " ".join(out.split())[:300])
+            return False
+        rec.update(state="queued", lsf=m.group(1), submitted=int(time.time()))
+        rec["submits"] += 1
+        for f in ("status.json",):
+            try:
+                os.remove(os.path.join(d, f))
+            except OSError:
+                pass
+        self.say("sent %s as LSF job %s (submission %d)" % (jid, rec["lsf"], rec["submits"]))
+        return True
+
+    def term_reason(self, d, lsf):
+        p = os.path.join(d, "job.%s.out" % lsf)
+        if not os.path.exists(p):
+            return ""
+        try:
+            txt = open(p, errors="replace").read()
+        except OSError:
+            return ""
+        m = re.findall(r"TERM_[A-Z_]+", txt)
+        if m:
+            return m[-1]
+        if "Exited with exit code" in txt:
+            return "exit code " + re.findall(r"Exited with exit code (\d+)", txt)[-1]
+        return ""
+
+    def ended(self, jid, rec):
+        d = self.jdir(jid)
+        why = self.term_reason(d, rec["lsf"])
+        running = os.path.join(d, ".running")
+        if why == "TERM_PREEMPT":
+            rec["preempts"] += 1
+            if os.path.exists(running):            # the step that was preempted does not lose an attempt
+                n = open(running).read().strip()
+                tp = os.path.join(d, ".tries_" + n)
+                if os.path.exists(tp):
+                    t = int(open(tp).read().strip() or 1)
+                    open(tp, "w").write("%d\n" % max(0, t - 1))
+            rec["submits"] -= 1
+        if os.path.exists(running):
+            n = open(running).read().strip()
+            if why and why != "TERM_PREEMPT":
+                rec["reasons"].append("%s: step %s killed by LSF (%s)" % (time.strftime("%F %T"), n, why))
+            os.remove(running)
+        state, steps = CP.job_state(d, self.cfg["max_tries_step"])
+        rec["steps"] = steps
+        if state == "done":
+            rec["state"] = "done"
+            self.say("finished %s: done" % jid)
+        elif state == "failed":
+            rec["state"] = "failed"
+            bad = [k for k, v in steps.items() if v == "failed"]
+            rec["reasons"].append("%s: steps that failed twice: %s%s" % (time.strftime("%F %T"), ",".join(bad),
+                                                                         " (%s)" % why if why else ""))
+            self.say("finished %s: FAILED steps %s (logs kept: <step>.log/.err)" % (jid, ",".join(bad)))
+        elif rec["submits"] >= int(self.settings["max_submits"]):
+            rec["state"] = "failed"
+            rec["reasons"].append("%s: gave up after %d submissions (%s)" % (time.strftime("%F %T"), rec["submits"],
+                                                                             why or "no reason in the LSF output"))
+            self.say("finished %s: FAILED, %d submissions" % (jid, rec["submits"]))
+        else:
+            rec["state"] = "waiting"
+            self.say("%s left LSF unfinished (%s): sent again, it goes on from its last finished step" %
+                     (jid, why or "no reason in the LSF output"))
+
+    # ------------------------------------------------------------------ the probe job
+    def probe(self):
+        ok = os.path.join(self.st_dir, "probe.ok")
+        if os.path.exists(ok):
+            return True
+        pj = os.path.join(self.st_dir, "probe.jid")
+        res = os.path.join(self.st_dir, "probe.result")
+        if not os.path.exists(pj):
+            ch, py = self.cfg["catrina_home"], self.cfg["py"]
+            txt = """#!/bin/bash
+#BSUB -J cd_probe
+#BSUB -q {q}
+#BSUB -n {n}
+#BSUB -R "span[ptile={n}]"
+#BSUB -M {m}
+#BSUB -W 15
+#BSUB -o {st}/probe.%J.out
+#BSUB -e {st}/probe.%J.err
+P=""
+for f in "{ch}/catrina-env.sh" "{lib}/campaign.py" "{py}"; do [ -r "$f" ] || P="$P cannot-read:$f"; done
+touch "{root}/.probe_write" 2>/dev/null || P="$P cannot-write:{root}"
+. "{ch}/catrina-env.sh" 2>/dev/null && catrina-scf --help > /dev/null 2>&1 || P="$P catrina-scf-does-not-start"
+catrina-field --help > /dev/null 2>&1 || P="$P catrina-field-does-not-start"
+"{py}" -c 1 2>/dev/null || P="$P python-does-not-run:{py}"
+echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
+""".format(q=self.cfg["queue"], n=self.cfg["cores"], m=self.cfg["mem_limit"], st=self.st_dir, ch=ch, py=py,
+           lib=HERE, root=self.root, res=res)
+            open(os.path.join(self.st_dir, "probe.sh"), "w").write(txt)
+            p = subprocess.run("bsub < probe.sh", shell=True, cwd=self.st_dir, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, universal_newlines=True)
+            m = re.search(r"Job <(\d+)>", p.stdout)
+            if not m:
+                self.say("bsub did not accept the probe job: %s" % " ".join(p.stdout.split())[:300])
+                return False
+            open(pj, "w").write(m.group(1))
+            open(pj + ".t", "w").write(str(int(time.time())))
+            self.say("sent the probe job %s: a compute node checks CATRINA and this folder before the campaign goes"
+                     % m.group(1))
+            return False
+        j = open(pj).read().strip()
+        if self.bj.get(j) in ACTIVE:
+            return False
+        if j not in self.bj and time.time() - int(open(pj + ".t").read()) < 120:
+            return False
+        if os.path.exists(res) and "problems=none" in open(res).read():
+            open(ok, "w").write(open(res).read())
+            self.say("probe OK: %s" % open(res).read().strip())
+            return True
+        msg = ("The probe job %s found: %s. The compute nodes must see CATRINA-cluster and this folder (on Miztli "
+               "under /tmpu, not /baul1)." % (j, open(res).read().strip() if os.path.exists(res) else
+                                               "no result (the job could not write here or died at once)"))
+        self.stop(msg)
+
+    def stop(self, msg):
+        self.say("STOPPED: " + msg)
+        open(os.path.join(self.root, "PROBLEM.txt"), "w").write("Campaign stopped %s\n\n%s\n" % (time.strftime("%F %T"), msg))
+        open(os.path.join(self.st_dir, "STOPPED"), "w").write(msg + "\n")
+        self.report()
+        sys.exit(0)
+
+    # ------------------------------------------------------------------ compression
+    def archive_ready(self, budget=1):
+        done_groups = 0
+        for grp, g in sorted(self.db["groups"].items()):
+            if g["state"] != "open":
+                continue
+            js = [(j, r) for j, r in self.db["jobs"].items() if r.get("group") == grp]
+            if grp.endswith("-opt"):
+                js += [(j, r) for j, r in self.db["jobs"].items() if r["kind"] == "opt" and
+                       r["system"] == grp.split("/")[0]]
+            if not js or any(r["state"] not in ("done", "failed") for _, r in js):
+                continue
+            if done_groups >= budget:
+                break
+            src = os.path.join(self.root, grp)
+            if not os.path.isdir(src):
+                g["state"] = "archived"
+                continue
+            for j, _ in js:
+                if os.path.isdir(self.jdir(j)):
+                    CP.harvest(self.root, self.jdir(j))
+            dst = os.path.join(self.root, "archive", grp + ".tar.xz")
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            env = dict(os.environ, XZ_OPT="-9e -T2")
+            t0 = time.time()
+            rc = subprocess.call(["nice", "-n", "19", "tar", "-cJf", dst + ".part", "-C", os.path.dirname(src),
+                                  os.path.basename(src)], env=env)
+            if rc == 0:
+                rc = subprocess.call(["tar", "-tJf", dst + ".part"], stdout=subprocess.DEVNULL)
+            if rc != 0:
+                self.say("could not compress %s (tar rc %s): the folder is kept, next cycle again" % (grp, rc))
+                try:
+                    os.remove(dst + ".part")
+                except OSError:
+                    pass
+                continue
+            os.replace(dst + ".part", dst)
+            size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fn in os.walk(src) for f in fn)
+            shutil.rmtree(src)
+            g.update(state="archived", archive=os.path.relpath(dst, self.root), bytes_in=size,
+                     bytes_out=os.path.getsize(dst), when=time.strftime("%F %T"))
+            for j, r in js:
+                r["archived"] = g["archive"]
+            n_bad = sum(1 for _, r in js if r["state"] == "failed")
+            self.say("compressed %s: %d jobs (%d failed, kept), %.1f MB -> %.1f MB in %.0f s" % (
+                grp, len(js), n_bad, size / 2 ** 20, g["bytes_out"] / 2 ** 20, time.time() - t0))
+            done_groups += 1
+            self.save()
+
+    # ------------------------------------------------------------------ inventory and report
+    def report(self):
+        rows = []
+        for j, r in sorted(self.db["jobs"].items(), key=lambda kv: kv[1]["prio"]):
+            steps = r.get("steps") or {}
+            rows.append([j, r["system"], r.get("point", ""), r.get("basis", ""), r.get("level", ""),
+                         r["state"] + (" (archived)" if r.get("archived") else ""), r.get("lsf") or "",
+                         r["submits"], r["preempts"], sum(1 for v in steps.values() if v == "done"),
+                         ",".join(k for k, v in steps.items() if v == "failed"),
+                         (r["reasons"][-1] if r["reasons"] else "")[:200], r.get("archived", "")])
+        with open(os.path.join(self.root, "INVENTORY.csv"), "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["job", "system", "point", "basis", "level", "state", "lsf_job", "submissions", "preemptions",
+                        "steps_done", "steps_failed", "last_reason", "archive"])
+            w.writerows(rows)
+        cnt = {}
+        for r in self.db["jobs"].values():
+            cnt[r["state"]] = cnt.get(r["state"], 0) + 1
+        lines = ["CATRINA bond formation/breaking campaign - %s" % time.strftime("%F %T"),
+                 "folder %s, queue %s, %s cores and %s MB per job, at most %s jobs at a time" % (
+                     self.root, self.cfg["queue"], self.cfg["cores"], self.cfg["mem_mb"], self.cfg["max_active"]), "",
+                 "jobs: %d known  " % len(self.db["jobs"]) + "  ".join("%s %d" % kv for kv in sorted(cnt.items())),
+                 "points compressed: %d of %d" % (sum(1 for g in self.db["groups"].values() if g["state"] == "archived"),
+                                                   len(self.db["groups"])), "",
+                 "%-8s %-28s %-14s %s" % ("system", "reference", "jobs done/all", "failed")]
+        for s in SY.systems():
+            js = [r for r in self.db["jobs"].values() if r["system"] == s["name"]]
+            if not js:
+                continue
+            ref = (self.db["points"].get(s["name"]) or {}).get("reference")
+            if ref:
+                k = "R" if "R" in ref["q"] else "rCC"
+                rtxt = "%s=%.4f A %s" % (k, ref["q"][k], "(start value)" if ref.get("fallback") else
+                                         "(%s)" % (ref.get("basis") or ""))
+            else:
+                opt = [r for r in js if r["kind"] == "opt"]
+                rtxt = "optimizing (%s)" % (opt[0]["state"] if opt else "?")
+            lines.append("%-8s %-28s %5d/%-8d %d" % (s["name"], rtxt, sum(1 for r in js if r["state"] == "done"),
+                                                    len(js), sum(1 for r in js if r["state"] == "failed")))
+        bad = [(j, r) for j, r in self.db["jobs"].items() if r["state"] == "failed"]
+        if bad:
+            lines += ["", "failed jobs (logs in the folder or in its archive; ./catrina-dimers.sh retry sends them again):"]
+            lines += ["  %s: %s" % (j, (r["reasons"][-1] if r["reasons"] else "")[:160]) for j, r in bad[:200]]
+        lines += ["", "INVENTORY.csv: every job; results/: small result files (JSON, .sum, logs); archive/: one .tar.xz "
+                      "per point (all files, wave functions included)"]
+        open(os.path.join(self.root, "REPORT.txt"), "w").write("\n".join(lines) + "\n")
+
+    # ------------------------------------------------------------------ one cycle
+    def cycle(self):
+        self.init()
+        self.bjobs()
+        now = time.time()
+        active = 0
+        for jid, rec in self.db["jobs"].items():
+            if rec["state"] != "queued":
+                continue
+            s = self.bj.get(rec["lsf"])
+            if s in ("DONE", "EXIT"):
+                self.ended(jid, rec)
+            elif s is None:
+                own = os.path.join(self.jdir(jid), "status.json")
+                mine = os.path.exists(own) and json.load(open(own)).get("jobid") == rec["lsf"]
+                if mine or (self.bj_ok and now - rec["submitted"] > 900):
+                    self.ended(jid, rec)
+                else:
+                    active += 1
+            else:
+                active += 1
+                if s == "PEND" and now - rec["submitted"] > 6 * 3600 and not rec.get("pendwarn"):
+                    rec["pendwarn"] = True
+                    self.say("WARNING %s (job %s) pending for more than 6 h" % (jid, rec["lsf"]))
+        self.save()
+        for jid, rec in list(self.db["jobs"].items()):
+            if rec["kind"] == "opt" and rec["state"] == "done" and rec["system"] not in self.db["points"]:
+                self.make_points(rec["system"])
+            if rec["kind"] == "opt" and rec["state"] == "failed" and rec["system"] not in self.db["points"]:
+                # the optimization job itself broke down: the starting geometry is the reference, with a note
+                d = self.jdir(jid)
+                sysd = CP.sysdict(rec["system"])
+                json.dump({"system": sysd["name"], "q": sysd["q0"], "level": "none: the optimization job failed",
+                           "basis": None, "energy": None, "fallback": True,
+                           "note": "reference geometry = starting value from %s" % sysd["source"]},
+                          open(os.path.join(d, "reference.json"), "w"), indent=1)
+                self.make_points(rec["system"])
+        self.archive_ready()
+        if self.probe():
+            todo = sorted((r["prio"], j) for j, r in self.db["jobs"].items() if r["state"] == "waiting")
+            for _, jid in todo:
+                if active >= int(self.cfg["max_active"]):
+                    break
+                if self.submit(jid, self.db["jobs"][jid]):
+                    active += 1
+                elif self.db["jobs"][jid]["state"] == "waiting":
+                    break
+        self.save()
+        self.report()
+        allj = self.db["jobs"].values()
+        opts_left = any(r["kind"] == "opt" and r["system"] not in self.db["points"] for r in allj)
+        if allj and not opts_left and all(r["state"] in ("done", "failed") for r in allj) and \
+                all(g["state"] == "archived" for g in self.db["groups"].values()):
+            self.say("every job finished and every point compressed: see REPORT.txt, INVENTORY.csv, archive/")
+            open(os.path.join(self.st_dir, "FINISHED"), "w").write(time.strftime("%F %T\n"))
+            return False
+        return True
+
+    def retry(self):
+        n = 0
+        for jid, rec in self.db["jobs"].items():
+            if rec["state"] != "failed":
+                continue
+            g = rec.get("group") or ("%s/%s-opt" % (rec["system"], rec["system"]))
+            gr = self.db["groups"].get(g)
+            if gr and gr["state"] == "archived":
+                dst = os.path.join(self.root, gr["archive"])
+                subprocess.check_call(["tar", "-xJf", dst, "-C", os.path.dirname(os.path.join(self.root, g))])
+                os.remove(dst)
+                gr["state"] = "open"
+                for r2 in self.db["jobs"].values():
+                    if r2.get("archived") == gr.get("archive"):
+                        r2.pop("archived", None)
+            d = self.jdir(jid)
+            for k, v in (rec.get("steps") or {}).items():
+                if v == "failed":
+                    for f in (".tries_" + k, ".fail_" + k):
+                        try:
+                            os.remove(os.path.join(d, f))
+                        except OSError:
+                            pass
+            rec.update(state="waiting", submits=0, refused=0)
+            rec["reasons"].append("%s: sent again by retry" % time.strftime("%F %T"))
+            n += 1
+        self.save()
+        print("%d failed jobs will be sent again" % n)
+
+
+def run(root, once=False):
+    c = Ctl(root)
+    st = c.st_dir
+    hb = os.path.join(st, "heartbeat")
+    pidf = os.path.join(st, "controller.pid")
+    me = "%s %d" % (socket.gethostname(), os.getpid())
+    poll = int(c.cfg.get("poll", 600))
+    if not once:
+        if os.path.exists(pidf) and os.path.exists(hb) and time.time() - os.path.getmtime(hb) < 2 * poll + 60 \
+                and open(pidf).read().strip() != me:
+            print("a controller is already running: %s" % open(pidf).read().strip())
+            return 0
+        open(pidf, "w").write(me)
+        c.say("controller started on %s: at most %s jobs in %s, %s cores and %s MB each, every %d s" % (
+            me, c.cfg["max_active"], c.cfg["queue"], c.cfg["cores"], c.cfg["mem_mb"], poll))
+        signal.signal(signal.SIGTERM, lambda *a: (c.say("controller stopped (signal)"), sys.exit(0)))
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    while True:
+        open(hb, "w").write(me)
+        if os.path.exists(os.path.join(st, "STOPPED")):
+            c.say("controller stopped (catrina-dimers.sh stop)")
+            return 0
+        try:
+            go = c.cycle()
+        except SystemExit:
+            raise
+        except Exception as exc:                       # never die on one bad cycle: log it and try again later
+            import traceback
+            c.say("cycle error: %s: %s\n%s" % (type(exc).__name__, exc, traceback.format_exc()))
+            go = True
+        if once or not go:
+            return 0
+        time.sleep(poll)
+
+
+def main(argv):
+    if len(argv) < 3:
+        print(__doc__)
+        return 1
+    if argv[1] == "run":
+        return run(argv[2])
+    if argv[1] == "once":
+        return run(argv[2], once=True)
+    if argv[1] == "report":
+        Ctl(argv[2]).report()
+        return 0
+    if argv[1] == "retry":
+        Ctl(argv[2]).retry()
+        return 0
+    print(__doc__)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

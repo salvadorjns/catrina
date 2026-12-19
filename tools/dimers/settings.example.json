@@ -1,0 +1,11 @@
+{
+ "bases": {"dz": "ano-rcc-vdzp", "tz": "ano-rcc-vtzp"},
+ "opt_levels": [["ano-rcc-vqzp", 0], ["ano-rcc-vqzp", "vc"], ["ano-rcc-vtzp", 0], ["ano-rcc-vtzp", "vc"]],
+ "virtual_cutoff": 20.0,
+ "stretches": [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8],
+ "max_tries_step": 2,
+ "max_submits": 12,
+ "max_determinants": 2000000,
+ "dmrg_bond_dim": 500,
+ "xc": "pbe0"
+}

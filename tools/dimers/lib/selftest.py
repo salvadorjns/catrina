@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Self-test of the controller with a simulated LSF (bsub/bjobs/bkill in a temporary folder): no CATRINA
+calculation runs, every step is replaced by a short sleep and the optimization by a model energy surface.
+
+Checks: the probe job, the optimizations and the points they create, the limit of jobs in LSF, a preempted job
+that is sent again without losing an attempt, a job killed in the middle (LSF memory limit) that goes on from its
+last finished step, a step that fails twice (the job is failed and its logs are kept in the archive), the
+compression of finished points (tar.xz) and the removal of their folders, the inventory and the report, and
+'retry' (the failed job is opened from its archive, sent again and archived again).
+Python >= 3.6, standard library only.  Takes about a minute."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+BSUB = r"""#!/bin/bash
+D="$FAKE_LSF_DIR"; mkdir -p "$D"
+n=$(( $(cat "$D/next" 2>/dev/null || echo 1000) + 1 )); echo $n > "$D/next"
+cat > "$D/$n.sh"
+cwd=$(pwd)
+out=$(grep -m1 '^#BSUB -o' "$D/$n.sh" | awk '{print $3}'); out=${out//%J/$n}
+case "$out" in /*) ;; *) out="$cwd/$out" ;; esac
+echo RUN > "$D/$n.stat"
+(
+  cd "$cwd"
+  kind=normal
+  if [ -f "$D/preempt_next" ] && grep -q '^step ' "$D/$n.sh"; then rm -f "$D/preempt_next"; kind=preempt; fi
+  if [ -f "$D/memkill_next" ] && grep -q '^step ' "$D/$n.sh" && [ $kind = normal ]; then rm -f "$D/memkill_next"; kind=memkill; fi
+  LSB_JOBID=$n setsid bash "$D/$n.sh" > "$D/$n.stdout" 2>&1 &
+  pid=$!
+  if [ $kind != normal ]; then
+      sleep 0.7; kill -9 -- -$pid 2>/dev/null; kill -9 $pid 2>/dev/null
+      [ $kind = preempt ] && echo "TERM_PREEMPT: job killed after preemption" > "$out" || echo "TERM_MEMLIMIT: job killed after reaching LSF memory usage limit" > "$out"
+      echo EXIT > "$D/$n.stat"
+  else
+      wait $pid
+      { echo "Successfully completed."; } > "$out"
+      echo DONE > "$D/$n.stat"
+  fi
+) > /dev/null 2>&1 &
+echo "Job <$n> is submitted to queue <q_fake>."
+"""
+
+BJOBS = r"""#!/bin/bash
+D="$FAKE_LSF_DIR"
+echo "JOBID   USER    STAT  QUEUE      FROM_HOST   EXEC_HOST   JOB_NAME   SUBMIT_TIME"
+for f in "$D"/*.stat; do [ -e "$f" ] || continue; j=$(basename "$f" .stat); echo "$j  me  $(cat "$f")  q_fake  login  node  x  now"; done
+"""
+
+BKILL = r"""#!/bin/bash
+for j in "$@"; do echo EXIT > "$FAKE_LSF_DIR/$j.stat"; done
+"""
+
+
+def check(cond, msg, errs):
+    print(("  ok    " if cond else "  FAIL  ") + msg)
+    if not cond:
+        errs.append(msg)
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="catrina-dimers-selftest-")
+    root = os.path.join(tmp, "campaign")
+    lib = os.path.join(root, "lib")
+    shutil.copytree(HERE, lib, ignore=shutil.ignore_patterns("__pycache__"))
+    fake = os.path.join(tmp, "lsf")
+    bindir = os.path.join(tmp, "bin")
+    os.makedirs(bindir)
+    for n, t in (("bsub", BSUB), ("bjobs", BJOBS), ("bkill", BKILL)):
+        open(os.path.join(bindir, n), "w").write(t)
+        os.chmod(os.path.join(bindir, n), 0o755)
+    ch = os.path.join(tmp, "catrina-cluster")
+    os.makedirs(ch)
+    open(os.path.join(ch, "catrina-env.sh"), "w").write("# test\n")
+    for n in ("catrina-scf", "catrina-field"):
+        open(os.path.join(bindir, n), "w").write("#!/bin/bash\nexit 0\n")
+        os.chmod(os.path.join(bindir, n), 0o755)
+    st = os.path.join(root, "state")
+    os.makedirs(st)
+    json.dump({"stretches": [0.0, 0.4], "bases": {"dz": "ano-rcc-vdzp"}}, open(os.path.join(root, "settings.json"), "w"))
+    json.dump({"catrina_home": ch, "py": sys.executable, "queue": "q_fake", "cores": 8, "max_active": 5,
+               "mem_mb": 4000, "poll": 1, "limit_unit": "MB", "mem_limit": 4000, "wall_minutes": 0,
+               "only": "^(N2|U2|ethane)$"}, open(os.path.join(st, "config.json"), "w"))
+    env = dict(os.environ, PATH=bindir + os.pathsep + os.environ["PATH"], FAKE_LSF_DIR=fake,
+               CATRINA_DIMERS_FAKE="1", CATRINA_DIMERS_FAKE_FAIL="U2-0.4/dz_scalar-zora:mr")
+    os.makedirs(fake)
+    errs = []
+    print("controller self-test in %s (simulated LSF)" % tmp)
+    # a fake step failure: the step 'mr' of U2-0.4/dz_scalar-zora always fails
+    run_sh_patch(lib)
+    open(os.path.join(fake, "preempt_next"), "w").write("")
+    t0 = time.time()
+    seen_max = 0
+    events = {"memkill": False}
+    while time.time() - t0 < 400:
+        subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "once", root], env=env)
+        db = json.load(open(os.path.join(st, "jobs.json")))
+        q = sum(1 for r in db["jobs"].values() if r["state"] == "queued")
+        seen_max = max(seen_max, q)
+        if not events["memkill"] and db.get("points") and not os.path.exists(os.path.join(fake, "preempt_next")):
+            open(os.path.join(fake, "memkill_next"), "w").write("")
+            events["memkill"] = True
+        if os.path.exists(os.path.join(st, "FINISHED")):
+            break
+        time.sleep(1.0)
+    db = json.load(open(os.path.join(st, "jobs.json")))
+    J = db["jobs"]
+    log = open(os.path.join(st, "controller.log")).read()
+    check(os.path.exists(os.path.join(st, "FINISHED")), "the campaign finished (%d jobs, %.0f s)" % (len(J), time.time() - t0), errs)
+    check("probe OK" in log, "the probe job ran first", errs)
+    check(seen_max <= 5, "never more than MAX_ACTIVE (5) jobs in LSF (most seen: %d)" % seen_max, errs)
+    check(sorted(db["points"]) == ["N2", "U2", "ethane"], "the three optimizations made their points", errs)
+    n_lev = sum(1 for r in J.values() if r["kind"] == "level")
+    check(n_lev == 3 * 2 * 12, "3 systems x 2 points x 1 basis x 12 levels = 72 point jobs (%d)" % n_lev, errs)
+    check(any(r["preempts"] >= 1 for r in J.values()), "a preempted job was sent again", errs)
+    check("TERM_MEMLIMIT" in log or any("TERM_MEMLIMIT" in " ".join(r["reasons"]) for r in J.values()),
+          "a job killed by the memory limit was sent again", errs)
+    bad = [j for j, r in J.items() if r["state"] == "failed"]
+    check(bad == ["U2/U2-0.4/dz_scalar-zora"], "exactly the job with the failing step is failed: %s" % bad, errs)
+    others = [r for j, r in J.items() if j not in bad]
+    check(all(r["state"] == "done" for r in others), "every other job is done", errs)
+    arch = [g for g in db["groups"].values()]
+    check(len(arch) == 6 and all(g["state"] == "archived" for g in arch), "the 6 points are compressed", errs)
+    check(not os.path.exists(os.path.join(root, "U2", "U2-0.4")), "the compressed folders were removed", errs)
+    tf = os.path.join(root, "archive", "U2", "U2-0.4.tar.xz")
+    names = tarfile.open(tf).getnames() if os.path.exists(tf) else []
+    check(any(n.endswith("dz_scalar-zora/mr.log") for n in names), "the archive keeps the logs of the failed step", errs)
+    check(os.path.isdir(os.path.join(root, "results", "U2", "U2-0.4", "dz_scalar-zora")),
+          "results/ keeps the small files of every job", errs)
+    inv = open(os.path.join(root, "INVENTORY.csv")).read().splitlines()
+    check(len(inv) == len(J) + 1, "INVENTORY.csv lists every job (%d)" % (len(inv) - 1), errs)
+    opt = json.load(open(os.path.join(root, "results", "N2", "N2-opt", "optimization", "reference.json")))
+    check(abs(opt["q"]["R"] - 1.0977 * 0.98) < 2e-3, "the optimization found the minimum of the model surface "
+          "(R = %.5f, expected %.5f)" % (opt["q"]["R"], 1.0977 * 0.98), errs)
+    # retry: the failing step works now
+    env["CATRINA_DIMERS_FAKE_FAIL"] = ""
+    os.remove(os.path.join(st, "FINISHED"))
+    subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "retry", root], env=env, stdout=subprocess.DEVNULL)
+    t1 = time.time()
+    while time.time() - t1 < 120:
+        subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "once", root], env=env)
+        if os.path.exists(os.path.join(st, "FINISHED")):
+            break
+        time.sleep(1.0)
+    db = json.load(open(os.path.join(st, "jobs.json")))
+    check(db["jobs"]["U2/U2-0.4/dz_scalar-zora"]["state"] == "done", "retry: the failed job ran again and is done", errs)
+    check(os.path.exists(tf) and db["groups"]["U2/U2-0.4"]["state"] == "archived", "retry: its point is compressed again", errs)
+    print()
+    if errs:
+        print("SELF-TEST FAILED (%d): %s\nfolder kept: %s" % (len(errs), "; ".join(errs), tmp))
+        return 1
+    print("SELF-TEST PASS")
+    shutil.rmtree(tmp, ignore_errors=True)
+    return 0
+
+
+def run_sh_patch(lib):
+    """In the simulated runs a step fails when 'point/job:step' matches CATRINA_DIMERS_FAKE_FAIL."""
+    p = os.path.join(lib, "campaign.py")
+    s = open(p).read()
+    a = 'if [ "${{CATRINA_DIMERS_FAKE:-0}}" = 1 ] && [ "$n" != opt ]; then echo "fake: $*" > $n.log; sleep 1; true;'
+    b = ('if [ "${{CATRINA_DIMERS_FAKE:-0}}" = 1 ] && [ "$n" != opt ]; then echo "fake: $*" > $n.log; sleep 0.3; '
+         'case "$(basename "$(dirname "$PWD")")/$(basename "$PWD"):$n" in "${{CATRINA_DIMERS_FAKE_FAIL:-none}}") false ;; *) true ;; esac;')
+    assert a in s
+    open(p, "w").write(s.replace(a, b))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

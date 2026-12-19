@@ -7,5 +7,6 @@
  "max_submits": 12,
  "max_determinants": 2000000,
  "dmrg_bond_dim": 500,
- "xc": "pbe0"
+ "xc": "pbe0",
+ "fno": 0.0
 }

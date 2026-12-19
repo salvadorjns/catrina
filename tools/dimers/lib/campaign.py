@@ -39,6 +39,7 @@ DEFAULTS = {
     "max_determinants": 2000000,    # above this the active space goes to DMRG instead of CASSCF
     "dmrg_bond_dim": 500,
     "xc": "pbe0",
+    "fno": 0.0,                     # > 0: MP2 frozen natural orbitals/spinors for MP2/CCSD/CCSD(T) (e.g. 1e-5); 0 = all
 }
 
 SCALAR = ["nr", "sfx2c1e", "dkh2", "dkh4", "zora"]
@@ -168,8 +169,9 @@ def level_steps(sysd, family, param, basis, st):
         if family == "scalar" and param == "nr":
             S.append(("iqa", base + ["--method", hf, "--iqa", "qtaim", "--outdir", "iqa"]))
         cut = ["--virtual-cutoff", vc] if family == "2c" else []
+        fno = ["--fno", str(st["fno"])] if float(st.get("fno", 0) or 0) > 0 else []
         S.append(("hf-cc", base + ["--method", hf, "--correlation", "mp2,ccsd,ccsd(t)", "--frozen-core", "auto",
-                                   "--bond-analysis", "1,2", "--outdir", "cc"] + cut))
+                                   "--bond-analysis", "1,2", "--outdir", "cc"] + cut + fno))
         S.append(("dft", base + ["--method", ks, "--xc", st["xc"], "--wfx", "--aim-all", "--bond-analysis", "1,2",
                                  "--outdir", "dft"]))
         spinor = family == "2c"
@@ -216,8 +218,9 @@ def level_steps(sysd, family, param, basis, st):
     # QED: Dirac-Coulomb-Breit + vacuum polarization and self-energy, Fermi nucleus (catrina-scf)
     base = ["catrina-scf", "mol.xyz", "--method", "dhf", "--interaction", param, "--qed", "--nucleus", "fermi"] + com
     S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--outdir", "dhf"]))
+    fno = ["--fno", str(st["fno"])] if float(st.get("fno", 0) or 0) > 0 else []
     S.append(("dhf-cc", base + ["--correlation", "mp2,ccsd,ccsd(t)", "--frozen-core", "auto", "--virtual-cutoff", vc,
-                                "--bond-analysis", "1,2", "--outdir", "cc"]))
+                                "--bond-analysis", "1,2", "--outdir", "cc"] + fno))
     cas = (ne, 2 * no)
     mr = "casscf" if ndet(cas[0], cas[1], mult, True) <= st["max_determinants"] else "dmrg"
     S.append(("dhf-mr", base + ["--correlation", mr, "--cas", "%d,%d" % cas, "--frozen-core", "auto",
@@ -301,6 +304,8 @@ def _energy(jdir, sysd, qv, basis, vc, st):
                 "--wfx", "--nprocs", nprocs, "--outdir", "."]
         if vc:
             argv += ["--virtual-cutoff", str(vc)]
+        if float(st.get("fno", 0) or 0) > 0:
+            argv += ["--fno", str(st["fno"])]
         if mem:
             argv += ["--memory", mem]
         with open(os.path.join(edir, "run.log"), "w") as lo, open(os.path.join(edir, "run.err"), "w") as le:

@@ -473,6 +473,49 @@ class _DIIS:
         return out.real if not np.iscomplexobj(F) else out
 
 
+class _ADIIS:
+    """ADIIS (Hu & Yang, J. Chem. Phys. 132, 054109 (2010); identical to EDIIS for Hartree-Fock, Garza & Scuseria,
+    J. Chem. Phys. 137, 054110 (2012)): Fock matrices are combined with coefficients c_i >= 0, sum c_i = 1, that
+    minimize the quadratic (augmented Roothaan-Hall) energy model around the last iterate n,
+        f(c) = sum_i c_i Tr[(D_i - D_n) F_n] + 1/2 sum_ij c_i c_j Tr[(D_i - D_n)(F_j - F_n)]
+    (traces summed over the spin blocks). Far from convergence it brings the density into the region where
+    DIIS works; the hybrid of Garza & Scuseria (as in OpenOrbitalOptimizer, arXiv:2503.23034) uses ADIIS alone
+    for a DIIS error >= 1e-1, DIIS alone below 1e-4, and a linear blend of the two Fock matrices in between."""
+
+    def __init__(self, n=8):
+        self.n, self.D, self.F = n, [], []
+
+    def push(self, D, F):
+        self.D.append(np.array(D, copy=True)); self.F.append(np.array(F, copy=True))
+        if len(self.D) > self.n:
+            self.D.pop(0); self.F.pop(0)
+
+    def __call__(self):
+        m = len(self.F)
+        if m < 2:
+            return self.F[-1]
+        Dn, Fn = self.D[-1], self.F[-1]
+        t = np.array([float(np.real(np.vdot(Di - Dn, Fn))) for Di in self.D])
+        M = np.array([[float(np.real(np.vdot(Di - Dn, Fj - Fn))) for Fj in self.F] for Di in self.D])
+        M = 0.5 * (M + M.T)
+        import scipy.optimize
+
+        def f(x):
+            w = x * x; sw = w.sum(); c = w / sw
+            val = c @ t + 0.5 * c @ M @ c
+            gc = t + M @ c
+            gx = (2 * x / sw) * (gc - c @ gc)
+            return val, gx
+        best = None
+        for start in (np.ones(m), np.eye(m)[-1] + 0.1):
+            r = scipy.optimize.minimize(f, start, jac=True, method="L-BFGS-B")
+            if best is None or r.fun < best.fun:
+                best = r
+        w = best.x ** 2
+        c = w / w.sum()
+        return sum(ci * Fi for ci, Fi in zip(c, self.F))
+
+
 # ------------------------------------------------------------------------------------------------ SCF
 @dataclass
 class SCFResult:
@@ -656,6 +699,9 @@ class NativeSCF:
                      f"{lindep:.0e}); {int(keep.sum())} of {len(w)} functions kept")
         dm = self._guess(s) if dm0 is None else dm0
         diis = _DIIS()                           # one extrapolation for all spin blocks (common coefficients)
+        import os as _os
+        accel = _os.environ.get("CATRINA_SCF_ACCELERATOR", "diis").lower()   # adiis+diis: opt-in (see the report)
+        adiis = _ADIIS() if accel.startswith("adiis") or accel.startswith("ediis") else None
         e_old, history, conv = None, [], False
         enuc = float(mol.energy_nuc())
         import time as _time
@@ -668,6 +714,15 @@ class NativeSCF:
             errs = [X.conj().T @ (Fk @ Dk @ s - s @ Dk @ Fk) @ X for Fk, Dk in zip(Fs, Ds)]
             gnorm = max(float(np.abs(e_).max()) for e_ in errs)
             newF = list(diis(np.array(Fs), np.array(errs))) if it > 1 else list(Fs)
+            if adiis is not None:
+                adiis.push(np.array(Ds), np.array(Fs))
+                if it > 1 and gnorm > 1e-4:
+                    Fa = list(adiis())
+                    if gnorm >= 1e-1:
+                        newF = Fa
+                    else:                                   # Garza-Scuseria blend between 1e-1 and 1e-4
+                        wd = (math.log10(1e-1) - math.log10(gnorm)) / 3.0
+                        newF = [wd * fd + (1 - wd) * fa for fd, fa in zip(newF, Fa)]
             de = None if e_old is None else etot - e_old
             rms_g = max(float(np.sqrt(np.mean(np.abs(e_) ** 2))) for e_ in errs)
             dP = None if dm_prev is None else float(np.sqrt(np.mean(np.abs(np.asarray(dm) - np.asarray(dm_prev)) ** 2)))

@@ -104,6 +104,17 @@ class Spinors:
         self.CLa, self.CLb, self.CSa, self.CSb = C4[:n], C4[n:2 * n], C4[2 * n:3 * n], C4[3 * n:]
         self.small = bool(np.abs(C4[2 * n:]).max() > 0) if C4.shape[0] > 2 * n else False
         self.c = _light()
+        # real and imaginary parts kept apart: a real AO block times a complex matrix is two real products
+        # (dgemm) instead of a complex one on a complex copy of the AO block (zgemm, 4x the work)
+        self._parts = {}
+        for nm in ("CLa", "CLb"):
+            M = getattr(self, nm)
+            self._parts[nm] = (np.ascontiguousarray(M.real), np.ascontiguousarray(M.imag) if np.abs(M.imag).max() > 0
+                               else None)
+
+    def _mm(self, chi, nm):
+        r, i = self._parts[nm]
+        return chi @ r if i is None else (chi @ r) + 1j * (chi @ i)
 
     def values(self, Q, order):
         """{multi-index: (p, 4, k)} for every derivative of total order <= ``order``."""
@@ -113,9 +124,10 @@ class Spinors:
         for m in (k for k in A if sum(k) <= order):
             chi = A[m]
             p, k = chi.shape[0], self.CLa.shape[1]
-            v = np.zeros((p, 4, k), complex)
-            v[:, 0] = chi @ self.CLa
-            v[:, 1] = chi @ self.CLb
+            real = (not self.small) and self._parts["CLa"][1] is None and self._parts["CLb"][1] is None
+            v = np.zeros((p, 4, k), float if real else complex)          # real orbitals: real arithmetic
+            v[:, 0] = self._mm(chi, "CLa")
+            v[:, 1] = self._mm(chi, "CLb")
             if self.small:
                 px, py, pz = (f * A[_add(m, j)] for j in range(3))
                 v[:, 2] = pz @ self.CSa + (px - 1j * py) @ self.CSb
@@ -125,8 +137,14 @@ class Spinors:
 
 
 def _ip(a, b, n):
-    """Re sum_k n_k sum_rows conj(a) b  ->  (p,)"""
-    return np.einsum("prk,prk,k->p", a.conj(), b, n).real
+    """Re sum_k n_k sum_rows conj(a) b  ->  (p,): real arithmetic (no conjugated copy, BLAS for the k sum)."""
+    if not np.iscomplexobj(a) and not np.iscomplexobj(b):
+        x = a * b
+    elif a is b:
+        x = a.real * a.real + a.imag * a.imag
+    else:
+        x = a.real * b.real + a.imag * b.imag
+    return x.sum(axis=1) @ n
 
 
 E3 = [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
@@ -145,6 +163,8 @@ def fields(S: Spinors, Q, order=2):
     order 1: rho, grad, G; order 2: + hessian, laplacian, K, stress tensor; order 3: + Ehrenfest force density
     -div(sigma) and grad(lap rho); order 4: + DelSqG, DelSqK (and so DelSq of rho twice, V, Ven, Vrep)."""
     v = S.values(Q, order)
+    if not S.small:                                   # the small-component rows are zero: drop them
+        v = {k_: x[:, :2] for k_, x in v.items()}
     n = S.occ
     psi = v[(0, 0, 0)]
     out = {"rho": _ip(psi, psi, n)}
@@ -360,6 +380,47 @@ def _outer_root(fun, rmax, n=260, lo=1e-3):
     return 0.5 * (a + b)
 
 
+def _rho_batch(S, pts, chunk=8192):
+    """rho at many points in a few large blocks (one AO evaluation per block, not per point)."""
+    pts = np.asarray(pts, float).reshape(-1, 3)
+    out = np.empty(len(pts))
+    for i0 in range(0, len(pts), chunk):
+        out[i0:i0 + chunk] = fields(S, pts[i0:i0 + chunk], order=0)["rho"]
+    return out
+
+
+def _outer_roots_rays(rho_at, rmax, thresholds, n=160, lo=1e-6, iters=50):
+    """_outer_root for every ray and every threshold at once: rho_at(r) takes r of shape (nray, m) and returns
+    rho at those points (nray, m). Same scan (n log-spaced radii in [lo, rmax]) and the same 50 bisection steps
+    as _outer_root, but each step is one batched evaluation over all rays instead of one call per ray and
+    step (328 000 single-point evaluations for the IDS of N2/cc-pVTZ, 99 s, before)."""
+    r = np.geomspace(lo, rmax, n)
+    nray = rho_at.nray
+    v0 = rho_at(np.broadcast_to(r, (nray, n)))
+    out = {}
+    for thr in thresholds:
+        v = v0 - thr
+        pos = v > 0
+        has = pos.any(axis=1)
+        k = np.where(has, n - 1 - np.argmax(pos[:, ::-1], axis=1), 0)
+        res = np.zeros(nray)
+        last = has & (k == n - 1)
+        res[last] = r[-1]
+        mid = has & (k < n - 1)
+        if mid.any():
+            a = r[k[mid]].copy()
+            b = r[np.minimum(k[mid] + 1, n - 1)].copy()
+            sel = np.where(mid)[0]
+            for _ in range(iters):
+                m = 0.5 * (a + b)
+                f = rho_at(m[:, None], rays=sel)[:, 0] - thr
+                a = np.where(f > 0, m, a)
+                b = np.where(f > 0, b, m)
+            res[mid] = 0.5 * (a + b)
+        out[thr] = res
+    return out
+
+
 def ias_properties(mol, S: Spinors, RA, RB, nr=72, nphi=48, L=2.5, areas=True):
     """Integrals over the mid-plane (the IAS of a homonuclear dimer) and the areas above the AIMAll thresholds;
     also the surface-integrated Ehrenfest force and surface virial of atom A (normal toward B) and the flux of
@@ -385,13 +446,18 @@ def ias_properties(mol, S: Spinors, RA, RB, nr=72, nphi=48, L=2.5, areas=True):
     if not areas:
         return out
     areas = {}
+    D = np.cos(phi)[:, None] * e1 + np.sin(phi)[:, None] * e2         # one ray per phi in the plane
+
+    class _RhoPlane:
+        nray = len(phi)
+
+        def __call__(self, rr, rays=None):
+            d_ = D if rays is None else D[rays]
+            rr = np.asarray(rr, float)
+            return _rho_batch(S, c + rr[..., None] * d_[:, None, :]).reshape(rr.shape)
+    roots = _outer_roots_rays(_RhoPlane(), 30.0, THRESHOLDS, n=260, lo=1e-3)
     for thr in THRESHOLDS:
-        rt = []
-        for ph in phi:
-            dvec = np.cos(ph) * e1 + np.sin(ph) * e2
-            rt.append(_outer_root(lambda rr: fields(S, c + rr[:, None] * dvec, order=0)["rho"] - thr,
-                                  30.0))
-        rt = np.array(rt)
+        rt = roots[thr]
         areas[thr] = float(0.5 * np.sum(rt ** 2) * (2 * np.pi / nphi))
     out["Area_IAS"] = areas
     return out
@@ -413,21 +479,25 @@ def ids_properties(mol, S: Spinors, i, j, ntheta=32, nphi=32, nxi=20):
     from catrina.bonding import prolate_grid as _pg  # noqa: F401  (same coordinates)
     gx, gw = np.polynomial.legendre.leggauss(nxi)
     res = {}
+    ETA_r = (np.cos(th)[:, None] * np.ones((1, nphi))).ravel()
+    PHI_r = (np.ones((ntheta + 1, 1)) * ph[None, :]).ravel()
     for s, key, ia in ((-1, "A", i), (1, "B", j)):
         per = {}
-        for thr in THRESHOLDS:
-            XI = np.zeros((ntheta + 1, nphi))
-            for jt, t_ in enumerate(th):
-                eta = math.cos(t_)
-                for kp, p_ in enumerate(ph):
-                    if jt == 0 and kp > 0:
-                        XI[jt, kp] = XI[0, 0]
-                        continue
 
-                    def fr(xm, eta=eta, p_=p_):
-                        q = point(1.0 + xm, np.full_like(xm, eta), np.full_like(xm, p_), s)
-                        return fields(S, q, order=0)["rho"] - thr
-                    XI[jt, kp] = 1.0 + _outer_root(fr, 60.0 / a, n=160, lo=1e-6)
+        class _RhoRays:                                        # rho on the rays (eta, phi) at radial xi - 1
+            nray = len(ETA_r)
+
+            def __call__(self, xm, rays=None, s=s):
+                e_ = ETA_r if rays is None else ETA_r[rays]
+                p_ = PHI_r if rays is None else PHI_r[rays]
+                xm = np.asarray(xm, float)
+                E = np.broadcast_to(e_[:, None], xm.shape)
+                Pp = np.broadcast_to(p_[:, None], xm.shape)
+                return _rho_batch(S, point(1.0 + xm, E, Pp, s)).reshape(xm.shape)
+        roots = _outer_roots_rays(_RhoRays(), 60.0 / a, THRESHOLDS, n=160, lo=1e-6)
+        for thr in THRESHOLDS:
+            XI = 1.0 + roots[thr].reshape(ntheta + 1, nphi)
+            XI[0, 1:] = XI[0, 0]                               # the axis ray (theta = 0) is one ray
             ETA = np.cos(th)[:, None] * np.ones((1, nphi))
             PHI = np.ones((ntheta + 1, 1)) * ph[None, :]
             X = point(XI, ETA, PHI, s)                                  # (ntheta+1, nphi, 3)
@@ -460,6 +530,7 @@ def ids_properties(mol, S: Spinors, i, j, ntheta=32, nphi=32, nxi=20):
             tm = 0.5 * (th[:-1] + th[1:])
             dth = th[1] - th[0]
             vol = 0.0; nin = 0.0
+            Q_all, W_all = [], []
             for jt, t_ in enumerate(tm):
                 eta = math.cos(t_)
                 deta = math.sin(t_) * dth
@@ -475,9 +546,10 @@ def ids_properties(mol, S: Spinors, i, j, ntheta=32, nphi=32, nxi=20):
                     xm = np.exp(lg0 + (lg1 - lg0) * tt)
                     wxi = 0.5 * gw * (lg1 - lg0) * xm
                     xi = 1 + xm
-                    q = point(xi, np.full_like(xi, eta), np.full_like(xi, p_), s)
-                    rr = fields(S, q, order=0)["rho"]
-                    nin += float(np.sum(wxi * rr * a ** 3 * (xi ** 2 - eta ** 2))) * deta * (2 * np.pi / nphi)
+                    Q_all.append(point(xi, np.full_like(xi, eta), np.full_like(xi, p_), s))
+                    W_all.append(wxi * a ** 3 * (xi ** 2 - eta ** 2) * deta * (2 * np.pi / nphi))
+            if Q_all:                                          # every ray's quadrature points in one batch
+                nin = float(np.concatenate(W_all) @ _rho_batch(S, np.concatenate(Q_all)))
             per[thr] = {"Area_IDS": A_tot, "ESP_Int": float(areas @ vals), "ESP_Max": float(vals.max()),
                         "ESP_Min": float(vals.min()), "ESP_Avg": avg, "ESP_MAD": float(areas @ np.abs(vals - avg) / A_tot),
                         "ESP_Var": float(areas @ (vals - avg) ** 2 / A_tot), "|ESP|_Int": float(areas @ np.abs(vals)),

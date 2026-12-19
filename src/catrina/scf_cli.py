@@ -936,6 +936,9 @@ def build_parser():
                    help="two- and four-component correlation (ghf/gks/dhf/dks references): MO integrals from the exact "
                         "AO integrals in shell batches (default) or from pivoted Cholesky vectors (threshold "
                         "--cd-tau): no n^4 AO blocks in memory, for large basis sets")
+    p.add_argument("--charges", nargs="?", const="all", default=None, metavar="SCHEMES",
+                   help="atomic charges by mulliken, npa, hirshfeld, vdd, chelpg, msk, aim (comma list; no value or "
+                        "'all' = the seven): every method, scalar, X2C and four-component (see the manual)")
     p.add_argument("--estimate", action="store_true",
                    help="print the memory and rough cost of every stage (and the algorithm chosen) and stop")
     p.add_argument("--guess", default=None, choices=["minao", "sap", "huckel", "atom"],
@@ -1645,6 +1648,24 @@ def _run(args, p, ctx):
         res_b = bonding.analyse_dimer(mol, ctx, args, ij[0], ij[1], maps=True,
                                       outstem=str(od / f"{nm_}_{args.method}"), log=log, e_mol=e_mol)
         out["bond_analysis"] = res_b
+    if getattr(args, "charges", None):
+        from catrina import bonding, charges as _ch
+        sch = list(_ch.SCHEMES) if args.charges.strip().lower() == "all" else \
+            [x.strip().lower() for x in args.charges.split(",") if x.strip()]
+        bad = [x for x in sch if x not in _ch.SCHEMES]
+        if bad:
+            p.error(f"--charges: unknown scheme(s) {bad}; choose from {', '.join(_ch.SCHEMES)} or all")
+        aim_exact = None
+        part = (out.get("bond_analysis") or {}).get("partition") or {}
+        if mol.natm == 2 and "N_A" in part:
+            aim_exact = [mol.atom_charge(0) - part["N_A"], mol.atom_charge(1) - part["N_B"]]
+        C4c, occc, _e = bonding.occupied_orbitals_4c(mol, ctx, args)
+        tq = time.perf_counter()
+        resq = _ch.compute(mol, C4c, occc, sch, aim_exact=aim_exact, log=log)
+        resq["seconds"] = time.perf_counter() - tq
+        out["charges"] = resq
+        for line in _ch.report_lines(mol, resq):
+            log(line)
     if args.recoil:
         out["nuclear_recoil"] = _recoil(args, mol, ctx, log)
     out["seconds"] = time.perf_counter() - t0

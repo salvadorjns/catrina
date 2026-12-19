@@ -395,6 +395,13 @@ EXAMPLES = [
       "integrals of the correlation step come from Cholesky vectors (--corr-eri cd, threshold --cd-tau).",
       "Different guesses can lead an open shell to different SCF solutions: compare their energies.",
       (("h2o_ghf_scf.json", "correlation"),)),
+    E("charges7", "rel", "Seven population schemes on a four-component Kohn-Sham density", "catrina-scf",
+      ("auh.xyz", "--basis", "dyall-v2z", "--method", "dks", "--xc", "pbe0", "--charges", "all"), ("auh.xyz",),
+      "Mulliken, NPA, Hirshfeld, Voronoi deformation density, CHELPG, Merz-Singh-Kollman and QTAIM charges of the "
+      "same Dirac-Kohn-Sham density (the seven schemes of Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024)). "
+      "The same option works on scalar and X2C states.",
+      "charges.details says how each one was obtained (ESP points and fit RMS, traced QTAIM paths, the "
+      "relativistic NPA definition).", (("auh_dks_scf.json", "charges"),)),
     E("dhf-visscher", "rel", "Dirac-Hartree-Fock without (SS|SS) integrals, Visscher correction", "catrina-scf",
       ("auh.xyz", "--basis", "dyall-v2z", "--method", "dhf", "--ssss", "visscher"), ("auh.xyz",),
       "The (SS|SS) class of two-electron integrals is left out of the SCF (most of the cost of a Dirac-Coulomb "

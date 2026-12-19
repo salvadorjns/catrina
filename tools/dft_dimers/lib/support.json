@@ -1,0 +1,650 @@
+{
+ "build_probe": "N2/O2 STO-3G, every base functional x scalar closed (RKS NR), scalar open (UKS sfX2C), 2c (GKS X2C), 4c (DKS); dispersion variants on RKS",
+ "functionals": {
+  "Slater": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SWigner": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SHL": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SVWN3": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SVWN5": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SPZ81": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SPW92": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SChachiyo": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "BP86": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "BLYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "PW91": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "PBE": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "revPBE": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "mPWPW91": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "HCTH93": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "RPBE": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "HCTH120": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "HCTH407": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "OLYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "KT2": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "XLYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "AM05": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B97-D": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "PBEsol": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SOGGA11": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "N12": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "GAM": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SG4": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "HLE16": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "Chachiyo-GGA": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "PKZB": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "tHCTH": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "TPSS": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "M06-L": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "revTPSS": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "M11-L": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "MN12-L": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "MS2": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SCAN": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "MVS": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B97M-V": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": false
+  },
+  "MN15-L": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "TM": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "revM06-L": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "HLE17": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "revSCAN": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "TASK": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "rSCAN": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "r2SCAN": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "BHandHLYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B3PW91": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B3P86": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B3LYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B1LYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "mPW1PW91": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B97-1": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "PBE0": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "mPW1K": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B97-2": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "O3LYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "X3LYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B97-3": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SOGGA11-X": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "PBE0-1/3": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "revB3LYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "APBE0": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "B1B95": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "TPSSh": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "BB1K": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "MPW1B95": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "MPWB1K": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "BMK": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "PW6B95": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "PWB6K": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "M05": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "M05-2X": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "M06-HF": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "M06": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "M06-2X": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "M08-HX": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "revTPSSh": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "MN15": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "SCAN0": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "revM06": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "r2SCAN0": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "LC-BLYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "CAM-B3LYP": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "HSE06": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "LC-wPBE": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "wB97": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "wB97X": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "wB97X-D": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "LRC-wPBEh": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "M11": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "MN12-SX": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "N12-SX": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "wB97X-V": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": false
+  },
+  "wB97M-V": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": false
+  },
+  "CAM-QTP-01": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  },
+  "revM11": {
+   "scalar-r": true,
+   "scalar-u": true,
+   "2c": true,
+   "4c": true
+  }
+ },
+ "options": {
+  "scalar": {
+   "elf-basins": true,
+   "iqa": true,
+   "current": true
+  },
+  "2c": {
+   "elf-basins": true,
+   "iqa": true,
+   "current": true
+  },
+  "4c": {
+   "elf-basins": true,
+   "iqa": true,
+   "current": true
+  },
+  "qed": {
+   "elf-basins": true,
+   "iqa": true,
+   "current": true
+  }
+ },
+ "dispersion_ok": {
+  "BLYP-D3(BJ)": true,
+  "BP86-D3(BJ)": true,
+  "PBE-D3(BJ)": true,
+  "revPBE-D3(BJ)": true,
+  "B97-D3(BJ)": true,
+  "TPSS-D3(BJ)": true,
+  "M06-L-D3(0)": true,
+  "SCAN-D3(BJ)": true,
+  "r2SCAN-D4": true,
+  "B3LYP-D3(BJ)": true,
+  "B3LYP-D4": true,
+  "PBE0-D3(BJ)": true,
+  "PBE0-D4": true,
+  "TPSSh-D3(BJ)": true,
+  "PW6B95-D3(BJ)": true,
+  "M06-2X-D3(0)": true,
+  "CAM-B3LYP-D3(BJ)": true,
+  "HSE06-D3(BJ)": true,
+  "wB97X+D3(BJ)": true,
+  "r2SCAN0-D4": true
+ },
+ "analysis_probe": "H2 (closed, homonuclear), LiH (heteronuclear), H2 triplet: STO-3G, PBE0, every step of a point (SCF with --wfx --charges all --bond-analysis --aim-all/--elf-basins/--iqa, current, plane, cube) for the 12 Hamiltonians: 120/120 steps passed"
+}

@@ -206,15 +206,15 @@ def point_steps(sysd, func, lev, basis, bkey, lab, st, sup):
            "--memory", "$MEM", "--xc", func["xc"], "--grid-level", str(st["grid_level"])]
     if fam == "scalar":
         meth = ["--method", "rks" if closed else "uks", "--hamiltonian", par]
-        wfx = "%s/scf/mol_%s.wfx" % (od, "rks" if closed else "uks")
+        wfx = "%s/scf/%s_%s.wfx" % (od, lab, "rks" if closed else "uks")
     elif fam == "2c":
         meth = ["--method", "gks", "--hamiltonian", par]
-        wfx = "%s/scf/mol_gks.wfx" % od
+        wfx = "%s/scf/%s_gks.wfx" % (od, lab)
     else:
         meth = ["--method", "dks", "--interaction", par]
         if fam == "qed":
             meth += ["--qed", "--nucleus", "fermi"]
-        wfx = "%s/scf/mol_dks_wavefunction/mol_dks_4c.wfx" % od
+        wfx = "%s/scf/%s_dks_wavefunction/%s_dks_4c.wfx" % (od, lab, lab)
     disp = ["--dispersion", func["disp"], "--dispersion-xc", func["disp_xc"]] if func.get("disp") else []
     ana = ["--wfx", "--charges", "all", "--bond-analysis", "1,2"]
     if homonuclear_diatomic(sysd):

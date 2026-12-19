@@ -932,6 +932,10 @@ def build_parser():
                         "Visscher's small-component point-charge energy correction (Theor. Chem. Acc. 98, 68 (1997)); "
                         "none = omitted. Omitting them saves most of the Dirac-Coulomb cost; errors are uHartree in "
                         "valence properties and larger in core energies: check against full for your system")
+    p.add_argument("--corr-eri", default="exact", choices=["exact", "cd"],
+                   help="two- and four-component correlation (ghf/gks/dhf/dks references): MO integrals from the exact "
+                        "AO integrals in shell batches (default) or from pivoted Cholesky vectors (threshold "
+                        "--cd-tau): no n^4 AO blocks in memory, for large basis sets")
     p.add_argument("--estimate", action="store_true",
                    help="print the memory and rough cost of every stage (and the algorithm chosen) and stop")
     p.add_argument("--guess", default=None, choices=["minao", "sap", "huckel", "atom"],
@@ -1259,6 +1263,9 @@ def _run(args, p, ctx):
     log = ctx["log"]
     if getattr(args, "guess", None):
         os.environ["CATRINA_SCF_GUESS"] = args.guess          # read by scf_native._atomic_guess (every SCF of the run)
+    if getattr(args, "corr_eri", "exact") == "cd":
+        os.environ["CATRINA_CORR_ERI"] = "cd"                 # read by engine.correlated (spinor MO integrals)
+        os.environ["CATRINA_CORR_CD_TAU"] = repr(float(args.cd_tau))
     m, mol, bprov, nuc = build(args)
     ctx["m"], ctx["mol"] = m, mol
     try:
@@ -1340,6 +1347,8 @@ def _run(args, p, ctx):
                "n_negative_energy_solutions": d.n_negative_energy,
                "positive_energy_orbital_energies": [float(x) for x in d.mo_energy[d.n_negative_energy:]],
                "history": d.history}
+        if getattr(d, "gradient_stalled", None):
+            out["gradient_stalled"] = d.gradient_stalled
         ctx["out"] = out
         if args.gtensor:
             if mol.nelectron % 2 == 0:

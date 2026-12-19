@@ -296,6 +296,36 @@ def occupied_spin_orbitals(kind, mo_coeff, mo_occ, n):
 
 
 # ------------------------------------------------------------------------------------------------ J/K
+def _gpu_jk(te, dms, hermi):
+    """J, K on a CUDA GPU through gpu4pyscf (CATRINA_GPU=1; optional, free, Apache-2). The first call is checked
+    against the CPU (libcvhf) result for the same densities; any difference above 1e-8 or any error switches the
+    GPU off for the rest of the run, and the run report records which path was used. NOT tested by the CATRINA
+    authors (no GPU available while it was written): the self-check is what guards the numbers."""
+    import os
+    if os.environ.get("CATRINA_GPU", "0") != "1" or te.info.get("gpu") == "off":
+        return None
+    try:
+        import cupy
+        from gpu4pyscf.scf import jk as gjk
+        J, K = gjk.get_jk(te.mol, cupy.asarray(dms), hermi=hermi)
+        J, K = cupy.asnumpy(J).reshape(dms.shape), cupy.asnumpy(K).reshape(dms.shape)
+        if te.info.get("gpu") != "on":
+            from pyscf.scf import hf
+            Jc, Kc = hf.get_jk(te.mol, dms, hermi=hermi, vhfopt=te._opt)
+            dev = max(float(np.abs(J - np.asarray(Jc).reshape(dms.shape)).max()),
+                      float(np.abs(K - np.asarray(Kc).reshape(dms.shape)).max()))
+            te.info["gpu_selfcheck_max_dev"] = dev
+            if dev > 1e-8:
+                te.info["gpu"] = "off"
+                return None
+            te.info["gpu"] = "on"
+        return J, K
+    except Exception as exc:
+        te.info["gpu"] = "off"
+        te.info["gpu_error"] = str(exc)[:200]
+        return None
+
+
 def _atomic_guess(mol):
     """Initial density. CATRINA_SCF_GUESS = minao (default: superposition of atomic minimal-basis densities
     projected on the basis, Almlof) | sap (superposition of atomic potentials, Lehtola, J. Chem. Theory Comput.
@@ -404,7 +434,10 @@ class TwoElectron:
             # symmetric densities (RHF, UHF, the real parts of Hermitian blocks) take the hermi=1 kernels: no
             # symmetrization pass and half the contractions (in-core: 3x faster, measured in frequency runs)
             hermi = 1 if all(np.abs(d - d.T).max() < 1e-14 * max(1.0, np.abs(d).max()) for d in dms) else 0
-            if self._eri is not None:
+            gj = _gpu_jk(self, dms, hermi) if self._eri is None else None
+            if gj is not None:
+                J, K = gj
+            elif self._eri is not None:
                 J, K = hf.dot_eri_dm(self._eri, dms, hermi=hermi)
             else:
                 J, K = hf.get_jk(self.mol, dms, hermi=hermi, vhfopt=self._opt)

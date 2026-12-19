@@ -229,8 +229,12 @@ class CCSD:
         L = self._lagrangian(jnp)
         h, eri = jnp.asarray(self.h), jnp.asarray(self.eri)
         t1, t2 = jnp.asarray(self.t1), jnp.asarray(self.t2)
-        grad_t = jax.jit(jax.grad(lambda t1_, t2_, l1_, l2_: L(h, eri, t1_, t2_, l1_, l2_), argnums=(0, 1),
-                                  holomorphic=True))
+        # h and eri are passed as arguments, not closed over: closed-over arrays become XLA constants, which
+        # slows the compilation and keeps a second copy of the integrals
+        _g = jax.jit(jax.grad(L, argnums=(2, 3), holomorphic=True))
+
+        def grad_t(t1_, t2_, l1_, l2_):
+            return _g(h, eri, t1_, t2_, l1_, l2_)
         no, nv = self.nocc, self.nvir
         l1 = jnp.asarray(self.t1)                                   # start from t (common choice)
         l2 = jnp.asarray(self.t2)
@@ -276,12 +280,14 @@ class CCSD:
             return (reference_energy(h, V, no, jnp) + energy(t1, t2, f, V, no, jnp)
                     + jnp.sum(l1 * R1) + 0.25 * jnp.sum(l2 * R2))
 
-        dh, dV = jax.grad(lambda h, V: LV(h, V, *args), argnums=(0, 1), holomorphic=True)(
-            jnp.asarray(self.h), jnp.asarray(self.V))
+        # one compiled value-and-gradient graph (eager JAX compiled every operation separately: 248
+        # compilations, 18 s of a 4c CCSD of N2/cc-pVDZ)
+        val, (dh, dV) = jax.jit(jax.value_and_grad(LV, argnums=(0, 1), holomorphic=True))(
+            jnp.asarray(self.h), jnp.asarray(self.V), *args)
         dm1 = np.asarray(dh).T
         gam = 4.0 * _antisymmetrize(np.asarray(dV))
         dm2 = np.transpose(gam, (0, 2, 1, 3)).copy()
-        self.lagrangian_value = complex(LV(jnp.asarray(self.h), jnp.asarray(self.V), *args)) + self.ecore
+        self.lagrangian_value = complex(val) + self.ecore
         return dm1, dm2
 
     @staticmethod

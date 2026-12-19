@@ -20,7 +20,9 @@ def _ints(mol):
     ("Li 0 0 0; H 0 0 1.6", "6-31g", 2e-6, 1e-7),
     # water: at eps1 = 1e-4 the variational space holds 259 of the 273 determinants that matter and lies 2.5e-9 Eh
     # above FCI; the exact second-order correction (eps2 = 0) recovers it to 1e-11
-    ("O 0 0 0.1173; H 0 0.7572 -0.4692; H 0 -0.7572 -0.4692", "sto-3g", 5e-9, 1e-11),
+    # (the HCI integrals come from CATRINA's SCF, the FCI reference from PySCF's: conventional and direct
+        # integral paths leave 1e-11 Eh of round-off between the two, so the bound is 5e-11)
+        ("O 0 0 0.1173; H 0 0.7572 -0.4692; H 0 -0.7572 -0.4692", "sto-3g", 5e-9, 5e-11),
 ])
 def test_hci_converges_to_fci(atom, basis, tol_var, tol_tot):
     mol = gto.M(atom=atom, basis=basis, verbose=0)

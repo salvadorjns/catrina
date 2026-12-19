@@ -71,6 +71,7 @@ class DiracSCF:
             raise ValueError("with_ssss: True, False, 'visscher' or 'none'")
         self.with_ssss = mode == "full"
         self.ssss_approx = mode
+        self.gradient_stalled = None
         self.log = log or (lambda s: None)
         self.ax = 1.0
         if xc:
@@ -236,7 +237,18 @@ class DiracSCF:
                 occ = slice(n_neg, n_neg + nelec)
                 dm = C[:, occ] @ C[:, occ].conj().T
                 continue
-            if de is not None and abs(de) < self.conv and g < self.conv_grad:
+            # stalled gradient: an open-shell Kramers-unrestricted state (e.g. the 5s1 of Ag) can sit at a fixed
+            # point where the energy no longer changes (|dE| < conv for 10 iterations) and the gradient stays put
+            # just above conv_grad (DIIS noise floor). It is accepted when the gradient is below 100 conv_grad
+            # (1e-5 by default, PySCF's own sqrt(conv_tol) criterion) and has not dropped by 10 % in 10 iterations;
+            # the run records it. CATRINA_SCF_STRICT=1 keeps iterating to max_iter instead.
+            stalled = False
+            if (de is not None and len(hist) > 11 and g < 100 * self.conv_grad
+                    and _os.environ.get("CATRINA_SCF_STRICT", "0") != "1"
+                    and all(h_["dE"] is not None and abs(h_["dE"]) < self.conv for h_ in hist[-10:])
+                    and min(h_["max_gradient"] for h_ in hist[-10:]) > 0.9 * hist[-11]["max_gradient"]):
+                stalled = True
+            if de is not None and abs(de) < self.conv and (g < self.conv_grad or stalled):
                 if not full or not fresh_b:
                     JK_prev = None                  # confirm with full builds at this density before accepting
                     JKb = None if not fresh_b else JKb
@@ -244,6 +256,11 @@ class DiracSCF:
                     e_old = etot
                     continue
                 conv = True
+                if g >= self.conv_grad:
+                    self.gradient_stalled = g
+                    hist[-1]["gradient_stalled"] = True
+                    self.log(f"native 4c: energy converged (|dE| < {self.conv:.0e} for 10 iterations); the gradient "
+                             f"stalled at {g:.2e} (> {self.conv_grad:.0e}, < {100 * self.conv_grad:.0e}): accepted")
                 break
             if e_old is not None and etot > e_old + 1.0:
                 diis = _DIIS()                               # extrapolation went astray: restart the subspace

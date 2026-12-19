@@ -143,6 +143,29 @@ relativistic CCSD(T) affordable in large uncontracted bases.
 \item \textbf{SCF accelerator.} \cli{CATRINA\_SCF\_ACCELERATOR=adiis+diis} uses ADIIS far from convergence and
 DIIS near it (Hu \& Yang 2010; Garza \& Scuseria 2012). The default is DIIS: in the tests, ADIIS did not
 converge in fewer iterations, and in FeO it reached a higher state.
+\item \textbf{SCF rescue.} When DIIS does not converge, a second-order (augmented-Hessian Newton) SCF takes over
+from the last density on the same Hamiltonian and returns to DIIS for the last iterations
+(\cli{CATRINA\_SOSCF=0} turns it off).
+\item \textbf{Initial guess.} \cli{-{}-guess minao} (default), \cli{sap} (superposition of atomic potentials,
+Lehtola 2019), \cli{huckel} or \cli{atom}. Open shells can reach different SCF solutions from different guesses;
+compare energies.
+\item \textbf{Seminumerical exchange.} \cli{-{}-eri sgx} (density-fitted Coulomb plus seminumerical exchange,
+COSX) for large scalar and two-component molecules; slower than exact integrals for small ones.
+\item \textbf{(SS|SS) integrals.} \cli{-{}-ssss visscher} (dhf/dks) leaves the (SS|SS) class out of the SCF and
+adds Visscher's small-component point-charge correction; \cli{none} leaves it out. Check against \cli{full}.
+\item \textbf{Correlation integrals.} \cli{-{}-corr-eri cd} builds the MO integrals of two- and four-component
+correlation from Cholesky vectors (threshold \cli{-{}-cd-tau}) instead of AO blocks.
+\item \textbf{Analytic gradients.} Optimizations and frequencies of rhf/uhf/rks/uks (nonrelativistic or
+sfX2C) use analytic gradients when PySCF reproduces the CATRINA energy to $10^{-8}$\,Eh, and finite differences
+otherwise; each displaced SCF starts from the previous density.
+\item \textbf{Estimate first.} \cli{-{}-estimate} prints the memory and a lower-bound time of every stage and
+the algorithm chosen, and stops; every run writes the same table at the top of its log.
+\item \textbf{Scratch.} Temporary integral files go to \cli{catrina\_scratch\_<host>\_<pid>} under
+\cli{CATRINA\_SCRATCH} (or the working directory) and are deleted when the run ends, also after a scheduler
+\cli{SIGTERM}; \cli{CATRINA\_KEEP\_SCRATCH=1} keeps them.
+\item \textbf{GPU (untested).} \cli{CATRINA\_GPU=1} computes J and K with gpu4pyscf when it is installed. The
+first build is checked against the CPU; any difference above $10^{-8}$ switches the GPU off. This path has not
+been run on a GPU by the authors.
 \end{itemize}
 
 \section{One command per calculation, or an input file}\label{sec:submit}

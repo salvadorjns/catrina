@@ -155,6 +155,16 @@ def _batched_transform_sum(mol, intor, sets, ao_loc, max_block_mb=1500.0):
     return out
 
 
+def _corr_cd_tau():
+    """Cholesky threshold of the correlation MO integrals (CATRINA_CORR_ERI=cd, CATRINA_CORR_CD_TAU, default
+    1e-8), or 0 for the exact batched transformation (default). The Cholesky route trades a small, controlled
+    integral error for memory (no n^4 AO blocks) and pays off for large basis sets."""
+    import os
+    if os.environ.get("CATRINA_CORR_ERI", "exact").strip().lower() != "cd":
+        return 0.0
+    return float(os.environ.get("CATRINA_CORR_CD_TAU", "1e-8"))
+
+
 def nopair_eri_batched(mol, C, c, max_block_mb=1500.0):
     """nopair_eri without the n2c^4 AO tensors (shell batches): memory ~ nmo^4 + one block. For PbH4 /
     x2c-SVPall (n2c = 164) the AO tensors alone are 3 x 11.6 GB and crashed PySCF on the cluster."""
@@ -187,7 +197,15 @@ def nopair_hamiltonian(mol, h4, C, nfrozen, c, max_block_mb=1500.0):
         ecore += float(np.real(np.trace(h @ dm) + 0.5 * np.trace(G @ dm)))
         h = h + G
     hmo = Ca.conj().T @ h @ Ca
-    eri = nopair_eri_batched(mol, Ca, c, max_block_mb)
+    tau = _corr_cd_tau()
+    if tau:
+        # Cholesky route (CATRINA_CORR_ERI=cd): memory M x 2 x n2c^2 vectors + nmo^4, no n2c^4 AO blocks
+        from catrina import integrals_lowrank as _lr
+        V, _info = _lr.spinor_cholesky(mol, tau, c=c, small=True)
+        eri = _lr.spinor_mo_eri_from_cholesky(V, Ca, Ca, Ca, Ca, c=c)
+        del V
+    else:
+        eri = nopair_eri_batched(mol, Ca, c, max_block_mb)
     H = SpinorHamiltonian(hmo, eri, int(mol.nelectron) - nfrozen, ecore)
     H.prefolded = nfrozen
     return H
@@ -247,7 +265,17 @@ def spinorbital_hamiltonian(mol, h, C, nelec, nfrozen, max_block_mb=1500.0):
     hmo = Ca.conj().T @ h @ Ca
     A, B = Ca[:n], Ca[n:]
     loc = mol.ao_loc_nr()
-    eri = _batched_transform_sum(mol, "int2e", [(X, X, Y, Y) for X in (A, B) for Y in (A, B)], loc, max_block_mb)
+    tau = _corr_cd_tau()
+    if tau:
+        # Cholesky route: (pq|rs) = sum_P B_P,pq B_P,rs with B_P = A^+ L_P A + B^+ L_P B (spin-free, real L)
+        from catrina import integrals_lowrank as _lr
+        L, _info = _lr.cholesky_eri(mol, tau)
+        Bv = (np.einsum("pi,Ppq,qj->Pij", A.conj(), L, A, optimize=True)
+              + np.einsum("pi,Ppq,qj->Pij", B.conj(), L, B, optimize=True))
+        del L
+        eri = np.einsum("Pij,Pkl->ijkl", Bv, Bv, optimize=True)
+    else:
+        eri = _batched_transform_sum(mol, "int2e", [(X, X, Y, Y) for X in (A, B) for Y in (A, B)], loc, max_block_mb)
     H = SpinorHamiltonian(hmo, eri, int(nelec) - nfrozen, ecore)
     H.prefolded = nfrozen
     return H

@@ -389,9 +389,10 @@ EXAMPLES = [
       "threshold.", (("h2o_rhf.log", "Memory and cost estimate block"),)),
     E("virtual-cutoff", "rel", "MP2 with high-lying virtual spinors dropped and an SAP guess", "catrina-scf",
       ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "ghf", "--hamiltonian", "x2c1e", "--correlation", "mp2",
-       "--virtual-cutoff", "50", "--guess", "sap"), ("h2o.xyz",),
+       "--virtual-cutoff", "50", "--guess", "sap", "--corr-eri", "cd"), ("h2o.xyz",),
       "Virtual orbitals above 50 Eh (core-correlating functions of the basis) are left out of the correlation "
-      "treatment; the SCF starts from the superposition-of-atomic-potentials guess (Lehtola 2019).",
+      "treatment; the SCF starts from the superposition-of-atomic-potentials guess (Lehtola 2019), and the MO "
+      "integrals of the correlation step come from Cholesky vectors (--corr-eri cd, threshold --cd-tau).",
       "Different guesses can lead an open shell to different SCF solutions: compare their energies.",
       (("h2o_ghf_scf.json", "correlation"),)),
     E("dhf-visscher", "rel", "Dirac-Hartree-Fock without (SS|SS) integrals, Visscher correction", "catrina-scf",

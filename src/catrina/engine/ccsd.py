@@ -327,8 +327,8 @@ def triples_correction(t1, t2, f, V, nocc):
     fvo = f[v, o]                     # f_ck (bra c, ket k)
 
     def X(i, j, k):                   # connected, before P(a/bc)
-        return (np.einsum("ae,bce->abc", t2[j, k], Vvvvo[:, :, :, i])
-                - np.einsum("mbc,ma->abc", t2[i], Vovoo[:, :, j, k]))
+        return (np.einsum("ae,bce->abc", t2[j, k], Vvvvo[:, :, :, i], optimize=True)
+                - np.einsum("mbc,ma->abc", t2[i], Vovoo[:, :, j, k], optimize=True))
 
     def Y(i, j, k):                   # disconnected, before P(a/bc)
         return (np.einsum("a,bc->abc", t1[i], Vvvoo[:, :, j, k]) + np.einsum("ab,c->abc", t2[i, j], fvo[:, k]))

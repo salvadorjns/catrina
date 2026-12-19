@@ -606,10 +606,10 @@ def export_anderson_4c(mol, C4, occ, energies, energy, out_dir, base, title="", 
         Rn = np.asarray(mol.atom_coords(), float)
         pts = np.vstack([Rn + rng.normal(scale=s, size=Rn.shape) for s in (0.01, 0.05, 0.2, 0.6, 1.5)] * 4)
         psi = orbital_values(mol, C4, pts)[0]
-        rho_ref = np.einsum("k,pck->p", occ, np.abs(psi) ** 2)
+        rho_ref = np.einsum("k,pck->p", occ, np.abs(psi) ** 2, optimize=True)
         ao_E = xb["emol"].eval_gto("GTOval_cart", pts)
         Cr = np.asarray([r[5] for r in recs], float).T
-        rho_exp = np.einsum("m,pm->p", np.asarray([r[3] for r in recs]), (ao_E @ Cr) ** 2)
+        rho_exp = np.einsum("m,pm->p", np.asarray([r[3] for r in recs]), (ao_E @ Cr) ** 2, optimize=True)
         big = rho_ref > 1e-8
         err = float(np.max(np.abs(rho_exp - rho_ref)[big] / rho_ref[big])) if np.any(big) else 0.0
         audit.update({"points": int(len(pts)), "max_relative_error": err, "PASS": bool(err <= 1e-7)})

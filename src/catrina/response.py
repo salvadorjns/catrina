@@ -265,11 +265,11 @@ class MatrixFreeResponse:
         if r is None:
             rr = self.mol.intor("int1e_r")
             r = np.array([scipy.linalg.block_diag(rr[k], rr[k]) for k in range(3)])
-        dip = np.einsum("pi,xpq,qa->xia", self.Co.conj(), r, self.Cv)
+        dip = np.einsum("pi,xpq,qa->xia", self.Co.conj(), r, self.Cv, optimize=True)
         out = []
         for k in range(len(self.omega)):
-            t = np.einsum("xia,ia->x", dip.conj(), self.X[k])            # <a|r|i> X_ia
+            t = np.einsum("xia,ia->x", dip.conj(), self.X[k], optimize=True)            # <a|r|i> X_ia
             if self.Y is not None:
-                t = t + np.einsum("xia,ia->x", dip, self.Y[k])            # <i|r|a> Y_ia
+                t = t + np.einsum("xia,ia->x", dip, self.Y[k], optimize=True)            # <i|r|a> Y_ia
             out.append(2.0 / 3.0 * self.omega[k] * float(np.real(np.vdot(t, t))))
         return np.array(out)

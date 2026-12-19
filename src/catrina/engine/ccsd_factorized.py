@@ -31,8 +31,8 @@ class FactorizedCCSD:
                                                   "vvoo", "ovoo")}
         # Fock matrix f_pq = h_pq + sum_i [(pq|ii) - (pi|iq)]
         Bo1 = self.B1[:, :, o]; Bo2 = self.B2[:, o, :]
-        J = np.einsum("Ppq,Pii->pq", self.B1, self.B2[:, o, o])
-        K = np.einsum("Ppi,Piq->pq", Bo1, Bo2)
+        J = np.einsum("Ppq,Pii->pq", self.B1, self.B2[:, o, o], optimize=True)
+        K = np.einsum("Ppi,Piq->pq", Bo1, Bo2, optimize=True)
         self.f = self.h + J - K
         d = np.real(np.diag(self.f))
         self.D1 = d[o, None] - d[None, v]

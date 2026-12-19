@@ -233,7 +233,7 @@ def source_function(mol, dm, r0, partition="becke", level=5):
     SF = np.array([np.sum(f * W[:, a]) for a in range(mol.natm)])
     P = _scalar_density_matrix(mol, dm)
     ao0 = numint.eval_ao(mol, r0[None, :])
-    rho = float(np.einsum("gi,ij,gj->g", ao0, P, ao0)[0])
+    rho = float(np.einsum("gi,ij,gj->g", ao0, P, ao0, optimize=True)[0])
     return SF, rho
 
 

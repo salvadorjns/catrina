@@ -52,7 +52,7 @@ def vxc_giao(scf_obj, dm0, block=4096):
         else:
             # vxc from eval_xc_eff is the derivative w.r.t. (rho, grad rho): [v_rho, dE/d grad rho]
             wv = vxc[:4] * w[None, :]
-            aow = np.einsum("npi,np->pi", ao[:4], wv)
+            aow = np.einsum("npi,np->pi", ao[:4], wv, optimize=True)
             for k in range(3):
                 vmat[k] += aow.T @ giao[k]
             gg = mol.eval_gto("GTOval_ipig", P, comp=9).reshape(3, 3, len(P), n)   # [d/dx_a][B_k]
@@ -85,7 +85,7 @@ def vxc_giao_u(scf_obj, dms, block=4096):
                     vmat[sp, k] += aow.T @ giao[k]
             else:
                 wv = vxc[sp][:4] * w[None, :]
-                aow = np.einsum("npi,np->pi", ao[:4], wv)
+                aow = np.einsum("npi,np->pi", ao[:4], wv, optimize=True)
                 for k in range(3):
                     vmat[sp, k] += aow.T @ giao[k]
                     vmat[sp, k] += ao[0].T @ sum(gg[a, k] * wv[1 + a][:, None] for a in range(3))
@@ -119,8 +119,8 @@ def shielding(scf_obj, result, gauge="giao", nuclei=None, points=None):
         with mol.with_common_origin(origin):
             h10 = -0.5 * mol.intor("int1e_cg_irxp", 3)
         s10 = np.zeros_like(h10)
-    h1 = np.einsum("xpq,pi,qj->xij", h10, C, Co)
-    s1 = np.einsum("xpq,pi,qj->xij", s10, C, Co)
+    h1 = np.einsum("xpq,pi,qj->xij", h10, C, Co, optimize=True)
+    s1 = np.einsum("xpq,pi,qj->xij", s10, C, Co, optimize=True)
     nocc = Co.shape[1]
     # uncoupled guess and coupled solution for the virtual-occupied block
     rhs = -(h1[:, v] - s1[:, v] * eo[None, None, :])
@@ -152,12 +152,12 @@ def shielding(scf_obj, result, gauge="giao", nuclei=None, points=None):
             else:
                 with mol.with_common_origin(np.asarray(gauge, float)):
                     h11 = mol.intor("int1e_cg_a11part", comp=9)
-            e11 = np.einsum("xij,ij->x", h11, dm0).reshape(3, 3)
+            e11 = np.einsum("xij,ij->x", h11, dm0, optimize=True).reshape(3, 3)
             e11 = e11 - np.eye(3) * e11.trace()
             if gauge == "giao":
-                e11 = e11 + np.einsum("xij,ij->x", mol.intor("int1e_a01gp", comp=9), dm0).reshape(3, 3)
+                e11 = e11 + np.einsum("xij,ij->x", mol.intor("int1e_a01gp", comp=9), dm0, optimize=True).reshape(3, 3)
             h01i = mol.intor_asymmetric("int1e_prinvxp", 3)
-        para = 2 * np.einsum("xji,yij->xy", dm10, h01i)
+        para = 2 * np.einsum("xji,yij->xy", dm10, h01i, optimize=True)
         out.append((e11 + para) * ppm)
     del unit
     return np.array(out)

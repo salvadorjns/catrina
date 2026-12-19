@@ -87,7 +87,7 @@ def g_tensor(mol, C_occ, S, origin=None):
     # Loewdin-orthonormalize the doublet (Kramers partners are orthogonal for Kramers-symmetric cores)
     w, U = np.linalg.eigh(Sov)
     X = U @ np.diag(w ** -0.5) @ U.conj().T
-    M = np.einsum("ab,kbc,cd->kad", X.conj().T, M, X)
+    M = np.einsum("ab,kbc,cd->kad", X.conj().T, M, X, optimize=True)
     sig = np.array([[[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]], complex)
     g = np.array([[2 * np.trace(sig[j] @ M[k]) for k in range(3)] for j in range(3)])
     if np.max(np.abs(g.imag)) > 1e-8:
@@ -146,7 +146,7 @@ def a_tensor(mol, C_occ, S, atom, g_nuclear=1.0):
             M[:, a, b] = m
     w, U = np.linalg.eigh(Sov)
     X = U @ np.diag(w ** -0.5) @ U.conj().T
-    M = np.einsum("ab,kbc,cd->kad", X.conj().T, M, X)
+    M = np.einsum("ab,kbc,cd->kad", X.conj().T, M, X, optimize=True)
     sig = np.array([[[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]], complex)
     mu_n = 0.5 / M_PROTON_ME
     A = np.array([[g_nuclear * mu_n * np.trace(sig[j] @ M[k]) for k in range(3)] for j in range(3)])

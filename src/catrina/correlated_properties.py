@@ -113,7 +113,7 @@ def eom_ccsd_spectrum(mol, nroots=5, hamiltonian="nr", nfrozen=0, pert=None, log
         R2 = np.zeros((3, 2 * n, 2 * n))
         R2[:, :n, :n] = rr
         R2[:, n:, n:] = rr
-    mu = np.einsum("pi,xpq,qj->xij", Ca.conj(), R2, Ca)
+    mu = np.einsum("pi,xpq,qj->xij", Ca.conj(), R2, Ca, optimize=True)
     f, _ = T.oscillator_strengths(mu)
     return {"e_ccsd": e, "omega": np.asarray(w), "f": f, "diagnostics": T.biorthogonality(), "solver": T,
             "dipole_picture_change": bool(picture_change and hamiltonian not in ("nr", "zora", "zora-so"))}

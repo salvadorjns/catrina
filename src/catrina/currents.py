@@ -83,8 +83,8 @@ def first_order_density(scf_obj, result, gauge="giao", h_core10=None):
                 h10 = h10 - (vxc[sp] if scf_obj.kind == "u" else 2 * vxc[sp])
         else:
             h10 = h_one
-        h1 = np.einsum("xpq,pi,qj->xij", h10, C, Co)
-        s1 = np.einsum("xpq,pi,qj->xij", s10, C, Co)
+        h1 = np.einsum("xpq,pi,qj->xij", h10, C, Co, optimize=True)
+        s1 = np.einsum("xpq,pi,qj->xij", s10, C, Co, optimize=True)
         nocc = Co.shape[1]
         rhs = -(h1[:, v] - s1[:, v] * eo[None, None, :])
         Dd = ev[:, None] - eo[None, :]
@@ -171,12 +171,12 @@ class CurrentDensity:
             for tau in range(3):
                 et = np.zeros(3); et[tau] = 1.0
                 # paramagnetic: sum D1 chi_mu grad chi_nu
-                para = np.einsum("pn,gpn->pg", chi @ self.D1[tau], g)
+                para = np.einsum("pn,gpn->pg", chi @ self.D1[tau], g, optimize=True)
                 # GIAO phase term: 1/4 sum D0 [(e x (R_mu - R_nu)).r](chi_mu grad chi_nu - chi_nu grad chi_mu)
                 exR = np.cross(et, R)                                    # (n, 3): e x R_mu
                 fm = Q @ exR.T                                           # (p, n): (e x R_mu).r
                 # sum_mn D0 (f_m - f_n) chi_m grad chi_n  and the transposed term; D0 symmetric
-                t1 = np.einsum("pn,gpn->pg", (fm * chi) @ self.D0 - cD0 * fm, g)
+                t1 = np.einsum("pn,gpn->pg", (fm * chi) @ self.D0 - cD0 * fm, g, optimize=True)
                 giao = 0.25 * 2 * t1                                     # (chi_m grad chi_n - chi_n grad chi_m) doubles
                 # diamagnetic: 1/2 sum D0 chi_m chi_n e x (r - (R_m + R_n)/2)
                 exr = np.cross(et[None, :], Q)                           # (p, 3)
@@ -205,7 +205,7 @@ def ring_current(J, center, through, axis, rmax=10.0, zmax=8.0, nr=96, nz=96, r0
     Rg, Zg = np.meshgrid(rr, zz, indexing="ij")
     P = center[None, :] + Rg.reshape(-1)[:, None] * u + Zg.reshape(-1)[:, None] * axis
     T = J.tensor(P)
-    jb = np.einsum("pgt,t->pg", T, axis)                      # j for a unit field along the axis
+    jb = np.einsum("pgt,t->pg", T, axis, optimize=True)                      # j for a unit field along the axis
     flux = (jb @ nvec).reshape(Rg.shape)
     w2 = np.outer(wr, wz)
     prof = (flux * wz[None, :]).sum(axis=1) * CURRENT_AU_TO_NA_PER_T       # dI/dr (nA/T per bohr)
@@ -223,7 +223,7 @@ def plane_field(J, origin, e1, e2, axis, half=8.0, n=81):
     S, Tt = np.meshgrid(s, s, indexing="xy")
     P = origin[None, :] + S.reshape(-1)[:, None] * e1 + Tt.reshape(-1)[:, None] * e2
     T = J.tensor(P)
-    jb = np.einsum("pgt,t->pg", T, axis / np.linalg.norm(axis))
+    jb = np.einsum("pgt,t->pg", T, axis / np.linalg.norm(axis), optimize=True)
     return {"s_bohr": s, "j1": (jb @ e1).reshape(S.shape), "j2": (jb @ e2).reshape(S.shape),
             "jn": (jb @ np.cross(e1, e2)).reshape(S.shape)}
 
@@ -404,7 +404,7 @@ def plane_map(J, origin, e1, e2, normal, field, half=8.0, n=91, height=0.0, defi
     P = origin[None, :] + Sg.reshape(-1)[:, None] * e1 + Tg.reshape(-1)[:, None] * e2
     T = J.tensor(P)
     f = np.asarray(field, float) / np.linalg.norm(field)
-    jb = np.einsum("pgt,t->pg", T, f)
+    jb = np.einsum("pgt,t->pg", T, f, optimize=True)
     ju, jv, jn = (jb @ e1).reshape(Sg.shape), (jb @ e2).reshape(Sg.shape), (jb @ normal).reshape(Sg.shape)
     return {"definition": definition or "current-density plane", "spec": "",
             "origin_bohr": origin.tolist(), "u": np.asarray(e1).tolist(), "v": np.asarray(e2).tolist(),
@@ -425,5 +425,5 @@ def cube_field(J, mol, field, spacing=0.3, margin=4.0, block=4096):
     f = np.asarray(field, float) / np.linalg.norm(field)
     out = np.empty((len(G), 3))
     for i0 in range(0, len(G), block):
-        out[i0:i0 + block] = np.einsum("pgt,t->pg", J.tensor(G[i0:i0 + block]), f)
+        out[i0:i0 + block] = np.einsum("pgt,t->pg", J.tensor(G[i0:i0 + block]), f, optimize=True)
     return lo, np.eye(3) * spacing, out.reshape(tuple(n) + (3,))

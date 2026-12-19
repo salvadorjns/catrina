@@ -83,8 +83,8 @@ def amplitude_density_occupations(t1, t2):
     t2 = np.asarray(t2)
     nrm = 1.0 + np.linalg.norm(t1) ** 2 + 0.25 * np.linalg.norm(t2) ** 2
     no = t2.shape[0]
-    goo = np.eye(no) - (t1.conj() @ t1.T + 0.5 * np.einsum("ikab,jkab->ij", t2.conj(), t2)) / nrm
-    gvv = (t1.T @ t1.conj() + 0.5 * np.einsum("ijac,ijbc->ab", t2, t2.conj())) / nrm
+    goo = np.eye(no) - (t1.conj() @ t1.T + 0.5 * np.einsum("ikab,jkab->ij", t2.conj(), t2, optimize=True)) / nrm
+    gvv = (t1.T @ t1.conj() + 0.5 * np.einsum("ijac,ijbc->ab", t2, t2.conj(), optimize=True)) / nrm
     return np.concatenate([np.linalg.eigvalsh(goo), np.linalg.eigvalsh(gvv)])[::-1]
 
 

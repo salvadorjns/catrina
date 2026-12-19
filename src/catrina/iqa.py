@@ -547,7 +547,7 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
     T = 0.5 * Wat.T @ (W * tau2)
     L = -0.25 * Wat.T @ (W * lap_rho)
     vnuc = np.array([_nuclear_potential(mol, grid.coords, b) for b in range(natm)])      # (B, g)
-    Vne = np.einsum("ga,bg->ab", Wat * (W * rho)[:, None], vnuc)
+    Vne = np.einsum("ga,bg->ab", Wat * (W * rho)[:, None], vnuc, optimize=True)
     Vnn = np.zeros((natm, natm))
     X = mol.atom_coords()
     for a in range(natm):
@@ -557,7 +557,7 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
     # ----- classical Coulomb
     t0 = time.time()
     U = grid.potential(Wat * rho[:, None])                                   # (g, B)
-    Mcl = np.einsum("ga,gb->ab", Wat * (W * rho)[:, None], U)               # unhalved
+    Mcl = np.einsum("ga,gb->ab", Wat * (W * rho)[:, None], U, optimize=True)               # unhalved
     # M^AB and M^BA are equal analytically; their difference measures the Poisson error of truncated sources,
     # and the symmetric mean keeps sum_AB M^AB (which is exact by linearity) unchanged
     chk = {"classical_pair_asymmetry_max_abs": float(np.max(np.abs(Mcl - Mcl.T)))}
@@ -587,11 +587,11 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
             iu = np.triu_indices(n)
             pair = phi[:, iu[0]] * phi[:, iu[1]]                               # (g, npair)
             fac = np.where(iu[0] == iu[1], 1.0, 2.0)
-            Sat = np.einsum("ga,gp->ap", Wat * W[:, None], pair)              # atomic overlaps of the pairs
+            Sat = np.einsum("ga,gp->ap", Wat * W[:, None], pair, optimize=True)              # atomic overlaps of the pairs
             for b in range(natm):
                 u = grid.potential(Wat[:, b:b + 1] * pair)                     # (g, npair)
                 Mx[:, b] -= np.einsum("ga,gp,p->a", Wat * W[:, None], pair * u, fac, optimize=True)
-            DI += 2.0 * np.einsum("ap,bp,p->ab", Sat, Sat, fac)
+            DI += 2.0 * np.einsum("ap,bp,p->ab", Sat, Sat, fac, optimize=True)
             if checks:
                 K = _analytic_potential_rows(mol, grid.coords, W, np.einsum("mi,nj->ijmn", o, o).reshape(-1, *dm_ao.shape)
                                              [np.ravel_multi_index(iu, (n, n))])
@@ -641,7 +641,7 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
         Gs = 0.25 * (G + G.transpose(1, 0, 2, 3) + G.transpose(0, 1, 3, 2) + G.transpose(1, 0, 3, 2))
         Gp = Gs[iu[0], iu[1]][:, iu[0], iu[1]] * (fac[:, None] * fac[None, :])
         Mee = np.zeros((natm, natm))
-        Sat = np.einsum("ga,gp->ap", Wat * W[:, None], pair)
+        Sat = np.einsum("ga,gp->ap", Wat * W[:, None], pair, optimize=True)
         for b in range(natm):
             u = grid.potential(Wat[:, b:b + 1] * pair)                         # (g, npair)
             H = u @ Gp.T                                                       # (g, npair): sum_rs G_pq,rs u_rs
@@ -651,7 +651,7 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
         Vee[np.diag_indices(natm)] *= 0.5
         Vxc = Vee - Vcl
         # DI(A,B) = -2 int int w_A w_B rho_xc = 2 (N_A N_B - sum G S^A S^B)  (A != B); diagonal = 2 * the A,A analogue
-        pairS = np.einsum("ap,pq,bq->ab", Sat, Gp, Sat)
+        pairS = np.einsum("ap,pq,bq->ab", Sat, Gp, Sat, optimize=True)
         DI_full = 2.0 * (np.outer(N, N) - pairS)
         if checks:
             # row sums against the analytic potential of each orbital pair

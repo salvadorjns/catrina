@@ -104,7 +104,7 @@ class LinearResponse:
         k = min(nstates, len(w))
         w, X, Y = w[:k], X[:, :k], Y[:, :k]
         mol = self.scf.mol
-        mu = np.einsum("xpq,pi,qa->xia", mol.intor("int1e_r"), self.Co, self.Cv).reshape(3, -1)
+        mu = np.einsum("xpq,pi,qa->xia", mol.intor("int1e_r"), self.Co, self.Cv, optimize=True).reshape(3, -1)
         if self.singlet:
             tdm = np.sqrt(2.0) * mu @ (X + Y)                    # (3, k)
             f = 2.0 / 3.0 * w * np.sum(tdm ** 2, axis=0)

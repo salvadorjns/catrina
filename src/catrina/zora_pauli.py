@@ -114,9 +114,9 @@ def zora_w4(mol, potential="model", level=6, block=20000):
         ao = numint.eval_ao(mol, P, deriv=1)
         gr = ao[1:4]
         wk = w * K
-        W[3] += np.einsum("g,kgi,kgj->ij", wk, gr, gr)
+        W[3] += np.einsum("g,kgi,kgj->ij", wk, gr, gr, optimize=True)
         for k, (a, b) in enumerate(((1, 2), (2, 0), (0, 1))):
-            W[k] += np.einsum("g,gi,gj->ij", wk, gr[a], gr[b]) - np.einsum("g,gi,gj->ij", wk, gr[b], gr[a])
+            W[k] += np.einsum("g,gi,gj->ij", wk, gr[a], gr[b], optimize=True) - np.einsum("g,gi,gj->ij", wk, gr[b], gr[a], optimize=True)
     return W
 
 
@@ -146,7 +146,7 @@ def pauli_first_order(mol, dm, level=6, block=20000):
         P, w = g.coords[i0:i0 + block], g.weights[i0:i0 + block]
         ao = numint.eval_ao(mol, P, deriv=2)
         lap = ao[4] + ao[7] + ao[9]
-        L += np.einsum("g,gi,gj->ij", w, lap, lap)
+        L += np.einsum("g,gi,gj->ij", w, lap, lap, optimize=True)
     e_mv = -float(np.einsum("ij,ji", L, dm)) / (8 * c * c)
     rho_n = numint.eval_rho(mol, numint.eval_ao(mol, mol.atom_coords()), dm)
     e_d = math.pi / (2 * c * c) * float(np.dot(mol.atom_charges(), rho_n))

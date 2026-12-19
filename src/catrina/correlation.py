@@ -772,7 +772,7 @@ def frozen_natural_spinors(args, mol, C, eps, nocc, nfrozen, route):
     dnm = eo[:, None, None, None] + eo[None, :, None, None] - ev[None, None, :, None] - ev[None, None, None, :]
     t2 = oovv / dnm
     e_full = 0.25 * float(np.real(np.einsum("ijab,ijab->", oovv.conj(), t2)))
-    D = 0.5 * np.einsum("ijac,ijbc->ab", t2.conj(), t2)
+    D = 0.5 * np.einsum("ijac,ijbc->ab", t2.conj(), t2, optimize=True)
     D = 0.5 * (D + D.conj().T)
     w, U = np.linalg.eigh(D)
     order = np.argsort(w)[::-1]

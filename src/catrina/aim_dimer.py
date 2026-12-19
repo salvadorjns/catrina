@@ -316,7 +316,7 @@ def basin_integrals(mol, S: Spinors, i, j, E_mol=None, block=3000, ehrenfest=Fal
             put(s, "L", -0.25 * ww @ lap[m])
             put(s, "K", ww @ K[m]); put(s, "G", ww @ G[m])
             put(s, "M1", -(ww * r_) @ d)                                  # -int (r - R_A) rho : Mu_Intra
-            put(s, "M2", np.einsum("p,pi,pj->ij", ww * r_, d, d))
+            put(s, "M2", np.einsum("p,pi,pj->ij", ww * r_, d, d, optimize=True))
             for k_ in (-2, -1, 0, 1, 2):
                 put(s, f"R{k_:+d}", ww @ (r_ * rr ** k_))
                 put(s, f"GR{k_:+d}", ww @ (dot * rr ** k_))
@@ -437,7 +437,7 @@ def ias_properties(mol, S: Spinors, RA, RB, nr=72, nphi=48, L=2.5, areas=True):
     w = Wt.reshape(-1)
     f = fields(S, pts, order=2)
     rho, lap, G, K = f["rho"], f["laplacian"], f["G"], f["K"]
-    sig_n = np.einsum("pij,j->pi", f["stress"], u)
+    sig_n = np.einsum("pij,j->pi", f["stress"], u, optimize=True)
     out = {"N_IAS": w @ rho, "G_IAS": w @ G, "K_IAS": w @ K, "L_IAS": -0.25 * (w @ lap), "DelSqRho_IAS": w @ lap,
            "V_IAS": w @ (lap / 4 - 2 * G),
            "EhFs_A": -(w @ sig_n), "Vs_A": w @ np.einsum("pk,pk->p", pts, sig_n),

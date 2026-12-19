@@ -93,7 +93,7 @@ class PCMSolvent:
         zr = zij * r
         S = erf(zr) / r
         np.fill_diagonal(S, z * np.sqrt(2 / np.pi) / self.F)
-        nr = np.einsum("ijk,jk->ij", diff, self.normals)
+        nr = np.einsum("ijk,jk->ij", diff, self.normals, optimize=True)
         D = (erf(zr) - 2 / np.sqrt(np.pi) * zr * np.exp(-zr ** 2)) * nr / r ** 3
         np.fill_diagonal(D, -z * np.sqrt(2 / np.pi) / (2 * self.Ri))
         A = self.area
@@ -125,12 +125,12 @@ class PCMSolvent:
     def reaction(self, P):
         """Polarization energy and Fock contribution for the spin-summed scalar AO density P (n x n)."""
         V3 = self._v3c()
-        v = self.v_nuc - np.einsum("ijL,ji->L", V3, np.real(P))
+        v = self.v_nuc - np.einsum("ijL,ji->L", V3, np.real(P), optimize=True)
         q = np.linalg.solve(self.K, self.R @ v)
         qt = self.R.T @ np.linalg.solve(self.K.T, v)
         qs = 0.5 * (q + qt)
         self.q, self.v = qs, v
-        return 0.5 * float(qs @ v), -np.einsum("ijL,L->ij", V3, qs)
+        return 0.5 * float(qs @ v), -np.einsum("ijL,L->ij", V3, qs, optimize=True)
 
     # interface used by catrina.scf_native.NativeSCF(environment=...)
     def __call__(self, P):

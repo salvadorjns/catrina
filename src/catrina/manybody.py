@@ -107,8 +107,8 @@ def diagnostics(t1, t2, nelec_corr):
     if t2 is not None and np.size(t2):
         t2 = np.asarray(t2)
         out["largest_t2"] = float(np.max(np.abs(t2)))
-        To = np.einsum("ikab,jkab->ij", t2, t2.conj())
-        Tv = np.einsum("ijac,ijbc->ab", t2.conj(), t2)
+        To = np.einsum("ikab,jkab->ij", t2, t2.conj(), optimize=True)
+        Tv = np.einsum("ijac,ijbc->ab", t2.conj(), t2, optimize=True)
         out["D2_diagnostic"] = float(np.sqrt(max(np.linalg.eigvalsh(To)[-1], np.linalg.eigvalsh(Tv)[-1])))
     return out
 

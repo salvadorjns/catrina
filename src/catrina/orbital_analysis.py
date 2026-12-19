@@ -126,7 +126,7 @@ def _jacobi_sweeps(Q0, p, complex_, tol=1e-10, max_sweeps=50):
                 Rs = R[np.ix_([i, k], [i, k])]
                 U[:, [i, k]] = U[:, [i, k]] @ Rs
                 Q[:, :, [i, k]] = Q[:, :, [i, k]] @ Rs
-                Q[:, [i, k], :] = np.einsum("ji,ajk->aik", Rs.conj(), Q[:, [i, k], :])
+                Q[:, [i, k], :] = np.einsum("ji,ajk->aik", Rs.conj(), Q[:, [i, k], :], optimize=True)
                 gain += fbest - f0
         if gain < tol:
             break

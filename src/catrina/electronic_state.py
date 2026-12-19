@@ -315,13 +315,13 @@ def density_on_points(mol, dm4, P, block=4096):
         a0 = a[0] if small else a
         Daa, Dbb, Dab = DL[:n, :n], DL[n:, n:], DL[:n, n:]
         # rho_L = sum_s F_s^T D_ss F_s* with F the scalar AOs (real) -> sum_ij D_ij phi_i phi_j
-        rho = (np.einsum("pi,ij,pj->p", a0, Daa + Dbb, a0)).real
+        rho = (np.einsum("pi,ij,pj->p", a0, Daa + Dbb, a0, optimize=True)).real
         if small:
             px, py, pz = (-1j * a[k] / (2 * c) for k in (1, 2, 3))
             # two-row small spinor functions: alpha column (pz, px+i py), beta column (px-i py, -pz)
             up = np.concatenate([pz, px - 1j * py], axis=1)        # upper row, columns [S_alpha, S_beta]
             dn = np.concatenate([px + 1j * py, -pz], axis=1)
-            rho += (np.einsum("pi,ij,pj->p", up, DS, up.conj()) + np.einsum("pi,ij,pj->p", dn, DS, dn.conj())).real
+            rho += (np.einsum("pi,ij,pj->p", up, DS, up.conj(), optimize=True) + np.einsum("pi,ij,pj->p", dn, DS, dn.conj(), optimize=True)).real
         out[i0:i0 + len(Q)] = rho
         del Dab
     return out

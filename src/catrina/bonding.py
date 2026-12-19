@@ -68,7 +68,7 @@ def occupied_orbitals_4c(mol, ctx, args):
     # normalize in the 4c metric (the picture change keeps the norm to round-off)
     from catrina.electronic_state import overlap4
     S4 = overlap4(mol)
-    nrm = np.real(np.einsum("pk,pq,qk->k", C4.conj(), S4, C4))
+    nrm = np.real(np.einsum("pk,pq,qk->k", C4.conj(), S4, C4, optimize=True))
     return C4 / np.sqrt(nrm), np.asarray(occ, float), e
 
 
@@ -114,9 +114,9 @@ class Fields:
     def rho_grad_G(self, P):
         v = orbital_values(self.mol, self.C4, P, deriv=1)
         n = self.occ
-        rho = np.einsum("prk,prk,k->p", v[0].conj(), v[0], n).real
-        grad = np.stack([2 * np.einsum("prk,prk,k->p", v[0].conj(), v[1 + j], n).real for j in range(3)], axis=1)
-        G = 0.5 * sum(np.einsum("prk,prk,k->p", v[1 + j].conj(), v[1 + j], n).real for j in range(3))
+        rho = np.einsum("prk,prk,k->p", v[0].conj(), v[0], n, optimize=True).real
+        grad = np.stack([2 * np.einsum("prk,prk,k->p", v[0].conj(), v[1 + j], n, optimize=True).real for j in range(3)], axis=1)
+        G = 0.5 * sum(np.einsum("prk,prk,k->p", v[1 + j].conj(), v[1 + j], n, optimize=True).real for j in range(3))
         return rho, grad, G
 
     def hessian(self, P, h=1e-4):
@@ -193,8 +193,8 @@ def bcp_descriptors(F, x, eigen):
     l1, l2, l3 = (float(v) for v in eigen)
     # large and small components separately
     v = orbital_values(F.mol, F.C4, x[None])[0, 0]                     # (4, k)
-    rl = float(np.einsum("rk,rk,k->", v[:2].conj(), v[:2], F.occ).real)
-    rs = float(np.einsum("rk,rk,k->", v[2:].conj(), v[2:], F.occ).real)
+    rl = float(np.einsum("rk,rk,k->", v[:2].conj(), v[:2], F.occ, optimize=True).real)
+    rs = float(np.einsum("rk,rk,k->", v[2:].conj(), v[2:], F.occ, optimize=True).real)
     return {"rho": rho, "laplacian": lap, "lambda1": l1, "lambda2": l2, "lambda3": l3,
             "ellipticity": (l1 / l2 - 1.0) if l2 != 0 else None, "lambda1_over_lambda3": abs(l1) / l3 if l3 else None,
             "G": G, "K": G - lap / 4, "V": V, "H": H, "abs_V_over_G": abs(V) / G if G else None,
@@ -305,9 +305,9 @@ def homonuclear_partition(mol, C4, occ, RA, RB, block=4096, **grid):
         w = Wp[i0:i0 + block]
         vp = orbital_values(mol, C4, x)[0]                                # half B (eta > 0)
         vm = orbital_values(mol, C4, 2 * c[None, :] - x)[0]               # its image in half A
-        SB += np.einsum("p,prk,prl->kl", w, vp.conj(), vp)
-        SA += np.einsum("p,prk,prl->kl", w, vm.conj(), vm)
-        PI += np.einsum("p,prk,r,prl->kl", w, vp.conj(), beta, vm) + np.einsum("p,prk,r,prl->kl", w, vm.conj(), beta, vp)
+        SB += np.einsum("p,prk,prl->kl", w, vp.conj(), vp, optimize=True)
+        SA += np.einsum("p,prk,prl->kl", w, vm.conj(), vm, optimize=True)
+        PI += np.einsum("p,prk,r,prl->kl", w, vp.conj(), beta, vm, optimize=True) + np.einsum("p,prk,r,prl->kl", w, vm.conj(), beta, vp, optimize=True)
     return {"S_A": SA, "S_B": SB, "inversion": 0.5 * (PI + PI.conj().T), "grid_points": int(2 * len(Pp))}
 
 
@@ -316,7 +316,7 @@ def partition_indices(SA, SB, occ):
     Wn = np.outer(nk, nk)
     NA, NB = float(np.real(np.sum(np.diag(SA) * occ))), float(np.real(np.sum(np.diag(SB) * occ)))
     LIA = float(np.sum(Wn * np.abs(SA) ** 2)); LIB = float(np.sum(Wn * np.abs(SB) ** 2))
-    DIk = 2 * np.real(np.einsum("kl,kl,lk->k", Wn, SA, SB))
+    DIk = 2 * np.real(np.einsum("kl,kl,lk->k", Wn, SA, SB, optimize=True))
     return {"N_A": NA, "N_B": NB, "N_total_grid": NA + NB, "LI_A": LIA, "LI_B": LIB, "DI": float(np.sum(DIk)),
             "DI_per_orbital": DIk}
 
@@ -417,7 +417,7 @@ def natural_orbitals_4c(mol, ctx, args):
         X, R = W
         C4 = np.vstack([R @ Cso, X @ R @ Cso])
     S4 = overlap4(mol)
-    nrm = np.real(np.einsum("pk,pq,qk->k", C4.conj(), S4, C4))
+    nrm = np.real(np.einsum("pk,pq,qk->k", C4.conj(), S4, C4, optimize=True))
     return C4 / np.sqrt(nrm), occ, np.full(len(occ), np.nan), nos.get("method", "correlated")
 
 
@@ -448,7 +448,7 @@ def analyse_dimer(mol, ctx, args, i=0, j=1, maps=True, outstem=None, log=None, e
         U, parity = symmetry_adapt(occ, raw["inversion"])
         C4 = C4 @ U
         if eps is not None and not np.all(np.isnan(np.asarray(eps, float))):
-            eps = np.real(np.einsum("kl,k,kl->l", U.conj(), np.asarray(eps, complex), U))   # <e> of the new orbitals
+            eps = np.real(np.einsum("kl,k,kl->l", U.conj(), np.asarray(eps, complex), U, optimize=True))   # <e> of the new orbitals
         SA, SB = U.conj().T @ raw["S_A"] @ U, U.conj().T @ raw["S_B"] @ U
         part = partition_indices(SA, SB, occ)
         part["grid_points"] = raw["grid_points"]

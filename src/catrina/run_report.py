@@ -710,8 +710,8 @@ def scf_report(rep: Report, args, mol, m, result=None, out=None, history=None, s
             com = masses @ mol.atom_coords() / masses.sum()
             with mol.with_common_orig(com):
                 r = mol.intor("int1e_r")
-            el = -np.einsum("xij,ji->x", r, Pa + Pb)
-            nu = np.einsum("i,ix->x", mol.atom_charges(), mol.atom_coords() - com)
+            el = -np.einsum("xij,ji->x", r, Pa + Pb, optimize=True)
+            nu = np.einsum("i,ix->x", mol.atom_charges(), mol.atom_coords() - com, optimize=True)
             tot = el + nu
             rep.title("DIPOLE MOMENT")
             rep.kv("Choice of origin", "centre of mass", 24)

@@ -73,7 +73,7 @@ def polarizability_response(scf_obj, result):
     from catrina.tddft import LinearResponse
     lr = LinearResponse(scf_obj, result, singlet=True, tda=False)
     A, B = lr.matrices()
-    mu = np.einsum("xpq,pi,qa->xia", scf_obj.mol.intor("int1e_r"), lr.Co, lr.Cv).reshape(3, -1)
+    mu = np.einsum("xpq,pi,qa->xia", scf_obj.mol.intor("int1e_r"), lr.Co, lr.Cv, optimize=True).reshape(3, -1)
     U = np.linalg.solve(A + B, mu.T)
     return 4.0 * mu @ U
 

@@ -212,8 +212,8 @@ def amfi_atom(mol_atom, P, alpha):
     z = np.zeros((3, n, n), complex)
     for k in range(3):
         gk = 1j * pref * g[k]
-        z[k] = (np.einsum("pqrs,sr->pq", gk, P) - 1.5 * np.einsum("prsq,rs->pq", gk, P)
-                - 1.5 * np.einsum("sqpr,rs->pq", gk, P))
+        z[k] = (np.einsum("pqrs,sr->pq", gk, P, optimize=True) - 1.5 * np.einsum("prsq,rs->pq", gk, P, optimize=True)
+                - 1.5 * np.einsum("sqpr,rs->pq", gk, P, optimize=True))
     return z
 
 

@@ -104,7 +104,7 @@ def ic_caspt2(h, eri, ncore, ncas, nelecas, ecore=0.0, root=0, nroots=1, ortho_t
     gam = np.zeros((nmo, nmo), complex)
     gam[:ncore, :ncore] = np.eye(ncore)
     gam[act, act] = g1a
-    F = h + np.einsum("pqrs,sr->pq", eri, gam) - np.einsum("psrq,sr->pq", eri, gam)
+    F = h + np.einsum("pqrs,sr->pq", eri, gam, optimize=True) - np.einsum("psrq,sr->pq", eri, gam, optimize=True)
     E0F = float(np.real(np.einsum("pq,qp", F, gam)))
     # determinant space of at most two inactive holes and two virtual particles
     spaces = [(ncore, max(0, ncore - 2), ncore), (ncas, max(0, nel - 2), nel)] + ([(nvir, nel, nel)] if nvir else [])

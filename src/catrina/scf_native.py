@@ -269,8 +269,8 @@ def zora_dm4(mol, C_occ_so, occ, X):
     SS = scipy.linalg.block_diag(t, t) * (0.5 / c ** 2)
     C = np.asarray(C_occ_so, complex)
     CS = X @ C
-    nl = np.real(np.einsum("pk,pq,qk->k", C.conj(), S2, C))
-    ns = np.real(np.einsum("pk,pq,qk->k", CS.conj(), SS, CS))
+    nl = np.real(np.einsum("pk,pq,qk->k", C.conj(), S2, C, optimize=True))
+    ns = np.real(np.einsum("pk,pq,qk->k", CS.conj(), SS, CS, optimize=True))
     W = np.vstack([C, CS]) * (np.asarray(occ, float) / (nl + ns)) ** 0.5
     D4 = W @ W.conj().T
     return 0.5 * (D4 + D4.conj().T), {"small_component_weight": (ns / (nl + ns)).tolist()}
@@ -296,6 +296,27 @@ def occupied_spin_orbitals(kind, mo_coeff, mo_occ, n):
 
 
 # ------------------------------------------------------------------------------------------------ J/K
+def _atomic_guess(mol):
+    """Initial density. CATRINA_SCF_GUESS = minao (default: superposition of atomic minimal-basis densities
+    projected on the basis, Almlof) | sap (superposition of atomic potentials, Lehtola, J. Chem. Theory Comput.
+    15, 1593 (2019): the core Hamiltonian plus fitted atomic potentials is diagonalized; usually the best guess
+    for heavy elements and transition metals) | huckel (parameter-free extended Huckel, Lehtola) | atom
+    (spherically averaged atomic HF densities)."""
+    import os
+    from pyscf.scf import hf
+    g = os.environ.get("CATRINA_SCF_GUESS", "minao").strip().lower() or "minao"
+    try:
+        if g == "sap":
+            return hf.init_guess_by_sap(mol, "sapgrasplarge")
+        if g == "huckel":
+            return hf.init_guess_by_huckel(mol)
+        if g == "atom":
+            return hf.init_guess_by_atom(mol)
+    except Exception:
+        pass                                              # an element without SAP/Huckel data: minimal-basis guess
+    return hf.init_guess_by_minao(mol)
+
+
 class TwoElectron:
     """Coulomb and exchange builds: exact (direct libcint), Cholesky ('cd') or density fitting ('df')."""
 
@@ -686,7 +707,7 @@ class NativeSCF:
     def _guess(self, s):
         from pyscf.scf import hf
         mol = self.mol
-        d = hf.init_guess_by_minao(mol) if mol.natm else None
+        d = _atomic_guess(mol) if mol.natm else None
         if self.kind == "r":
             return d
         if self.kind == "u":

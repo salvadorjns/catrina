@@ -103,14 +103,14 @@ def electrostatic_potential(mol, P, dm=None, dm4=None, c=None, block=256, electr
         Q = P[i0:i0 + block]
         G = mol.intor("int1e_grids", grids=Q)                      # (g, n, n)
         if dm4 is None:
-            V[i0:i0 + len(Q)] -= np.einsum("gij,ji->g", G, np.asarray(dm)).real
+            V[i0:i0 + len(Q)] -= np.einsum("gij,ji->g", G, np.asarray(dm), optimize=True).real
             continue
         D = np.asarray(dm4)
         dll, dss = D[:2 * n, :2 * n], D[2 * n:, 2 * n:]
-        el = np.einsum("gij,ji->g", G, dll[:n, :n] + dll[n:, n:])
+        el = np.einsum("gij,ji->g", G, dll[:n, :n] + dll[n:, n:], optimize=True)
         Gs = mol.intor("int1e_grids_spvsp", grids=Q)               # (4, g, n, n)
         W = _sigma_dot_grids(Gs)
-        el = el + np.einsum("gij,ji->g", W, dss) / (4.0 * c * c)
+        el = el + np.einsum("gij,ji->g", W, dss, optimize=True) / (4.0 * c * c)
         V[i0:i0 + len(Q)] -= el.real
     return V
 

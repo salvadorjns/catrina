@@ -24,6 +24,16 @@ import numpy as np
 from catrina.scf_native import _DIIS
 
 
+def _visscher_ssss(mol, dm, S, n2c):
+    """Classical Coulomb energy of the atomic small-component Mulliken charges (PySCF's form of Visscher's
+    correction: the model charges here come from the molecule, not from atomic calculations)."""
+    from pyscf import gto
+    q = []
+    for p0, p1 in mol.aoslice_2c_by_atom()[:, 2:] + n2c:
+        q.append(float(np.einsum("ij,ji->", S[n2c:, p0:p1], dm[p0:p1, n2c:]).real))
+    return float(gto.classical_coulomb_energy(mol, np.array(q)))
+
+
 class DiracSCF:
     def __init__(self, mol, xc=None, conv=1e-10, conv_grad=1e-7, max_iter=100, with_ssss=True, grid_level=3,
                  level_shift=None, nuclear_model=None, interaction="coulomb", two_electron="exact", cd_tau=1e-9,
@@ -40,7 +50,7 @@ class DiracSCF:
             import tempfile
             from catrina import integrals_lowrank as _lr
             from catrina.integral_store import IntegralStore
-            V, info = _lr.spinor_cholesky(mol, cd_tau, small=with_ssss)
+            V, info = _lr.spinor_cholesky(mol, cd_tau, small=(with_ssss is True or with_ssss == 'full'))
             path = store_path or os.path.join(tempfile.mkdtemp(prefix="catrina_cd_"), "dirac_cholesky.h5")
             IntegralStore.create(path, mol, V, "spinor4c", info).close()
             del V
@@ -54,7 +64,13 @@ class DiracSCF:
         self.conv, self.conv_grad, self.max_iter = conv, conv_grad, max_iter
         # optional virtual level shift (applied while the gradient is above 1e-4)
         self.level_shift = 0.0 if level_shift is None else float(level_shift)
-        self.with_ssss = with_ssss
+        # (SS|SS) integrals: True = all of them; "visscher" = omitted with Visscher's point-charge energy
+        # correction; False/"none" = omitted (SSLL level). The (SS|SS) class is ~70 % of a Dirac-Coulomb build.
+        mode = {True: "full", False: "none"}.get(with_ssss, str(with_ssss).lower())
+        if mode not in ("full", "visscher", "none"):
+            raise ValueError("with_ssss: True, False, 'visscher' or 'none'")
+        self.with_ssss = mode == "full"
+        self.ssss_approx = mode
         self.log = log or (lambda s: None)
         self.ax = 1.0
         if xc:
@@ -245,4 +261,11 @@ class DiracSCF:
         self.mo_energy, self.mo_coeff, self.dm = e, C, dm
         self.n_negative_energy = n_neg
         self.energy_terms = {"one_electron": e1, "coulomb": ej, "exchange": ek, "xc": exc, "nuclear_repulsion": enuc}
+        if not self.with_ssss and self.ssss_approx == "visscher":
+            # Visscher's correction for the omitted (SS|SS) class (Theor. Chem. Acc. 98, 68 (1997)): the
+            # small-component charge of every atom (Mulliken, as PySCF) interacting classically
+            ev = _visscher_ssss(mol, dm, S, n2c)
+            self.energy_terms["ssss_visscher"] = ev
+            etot = etot + ev
+            self.e_tot = etot
         return etot

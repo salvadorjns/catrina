@@ -103,7 +103,7 @@ class FrozenDensityEmbedding:
             e_nad, v_nad = self.nonadditive(rhoA)
             wv = self.w * v_nad
             wv[0] *= 0.5
-            aow = np.einsum("xgi,xg->gi", self.aoA1[:4], wv)
+            aow = np.einsum("xgi,xg->gi", self.aoA1[:4], wv, optimize=True)
             Vnad = self.aoA.T @ aow
             Vnad = Vnad + Vnad.T
         else:

@@ -149,7 +149,7 @@ def dipole_moment(mol, st):
     r = mol.intor("int1e_r")                                    # (3, n, n)
     D = st.dm4
     DL = D[:n, :n] + D[n:2 * n, n:2 * n]
-    el = np.einsum("xij,ji->x", r, DL).real
+    el = np.einsum("xij,ji->x", r, DL, optimize=True).real
     DS = D[2 * n:, 2 * n:]
     if np.abs(DS).max() > 0:
         from pyscf import lib

@@ -52,14 +52,14 @@ class PerturbedNucleus:
                 if spinor:
                     r = mol.intor("int1e_r_spinor")
                     sr = mol.intor("int1e_sprsp_spinor")
-                    V = V + np.einsum("k,kij->ij", self.field, r)
-                    W = W + np.einsum("k,kij->ij", self.field, sr)
+                    V = V + np.einsum("k,kij->ij", self.field, r, optimize=True)
+                    W = W + np.einsum("k,kij->ij", self.field, sr, optimize=True)
                 else:
                     n = mol.nao_nr()
                     r = mol.intor("int1e_r")
                     sr = mol.intor("int1e_sprsp").reshape(3, 4, n, n)       # r_k with [x, y, z, 0] components
-                    V = V + np.einsum("k,kij->ij", self.field, r)
-                    W = W + np.einsum("k,kcij->cij", self.field, sr)
+                    V = V + np.einsum("k,kij->ij", self.field, r, optimize=True)
+                    W = W + np.einsum("k,kcij->cij", self.field, sr, optimize=True)
         for q, R in self.charges:
             with mol.with_rinv_origin(R):
                 if spinor:

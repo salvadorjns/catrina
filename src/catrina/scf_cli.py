@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -418,7 +419,7 @@ def _magnetic(args, mol, ctx, log):
         log(f"NICS plane: {npts} x {npts} points, {2 * args.nics_size:g} A wide, {args.nics_height:g} A from the plane")
         sig = nmr.shielding(s, r, points=list(P))
         iso = (-np.einsum("pii->p", sig) / 3).reshape(S_.shape)
-        zz = (-np.einsum("i,pij,j->p", n, sig, n)).reshape(S_.shape)
+        zz = (-np.einsum("i,pij,j->p", n, sig, n, optimize=True)).reshape(S_.shape)
         pm = {"definition": f"NICS (induced magnetic field for B along the normal), {args.nics_height:g} A",
               "spec": args.nics_plane, "origin_bohr": o.tolist(), "u": e1.tolist(), "v": e2.tolist(),
               "normal": n.tolist(), "x_bohr": g.tolist(), "y_bohr": g.tolist(),
@@ -926,6 +927,17 @@ def build_parser():
                    help='two-electron integrals: exact four-index (in memory when they fit, else direct), cd = Cholesky '
                         'decomposition (--cd-tau), df = density fitting (--auxbasis), sgx = density-fitted Coulomb + '
                         'seminumerical exchange (COSX; scalar and two-component; for large molecules)')
+    p.add_argument("--ssss", default="full", choices=["full", "visscher", "none"],
+                   help="dhf/dks: (SS|SS) two-electron integrals. full (default) = all; visscher = omitted, with "
+                        "Visscher's small-component point-charge energy correction (Theor. Chem. Acc. 98, 68 (1997)); "
+                        "none = omitted. Omitting them saves most of the Dirac-Coulomb cost; errors are uHartree in "
+                        "valence properties and larger in core energies: check against full for your system")
+    p.add_argument("--estimate", action="store_true",
+                   help="print the memory and rough cost of every stage (and the algorithm chosen) and stop")
+    p.add_argument("--guess", default=None, choices=["minao", "sap", "huckel", "atom"],
+                   help='initial density (default minao): sap = superposition of atomic potentials (Lehtola 2019; often '
+                        'best for heavy elements), huckel = parameter-free extended Hueckel, atom = atomic HF densities. '
+                        'Different guesses can converge to different SCF solutions of open shells: compare energies')
     p.add_argument("--cd-tau", type=float, default=1e-8,
                    help='Cholesky threshold of --eri cd (largest neglected diagonal integral)')
     p.add_argument("--auxbasis", default="weigend",
@@ -1245,8 +1257,25 @@ def _run_with_report(args, p, argv):
 
 def _run(args, p, ctx):
     log = ctx["log"]
+    if getattr(args, "guess", None):
+        os.environ["CATRINA_SCF_GUESS"] = args.guess          # read by scf_native._atomic_guess (every SCF of the run)
     m, mol, bprov, nuc = build(args)
     ctx["m"], ctx["mol"] = m, mol
+    try:
+        from catrina import estimator
+        fc = str(getattr(args, "frozen_core", "0") or "0")
+        rows = estimator.estimate(mol, args.method, args.hamiltonian, args.eri,
+                                  [c for c in (args.correlation or "").split(",") if c],
+                                  int(fc) if fc.isdigit() else 0, getattr(args, "fno", 0.0))
+        log(estimator.report(rows))
+        ctx["estimate"] = rows
+    except Exception as exc:                                   # the estimate never stops a calculation
+        rows = None
+        if getattr(args, "estimate", False):
+            raise
+    if getattr(args, "estimate", False):
+        log("--estimate: nothing computed")
+        return 0
     t0 = time.perf_counter()
     nmodel = None
     pert = None
@@ -1302,7 +1331,8 @@ def _run(args, p, ctx):
     if args.method in ("dhf", "dks"):
         from catrina.scf_dirac import DiracSCF
         d = DiracSCF(mol, xc=args.xc if args.method == "dks" else None, conv=args.conv, max_iter=args.max_iter,
-                     grid_level=args.grid_level, log=log, interaction=args.interaction, nuclear_model=nmodel)
+                     grid_level=args.grid_level, log=log, interaction=args.interaction, nuclear_model=nmodel,
+                     with_ssss={"full": True}.get(getattr(args, "ssss", "full"), getattr(args, "ssss", "full")))
         e = d.kernel(dm0=_guess(args, mol, log))
         ctx["dirac"] = d
         out = {"method": args.method, "hamiltonian": "Dirac-Coulomb (4c)", "xc": args.xc, "converged": d.converged,

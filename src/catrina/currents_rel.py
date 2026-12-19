@@ -48,14 +48,14 @@ def london_derivative_ri(mol, h):
     S = mol.intor_symmetric("int1e_ovlp")
     Si = np.linalg.pinv(S, rcond=1e-12)
     R = mol.intor_symmetric("int1e_r")
-    rh = np.einsum("lij,jk->lik", R, Si @ h)
-    hr = np.einsum("ij,ljk->lik", h @ Si, R)
+    rh = np.einsum("lij,jk->lik", R, Si @ h, optimize=True)
+    hr = np.einsum("ij,ljk->lik", h @ Si, R, optimize=True)
     cen = _ao_centres(mol)
     out = np.zeros((3,) + h.shape)
     for k in range(3):
         e = np.zeros(3); e[k] = 1.0
         a = np.cross(e, cen)
-        out[k] = 0.5 * (np.einsum("ml,lmn->mn", a, rh) - np.einsum("nl,lmn->mn", a, hr))
+        out[k] = 0.5 * (np.einsum("ml,lmn->mn", a, rh, optimize=True) - np.einsum("nl,lmn->mn", a, hr, optimize=True))
     return out
 
 
@@ -106,7 +106,7 @@ def relativistic_h10(mol, hamiltonian, nuclear_model=None, augmented=True):
     else:
         hnr = base.intor_symmetric("int1e_kin") + model.matrices()[0]
     d = london_derivative_ri(base, hrel - hnr)[:, :nprim, :nprim]
-    return exact_nr + np.einsum("pm,kpq,qn->kmn", P, d, P)
+    return exact_nr + np.einsum("pm,kpq,qn->kmn", P, d, P, optimize=True)
 
 
 class ScalarRelativisticCurrentDensity(CU.CurrentDensity):

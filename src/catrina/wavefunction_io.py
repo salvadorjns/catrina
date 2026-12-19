@@ -1473,8 +1473,8 @@ def spherical(wf: Wavefunction):
     for c, o in zip(wf.C, wf.occ):
         cs = X @ c
         o = np.asarray(o)
-        num = float(np.sum(o * np.einsum("ik,ij,jk->k", cs, S_ss, cs)))
-        den = float(np.sum(o * np.einsum("ik,ij,jk->k", c, S_cc, c)))
+        num = float(np.sum(o * np.einsum("ik,ij,jk->k", cs, S_ss, cs, optimize=True)))
+        den = float(np.sum(o * np.einsum("ik,ij,jk->k", c, S_cc, c, optimize=True)))
         kept.append(num / den if den else 1.0)
         # orthonormalize: occupied first (symmetric), then the rest
         occ_idx = np.where(o > 1e-10)[0]

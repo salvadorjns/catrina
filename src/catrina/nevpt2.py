@@ -77,7 +77,7 @@ def sc_nevpt2(h, eri, ncore, ncas, nelecas, ecore=0.0, labels=None, nroots=1, ro
     gam = np.zeros((nmo, nmo), complex)
     gam[:ncore, :ncore] = np.eye(ncore)
     gam[act, act] = g1a
-    F = h + np.einsum("pqrs,sr->pq", eri, gam) - np.einsum("psrq,sr->pq", eri, gam)
+    F = h + np.einsum("pqrs,sr->pq", eri, gam, optimize=True) - np.einsum("psrq,sr->pq", eri, gam, optimize=True)
     R = np.eye(nmo, dtype=complex)
     ec, uc = np.linalg.eigh(0.5 * (F[:ncore, :ncore] + F[:ncore, :ncore].conj().T)) if ncore else (np.zeros(0), np.zeros((0, 0)))
     ev, uv = np.linalg.eigh(0.5 * (F[ncore + ncas:, ncore + ncas:] + F[ncore + ncas:, ncore + ncas:].conj().T)) if nvir else (np.zeros(0), np.zeros((0, 0)))
@@ -138,7 +138,7 @@ def sc_nevpt2(h, eri, ncore, ncas, nelecas, ecore=0.0, labels=None, nroots=1, ro
         incas[i] = not holes and not parts
     V[incas] = 0.0
     # Dyall Hamiltonian in the same determinant space
-    Fd = h + np.einsum("pqrs,sr->pq", eri, gam) - np.einsum("psrq,sr->pq", eri, gam)
+    Fd = h + np.einsum("pqrs,sr->pq", eri, gam, optimize=True) - np.einsum("psrq,sr->pq", eri, gam, optimize=True)
     eps = np.real(np.diag(Fd))
     hD = np.zeros_like(h)
     hD[:ncore, :ncore] = np.diag(eps[:ncore])

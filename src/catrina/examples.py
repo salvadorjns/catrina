@@ -378,6 +378,29 @@ EXAMPLES = [
       "(ghf) and four-component (dhf) references.",
       "The JSON block correlation holds E(reference), E(corr), the (T) part and the T1 diagnostic.",
       (("h2o_rhf_scf.json", "correlation: method, energies, T1 diagnostic"),)),
+    E("fno-ccsd", "rel", "CCSD(T) with frozen natural orbitals and a memory estimate", "catrina-scf",
+      ("h2o.xyz", "--basis", "cc-pVTZ", "--method", "rhf", "--correlation", "ccsd(t)", "--frozen-core", "auto",
+       "--fno", "1e-5", "--estimate"), ("h2o.xyz",),
+      "--estimate prints the memory and a lower-bound time of every stage (SCF, CCSD, (T), densities) with the "
+      "algorithm CATRINA will use, and stops; drop it to run. --fno keeps the MP2 natural virtual orbitals with "
+      "occupation above 1e-5 (frozen natural orbitals, Taube & Bartlett) and adds the MP2 energy of the "
+      "discarded ones back, which cuts the CCSD(T) cost several times at a sub-mEh price.",
+      "The estimate is printed to the log; compare the fno run with a full one on a small case before trusting a "
+      "threshold.", (("h2o_rhf.log", "Memory and cost estimate block"),)),
+    E("virtual-cutoff", "rel", "MP2 with high-lying virtual spinors dropped and an SAP guess", "catrina-scf",
+      ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "ghf", "--hamiltonian", "x2c1e", "--correlation", "mp2",
+       "--virtual-cutoff", "50", "--guess", "sap"), ("h2o.xyz",),
+      "Virtual orbitals above 50 Eh (core-correlating functions of the basis) are left out of the correlation "
+      "treatment; the SCF starts from the superposition-of-atomic-potentials guess (Lehtola 2019).",
+      "Different guesses can lead an open shell to different SCF solutions: compare their energies.",
+      (("h2o_ghf_scf.json", "correlation"),)),
+    E("dhf-visscher", "rel", "Dirac-Hartree-Fock without (SS|SS) integrals, Visscher correction", "catrina-scf",
+      ("auh.xyz", "--basis", "dyall-v2z", "--method", "dhf", "--ssss", "visscher"), ("auh.xyz",),
+      "The (SS|SS) class of two-electron integrals is left out of the SCF (most of the cost of a Dirac-Coulomb "
+      "Fock build) and its energy is replaced by the classical repulsion of the atomic small-component charges "
+      "(Visscher, Theor. Chem. Acc. 98, 68 (1997)).",
+      "energy_terms.ssss_visscher holds the correction; check against --ssss full before relying on it for "
+      "core properties.", (("auh_dhf_scf.json", "energy_terms.ssss_visscher"),)),
     E("nevpt2", "rel", "CASSCF(4,4) and NEVPT2 of water", "catrina-scf",
       ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--correlation", "nevpt2", "--cas", "4,4"), ("h2o.xyz",),
       "Strongly-contracted NEVPT2 on a CASSCF(4 electrons, 4 orbitals) reference: static correlation in the "

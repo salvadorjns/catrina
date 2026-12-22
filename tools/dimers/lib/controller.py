@@ -444,6 +444,70 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             return
         CP.write_level_job(self.root, self.cfg, self.settings, sysd, rec["point"], rec["basis"], lev[0])
 
+    def redo_references(self, regex=""):
+        """Systems whose reference is the starting value (every optimization level failed): the optimization runs
+        again (with the large-memory queue of settings.json), and their points made from the starting geometry
+        are taken out of the campaign: jobs in LSF are killed, folders and archives move to superseded/ (kept,
+        not deleted). When the new reference is ready, the points are made again from it."""
+        n = 0
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        for name in [s["name"] for s in SY.systems()]:
+            if regex and not re.search(regex, name):
+                continue
+            opt_id = "%s/%s-opt/optimization" % (name, name)
+            od = self.jdir(opt_id)
+            rp = os.path.join(od, "reference.json")
+            ref = (self.db["points"].get(name) or {}).get("reference") or \
+                (json.load(open(rp)) if os.path.exists(rp) else None)
+            if not ref or not ref.get("fallback"):
+                continue
+            og = self.db["groups"].get("%s/%s-opt" % (name, name))
+            if not os.path.isdir(od) and og and og.get("archive") and os.path.exists(os.path.join(self.root, og["archive"])):
+                # the optimization folder was compressed with its point: bring it back (the archive stays a copy)
+                subprocess.check_call(["tar", "-xJf", os.path.join(self.root, og["archive"]), "-C",
+                                       os.path.join(self.root, name)])
+            if not os.path.isdir(od) or opt_id not in self.db["jobs"]:
+                print("%s: the optimization folder is not here: skipped" % name)
+                continue
+            sup = os.path.join(self.root, "superseded", "%s-start-geometry-%s" % (name, stamp))
+            os.makedirs(sup, exist_ok=True)
+            kill = []
+            gone = [j for j, r in self.db["jobs"].items() if r["system"] == name and r["kind"] != "opt"]
+            for jid in gone:
+                r = self.db["jobs"].pop(jid)
+                if r["state"] == "queued" and r.get("lsf"):
+                    kill.append(str(r["lsf"]))
+            if kill:
+                subprocess.call(["bkill"] + kill, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for g in [g for g in self.db["groups"] if g.startswith(name + "/")]:
+                gr = self.db["groups"].pop(g)
+                if gr.get("archive") and os.path.exists(os.path.join(self.root, gr["archive"])):
+                    shutil.move(os.path.join(self.root, gr["archive"]), sup)
+            for e in sorted(os.listdir(os.path.join(self.root, name))):
+                if e != "%s-opt" % name:
+                    shutil.move(os.path.join(self.root, name, e), sup)
+            optp = os.path.join(self.root, name, "%s-opt" % name)
+            for e in sorted(os.listdir(optp)):
+                if e != "optimization":
+                    shutil.move(os.path.join(optp, e), sup)
+            for f in ("reference.json", "levels.json"):
+                if os.path.exists(os.path.join(od, f)):
+                    shutil.move(os.path.join(od, f), os.path.join(od, f.replace(".json", ".fallback-%s.json" % stamp)))
+            for f in os.listdir(od):
+                if f.startswith((".tries_", ".fail_", ".done_")) or f == "status.json":
+                    os.remove(os.path.join(od, f))
+            self.db["points"].pop(name, None)
+            rec = self.db["jobs"][opt_id]
+            rec.update(state="waiting", submits=0, refused=0, lsf=None)
+            rec["reasons"].append("%s: optimization run again (its reference was the starting value)" % stamp)
+            self.regenerate(opt_id, rec)
+            self.say("%s: reference optimization sent again; %d point jobs (%d of them in LSF, killed) moved to %s" % (
+                name, len(gone), len(kill), os.path.relpath(sup, self.root)))
+            n += 1
+        self.save()
+        print("%d systems: their reference optimization runs again" % n)
+        return n
+
     def reset_failed_steps(self, jid, rec):
         d = self.jdir(jid)
         _, steps = CP.job_state(d, self.cfg["max_tries_step"])
@@ -585,6 +649,9 @@ def main(argv):
         return 0
     if argv[1] == "upgrade":
         Ctl(argv[2]).upgrade(argv[3] if len(argv) > 3 else "?")
+        return 0
+    if argv[1] == "redo-references":
+        Ctl(argv[2]).redo_references(argv[3] if len(argv) > 3 else "")
         return 0
     print(__doc__)
     return 1

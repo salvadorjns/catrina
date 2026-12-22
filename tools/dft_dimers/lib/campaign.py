@@ -139,6 +139,9 @@ export CATRINA_NPROCS={cores} OMP_NUM_THREADS={cores} PYTHONUNBUFFERED=1
 export CATRINA_SCRATCH="${{SLURM_TMPDIR:-$PWD}}"      # node-local disk when Slurm gives one (removed at the end)
 MEM={mem_cat}GB
 export CATRINA_MEMORY=$MEM CATRINA_DFT_MEM_TOP={top}
+# caches go to the job folder's file system, never to the home directory (whose quota can be full)
+export MPLCONFIGDIR="$PWD/.cache/mpl" XDG_CACHE_HOME="$PWD/.cache" NUMBA_CACHE_DIR="$PWD/.cache/numba"
+mkdir -p "$MPLCONFIGDIR"
 NP={cores}
 PY={py}
 MAXTRY={max_tries}

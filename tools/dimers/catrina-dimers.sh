@@ -7,6 +7,7 @@
 # Laplacian, ELF, H, ..., induced-current planes, and the wave-function files (WFX/Molden; for 4c the folder of the
 # Anderson script).
 #
+#   ./catrina-dimers.sh redo-references [REGEX]   optimize again the systems left with the starting geometry
 #   ./catrina-dimers.sh start          start (or continue): at most 16 jobs in q_residual, checked every 10 min
 #   ./catrina-dimers.sh status         summary now (REPORT.txt; INVENTORY.csv has every job)
 #   ./catrina-dimers.sh watch          live view (Ctrl+C leaves it; the campaign goes on)
@@ -76,6 +77,7 @@ detect_mem() {   # the most memory a job of the queue can ask for: queue MEMLIMI
 }
 
 setup() {
+    [ -n "${MAX_ACTIVE:-}" ] && MAX_ACTIVE_SET=1
     QUEUE=${QUEUE:-q_residual}; CORES=${CORES:-8}; MAX_ACTIVE=${MAX_ACTIVE:-16}; POLL=${POLL:-600}
     CH=$(find_catrina) || { echo "CATRINA-cluster not found. Give it:  CATRINA_HOME=/path/to/catrina-cluster ./catrina-dimers.sh"; exit 1; }
     command -v bsub > /dev/null || { echo "bsub not found: this runs on a login node of Miztli (LSF)"; exit 1; }
@@ -84,6 +86,9 @@ setup() {
         printf '#!/bin/bash\n. "%s/catrina-modules.sh" > /dev/null 2>&1\nexec "%s/venv/bin/python" "$@"\n' "$CH" "$CH" > "$ST/py"
         chmod +x "$ST/py"; PY="$ST/py"
     else PY=$(command -v python3); fi
+    if [ -f "$ST/config.json" ] && [ -z "${MAX_ACTIVE_SET:-}" ]; then        # keep the limit chosen before
+        MAX_ACTIVE=$("$PY" -c "import json,sys; print(json.load(open(sys.argv[1])).get('max_active', $MAX_ACTIVE))" "$ST/config.json")
+    fi
     if [ -f "$ST/config.json" ] && [ -z "${MEM_MB:-}" ]; then
         MEM_MB=$("$PY" -c "import json,sys; print(json.load(open(sys.argv[1]))['mem_mb'])" "$ST/config.json")
         MEMSRC="as before (state/config.json)"
@@ -209,6 +214,20 @@ upgrade)
     setup
     . "$ST/env.sh"
     "$PY" "$LIB/controller.py" upgrade "$ROOT" "$(cat "$ROOT/BUILD")"
+    install_clock
+    start_daemon ;;
+redo-references)
+    # systems whose reference is the starting value: optimize again (large-memory queue of settings.json) and
+    # make their points again from the new reference (old point folders -> superseded/, kept)
+    [ -f "$ST/jobs.json" ] || { echo "no campaign here yet"; exit 1; }
+    setup
+    if [ -f "$ST/controller.pid" ]; then
+        read -r h p < "$ST/controller.pid"
+        [ "$h" = "$(hostname)" ] && kill "$p" 2>/dev/null && sleep 2
+        rm -f "$ST/controller.pid" "$ST/heartbeat"
+    fi
+    "$PY" "$LIB/controller.py" redo-references "$ROOT" "${2:-}"
+    rm -f "$ST/STOPPED"
     install_clock
     start_daemon ;;
 stop)

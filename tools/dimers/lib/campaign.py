@@ -33,6 +33,8 @@ DEFAULTS = {
     # reference optimization: 4c Dirac-Coulomb CCSD(T), first contracted QZ, then QZ with a virtual cutoff, then TZ
     "opt_levels": [["ano-rcc-vqzp", 0], ["ano-rcc-vqzp", "vc"], ["ano-rcc-vtzp", 0], ["ano-rcc-vtzp", "vc"]],
     "virtual_cutoff": 20.0,         # Eh: spinor correlation drops virtuals above this (2c, 4c; 0 = all)
+    # the reference optimizations in a large-memory queue (empty = the queue of the points)
+    "opt_queue": "q_16p_256g", "opt_cores": 16, "opt_mem_mb": 235000,
     "stretches": [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8],
     "max_tries_step": 2,            # a step that failed or was killed this many times is not tried again
     "max_submits": 12,              # LSF submissions of one job (preemptions not counted)
@@ -107,7 +109,11 @@ trap '' USR1                       # LSF's warning signal is for CATRINA (it sav
 source {catrina_home}/catrina-env.sh
 export CATRINA_NPROCS={cores} OMP_NUM_THREADS={cores} PYTHONUNBUFFERED=1
 MEM={mem_gb}GB
+MEMMB=$(( {mem_gb} * 1024 ))
 export CATRINA_MEMORY=$MEM
+# caches go to the job folder's file system, never to the home directory (whose quota can be full)
+export MPLCONFIGDIR="$PWD/.cache/mpl" XDG_CACHE_HOME="$PWD/.cache" NUMBA_CACHE_DIR="$PWD/.cache/numba"
+mkdir -p "$MPLCONFIGDIR"
 NP={cores}
 PY={py}
 MAXTRY={max_tries}
@@ -199,12 +205,13 @@ def level_steps(sysd, family, param, basis, st):
                "--laplacian-plane", "atoms:1,2", "--qtaim-plane", "auto", "--cube-properties", "rho,laplacian,ELF,H",
                "--outdir", "engine"]
         S.append(("dhf-qtaim", eng))
+        # the engine's own default budget is 70 % of the node's free memory, not the job's limit: give it the job's
         S.append(("dhf-cc", eng + ["--post-hf", "gmp2,gccsd,gccsd_t", "--post-hf-frozen", nfc,
-                                   "--post-hf-virtual-cutoff", vc]))
+                                   "--post-hf-virtual-cutoff", vc, "--post-hf-max-memory-mb", "$MEMMB"]))
         cas = (ne, 2 * no)
         mr = "casscf" if ndet(cas[0], cas[1], mult, True) <= st["max_determinants"] else "dmrg"
         S.append(("dhf-mr", eng + ["--post-hf", mr, "--post-hf-cas", "%d,%d" % cas, "--post-hf-frozen", nfc,
-                                   "--dmrg-bond-dim", str(st["dmrg_bond_dim"])]))
+                                   "--dmrg-bond-dim", str(st["dmrg_bond_dim"]), "--post-hf-max-memory-mb", "$MEMMB"]))
         base = ["catrina-scf", "mol.xyz", "--method", "dhf", "--interaction", param] + com
         S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--outdir", "dhf"]))
         S.append(("dks", ["catrina-scf", "mol.xyz", "--method", "dks", "--xc", st["xc"], "--interaction", param] + com
@@ -273,6 +280,14 @@ def write_opt_job(root, cfg, sysd):
     json.dump({"steps": ["opt"], "system": sysd["name"], "point": "opt", "level": "optimization 4c DC-CCSD(T)",
                "max_tries": 40},
               open(os.path.join(jdir, "job.json"), "w"), indent=1)
+    st = settings(root)
+    if st.get("opt_queue"):
+        # the reference optimization needs much more memory than the points (4c CCSD(T) in QZ: >130 GB for N2):
+        # its own queue, cores and memory (settings opt_queue, opt_cores, opt_mem_mb)
+        unit = float(cfg["mem_limit"]) / float(cfg["mem_mb"]) if float(cfg.get("mem_mb", 0) or 0) else 1024.0
+        cfg = dict(cfg, queue=st["opt_queue"], cores=int(st.get("opt_cores") or cfg["cores"]),
+                   mem_mb=int(st.get("opt_mem_mb") or cfg["mem_mb"]))
+        cfg["mem_limit"] = int(cfg["mem_mb"] * unit)
     render(cfg, jdir, "%s reference optimization: 4c Dirac-Coulomb CCSD(T), QZ then TZ" % sysd["name"],
            "cd_%s_opt" % sysd["name"], "step opt \"$PY\" %s opt %s\n" % (q(os.path.join(cfg["lib"], "campaign.py")),
                                                                         q(jdir)), max_tries=40)

@@ -162,6 +162,30 @@ def main():
     db = json.load(open(os.path.join(st, "jobs.json")))
     check(db["jobs"]["U2/U2-0.4/dz_scalar-zora"]["state"] == "done", "upgrade: the failed job ran again with the new build and is done", errs)
     check(os.path.exists(tf) and db["groups"]["U2/U2-0.4"]["state"] == "archived", "upgrade: its point is compressed again", errs)
+    # a reference left at the starting value: redo-references optimizes it again and makes its points again
+    dbx = json.load(open(os.path.join(st, "jobs.json")))
+    dbx["points"]["ethane"]["reference"].update(fallback=True, level="none: every 4c CCSD(T) level failed")
+    json.dump(dbx, open(os.path.join(st, "jobs.json"), "w"))
+    os.remove(os.path.join(st, "FINISHED"))
+    subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "redo-references", root, "ethane"], env=env,
+                    stdout=subprocess.DEVNULL)
+    db = json.load(open(os.path.join(st, "jobs.json")))
+    check("ethane" not in db["points"] and db["jobs"]["ethane/ethane-opt/optimization"]["state"] == "waiting" and
+          not any(r["system"] == "ethane" and r["kind"] == "level" for r in db["jobs"].values()),
+          "redo-references: the optimization waits again and the old points are out of the campaign", errs)
+    sup = [d for d in os.listdir(os.path.join(root, "superseded"))] if os.path.isdir(os.path.join(root, "superseded")) else []
+    check(len(sup) == 1 and os.listdir(os.path.join(root, "superseded", sup[0])),
+          "redo-references: the old point folders and archives are kept in superseded/", errs)
+    t2 = time.time()
+    while time.time() - t2 < 200:
+        subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "once", root], env=env)
+        if os.path.exists(os.path.join(st, "FINISHED")):
+            break
+        time.sleep(1.0)
+    db = json.load(open(os.path.join(st, "jobs.json")))
+    ok_e = [r for r in db["jobs"].values() if r["system"] == "ethane" and r["kind"] == "level"]
+    check("ethane" in db["points"] and not db["points"]["ethane"]["reference"].get("fallback") and len(ok_e) == 24 and
+          all(r["state"] == "done" for r in ok_e), "redo-references: new reference, 24 new point jobs done", errs)
     print()
     if errs:
         print("SELF-TEST FAILED (%d): %s\nfolder kept: %s" % (len(errs), "; ".join(errs), tmp))

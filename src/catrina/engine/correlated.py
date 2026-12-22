@@ -745,6 +745,27 @@ def single_reference(method, H, nfrozen=0, *, conv_tol=1e-9, max_cycle=100, log=
 
 
 
+def _t3_copy_mb(nocc, nv_):
+    return 16.0 * (nocc ** 3) * (nv_ ** 3) / 2 ** 20
+
+
+def _budget_mb():
+    try:
+        from catrina.resources import memory_cap_mb as _cap
+        b = _cap()
+        if not b:
+            import psutil as _ps
+            b = _ps.virtual_memory().available / 2 ** 20
+        return float(b)
+    except Exception:
+        return 4000.0
+
+
+def _pyscf_t3_fits(nocc, nv_):
+    """PySCF's gccsd_t energy holds about four o^3 v^3 complex arrays at once; allowed up to half the budget."""
+    return 4.0 * _t3_copy_mb(nocc, nv_) <= 0.5 * _budget_mb()
+
+
 def _t_rdm_fits(method, nocc, nv_, log, out):
     """Whether PySCF's (T) response densities (full o^3 v^3 triples tensor plus einsum copies) fit in half
     the memory budget; if not, the CCSD (Lambda) densities are analysed (O2/cc-pVDZ GHF: 12 occupied, 40
@@ -839,8 +860,23 @@ def _run_pyscf_sr(method, Hs, eps, e_ref, *, conv_tol, max_cycle, log):
         if not cc.converged:
             raise RuntimeError("CCSD did not converge")
         ec = float(np.real(ec))
-        et = float(np.real(gccsd_t.kernel(cc, eris, t1, t2, verbose=0))) if method == "gccsd_t" else 0.0
-        if method == "gccsd_t":
+        big_t3 = method == "gccsd_t" and not _pyscf_t3_fits(nocc, t1.shape[1])
+        if big_t3:
+            # PySCF's gccsd_t keeps the whole o^3 v^3 triples tensor (and copies) in memory: N2 4c ANO-RCC-VTZP,
+            # 10 x 106 spinors, needs 17.7 GB per copy. CATRINA's own (T) (engine/ccsd.py, triplets i<j<k one at a
+            # time, memory O(v^3), the same energy to 1e-8 whenever both run) gives the energy instead.
+            et = 0.0
+        else:
+            et = float(np.real(gccsd_t.kernel(cc, eris, t1, t2, verbose=0))) if method == "gccsd_t" else 0.0
+        if method == "gccsd_t" and big_t3:
+            from catrina.engine.ccsd import triples_correction, antisym, fock as _fock
+            _V = antisym(Hs.eri)
+            _f = np.asarray(eris.fock) if getattr(eris, "fock", None) is not None else _fock(Hs.h, _V, nocc)
+            et = float(np.real(triples_correction(np.asarray(t1), np.asarray(t2), _f, _V, nocc)))
+            log(f"(T): CATRINA's triplet-by-triplet (T) (memory O(v^3)); PySCF's full o^3 v^3 tensor would need "
+                f"{_t3_copy_mb(nocc, t1.shape[1]) / 1024:.1f} GB per copy")
+            out.update(e_triples_catrina=et, triples_algorithm="catrina, triplets i<j<k, memory O(v^3)")
+        elif method == "gccsd_t":
             # independent check of the (T) energy with CATRINA's own implementation (engine/ccsd.py)
             from catrina.engine.ccsd import triples_correction, antisym, fock as _fock
             _V = antisym(Hs.eri)

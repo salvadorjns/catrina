@@ -334,11 +334,20 @@ def write_opt_job(root, cfg, sysd, target="opt"):
 E_RE = re.compile(r"correlation CCSD\(T\): .*E\(total\) = (-?\d+\.\d+)")
 
 
+def kb_tag(sysd):
+    """Prefix of the cached 4c energies and levels of systems with atoms beyond Zn: from build e50f813+1 the 4c SCF
+    replaces the contracted shell sets that fail restricted kinetic balance by their primitives (contracted
+    ANO-RCC put the 1s of Sb 65 Eh below the exact Dirac level), so energies made before are not reused."""
+    from pyscf.data.elements import charge
+    syms = [a[0] if isinstance(a, (list, tuple)) else str(a).split()[0] for a in sysd.get("atoms", [])]
+    return "kb1|" if any(charge(s) > 30 for s in syms) else ""
+
+
 def _energy(jdir, sysd, qv, basis, vc, st):
     """4c DC-CCSD(T) energy at internal coordinates qv; cached in energies.json (key: basis, cutoff, geometry)."""
     db_p = os.path.join(jdir, "energies.json")
     db = json.load(open(db_p)) if os.path.exists(db_p) else {}
-    key = "%s|%g|" % (basis, vc) + ",".join("%s=%.6f" % (k, qv[k]) for k in sorted(qv))
+    key = kb_tag(sysd) + "%s|%g|" % (basis, vc) + ",".join("%s=%.6f" % (k, qv[k]) for k in sorted(qv))
     if key in db:
         return db[key]
     h = hashlib.sha1(key.encode()).hexdigest()[:10]
@@ -393,7 +402,7 @@ def optimize(jdir):
     db_p = os.path.join(jdir, "energies.json")
     for basis, vc in st["opt_levels"]:
         vcv = float(st["virtual_cutoff"]) if vc == "vc" else float(vc)
-        lk = "%s|%g" % (basis, vcv)
+        lk = kb_tag(sysd) + "%s|%g" % (basis, vcv)
         L = lst.setdefault(lk, {"starts": 0, "stalled": 0, "failures": 0, "state": "open"})
         if L["state"] == "failed":
             continue

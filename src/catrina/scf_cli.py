@@ -33,6 +33,49 @@ def build(args):
     return m, mol, bprov, nuc
 
 
+def _kinetic_balance_4c(args, mol, m, log):
+    """Kinetic balance of a contracted basis in a four-component SCF (the engine's audit, catrina.engine.core).
+    With restricted kinetic balance the small-component space is sigma.p of the contracted functions; near a
+    heavy nucleus it cannot follow the exact small component and the energy falls BELOW the exact one (a bare
+    Sb nucleus: 1s at -1372.7 Eh in x2c-SVPall and -1414.1 in ANO-RCC-VDZP, exact -1349.0; SbH3/x2c-SVPall DHF
+    52 Eh too low). Every set of same-l shells whose one-electron test fails is replaced by its primitives
+    (--dhf-kinetic-balance auto, as the QTAIM engine does); 'uncontract' replaces every contracted set, 'off'
+    keeps the basis (labelled as not variationally safe)."""
+    policy = str(getattr(args, "dhf_kinetic_balance", "auto")).lower()
+    if str(args.basis).strip().lower() in ("file", "from-file", "wavefunction"):
+        return mol, None
+    from catrina.engine import core as EC
+    rep = EC._dhf_kinetic_balance_plan(mol, args)
+    groups = {}
+    for r in rep["rows"]:
+        if r.get("status") in ("DECONTRACT", "FAIL_KEPT"):
+            groups.setdefault((r["Z"], r["l"], r["status"]), [r, []])[1].append(r["label"])
+    for r, labels in groups.values():
+        log(f"4c kinetic balance {labels[0]}{' (+%d atoms)' % (len(labels) - 1) if len(labels) > 1 else ''} "
+            f"l={r['l']}: contracted {r['E_contracted']:.4f}, contracted large + primitive small "
+            f"{r['E_mixed']:.4f}, primitives {r['E_primitive']:.4f} Eh (bare nucleus) -> {r['status']}")
+    summary = {"policy": policy, "tolerance": rep["tolerance"], "plan": rep["plan"],
+               "nao_contracted": rep["nao_contracted"], "failing_sets": rep["n_failing_sets"]}
+    if any(r.get("status") == "FAIL_KEPT" for r in rep["rows"]):
+        log("WARNING: --dhf-kinetic-balance off keeps contracted sets that fail the kinetic-balance test: the 4c "
+            "energy and the core density are not variationally safe (sensitivity study only)")
+    if not rep["plan"]:
+        summary["nao_4c"] = int(mol.nao_nr())
+        return mol, summary
+    from catrina import nuclear
+    mol2 = mol.copy()
+    mol2.basis = EC._dhf_kinetic_balance_basis(mol, rep["plan"])
+    mol2.build(False, False)
+    if not args.point_nucleus:
+        ov = dict(m.mass_numbers or {})
+        ov.update(_mass_numbers(args.nuclear_mass_numbers, list(m.symbols)) if args.nuclear_mass_numbers else {})
+        nuclear.apply_to_mole(mol2, ov)
+    summary["nao_4c"] = int(mol2.nao_nr())
+    log(f"4c basis: {mol.nao_nr()} -> {mol2.nao_nr()} functions (shell sets replaced by their primitives for "
+        f"kinetic balance: {rep['plan']}; --dhf-kinetic-balance off keeps the contracted basis)")
+    return mol2, summary
+
+
 def _file_basis_molecule(args, m, mass=None):
     """--basis file: the basis set (exponents, contractions, spherical or Cartesian functions) of the wave-function
     file given as the structure (WFX, WFN, Molden, fchk, gbw, ...), so the file's orbitals are reproduced exactly."""
@@ -968,6 +1011,12 @@ def build_parser():
                         'Different guesses can converge to different SCF solutions of open shells: compare energies')
     p.add_argument("--cd-tau", type=float, default=1e-8,
                    help='Cholesky threshold of --eri cd (largest neglected diagonal integral)')
+    p.add_argument("--dhf-kinetic-balance", choices=["auto", "uncontract", "off"], default="auto",
+                   help="dhf/dks with a contracted basis: shell sets whose restricted kinetic balance fails near the "
+                        "nucleus (energies below the exact ones) are replaced by their primitives (auto); uncontract "
+                        "every set; off keeps the contracted basis")
+    p.add_argument("--dhf-kinetic-balance-tol", type=float, default=1e-4,
+                   help="relative one-electron error above which a contracted shell set is replaced (auto)")
     p.add_argument("--auxbasis", default="auto",
                    help='auxiliary basis of --eri df: auto (def2-universal-jkfit up to Kr and for ECP atoms, an '
                         'even-tempered set from the orbital basis for heavier all-electron atoms) or any PySCF name '
@@ -1328,6 +1377,10 @@ def _run(args, p, ctx):
         os.environ["CATRINA_CORR_ERI"] = "cd"                 # read by engine.correlated (spinor MO integrals)
         os.environ["CATRINA_CORR_CD_TAU"] = repr(float(args.cd_tau))
     m, mol, bprov, nuc = build(args)
+    if args.method in ("dhf", "dks"):
+        mol, kb = _kinetic_balance_4c(args, mol, m, log)
+        if kb is not None:
+            bprov = dict(bprov, four_component_kinetic_balance=kb)
     ctx["m"], ctx["mol"] = m, mol
     try:
         from catrina import estimator

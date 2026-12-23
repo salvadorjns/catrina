@@ -407,10 +407,13 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                     self.say("WARNING %s (job %s) pending for more than 6 h" % (jid, rec["lsf"]))
         self.save()
         for jid, rec in list(self.db["jobs"].items()):
-            if rec["kind"] == "opt" and rec["state"] == "done" and rec["system"] in self.db["points"] and \
-                    self.db["points"][rec["system"]]["reference"].get("provisional") and \
-                    not self.db["points"][rec["system"]]["reference"].get("settled"):
-                self.settle_provisional(rec["system"])
+            if rec["kind"] == "opt" and rec["state"] == "done" and rec["system"] in self.db["points"]:
+                # a reference that the points have not seen yet (provisional points, or points made before an
+                # optimization that was sent again): keep them if it moved <= tolerance, else make them again
+                rp = os.path.join(self.root, rec["system"], "%s-opt" % rec["system"], "optimization", "reference.json")
+                if os.path.exists(rp) and \
+                        self.db["points"][rec["system"]]["reference"].get("seen_mtime") != os.path.getmtime(rp):
+                    self.settle_provisional(rec["system"])
             if rec["kind"] == "opt" and rec["state"] in ("waiting", "queued") and \
                     rec["system"] not in self.db["points"] and self.settings.get("provisional_points", True):
                 ref = CP.provisional_reference(self.root, rec["system"])
@@ -466,21 +469,26 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
         moved less than provisional_tolerance_A, else the points are made again from it."""
         rp = os.path.join(self.root, name, "%s-opt" % name, "optimization", "reference.json")
         ref = json.load(open(rp))
+        mt = os.path.getmtime(rp)
         old = self.db["points"][name]["reference"]
+        if not ref.get("fallback") and old.get("q") == ref.get("q") and not old.get("provisional"):
+            old["seen_mtime"] = mt                      # the points were made from this very reference
+            return
         tol = float(self.settings.get("provisional_tolerance_A", 0.01))
         if ref.get("fallback"):
-            self.db["points"][name]["reference"] = dict(old, settled=True,
+            self.db["points"][name]["reference"] = dict(old, settled=True, seen_mtime=mt,
                                                         note="the optimization failed: the provisional geometry stays")
             self.say("%s: the optimization failed; its points stay at the provisional geometry" % name)
             return
         dev = max(abs(ref["q"][k] - old["q"].get(k, ref["q"][k])) for k in ref["q"] if k.startswith("r") or k == "R")
         if dev <= tol:
-            self.db["points"][name]["reference"] = dict(ref, provisional_used=old, deviation_A=dev)
+            self.db["points"][name]["reference"] = dict(ref, provisional_used=old, deviation_A=dev, seen_mtime=mt)
             self.say("%s: reference arrived, %.4f A from the provisional geometry (<= %.3f A): the points stay" % (name, dev, tol))
             return
         self.say("%s: reference arrived %.4f A from the provisional geometry (> %.3f A): its points are made again" % (name, dev, tol))
         self.supersede_points(name, "provisional-geometry")
         self.make_points(name)
+        self.db["points"][name]["reference"]["seen_mtime"] = mt
 
     def supersede_points(self, name, why):
         stamp = time.strftime("%Y%m%d-%H%M%S")

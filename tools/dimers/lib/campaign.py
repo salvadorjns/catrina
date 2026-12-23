@@ -35,6 +35,10 @@ DEFAULTS = {
     "virtual_cutoff": 20.0,         # Eh: spinor correlation drops virtuals above this (2c, 4c; 0 = all)
     # the reference optimizations in a large-memory queue (empty = the queue of the points)
     "opt_queue": "q_16p_256g", "opt_cores": 16, "opt_mem_mb": 235000,
+    # do not wait for the optimizations: a system still optimizing gets its points from the best geometry known
+    # (last converged level, else the literature value); when the reference arrives and moved more than
+    # provisional_tolerance_A, those points are made again from it (the old ones kept in superseded/)
+    "provisional_points": True, "provisional_tolerance_A": 0.01,
     "stretches": [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8],
     "max_tries_step": 2,            # a step that failed or was killed this many times is not tried again
     "max_submits": 12,              # LSF submissions of one job (preemptions not counted)
@@ -427,10 +431,31 @@ def finish_opt(jdir, sysd, L, basis, vc):
     return 0
 
 
-def make_points(root, name):
+def provisional_reference(root, name):
+    """The best geometry known while the optimization of NAME still runs: the last converged level of its
+    optimization (levels.json), else the literature starting value of systems.py."""
+    sysd = sysdict(name)
+    lp = os.path.join(root, name, "%s-opt" % name, "optimization", "levels.json")
+    best = None
+    if os.path.exists(lp):
+        try:
+            for lk, L in json.load(open(lp)).items():
+                if L.get("state") == "converged" and L.get("q"):
+                    best = {"q": L["q"], "level": "provisional: converged 4c CCSD(T) level %s" % lk}
+                    break
+        except Exception:
+            best = None
+    if best is None:
+        best = {"q": dict(sysd["q0"]), "level": "provisional: starting value (%s)" % sysd["source"]}
+    best.update(system=name, basis=None, energy=None, fallback=False, provisional=True)
+    return best
+
+
+def make_points(root, name, ref=None):
     """The point folders of NAME from its reference geometry (the optimized one, frozen when stretched)."""
     sysd = sysdict(name)
-    ref = json.load(open(os.path.join(root, name, "%s-opt" % name, "optimization", "reference.json")))
+    if ref is None:
+        ref = json.load(open(os.path.join(root, name, "%s-opt" % name, "optimization", "reference.json")))
     st = settings(root)
     out = []
     for d in st["stretches"]:

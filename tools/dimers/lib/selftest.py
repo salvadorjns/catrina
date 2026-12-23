@@ -101,7 +101,7 @@ def main():
     while time.time() - t0 < 400:
         subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "once", root], env=env)
         db = json.load(open(os.path.join(st, "jobs.json")))
-        q = sum(1 for r in db["jobs"].values() if r["state"] == "queued")
+        q = sum(1 for r in db["jobs"].values() if r["state"] == "queued" and r["kind"] != "opt")
         seen_max = max(seen_max, q)
         if not events["memkill"] and db.get("points") and not os.path.exists(os.path.join(fake, "preempt_next")):
             open(os.path.join(fake, "memkill_next"), "w").write("")
@@ -124,7 +124,9 @@ def main():
           % events.get("upgrade_n"), errs)
     check(os.path.exists(os.path.join(st, "FINISHED")), "the campaign finished (%d jobs, %.0f s)" % (len(J), time.time() - t0), errs)
     check("probe OK" in log, "the probe job ran first", errs)
-    check(seen_max <= 5, "never more than MAX_ACTIVE (5) jobs in LSF (most seen: %d)" % seen_max, errs)
+    check(seen_max <= 5, "never more than MAX_ACTIVE (5) point jobs in LSF; optimizations apart (most seen: %d)" % seen_max, errs)
+    check("points made now from the provisional" in log, "points start before the optimizations finish (provisional geometry)", errs)
+    check("its points are made again" in log, "a reference that moved more than the tolerance remakes the provisional points", errs)
     check(sorted(db["points"]) == ["N2", "U2", "ethane"], "the three optimizations made their points", errs)
     n_lev = sum(1 for r in J.values() if r["kind"] == "level")
     check(n_lev == 3 * 2 * 12, "3 systems x 2 points x 1 basis x 12 levels = 72 point jobs (%d)" % n_lev, errs)
@@ -174,6 +176,7 @@ def main():
           not any(r["system"] == "ethane" and r["kind"] == "level" for r in db["jobs"].values()),
           "redo-references: the optimization waits again and the old points are out of the campaign", errs)
     sup = [d for d in os.listdir(os.path.join(root, "superseded"))] if os.path.isdir(os.path.join(root, "superseded")) else []
+    sup = [d for d in sup if d.startswith("ethane-start-geometry")]
     check(len(sup) == 1 and os.listdir(os.path.join(root, "superseded", sup[0])),
           "redo-references: the old point folders and archives are kept in superseded/", errs)
     t2 = time.time()

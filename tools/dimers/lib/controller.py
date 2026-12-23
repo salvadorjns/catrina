@@ -89,11 +89,12 @@ class Ctl:
         self.save()
         self.say("campaign created: %d reference optimizations" % len(self.db["jobs"]))
 
-    def make_points(self, name):
+    def make_points(self, name, ref=None):
         sysd = CP.sysdict(name)
         si = [s["name"] for s in SY.systems()].index(name)
-        ref = json.load(open(os.path.join(self.root, name, "%s-opt" % name, "optimization", "reference.json")))
-        CP.make_points(self.root, name)
+        if ref is None:
+            ref = json.load(open(os.path.join(self.root, name, "%s-opt" % name, "optimization", "reference.json")))
+        CP.make_points(self.root, name, ref)
         levs = CP.levels()
         n = 0
         for pi, d in enumerate(self.settings["stretches"]):
@@ -392,14 +393,23 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                 if mine or (self.bj_ok and now - rec["submitted"] > 900):
                     self.ended(jid, rec)
                 else:
-                    active += 1
+                    active += 0 if rec["kind"] == "opt" else 1
             else:
-                active += 1
+                active += 0 if rec["kind"] == "opt" else 1
                 if s == "PEND" and now - rec["submitted"] > 6 * 3600 and not rec.get("pendwarn"):
                     rec["pendwarn"] = True
                     self.say("WARNING %s (job %s) pending for more than 6 h" % (jid, rec["lsf"]))
         self.save()
         for jid, rec in list(self.db["jobs"].items()):
+            if rec["kind"] == "opt" and rec["state"] == "done" and rec["system"] in self.db["points"] and \
+                    self.db["points"][rec["system"]]["reference"].get("provisional") and \
+                    not self.db["points"][rec["system"]]["reference"].get("settled"):
+                self.settle_provisional(rec["system"])
+            if rec["kind"] == "opt" and rec["state"] in ("waiting", "queued") and \
+                    rec["system"] not in self.db["points"] and self.settings.get("provisional_points", True):
+                ref = CP.provisional_reference(self.root, rec["system"])
+                self.say("%s: optimization still running: points made now from the %s" % (rec["system"], ref["level"]))
+                self.make_points(rec["system"], ref)
             if rec["kind"] == "opt" and rec["state"] == "done" and rec["system"] not in self.db["points"]:
                 self.make_points(rec["system"])
             if rec["kind"] == "opt" and rec["state"] == "failed" and rec["system"] not in self.db["points"]:
@@ -415,10 +425,11 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
         if self.probe():
             todo = sorted((r["prio"], j) for j, r in self.db["jobs"].items() if r["state"] == "waiting")
             for _, jid in todo:
-                if active >= int(self.cfg["max_active"]):
-                    break
+                opt = self.db["jobs"][jid]["kind"] == "opt"
+                if active >= int(self.cfg["max_active"]) and not opt:
+                    continue                          # optimizations go to their own queue and do not count
                 if self.submit(jid, self.db["jobs"][jid]):
-                    active += 1
+                    active += 0 if opt else 1
                 elif self.db["jobs"][jid]["state"] == "waiting":
                     break
         self.save()
@@ -444,6 +455,53 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             return
         CP.write_level_job(self.root, self.cfg, self.settings, sysd, rec["point"], rec["basis"], lev[0])
 
+    def settle_provisional(self, name):
+        """The reference of a system whose points were made from a provisional geometry has arrived: kept if it
+        moved less than provisional_tolerance_A, else the points are made again from it."""
+        rp = os.path.join(self.root, name, "%s-opt" % name, "optimization", "reference.json")
+        ref = json.load(open(rp))
+        old = self.db["points"][name]["reference"]
+        tol = float(self.settings.get("provisional_tolerance_A", 0.01))
+        if ref.get("fallback"):
+            self.db["points"][name]["reference"] = dict(old, settled=True,
+                                                        note="the optimization failed: the provisional geometry stays")
+            self.say("%s: the optimization failed; its points stay at the provisional geometry" % name)
+            return
+        dev = max(abs(ref["q"][k] - old["q"].get(k, ref["q"][k])) for k in ref["q"] if k.startswith("r") or k == "R")
+        if dev <= tol:
+            self.db["points"][name]["reference"] = dict(ref, provisional_used=old, deviation_A=dev)
+            self.say("%s: reference arrived, %.4f A from the provisional geometry (<= %.3f A): the points stay" % (name, dev, tol))
+            return
+        self.say("%s: reference arrived %.4f A from the provisional geometry (> %.3f A): its points are made again" % (name, dev, tol))
+        self.supersede_points(name, "provisional-geometry")
+        self.make_points(name)
+
+    def supersede_points(self, name, why):
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        sup = os.path.join(self.root, "superseded", "%s-%s-%s" % (name, why, stamp))
+        os.makedirs(sup, exist_ok=True)
+        kill = []
+        gone = [j for j, r in self.db["jobs"].items() if r["system"] == name and r["kind"] != "opt"]
+        for jid in gone:
+            r = self.db["jobs"].pop(jid)
+            if r["state"] == "queued" and r.get("lsf"):
+                kill.append(str(r["lsf"]))
+        if kill:
+            subprocess.call(["bkill"] + kill, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for g in [g for g in self.db["groups"] if g.startswith(name + "/") and not g.endswith("-opt")]:
+            gr = self.db["groups"].pop(g)
+            if gr.get("archive") and os.path.exists(os.path.join(self.root, gr["archive"])):
+                shutil.move(os.path.join(self.root, gr["archive"]), sup)
+        for e in sorted(os.listdir(os.path.join(self.root, name))):
+            if e != "%s-opt" % name:
+                shutil.move(os.path.join(self.root, name, e), sup)
+        optp = os.path.join(self.root, name, "%s-opt" % name)
+        for e in sorted(os.listdir(optp)) if os.path.isdir(optp) else []:
+            if e != "optimization":
+                shutil.move(os.path.join(optp, e), sup)
+        self.db["points"].pop(name, None)
+        self.say("%s: %d point jobs (%d in LSF, killed) moved to %s" % (name, len(gone), len(kill), os.path.relpath(sup, self.root)))
+
     def redo_references(self, regex=""):
         """Systems whose reference is the starting value (every optimization level failed): the optimization runs
         again (with the large-memory queue of settings.json), and their points made from the starting geometry
@@ -457,10 +515,11 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             opt_id = "%s/%s-opt/optimization" % (name, name)
             od = self.jdir(opt_id)
             rp = os.path.join(od, "reference.json")
-            ref = (self.db["points"].get(name) or {}).get("reference") or \
-                (json.load(open(rp)) if os.path.exists(rp) else None)
-            if not ref or not ref.get("fallback"):
+            pref = (self.db["points"].get(name) or {}).get("reference") or {}
+            fref = json.load(open(rp)) if os.path.exists(rp) else {}
+            if not (pref.get("fallback") or fref.get("fallback")):
                 continue
+            keep_points = bool(pref.get("provisional"))   # provisional points stay; settled when the new reference arrives
             og = self.db["groups"].get("%s/%s-opt" % (name, name))
             if not os.path.isdir(od) and og and og.get("archive") and os.path.exists(os.path.join(self.root, og["archive"])):
                 # the optimization folder was compressed with its point: bring it back (the archive stays a copy)
@@ -470,24 +529,26 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                 print("%s: the optimization folder is not here: skipped" % name)
                 continue
             sup = os.path.join(self.root, "superseded", "%s-start-geometry-%s" % (name, stamp))
-            os.makedirs(sup, exist_ok=True)
+            if not keep_points:
+                os.makedirs(sup, exist_ok=True)
             kill = []
-            gone = [j for j, r in self.db["jobs"].items() if r["system"] == name and r["kind"] != "opt"]
+            gone = [] if keep_points else \
+                [j for j, r in self.db["jobs"].items() if r["system"] == name and r["kind"] != "opt"]
             for jid in gone:
                 r = self.db["jobs"].pop(jid)
                 if r["state"] == "queued" and r.get("lsf"):
                     kill.append(str(r["lsf"]))
             if kill:
                 subprocess.call(["bkill"] + kill, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            for g in [g for g in self.db["groups"] if g.startswith(name + "/")]:
+            for g in ([] if keep_points else [g for g in self.db["groups"] if g.startswith(name + "/")]):
                 gr = self.db["groups"].pop(g)
                 if gr.get("archive") and os.path.exists(os.path.join(self.root, gr["archive"])):
                     shutil.move(os.path.join(self.root, gr["archive"]), sup)
-            for e in sorted(os.listdir(os.path.join(self.root, name))):
+            for e in ([] if keep_points else sorted(os.listdir(os.path.join(self.root, name)))):
                 if e != "%s-opt" % name:
                     shutil.move(os.path.join(self.root, name, e), sup)
             optp = os.path.join(self.root, name, "%s-opt" % name)
-            for e in sorted(os.listdir(optp)):
+            for e in ([] if keep_points else sorted(os.listdir(optp))):
                 if e != "optimization":
                     shutil.move(os.path.join(optp, e), sup)
             for f in ("reference.json", "levels.json"):
@@ -496,7 +557,10 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             for f in os.listdir(od):
                 if f.startswith((".tries_", ".fail_", ".done_")) or f == "status.json":
                     os.remove(os.path.join(od, f))
-            self.db["points"].pop(name, None)
+            if not keep_points:
+                self.db["points"].pop(name, None)
+            else:
+                self.db["points"][name]["reference"].pop("settled", None)
             rec = self.db["jobs"][opt_id]
             rec.update(state="waiting", submits=0, refused=0, lsf=None)
             rec["reasons"].append("%s: optimization run again (its reference was the starting value)" % stamp)

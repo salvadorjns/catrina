@@ -316,7 +316,11 @@ At every point the job computes:
 \end{itemize}
 
 Each job asks for 8 cores, 8~GB per core and 7 days. A job that runs out of memory is sent again with 16, 24
-and 32~GB per core (256~GB in total). At most 32 jobs of the campaign are in Slurm at a time.
+and 32~GB per core (256~GB in total). \cli{-{}-max-jobs} sets how many DFT jobs are in Slurm at a time (64
+recommended when the cluster is quiet); the reference optimizations do not count against it. Systems still
+optimizing get provisional DFT jobs (Section~\ref{sec:campaigns}). \cli{"mirror\_dir"} in \cli{settings.json}
+copies \cli{results/}, \cli{archive/} and the reports to \cli{\$PROJECT} after every check, because
+\cli{\$SCRATCH} is purged after 60 days.
 
 A check every 10 minutes runs in two ways, and both survive closing the terminal: a loop on the login node,
 and a chain of 1-core keeper jobs. Its \cli{README.md} has the commands and the full list.
@@ -353,6 +357,196 @@ the energies agree with PySCF's DKS to $10^{-7}$~E$_h$.
 \item VV10 nonlocal correlation (B97M-V, $\omega$B97X-V, $\omega$B97M-V) is evaluated for scalar and
 two-component states, on PySCF's nonlocal grid. It is not available in four components.
 \end{itemize}
+
+\section{The bond-breaking campaigns: queues, provisional points and upgrades}\label{sec:campaigns}
+Both campaigns (\cli{catrina-dimers.sh} on Miztli, \cli{catrina-dft-dimers.sh} on Nibi) start from a
+four-component Dirac--Coulomb CCSD(T) optimization of every system. Those optimizations take days for the heavy
+dimers, so the controllers do not wait for them.
+
+\paragraph{Provisional points.} While a system is still optimizing, its points (Miztli) or its DFT jobs (Nibi)
+start from the best geometry known: the last converged level of the optimization (\cli{levels.json}), or the
+literature value if none has converged yet. The status report marks them \cli{(provisional)}. When the reference
+arrives, the controller compares it with the provisional geometry:
+\begin{itemize}
+\item if it moved by at most \cli{provisional\_tolerance\_A} (0.01~\AA), the jobs already made are kept;
+\item otherwise the jobs still in the queue are cancelled, the finished ones are moved to \cli{superseded/}
+(nothing is deleted) and all of them are made again at the reference.
+\end{itemize}
+\cli{redo-references [REGEX]} optimizes again the systems whose reference fell back to the starting value; their
+points stay as provisional ones until the new reference settles them.
+
+\paragraph{Optimizations do not take job slots.} The limit of jobs at once (\cli{MAX\_ACTIVE} on Miztli,
+\cli{-{}-max-jobs} on Nibi, 64 recommended during holidays) counts only the point or DFT jobs. An optimization that
+reaches the time limit is sent again (up to 30 times on Nibi) and continues from its last geometry and the
+energies it already computed (\cli{energies.json}).
+
+\paragraph{Large-memory hosts on Miztli.} Besides \cli{q\_16p\_256g}, some hosts of \cli{q\_residual} have
+256~GB. The setting \cli{bigmem} of \cli{settings.json} describes them:
+\begin{lstlisting}
+"bigmem": {"queue": "q_residual", "select": "select[maxmem>200000]", "cores": 8, "mem_mb": 235000},
+"bigmem_levels": "^(4c-coulomb|4c-gaunt|4c-breit|4c-qed)$", "bigmem_bases": ["tz"]
+\end{lstlisting}
+A job sent there asks LSF for \cli{-R "select[maxmem>200000] rusage[mem=235000] span[ptile=8]"}: LSF picks a
+host with at least 200~GB and reserves the memory, so no other job shares it. The optimizations go to
+\cli{q\_16p\_256g} or to these hosts, whichever has fewer of them waiting. The four-component points in the TZ
+basis always go to these hosts. \cli{./catrina-dimers.sh rebalance} takes back the jobs still pending (nothing is
+lost) and sends them again with this routing. Check first that \cli{lshosts -w} lists \cli{q\_residual} hosts with
+\cli{maxmem} above 200~GB; with \cli{"bigmem": \{\}} the routing is off.
+
+\paragraph{Upgrades.} \cli{./catrina-dimers.sh upgrade} (or \cli{catrina-dft-dimers.sh upgrade}) after a new
+CATRINA build leaves the jobs running in the queue alone, gives failed jobs and failed steps one new chance, and
+rewrites the job scripts of the waiting ones. The first upgrade to a build with the kinetic-balance repair of the
+four-component basis (Section~\ref{sec:sbh3}) also makes again every four-component job of the systems beyond
+Zn and restarts their optimizations: those made with contracted ANO-RCC put the core tens of hartree too low.
+The old results go to \cli{superseded/kb1-*/}. The cached energies of those optimizations are not reused.
+
+\section{The SbH$_3$ validation on Nibi (December 2026)}\label{sec:sbh3}
+\cli{test-catrina-sbh3-nibi.zip} (\cli{python tools/selftest\_sets/make\_sbh3\_set.py}) holds every calculation
+CATRINA offers as an input card on stibine: SbH$_3$ (Sb--H 1.707~\AA, H--Sb--H 91.7$^\circ$), its cation for open
+shells, and SbH for bond scans, with the all-electron x2c-SVPall basis. There are 698 cards in 21 categories.
+
+\subsection{How it is sent}
+Each card is its own Slurm job: 8 cores, 256~GB, at most 15 jobs in the queue. A check every 10 minutes sends the
+next card, judges the finished ones and rewrites the report. As in the campaigns, a loop on the login node and a
+chain of keeper jobs keep it going after the terminal is closed.
+\begin{lstlisting}
+cd $PROJECT/$USER && bash CATRINA_v1.0_cluster.sh          # CATRINA-cluster of the same build
+cd $SCRATCH && unzip -q test-catrina-sbh3-nibi.zip && cd test-catrina-sbh3-nibi
+./catrina-nibi-test.sh start --catrina $PROJECT/$USER/catrina-cluster
+./catrina-nibi-test.sh status         # or watch
+./catrina-nibi-test.sh retry-failed   # after updating CATRINA: only the FAIL/TIMEOUT cards again
+\end{lstlisting}
+
+\subsection{What comes back}
+At the end one job packs everything into a single \cli{.tar.xz} (1.1~GB, 21\,417 files for this run) and removes
+the loose files. Next to it stay:
+\begin{itemize}
+\item \cli{REPORT.txt}: the summary by category, every failure with its reasons, and one line per card;
+\item \cli{report.csv} and \cli{report.json}: the same, for scripts;
+\item \cli{catrina-selftest-logs.tar.gz}: the small file to send back (the summary and every failure);
+\item \cli{state/controller.log}: the diary of the checks.
+\end{itemize}
+Every failed card has \cli{logs/FAIL/<id>/FAILURE.txt}: what failed and why, Slurm's state and peak memory, the
+card, and the last lines of each output.
+
+The run with build 4d3aab9 took from 18 to 20 December 2026: the 698 jobs ran 206 hours in total (8 cores each), the
+longest 24~h (CCSDTQ). 622 cards passed, 74 failed and 2 reached their time limit. Table~\ref{tab:sbh3cat}
+gives the categories.
+\begin{table}[h]\centering\small
+\caption{SbH$_3$ validation on Nibi, build 4d3aab9 (before the fixes below).}\label{tab:sbh3cat}
+\begin{tabular}{lrrr@{\hspace{2em}}lrrr}
+\hline
+category & pass & fail & slow & category & pass & fail & slow\\\hline
+SCF $\times$ Hamiltonian & 80 & 0 & 0 & Environment & 19 & 0 & 0\\
+Functionals & 34 & 0 & 0 & Excited states & 8 & 3 & 0\\
+Four-component & 27 & 0 & 0 & Geometry and vibrations & 15 & 1 & 0\\
+Nucleus, QED, recoil & 48 & 1 & 0 & Dynamics & 4 & 0 & 0\\
+Basis sets & 43 & 0 & 0 & Bonding analysis & 15 & 0 & 0\\
+Two-electron integrals & 18 & 0 & 0 & IQA & 8 & 1 & 0\\
+Correlation matrix & 192 & 52 & 2 & Relativistic QTAIM & 21 & 8 & 0\\
+Natural orbitals, double hybrids & 14 & 0 & 0 & Currents, planes, cubes & 14 & 0 & 0\\
+Properties & 25 & 5 & 0 & Wave-function files & 5 & 1 & 0\\
+Input cards and formats & 18 & 2 & 0 & Benchmark matrices & 2 & 0 & 0\\
+Clear refusals & 12 & 0 & 0 & & & &\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Results worth keeping}
+Total energies of SbH$_3$ in x2c-SVPall (Gaussian nucleus unless noted), in hartree:
+\begin{center}\small
+\begin{tabular}{lr@{\hspace{2em}}lr}
+\hline
+RHF NR & $-6163.3381$ & RHF SFX2C & $-6478.9546$\\
+RHF DKH2 & $-6477.0568$ & RHF DKH3 / DKH4 / DKH5 & $-6478.6619$ / $-6478.5206$ / $-6478.5543$\\
+RHF DKH1 & $-6516.8584$ & RHF ZORA & $-6552.2367$\\
+GHF X2C & $-6478.1858$ & GHF X2C-SNSO & $-6478.2469$\\
+DHF, basis decontracted & $-6481.7394$ & DHF dyall-v2z / v3z & $-6482.2644$ / $-6482.2813$\\\hline
+\end{tabular}
+\end{center}
+The NR row is low because x2c-SVPall is contracted for relativistic atoms. DKH1 and unscaled ZORA overbind the
+core, as they are known to; the DKH series converges from DKH3 on. The scalar basis series converges smoothly
+(SFX2C: SVP $-6478.9546$, TZVP $-6479.6547$, QZVP $-6479.7412$; decontracted $-6479.2369$, $-6479.6784$,
+$-6479.7437$).
+
+Nuclear-size and QED terms (RHF SFX2C, relative to the Fermi nucleus):
+\begin{itemize}
+\item point nucleus $-0.140$;
+\item Uehling vacuum polarization $-0.470$ and Wichmann--Kroll $+0.010$;
+\item self-energy $+4.069$ (Flambaum--Ginges) or $+4.118$ (Pyykk\"o--Zhao);
+\item all QED together $+3.609$.
+\end{itemize}
+These are of the size expected for $Z=51$.
+
+Frozen-core correlation energies (mE$_\mathrm{h}$) on the SFX2C RHF, the X2C GHF and the DHF references agree
+within 0.1--0.3~mE$_\mathrm{h}$:
+\begin{itemize}
+\item MP2: $-132.16$ (SFX2C), $-132.06$ (X2C), $-132.33$ (DHF);
+\item CCSD: $-158.85$, $-158.75$, $-158.96$;
+\item CCSD(T): $-162.63$, $-162.53$, $-162.76$.
+\end{itemize}
+On the SFX2C reference the CC hierarchy converges: CCSDT $-163.15$, CCSDT(Q) $-163.24$, CCSDTQ $-163.26$ (9.5~h).
+The other methods give MP3 $-152.99$, MP4 $-160.40$, QCISD(T) $-162.69$, CISD $-149.62$ (with $+$Q $-161.78$),
+ACPF $-162.73$ and AQCC $-160.89$. These are the examples of Part~II run on a real heavy-atom molecule.
+
+\subsection{What it found, and what was fixed (builds e50f813 and 49d9f84)}
+\begin{itemize}
+\item \textbf{Four-component SCF in contracted bases.} DHF/DKS in contracted x2c-SVPall gave $-6534.46$ instead
+of about $-6481.7$. With restricted kinetic balance the small-component space is $\sigma\cdot p$ of the
+contracted functions, which cannot follow the exact small component near a heavy nucleus. The energy then falls
+\emph{below} the exact one: a bare Sb nucleus has its 1s level at $-1372.7$ in x2c-SVPall and at $-1414.1$ in
+ANO-RCC-VDZP, against the exact $-1349.0$. \cli{catrina-scf -{}-method dhf|dks} now runs the engine's
+kinetic-balance test and replaces the failing shell sets by their primitives (\cli{-{}-dhf-kinetic-balance auto};
+\cli{off} keeps the basis, labelled as unsafe). For Sb$^{3-}$ in ANO-RCC-VDZP the energy goes from $-6622.2$ to
+$-6480.1$. Atoms up to Zn pass the test and keep their contracted sets. The four-component numbers of this run
+in contracted bases are therefore not valid.
+\item \textbf{RI integrals.} The default auxiliary basis, Weigend's def2 Coulomb set, has no core functions for
+Rb--Rn, which it describes with ECPs. With the all-electron x2c-SVPall the fitted energy collapsed by 83 to
+151~E$_\mathrm{h}$. The default is now \cli{-{}-auxbasis auto}: def2-universal-jkfit up to Kr and for ECP atoms,
+and an even-tempered set from the orbital basis for heavier all-electron atoms (SbH$_3$ RI within 0.2~mE$_\mathrm{h}$).
+\item \textbf{Frozen-density embedding.} The one-shot energy left out the part of the interaction that does not
+depend on the density of the active system: SbH$_3$ next to water came out 0.86~E$_\mathrm{h}$ above the free
+molecule. $E_A+E_\mathrm{int}$ is now complete.
+\item \textbf{Oscillator strengths with complex spinors} (X2C, ZORA-SO, GHF): the transition dipole used the
+wrong conjugation. The intensity went to the wrong roots (LiH X2C: the triplet came out bright). Fixed, and
+checked against the nonrelativistic values.
+\item \textbf{GKS excited states} now use the collinear kernel, as PySCF's GKS TDDFT does.
+\item \textbf{Triplets and Raman} now run with any spin-free Hamiltonian (SFX2C, DKH, ZORA), not only NR.
+\item \textbf{HCI} ran out of 256~GB in its PT2 step (281\,702 variational determinants). The PT2 is now done in
+batches sized to the memory, in parallel.
+\item \textbf{GAS-CI Davidson} failed with a LAPACK index error on 153 million determinants. It is now
+orthonormalized by Cholesky QR, and its subspace is limited by the memory.
+\item \textbf{Clearer refusals and messages.}
+\begin{itemize}
+\item SCS/SOS-MP2, Brueckner doubles and CCSDT--CCSDTQ on DHF references now give a clear refusal (it was a
+\cli{KeyError}).
+\item \cli{\%iqa cas} is read as electrons,orbitals, like CASSCF(8,7) everywhere else.
+\end{itemize}
+\item \textbf{Correlated QTAIM in four components} now switches to Cholesky integrals when the exact ones do not
+fit in memory. Before, it stopped asking for 192~GB.
+\item \textbf{File and input handling.}
+\begin{itemize}
+\item \cli{-{}-wfx-export} delivers the 4c WFX of the WAVEFUNCTION folder.
+\item \cli{\%qtaim quality} no longer needs the graphical libraries.
+\item A chained card may read a file that an earlier step makes (\cli{filebasis}).
+\end{itemize}
+\item \textbf{CATRINA-cluster set-up.}
+\begin{itemize}
+\item It installs pyscf-properties, needed for the magnetizability, spin--spin coupling and hyperfine tensors.
+\item The MKL that block2 (DMRG) was built with now comes first. Nibi's own MKL module gave
+\cli{undefined symbol: mkl\_lapack\_clatrs3}.
+\end{itemize}
+\item \textbf{Cards changed.}
+\begin{itemize}
+\item NEVPT2, CASPT2 and MRCISD now use (4,4). These solvers work in the explicit space of double excitations,
+and (8,7) is $10^8$--$10^9$ determinants for SbH$_3$.
+\item The four-component recoil operator, which is not implemented, is now expected to be refused.
+\item \cli{states rhf,rks/pbe0}.
+\item Exit code 138 (SIGUSR1) is accepted for the time-limit card.
+\end{itemize}
+\end{itemize}
+After updating CATRINA on Nibi (Section~\ref{sec:update}), \cli{./catrina-nibi-test.sh retry-failed} sends only
+the failed cards again. The four-component cards should be sent again too (\cli{only '4c\_|corr\_dhf|nuc\_dh|qtaim\_dh'}),
+because their old energies are those of the contracted basis.
 
 \section{What has and has not been tested}
 The commands, scripts and resource handling were tested on a Linux computer with test versions of \cli{sbatch},

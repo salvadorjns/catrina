@@ -24,6 +24,7 @@
 #                                                      its results/, or any copy of their reference.json files)
 #   ./catrina-dft-dimers.sh status | watch             summary now | live view (Ctrl+C leaves; the campaign goes on)
 #   ./catrina-dft-dimers.sh retry                      send again the jobs that failed
+#   ./catrina-dft-dimers.sh redo-references [REGEX]    optimize again the systems left at the starting geometry
 #   ./catrina-dft-dimers.sh upgrade                    after installing a new CATRINA build and unzipping the new
 #                                                      package over this folder
 #   ./catrina-dft-dimers.sh stop [--kill]              stop the checks (--kill: also scancel the campaign's jobs)
@@ -206,6 +207,8 @@ upgrade)
     setup
     "$PY" "$LIB/controller.py" upgrade "$ROOT" "$(cat "$ROOT/BUILD" 2>/dev/null)"
     [ "$(beat_age)" -lt 1800 ] || start_keepers ;;
+redo-references)
+    cfg; "$PY" "$LIB/controller.py" redo-references "$ROOT" "${1:-}" ;;
 stop)
     touch "$ST/STOPPED"; cfg
     [ -f "$ST/keeper.jid" ] && scancel "$(cut -d';' -f1 "$ST/keeper.jid")" 2>/dev/null

@@ -106,9 +106,12 @@ class Ctl:
         """Imported references (references/<system>/reference.json) or a reference job per missing system."""
         for si, s in enumerate(self.systems()):
             r = self.db["refs"][s["name"]]
+            p = os.path.join(self.root, "references", s["name"], "reference.json")
+            if r["state"] == "ready" and r.get("provisional") and os.path.exists(p):
+                self.settle(s["name"], json.load(open(p)))
+                continue
             if r["state"] == "ready":
                 continue
-            p = os.path.join(self.root, "references", s["name"], "reference.json")
             if os.path.exists(p):
                 ref = json.load(open(p))
                 rj = self.db["jobs"].get("references/" + s["name"])
@@ -130,12 +133,74 @@ class Ctl:
                                         "prio": [0, si]}
                 r["state"] = "optimizing"
             rec = self.db["jobs"][jid]
+            if r["state"] != "ready" and self.settings.get("provisional_points", True) and rec["state"] != "failed":
+                # do not wait for the optimization: the DFT jobs start from the best geometry known; when the
+                # reference arrives they are kept if it moved <= provisional_tolerance_A, else sent again
+                prov = CP.provisional_reference(self.root, s["name"])
+                r.update(state="ready", provisional=True, reference=prov, when=time.strftime("%F %T"))
+                self.say("%s: optimization still running: DFT jobs start from the %s" % (s["name"], prov["level"]))
+                continue
             if rec["state"] == "failed" and r["state"] != "ready":
                 sysd = CP.sysdict(s["name"])
                 ref = {"system": s["name"], "q": sysd["q0"], "level": "none: the reference job failed", "basis": None,
                        "fallback": True, "source": "nibi", "note": "reference = starting value from %s" % sysd["source"]}
                 os.makedirs(os.path.dirname(p), exist_ok=True)
                 json.dump(ref, open(p, "w"), indent=1)
+
+    def settle(self, name, ref):
+        """The 4c CCSD(T) reference of a system whose DFT jobs used a provisional geometry has arrived."""
+        r = self.db["refs"][name]
+        old = r["reference"]
+        rj = self.db["jobs"].get("references/" + name)
+        if rj and rj["state"] in ("waiting", "queued") and ref.get("source") == "miztli":
+            if rj["state"] == "queued" and rj.get("slurm"):
+                sh(["scancel", str(rj["slurm"])])
+            rj["state"] = "not_needed"
+            rj["reasons"].append("%s: reference imported from Miztli" % time.strftime("%F %T"))
+        if ref.get("fallback"):
+            r.update(provisional=False, reference=dict(old, note="the optimization failed: the provisional geometry stays"))
+            self.say("%s: the optimization failed; its DFT jobs stay at the provisional geometry" % name)
+            return
+        dev = max(abs(ref["q"][k] - old["q"].get(k, ref["q"][k])) for k in ref["q"] if k.startswith("r") or k == "R")
+        tol = float(self.settings.get("provisional_tolerance_A", 0.01))
+        r.update(provisional=False, reference=dict(ref, provisional_used=old, deviation_A=dev))
+        if dev <= tol:
+            self.say("%s: reference arrived %.4f A from the provisional geometry (<= %.3f A): its DFT jobs stay" % (name, dev, tol))
+            return
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        sup = os.path.join(self.root, "superseded", "%s-provisional-%s" % (name, stamp))
+        n = 0
+        for jid, rec in self.db["jobs"].items():
+            if rec["system"] != name or rec["kind"] != "dft" or rec["state"] in ("not_available", "waiting"):
+                continue
+            if rec["state"] == "queued" and rec.get("slurm"):
+                sh(["scancel", str(rec["slurm"])])
+            for src in [self.jdir(jid)] + ([os.path.join(self.root, rec["archived"])] if rec.get("archived") else []):
+                if os.path.exists(src):
+                    dst = os.path.join(sup, os.path.relpath(src, self.root))
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.move(src, dst)
+            rec.update(state="waiting", submits=0, mem=rec.get("mem", 0), slurm=None)
+            rec.pop("archived", None)
+            rec["reasons"].append("%s: sent again at the 4c CCSD(T) reference (it moved %.4f A)" % (stamp, dev))
+            n += 1
+        self.say("%s: reference arrived %.4f A from the provisional geometry (> %.3f A): %d DFT jobs sent again; the "
+                 "old ones are in %s" % (name, dev, tol, n, os.path.relpath(sup, self.root)))
+
+    def mirror(self):
+        """results/, archive/, the reports and the job list copied to settings mirror_dir (e.g. $PROJECT): the
+        campaign can live in $SCRATCH (purged after 60 days) without losing what is finished."""
+        dst = (self.settings.get("mirror_dir") or "").strip()
+        if not dst:
+            return
+        dst = os.path.expandvars(os.path.expanduser(dst))
+        os.makedirs(dst, exist_ok=True)
+        for item in ("results", "archive", "references", "REPORT.txt", "INVENTORY.csv", "state/jobs.json"):
+            src = os.path.join(self.root, item)
+            if os.path.exists(src):
+                d = os.path.join(dst, os.path.dirname(item))
+                os.makedirs(d, exist_ok=True)
+                sh(["rsync", "-a", src, d + "/"], timeout=1800)
 
     # ------------------------------------------------------------------ Slurm
     def squeue(self):
@@ -254,7 +319,7 @@ class Ctl:
             rec["reasons"].append("%s: steps that failed twice: %s (%s)" % (time.strftime("%F %T"),
                                                                            ",".join(rec["steps_failed"]), state))
             self.say("finished %s: FAILED steps %s" % (jid, ",".join(rec["steps_failed"])))
-        elif rec["submits"] >= int(self.settings["max_submits"]):
+        elif rec["submits"] >= int(self.settings["max_submits"]) * (3 if rec["kind"] == "ref" else 1):
             rec["state"] = "failed"
             rec["reasons"].append("%s: gave up after %d submissions (last: %s)" % (time.strftime("%F %T"),
                                                                                   rec["submits"], state))
@@ -322,7 +387,8 @@ class Ctl:
             if ref.get("state") == "ready":
                 q = ref["reference"]["q"]
                 k = "R" if "R" in q else "rCC"
-                rt = "%s=%.4f A %s" % (k, q[k], "(start value!)" if ref["reference"].get("fallback") else
+                rt = "%s=%.4f A %s" % (k, q[k], "(provisional)" if ref.get("provisional") else
+                                        "(start value!)" if ref["reference"].get("fallback") else
                                         "(%s)" % ref["reference"].get("source", ""))
             else:
                 rt = ref.get("state", "?")
@@ -352,7 +418,7 @@ class Ctl:
             if rec["state"] != "queued":
                 continue
             if rec["slurm"] in self.sq:
-                active += 1
+                active += 0 if rec["kind"] == "ref" else 1    # optimizations do not count against the limit
                 continue
             own = os.path.join(self.jdir(jid), "status.json")
             mine = os.path.exists(own) and json.load(open(own)).get("jobid") == rec["slurm"]
@@ -361,23 +427,25 @@ class Ctl:
             if mine or term or now - rec.get("submitted", 0) > 600:
                 self.ended(jid, rec)
             else:
-                active += 1                           # just sent: squeue may not list it yet
+                active += 0 if rec["kind"] == "ref" else 1    # just sent: squeue may not list it yet
         self.save()
         self.references()
         ready = {n for n, r in self.db["refs"].items() if r["state"] == "ready"}
         todo = sorted((r["prio"], j) for j, r in self.db["jobs"].items() if r["state"] == "waiting" and
                       (r["kind"] == "ref" or r["system"] in ready))
         for _, jid in todo:
-            if active >= int(self.cfg["max_active"]):
-                break
+            ref = self.db["jobs"][jid]["kind"] == "ref"
+            if active >= int(self.cfg["max_active"]) and not ref:
+                continue
             if self.submit(jid, self.db["jobs"][jid]):
-                active += 1
+                active += 0 if ref else 1
             elif self.db["jobs"][jid]["state"] == "waiting":
                 break
         self.save()
         self.archive()
         self.save()
         self.report()
+        self.mirror()
         allj = list(self.db["jobs"].values())
         if allj and all(r["state"] in ("done", "failed", "not_available", "not_needed") for r in allj) and \
                 all(r["state"] == "ready" for r in self.db["refs"].values()) and \
@@ -446,6 +514,43 @@ class Ctl:
         self.say(msg)
         print(msg)
 
+    def redo_references(self, regex=""):
+        """References that fell back to the starting value: the 4c CCSD(T) optimization runs again (failed levels
+        forgotten, energies already computed kept); the DFT jobs go on at the current geometry as provisional ones."""
+        n = 0
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        for s in self.systems():
+            name = s["name"]
+            if regex and not re.search(regex, name):
+                continue
+            r = self.db["refs"].get(name, {})
+            d = os.path.join(self.root, "references", name)
+            p = os.path.join(d, "reference.json")
+            ref = json.load(open(p)) if os.path.exists(p) else r.get("reference") or {}
+            if not ref.get("fallback"):
+                continue
+            for f in ("reference.json", "levels.json"):
+                if os.path.exists(os.path.join(d, f)):
+                    shutil.move(os.path.join(d, f), os.path.join(d, f.replace(".json", ".fallback-%s.json" % stamp)))
+            for f in os.listdir(d) if os.path.isdir(d) else []:
+                if f.startswith((".tries_", ".fail_", ".done_", ".need_more_memory")) or f == "status.json":
+                    os.remove(os.path.join(d, f))
+            jid = "references/" + name
+            rec = self.db["jobs"].setdefault(jid, {"kind": "ref", "system": name, "functional": "",
+                                                   "level": "4c CCSD(T) opt", "slurm": None, "mem": 0, "reasons": [],
+                                                   "prio": [0, [x["name"] for x in SY.systems()].index(name)]})
+            rec.update(state="waiting", submits=0, slurm=None)
+            rec["reasons"].append("%s: optimization sent again (its reference was the starting value)" % stamp)
+            prov = CP.provisional_reference(self.root, name)
+            if r.get("state") == "ready":
+                prov["q"] = (r.get("reference") or {}).get("q", prov["q"])
+            self.db["refs"][name] = {"state": "ready", "provisional": True, "reference": prov,
+                                     "when": time.strftime("%F %T")}
+            self.say("%s: 4c CCSD(T) optimization sent again; its DFT jobs go on at the current geometry" % name)
+            n += 1
+        self.save()
+        print("%d systems: their reference optimization runs again" % n)
+
     def plan(self):
         st = self.settings
         n_f = len(FN.functionals())
@@ -458,10 +563,37 @@ class Ctl:
                                                     len(st["bases"]) * len(st["stretches"])))
 
 
+def _hold_lock(root, wait=900):
+    """The lock of the checks, for commands that change the job list (retry, upgrade, redo-references): they
+    wait for a running check instead of writing over it."""
+    lock = os.path.join(root, "state", "cycle.lock")
+    t0 = time.time()
+    while True:
+        try:
+            os.mkdir(lock)
+            return lock
+        except FileExistsError:
+            if time.time() - os.path.getmtime(lock) > 3600:
+                shutil.rmtree(lock, ignore_errors=True)
+            elif time.time() - t0 > wait:
+                raise SystemExit("a check has held the lock for %d s: try again later" % wait)
+            time.sleep(5)
+
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__)
         return 1
+    if argv[1] in ("retry", "upgrade", "redo-references"):
+        lock = _hold_lock(argv[2])
+        try:
+            return _main(argv)
+        finally:
+            shutil.rmtree(lock, ignore_errors=True)
+    return _main(argv)
+
+
+def _main(argv):
     c = Ctl(argv[2])
     if argv[1] == "cycle":
         lock = os.path.join(c.st_dir, "cycle.lock")
@@ -495,6 +627,9 @@ def main(argv):
         return 0
     if argv[1] == "plan":
         c.plan()
+        return 0
+    if argv[1] == "redo-references":
+        c.redo_references(argv[3] if len(argv) > 3 else "")
         return 0
     print(__doc__)
     return 1

@@ -48,6 +48,11 @@ DEFAULTS = {
     "current": True,
     "iqa_nr": True,                 # IQA (QTAIM) of the nonrelativistic scalar level
     "only_functionals": "",         # regex: run only these functional ids (empty = all)
+    # do not wait for the 4c CCSD(T) optimizations: DFT jobs start from the best geometry known (last converged
+    # level, else the literature value); a reference that moves more than this sends them again
+    "provisional_points": True,
+    "provisional_tolerance_A": 0.01,
+    "mirror_dir": "",               # e.g. "~/projects/def-xxx/USER/catrina-dft-results": copy of results/ and archive/
     "only_levels": "",              # regex on the level ids
 }
 
@@ -89,6 +94,23 @@ def q(x):
 
 def _cmd(argv):
     return " ".join(a if a.startswith("$") else q(a) for a in argv)
+
+
+def provisional_reference(root, name):
+    """Best geometry known while the 4c CCSD(T) optimization of NAME runs: its last converged level, else the
+    literature starting value."""
+    sysd = sysdict(name)
+    lp = os.path.join(root, "references", name, "levels.json")
+    if os.path.exists(lp):
+        try:
+            for lk, L in json.load(open(lp)).items():
+                if L.get("state") == "converged" and L.get("q"):
+                    return {"system": name, "q": L["q"], "level": "provisional: converged level %s" % lk,
+                            "provisional": True, "source": "nibi"}
+        except Exception:
+            pass
+    return {"system": name, "q": dict(sysd["q0"]), "level": "provisional: starting value (%s)" % sysd["source"],
+            "provisional": True, "source": "systems.py"}
 
 
 def homonuclear_diatomic(sysd):

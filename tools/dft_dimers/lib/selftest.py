@@ -104,7 +104,8 @@ def main():
         run("cycle")
         J = jobs()
         q = [j for j, r_ in J["jobs"].items() if r_["state"] == "queued"]
-        ok(len(q) == 3, "at most MAX_JOBS (3 here) in Slurm (%d)" % len(q))
+        qd = [j for j in q if not j.startswith("references/")]
+        ok(len(qd) == 3, "at most MAX_JOBS (3 here) DFT jobs in Slurm; optimizations apart (%d)" % len(qd))
         ok(any(j.startswith("references/O2") for j in q), "O2 has no imported reference: its optimization goes first")
         ok(J["refs"]["N2"]["state"] == "ready", "N2 uses the imported reference")
         # the first N2 job runs out of memory in one step
@@ -158,6 +159,9 @@ def main():
         ok(os.path.isdir(os.path.join(root, "results", "N2")), "small files in results/")
         txt = open(os.path.join(root, "N2", "PBE", "scalar-nr", "run.sh")).read() if os.path.exists(
             os.path.join(root, "N2", "PBE", "scalar-nr")) else ""
+        clog = open(os.path.join(root, "state", "controller.log")).read()
+        ok("DFT jobs start from the provisional" in clog and "DFT jobs sent again" in clog,
+           "provisional geometry first; the reference moved > 0.01 A, so the O2 jobs were sent again")
         rep = open(os.path.join(root, "REPORT.txt")).read()
         ok("N2" in rep and "O2" in rep, "REPORT.txt")
         # what the cards contain (from the archive of one job)

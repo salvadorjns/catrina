@@ -64,7 +64,7 @@ What is not available:
 
 4. Start:
 
-       ./catrina-dft-dimers.sh start --account def-yourprof
+       ./catrina-dft-dimers.sh start --account def-yourprof --max-jobs 64
 
 You can close the terminal. A loop on the login node checks every 10 minutes. A 1-core keeper job does the
 same: it runs one check and sends the next keeper to start 10 minutes later. The keeper survives logouts and
@@ -74,7 +74,17 @@ reboots of the login node.
 
 - **Order:** jobs go in order. First the references. Then system by system (N2 first, U2 and the hydrocarbons
   last), Hamiltonian by Hamiltonian (scalar, then 2c, then 4c), and the functionals in the order of the list.
-- **Concurrency:** at most 32 jobs of the campaign are in Slurm at a time.
+- **Concurrency:** at most `--max-jobs` DFT jobs (default 32; 64 when the cluster is quiet) are in Slurm at a
+  time. The reference optimizations do not count against it.
+- **Systems still optimizing do not wait.** Their DFT jobs start from the best geometry known: the last
+  converged level of the optimization, else the literature value. When the 4c CCSD(T) reference arrives:
+  - if it moved at most `provisional_tolerance_A` (0.01 Å), the jobs are kept;
+  - otherwise the jobs in Slurm are cancelled, the finished ones go to `superseded/`, and all of them are sent
+    again at the reference.
+- **Optimizations at the time limit** are sent again, up to 30 times. They go on from their last geometry and
+  the energies already computed.
+- `./catrina-dft-dimers.sh redo-references [REGEX]`: optimize again the systems whose reference fell back to the
+  starting value.
 - **One job:** one system × one functional × one Hamiltonian, with both bases and all 8 points.
 - **Resources:** 8 cores and 8 GB per core. The time limit is 7 days (`--time=7-00:00:00`).
 - **Out of memory:** a step can run out of memory (MemoryError, or Slurm's OUT_OF_MEMORY). The job then stops and
@@ -96,6 +106,9 @@ reboots of the login node.
 - `archive/<system>/<functional>/<hamiltonian>.tar.xz`: everything of a finished job (wave functions, planes,
   cubes, logs).
 - `state/controller.log`: the diary of the checks.
+- `"mirror_dir": "~/projects/def-xxx/USER/catrina-dft-results"` in `settings.json` copies `results/`,
+  `archive/`, `references/` and the reports there after every check. Use it if the campaign lives in
+  `$SCRATCH`, which is purged after 60 days.
 
 ## Upgrading CATRINA while it runs
 
@@ -109,12 +122,15 @@ What `upgrade` does:
   build.
 - Failed jobs are unpacked if needed and sent again.
 - Functionals that the new build supports for a Hamiltonian become available.
+- Once, with the build that repairs kinetic balance in the four-component basis (49d9f84 and later): the 4c
+  DFT jobs of the systems beyond Zn are made again, and their optimizations in Slurm start again. Contracted
+  ANO-RCC put their core tens of hartree too low. The old results go to `superseded/kb1-*/`.
 
 ## Size of the campaign (honest numbers)
 
 23 systems × 120 functionals × 12 Hamiltonians = 33 120 jobs. Each job has 16 Kohn-Sham calculations and their
 analyses. 276 of them are `not_available`: the 3 VV10 functionals × the 4 four-component Hamiltonians × 23
-systems. At 32 jobs at a time this
+systems. At 64 jobs at a time this
 is months of Nibi time. The order above means usable sets come early: all functionals × all Hamiltonians for N2,
 then CO, and so on. `settings.json` can narrow it without touching the code:
 

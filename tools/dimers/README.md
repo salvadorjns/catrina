@@ -18,6 +18,8 @@ cd /tmpu/<group>/<user>/catrina-dimers
 ./catrina-dimers.sh watch        # live view (Ctrl+C leaves; the campaign goes on)
 ./catrina-dimers.sh status
 ./catrina-dimers.sh retry        # sends the failed jobs again
+./catrina-dimers.sh redo-references [REGEX]   # optimize again the systems left at the starting geometry
+./catrina-dimers.sh rebalance    # pending optimizations and high-level jobs to their queues again (below)
 ./catrina-dimers.sh stop [--kill]
 ```
 
@@ -35,6 +37,24 @@ Settings are environment variables given before the first `start`:
 
 To change the bases, the stretches, the optimization levels or the virtual cutoff, write `settings.json` before
 the first start (see `settings.example.json`).
+
+### Queues of the heavy jobs
+
+- The reference optimizations go to `opt_queue` (q_16p_256g, 16 cores, 235 GB) or to the 256 GB hosts of
+  q_residual (`bigmem`), whichever has fewer of them waiting. They do not count against `MAX_ACTIVE`.
+- The four-component points in the TZ basis (`bigmem_levels`, `bigmem_bases`) always go to the 256 GB hosts.
+- A job for those hosts asks LSF for `-R "select[maxmem>200000] rusage[mem=235000] span[ptile=8]"`: a host with
+  at least 200 GB, with the memory reserved for it.
+- Check first with `lshosts -w` that q_residual has such hosts (`maxmem`). `"bigmem": {}` in `settings.json`
+  turns the routing off.
+- `rebalance` takes back the jobs still pending (nothing is lost) and sends them again with this routing.
+
+### Provisional points
+
+A system still optimizing gets its points from the best geometry known: the last converged level, else the
+literature value. When its reference arrives:
+- if it moved at most `provisional_tolerance_A` (0.01 Å), the points are kept;
+- otherwise they are made again from it, and the old ones go to `superseded/`.
 
 ## What runs
 
@@ -113,6 +133,9 @@ What `upgrade` does:
 - Failed jobs are unarchived, their failed steps are reset, their cards are regenerated with the new build, and
   they go back to the queue.
 - Waiting jobs get new cards.
+- Once, with the build that repairs kinetic balance in the four-component basis (49d9f84 and later): every 4c
+  job of the systems beyond Zn is made again, and their optimizations in LSF start again. Contracted ANO-RCC put
+  their core tens of hartree too low. The old results go to `superseded/kb1-*/`.
 
 Every job writes its integral and temporary files to a `catrina_scratch_*` folder and deletes it at the end,
 also after a time-limit kill.

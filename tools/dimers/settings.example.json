@@ -8,5 +8,10 @@
  "max_determinants": 2000000,
  "dmrg_bond_dim": 500,
  "xc": "pbe0",
- "fno": 0.0
+ "fno": 0.0,
+ "opt_queue": "q_16p_256g", "opt_cores": 16, "opt_mem_mb": 235000,
+ "bigmem": {"queue": "q_residual", "select": "select[maxmem>200000]", "cores": 8, "mem_mb": 235000},
+ "bigmem_levels": "^(4c-coulomb|4c-gaunt|4c-breit|4c-qed)$",
+ "bigmem_bases": ["tz"],
+ "provisional_points": true, "provisional_tolerance_A": 0.01
 }

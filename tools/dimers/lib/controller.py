@@ -360,8 +360,14 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             ref = (self.db["points"].get(s["name"]) or {}).get("reference")
             if ref:
                 k = "R" if "R" in ref["q"] else "rCC"
-                rtxt = "%s=%.4f A %s" % (k, ref["q"][k], "(start value)" if ref.get("fallback") else
-                                         "(%s)" % (ref.get("basis") or ""))
+                if ref.get("provisional"):
+                    opt = [r for r in js if r["kind"] == "opt"]
+                    tag = "(provisional; opt %s)" % (opt[0]["state"] if opt else "?")
+                elif ref.get("fallback"):
+                    tag = "(start value)"
+                else:
+                    tag = "(%s)" % (ref.get("basis") or "")
+                rtxt = "%s=%.4f A %s" % (k, ref["q"][k], tag)
             else:
                 opt = [r for r in js if r["kind"] == "opt"]
                 rtxt = "optimizing (%s)" % (opt[0]["state"] if opt else "?")
@@ -519,7 +525,12 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             fref = json.load(open(rp)) if os.path.exists(rp) else {}
             if not (pref.get("fallback") or fref.get("fallback")):
                 continue
-            keep_points = bool(pref.get("provisional"))   # provisional points stay; settled when the new reference arrives
+            # the points already made stay and go on (the starting value is the provisional geometry); when the
+            # new reference arrives they are kept if it moved <= provisional_tolerance_A, else made again
+            keep_points = name in self.db["points"]
+            if keep_points:
+                self.db["points"][name]["reference"] = dict(pref, provisional=True, fallback=False,
+                                                            level="provisional: starting value (the optimization runs again)")
             og = self.db["groups"].get("%s/%s-opt" % (name, name))
             if not os.path.isdir(od) and og and og.get("archive") and os.path.exists(os.path.join(self.root, og["archive"])):
                 # the optimization folder was compressed with its point: bring it back (the archive stays a copy)

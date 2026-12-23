@@ -172,13 +172,10 @@ def main():
     subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "redo-references", root, "ethane"], env=env,
                     stdout=subprocess.DEVNULL)
     db = json.load(open(os.path.join(st, "jobs.json")))
-    check("ethane" not in db["points"] and db["jobs"]["ethane/ethane-opt/optimization"]["state"] == "waiting" and
-          not any(r["system"] == "ethane" and r["kind"] == "level" for r in db["jobs"].values()),
-          "redo-references: the optimization waits again and the old points are out of the campaign", errs)
-    sup = [d for d in os.listdir(os.path.join(root, "superseded"))] if os.path.isdir(os.path.join(root, "superseded")) else []
-    sup = [d for d in sup if d.startswith("ethane-start-geometry")]
-    check(len(sup) == 1 and os.listdir(os.path.join(root, "superseded", sup[0])),
-          "redo-references: the old point folders and archives are kept in superseded/", errs)
+    check(db["jobs"]["ethane/ethane-opt/optimization"]["state"] == "waiting" and
+          db["points"]["ethane"]["reference"].get("provisional") and
+          sum(1 for r in db["jobs"].values() if r["system"] == "ethane" and r["kind"] == "level") == 24,
+          "redo-references: the optimization runs again and the points made stay (provisional)", errs)
     t2 = time.time()
     while time.time() - t2 < 200:
         subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "once", root], env=env)
@@ -187,8 +184,8 @@ def main():
         time.sleep(1.0)
     db = json.load(open(os.path.join(st, "jobs.json")))
     ok_e = [r for r in db["jobs"].values() if r["system"] == "ethane" and r["kind"] == "level"]
-    check("ethane" in db["points"] and not db["points"]["ethane"]["reference"].get("fallback") and len(ok_e) == 24 and
-          all(r["state"] == "done" for r in ok_e), "redo-references: new reference, 24 new point jobs done", errs)
+    check("ethane" in db["points"] and not db["points"]["ethane"]["reference"].get("provisional") and len(ok_e) == 24 and
+          all(r["state"] == "done" for r in ok_e), "redo-references: the new reference settles the provisional points", errs)
     print()
     if errs:
         print("SELF-TEST FAILED (%d): %s\nfolder kept: %s" % (len(errs), "; ".join(errs), tmp))

@@ -86,6 +86,7 @@ class Ctl:
             d = CP.write_opt_job(self.root, self.cfg, s)
             self.add_job(d, "opt", s, [0, i], point="opt", basis="", level="optimization")
         self.db["initialized"] = time.strftime("%F %T")
+        self.db["kb1"] = "new campaign"                 # made with the kinetic-balance-safe 4c basis from the start
         self.save()
         self.say("campaign created: %d reference optimizations" % len(self.db["jobs"]))
 
@@ -671,6 +672,46 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                 if r2.get("archived") == gr.get("archive"):
                     r2.pop("archived", None)
 
+    def kinetic_balance_migration(self, build):
+        """Once, with the first build whose 4c SCF repairs kinetic balance (contracted shell sets of atoms beyond Zn
+        replaced by their primitives): the four-component jobs of those systems made with the contracted basis
+        (energies tens of hartree too low) are made again, and their optimizations still in LSF start again (a
+        running optimization would mix the two bases). The old folders go to superseded/kb1/."""
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        n_lev = n_opt = 0
+        for jid, rec in self.db["jobs"].items():
+            sysd = CP.sysdict(rec["system"])
+            if not CP.kb_tag(sysd):
+                continue
+            if rec["kind"] == "opt":
+                if rec["state"] == "queued" and rec.get("lsf"):
+                    subprocess.run(["bkill", str(rec["lsf"])], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    rec.update(state="waiting", submits=0, refused=0)
+                    rec["reasons"].append("%s: optimization started again with the kinetic-balance-safe 4c basis "
+                                          "(build %s)" % (stamp, build))
+                    n_opt += 1
+                continue
+            if not str(rec.get("level", "")).startswith("4c-") or rec["state"] == "waiting":
+                continue
+            if rec["state"] == "queued" and rec.get("lsf"):
+                subprocess.run(["bkill", str(rec["lsf"])], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            self.unarchive(rec)
+            d = self.jdir(jid)
+            if os.path.isdir(d):
+                dst = os.path.join(self.root, "superseded", "kb1-" + stamp, os.path.relpath(d, self.root))
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.move(d, dst)
+            self.regenerate(jid, rec)
+            rec.update(state="waiting", submits=0, refused=0)
+            rec["reasons"].append("%s: made again with the kinetic-balance-safe 4c basis (build %s); the contracted-"
+                                  "basis result is in superseded/kb1-%s" % (stamp, build, stamp))
+            n_lev += 1
+        self.db["kb1"] = stamp
+        self.save()
+        self.say("kinetic balance: %d four-component point jobs of systems beyond Zn made again and %d of their "
+                 "optimizations started again (contracted 4c bases put the core tens of hartree too low)" % (n_lev, n_opt))
+        print("kinetic balance: %d four-component point jobs made again, %d optimizations started again" % (n_lev, n_opt))
+
     def upgrade(self, build):
         """A new CATRINA build (and campaign version) is installed while the campaign runs:
         - jobs still in LSF (queued/running) are NOT touched or sent again; when one of them leaves LSF, the
@@ -679,6 +720,8 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
           failed steps are reset and they are sent again with the new version;
         - jobs waiting to be sent get their run.sh rewritten;
         - finished jobs stay as they are."""
+        if not self.db.get("kb1"):
+            self.kinetic_balance_migration(build)
         cnt = {"in_lsf": 0, "failed_resent": 0, "waiting_rewritten": 0, "done_kept": 0}
         for jid, rec in self.db["jobs"].items():
             st = rec["state"]

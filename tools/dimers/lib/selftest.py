@@ -195,6 +195,32 @@ def main():
     ok_e = [r for r in db["jobs"].values() if r["system"] == "ethane" and r["kind"] == "level"]
     check("ethane" in db["points"] and not db["points"]["ethane"]["reference"].get("provisional") and len(ok_e) == 24 and
           all(r["state"] == "done" for r in ok_e), "redo-references: the new reference settles the provisional points", errs)
+    # a campaign made before the kinetic-balance repair of the 4c basis: its first upgrade makes again the 4c jobs
+    # of the systems beyond Zn (U2 here), from their archives, and leaves the light systems alone
+    dbx = json.load(open(os.path.join(st, "jobs.json")))
+    dbx.pop("kb1", None)
+    json.dump(dbx, open(os.path.join(st, "jobs.json"), "w"))
+    if os.path.exists(os.path.join(st, "FINISHED")):
+        os.remove(os.path.join(st, "FINISHED"))
+    subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "upgrade", root, "test-build-3"], env=env,
+                    stdout=subprocess.DEVNULL)
+    db = json.load(open(os.path.join(st, "jobs.json")))
+    u4 = [r for r in db["jobs"].values() if r["system"] == "U2" and r.get("level", "").startswith("4c-")]
+    n4 = [r for r in db["jobs"].values() if r["system"] == "N2" and r.get("level", "").startswith("4c-")]
+    sup = os.path.join(root, "superseded")
+    check(u4 and all(r["state"] == "waiting" for r in u4) and all(r["state"] == "done" for r in n4) and
+          os.path.isdir(sup) and any(f.startswith("kb1-") for f in os.listdir(sup)) and db.get("kb1"),
+          "first upgrade after the 4c kinetic-balance repair: the 4c jobs of U2 are made again (old ones in "
+          "superseded/kb1-*), N2 is left alone", errs)
+    t3 = time.time()
+    while time.time() - t3 < 200:
+        subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "once", root], env=env)
+        if os.path.exists(os.path.join(st, "FINISHED")):
+            break
+        time.sleep(1.0)
+    db = json.load(open(os.path.join(st, "jobs.json")))
+    check(all(r["state"] == "done" for r in db["jobs"].values() if r["system"] == "U2" and r["kind"] == "level"),
+          "and they finish again", errs)
     print()
     if errs:
         print("SELF-TEST FAILED (%d): %s\nfolder kept: %s" % (len(errs), "; ".join(errs), tmp))

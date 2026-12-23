@@ -98,6 +98,7 @@ class Ctl:
                     n += 1
                     na += 0 if ok else 1
         self.db["initialized"] = time.strftime("%F %T")
+        self.db["kb1"] = "new campaign"                 # made with the kinetic-balance-safe 4c basis from the start
         self.save()
         self.say("campaign created: %d DFT jobs (%d not available for their Hamiltonian), %d systems"
                  % (n, na, len(self.systems())))
@@ -490,7 +491,49 @@ class Ctl:
         self.save()
         return n
 
+    def kinetic_balance_migration(self, build):
+        """Once, with the first build whose 4c SCF repairs kinetic balance (contracted shell sets of atoms beyond Zn
+        replaced by their primitives): the 4c DKS jobs of those systems made with the contracted basis are made
+        again, and their 4c CCSD(T) optimizations in Slurm start again (energies tens of hartree too low; a running
+        optimization would mix the two bases). Old folders and archives go to superseded/kb1-*/."""
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        sup = os.path.join(self.root, "superseded", "kb1-" + stamp)
+        n_dft = n_ref = 0
+        for jid, rec in self.db["jobs"].items():
+            sysd = CP.sysdict(rec["system"])
+            if not CP.kb_tag(sysd):
+                continue
+            if rec["kind"] == "ref":
+                if rec["state"] == "queued" and rec.get("slurm"):
+                    sh(["scancel", str(rec["slurm"])])
+                    rec.update(state="waiting", submits=0, slurm=None)
+                    rec["reasons"].append("%s: optimization started again with the kinetic-balance-safe 4c basis "
+                                          "(build %s)" % (stamp, build))
+                    n_ref += 1
+                continue
+            if not str(rec.get("level", "")).startswith("4c-") or rec["state"] in ("waiting", "not_available"):
+                continue
+            if rec["state"] == "queued" and rec.get("slurm"):
+                sh(["scancel", str(rec["slurm"])])
+            for src in [self.jdir(jid)] + ([os.path.join(self.root, rec["archived"])] if rec.get("archived") else []):
+                if os.path.exists(src):
+                    dst = os.path.join(sup, os.path.relpath(src, self.root))
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.move(src, dst)
+            rec.update(state="waiting", submits=0, slurm=None)
+            rec.pop("archived", None)
+            rec["reasons"].append("%s: made again with the kinetic-balance-safe 4c basis (build %s)" % (stamp, build))
+            n_dft += 1
+        self.db["kb1"] = stamp
+        self.save()
+        msg = ("kinetic balance: %d 4c DFT jobs of systems beyond Zn made again, %d of their optimizations started "
+               "again (contracted 4c bases put the core tens of hartree too low)" % (n_dft, n_ref))
+        self.say(msg)
+        print(msg)
+
     def upgrade(self, build):
+        if not self.db.get("kb1"):
+            self.kinetic_balance_migration(build)
         q = 0
         for rec in self.db["jobs"].values():
             if rec["state"] == "queued":

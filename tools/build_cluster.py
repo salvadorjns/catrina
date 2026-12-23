@@ -203,6 +203,11 @@ WRAPPER_MOD = """#!/bin/bash
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 [ -n "${{CATRINA_MODULES_LOADED:-}}" ] || . "$HERE/catrina-modules.sh"
 export CATRINA_HOME="$HERE"
+# the MKL that block2 (DMRG) was built with, before the cluster's own MKL module: mixing the two gave
+# "libmkl_intel_lp64.so.2: undefined symbol: mkl_lapack_clatrs3" on Nibi
+if [ -e "$HERE/venv/lib/libmkl_core.so.2" ]; then
+    case ":${{LD_LIBRARY_PATH:-}}:" in *":$HERE/venv/lib:"*) ;; *) export LD_LIBRARY_PATH="$HERE/venv/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}" ;; esac
+fi
 export MPLBACKEND=Agg QT_QPA_PLATFORM=offscreen CATRINA_NO_GUI=1
 exec "$HERE/venv/bin/python" -s -X utf8 -m catrina.programs {prog} "$@"
 """
@@ -334,9 +339,11 @@ def module_build(a, src, dest):
             return False
     zq = src / "installer" / "wheels" / "zquatev-0.2.2-py3-none-manylinux2014_x86_64.whl"
     _sh(f"PIP_CONFIG_FILE=/dev/null '{vpy}' -m pip install -q --no-deps --no-index '{zq}' 2>&1", loads)
-    if have().get("pyscf.dispersion") is None:                 # D3/D4: the wheel in the package (offline)
-        for w in sorted((src / "installer" / "wheels").glob("pyscf_dispersion-*manylinux*x86_64*.whl"))[-1:]:
-            _sh(f"PIP_CONFIG_FILE=/dev/null '{vpy}' -m pip install -q --no-deps --no-index '{w}' 2>&1", loads)
+    for mod_, pat_ in (("pyscf.dispersion", "pyscf_dispersion-*manylinux*x86_64*.whl"),   # D3/D4
+                       ("pyscf.prop", "pyscf_properties-*.whl")):       # NMR, magnetizability, hyperfine
+        if have().get(mod_) is None:                                    # the wheels in the package (offline)
+            for w in sorted((src / "installer" / "wheels").glob(pat_))[-1:]:
+                _sh(f"PIP_CONFIG_FILE=/dev/null '{vpy}' -m pip install -q --no-deps --no-index '{w}' 2>&1", loads)
     site = next((venv / "lib").glob("python3*/site-packages"))
     shutil.copytree(src / "src" / "catrina", site / "catrina", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "CATRINA_manual.pdf"))
@@ -408,7 +415,8 @@ def update(a, src, dest, t0):
     vpy = (dest / "venv" / "bin" / "python") if modules else (dest / "python" / "bin" / "python3")
     pre = f". '{dest / 'catrina-modules.sh'}' >/dev/null 2>&1; " if modules else ""
     env0 = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
-    for mod, pat in (("pyscf.dispersion", "pyscf_dispersion-*manylinux*x86_64*.whl"),):
+    for mod, pat in (("pyscf.dispersion", "pyscf_dispersion-*manylinux*x86_64*.whl"),
+                     ("pyscf.prop", "pyscf_properties-*.whl")):
         chk = subprocess.run(["bash", "-c", pre + f"'{vpy}' -s -c 'import {mod}'"], env=env0, capture_output=True)
         if chk.returncode == 0:
             continue

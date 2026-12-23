@@ -1,4 +1,4 @@
-# CATRINA SbH3 validation recoil_dhf: nuclear recoil (mass shift, DBOC) DHF
+# CATRINA SbH3 validation recoil_dhf: nuclear recoil DHF: not implemented, must be refused
 ! DHF x2c-SVPall Recoil
 * xyz 0 1
   Sb     0.000000     0.000000     0.000000

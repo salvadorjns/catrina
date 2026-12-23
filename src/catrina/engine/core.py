@@ -48861,6 +48861,22 @@ def _export_wfx_from_qtaim_state(mol,rep,args,artifacts,x2c=None):
     try:
         from qtaim_wfx_export import export_x2c_spinors
     except Exception as exc:
+        # the complete 4c density is already in the WAVEFUNCTION folder (<label>_wavefunction/<label>_4c.wfx,
+        # Anderson real-part records, density-audited): --wfx-export / --wfx-output deliver that file
+        _base=Path(artifacts).resolve().parent
+        _cands=sorted(_base.glob("*_wavefunction/*_4c.wfx"),key=lambda f:f.stat().st_mtime)
+        if _cands:
+            import shutil as _sh
+            _dst=Path(args.wfx_output).expanduser().resolve() if getattr(args,"wfx_output",None) else \
+                Path(artifacts)/_cands[-1].name
+            if _dst.resolve()!=_cands[-1].resolve():
+                _dst.parent.mkdir(parents=True,exist_ok=True)
+                _sh.copyfile(_cands[-1],_dst)
+            meta={"status":"OK","source":str(_cands[-1]),"wfx":str(_dst),
+                  "note":"complete positive-energy 4c density of the WAVEFUNCTION folder"}
+            write_json(Path(artifacts)/"wfx_export_manifest.json",meta)
+            log(f"WFX export: {_dst} (the 4c density of {_cands[-1].parent.name})","QTAIM")
+            return meta
         meta={"status":"UNAVAILABLE","requested":True,"error":f"{type(exc).__name__}: {exc}","strict":bool(getattr(args,"wfx_strict",False))}
         write_json(Path(artifacts)/"wfx_export_manifest.json",meta)
         log(f"WFX export unavailable: {exc}", "WARN")
@@ -70703,6 +70719,14 @@ def _run_nopair_correlated_states(mol, dhf, rep, args, artifacts, run_qtaim_stat
     log(f"Correlated states {','.join(methods)}: {nel} electrons, {nfrz} frozen spinors, {nkeep} spinors kept, "
         f"{nroots} state(s) requested, route {route}, two-electron interaction {args._post_hf_interaction_resolved}; "
         f"estimated memory {mem_need:.0f} MB of {mem_cap:.0f} MB allowed","CORRELATION")
+    if mem_need>mem_cap and _corr.ERI_MODE!="cd" and route=="nopair4c":
+        # exact 4c AO integrals do not fit: Cholesky-decomposed integrals (same energies to the CD threshold)
+        _corr.ERI_MODE="cd"
+        mem_cd=_corr.eri_memory_mb(mol,nkeep,"nopair4c")*(2.0 if interaction=="scf" else 1.0)+2.0*16.0*nkeep**4/2**20
+        log(f"Correlated states: the exact four-index integrals need about {mem_need:.0f} MB of {mem_cap:.0f} MB; "
+            f"switching to Cholesky-decomposed integrals (--post-hf-eri cd, tau {_corr.CD_TAU:g}): about "
+            f"{mem_cd:.0f} MB","CORRELATION")
+        mem_need=mem_cd
     if mem_need>mem_cap:
         fail(f"Correlated step needs about {mem_need:.0f} MB but {mem_cap:.0f} MB are allowed; freeze core spinors "
              "(--post-hf-frozen), drop high virtuals (--post-hf-virtual-cutoff) or raise --post-hf-max-memory-mb")

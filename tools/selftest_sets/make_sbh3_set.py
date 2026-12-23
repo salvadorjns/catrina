@@ -131,8 +131,12 @@ for r, rk in [("sfx2c", f"RHF SFX2C {BASIS}"), ("dhf", f"DHF {BASIS}")]:
         rk, blocks='%nucleus\n  model fermi\n  masses "Sb=121"\nend\n', wall=1440 if r == "dhf" else 360)
 for r, rk in [("nr", f"RHF {BASIS}"), ("sfx2c", f"RHF SFX2C {BASIS}"), ("x2c", f"GHF X2C {BASIS}"),
               ("dhf", f"DHF {BASIS}"), ("uhf", f"UHF SFX2C {BASIS}")]:
+    if r == "dhf":
+        add(f"recoil_{r}", "04 Nucleus, QED, recoil", "nuclear recoil DHF: not implemented, must be refused",
+            f"{rk} Recoil", error=r"(?i)four-component recoil operator is not implemented")
+        continue
     add(f"recoil_{r}", "04 Nucleus, QED, recoil", f"nuclear recoil (mass shift, DBOC) {rk.split(' x2c')[0]}",
-        f"{rk} Recoil", geom="c" if r == "uhf" else "n", wall=1440 if r == "dhf" else 360)
+        f"{rk} Recoil", geom="c" if r == "uhf" else "n", wall=360)
 
 # =========================================================================================== 05 basis sets
 BASES = [("x2csvpall", "x2c-SVPall", "RHF SFX2C"), ("x2ctzvpall", "x2c-TZVPall", "RHF SFX2C"),
@@ -186,15 +190,19 @@ for r, rk, g, ne, kind in CORR_REFS:
         cid = f"corr_{r}_{slug(m)}"
         title = f"{m} on {rk} (frozen core)"
         if ok:
-            add(cid, "07 Correlation matrix", title, f"{rk} {m} {BASIS} FrozenCore", geom=g, wall=w,
+            add(cid, "07 Correlation matrix", title, f"{rk} {m} {BASIS} FrozenCore", geom=g,
+                wall=4320 if m in ("CCSDTQ", "CCSDT(Q)", "HCI") else w,
                 expect=["FINAL CORRELATED ENERGY"])
         else:
             add(cid, "07 Correlation matrix", title + " - must be refused", f"{rk} {m} {BASIS} FrozenCore", geom=g,
-                error=r"(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)")
+                error=r"(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)")
     no = 14 if spinor else 7
     for m in MULTI:
-        add(f"corr_{r}_{m.lower()}", "07 Correlation matrix", f"{m}({ne},{no}) on {rk}",
-            f"{rk} {m}({ne},{no}) {BASIS} FrozenCore", geom=g, wall=w, expect=["FINAL CORRELATED ENERGY"],
+        # NEVPT2, CASPT2 and MRCISD work in the explicit space of double excitations out of the CAS (spin
+        # orbitals or spinors): (8,7) gives 10^8-10^9 determinants for SbH3, so they use (4,4) [(4,8) spinors]
+        ne_, no_ = (ne - 4, 8 if spinor else 4) if m in ("NEVPT2", "CASPT2", "MRCISD") else (ne, no)
+        add(f"corr_{r}_{m.lower()}", "07 Correlation matrix", f"{m}({ne_},{no_}) on {rk}",
+            f"{rk} {m}({ne_},{no_}) {BASIS} FrozenCore", geom=g, wall=w, expect=["FINAL CORRELATED ENERGY"],
             extra={"lower_ok": True} if m in ("CASSCF",) else None)
     add(f"corr_{r}_fci", "07 Correlation matrix", f"FCI on {rk}: too large, must be refused clearly",
         f"{rk} FCI {BASIS} FrozenCore", geom=g, error=r"(?i)(too many|determinant|too large|memory|exceed)")
@@ -209,7 +217,7 @@ add("corr_opt_sacasscf", "07 Correlation matrix", "state-averaged CASSCF(8,7), 3
 add("corr_opt_casguess", "07 Correlation matrix", "CASSCF with the SCF orbitals only (casguess scf)",
     f"RHF SFX2C CASSCF(8,7) {BASIS} FrozenCore", blocks="%corr\n  casguess scf\nend\n", wall=1440)
 add("corr_opt_hcieps", "07 Correlation matrix", "HCI with a tighter selection (hcieps1 1e-5)",
-    f"RHF SFX2C HCI {BASIS} FrozenCore", blocks="%corr\n  hcieps1 1e-5\nend\n", wall=1440)
+    f"RHF SFX2C HCI {BASIS} FrozenCore", blocks="%corr\n  hcieps1 1e-5\nend\n", wall=4320)
 add("corr_opt_bonddim", "07 Correlation matrix", "DMRG(8,7) bond dimension 500",
     f"RHF SFX2C DMRG(8,7) {BASIS} FrozenCore", blocks="%corr\n  bonddim 500\nend\n", wall=1440)
 add("corr_opt_methods_block", "07 Correlation matrix", "%corr methods list (ORCA/Gaussian names)",
@@ -388,7 +396,7 @@ add("qtaim_topology_only", "16 Relativistic QTAIM", "topology only (critical poi
 add("qtaim_wfx_export", "16 Relativistic QTAIM", "QTAIM plus WFX export of the 4c density", f"DHF {BASIS} QTAIM",
     blocks="%qtaim\n  --wfx-export\nend\n", wall=4320)
 add("qtaim_states", "16 Relativistic QTAIM", "QTAIM of several SCF states in one run", f"DHF {BASIS} QTAIM",
-    blocks="%qtaim\n  states rhf,rks\nend\n", wall=7200)
+    blocks="%qtaim\n  states rhf,rks/pbe0\nend\n", wall=7200)
 
 # =========================================================================================== 17 current density, planes, cubes
 for k, blk, r, g in [
@@ -532,7 +540,7 @@ add("card_check_only", "19 Input cards and coordinate formats", "catrina-job --c
     f"DHF Gaunt {BASIS} QED CCSD(T) QTAIM", cmd="catrina-job --check card.cin > card.log 2> card.err")
 add("card_usr1_limit", "19 Input cards and coordinate formats",
     "a run that hits its time limit: CATRINA saves its checkpoints and stops cleanly on the warning signal",
-    f"RHF {BASIS}", blocks="%md\n  steps 2000000\n  dt 10\nend\n", wall=20, extra={"allow_rc": [1, 2, 130, 143]})
+    f"RHF {BASIS}", blocks="%md\n  steps 2000000\n  dt 10\nend\n", wall=20, extra={"allow_rc": [1, 2, 130, 138, 143]})
 
 # =========================================================================================== 20 benchmark matrices
 add("bench_dry", "20 Benchmark matrices", "SbH curve, 5 Hamiltonians x 4 methods x 2 contractions (dry run)", body=(

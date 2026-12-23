@@ -35,6 +35,12 @@ DEFAULTS = {
     "virtual_cutoff": 20.0,         # Eh: spinor correlation drops virtuals above this (2c, 4c; 0 = all)
     # the reference optimizations in a large-memory queue (empty = the queue of the points)
     "opt_queue": "q_16p_256g", "opt_cores": 16, "opt_mem_mb": 235000,
+    # large-memory hosts of an ordinary queue (Miztli: q_residual has nodes with 256 GB): LSF picks them with
+    # select[maxmem>...] and reserves the memory with rusage; empty queue = not used. The optimizations go to
+    # whichever of opt_queue and this one has fewer of them waiting; the high-level jobs below always go here.
+    "bigmem": {"queue": "q_residual", "select": "select[maxmem>200000]", "cores": 8, "mem_mb": 235000},
+    "bigmem_levels": "^(4c-coulomb|4c-gaunt|4c-breit|4c-qed)$",   # regex of level ids sent to bigmem ...
+    "bigmem_bases": ["tz"],                                       # ... in these bases
     # do not wait for the optimizations: a system still optimizing gets its points from the best geometry known
     # (last converged level, else the literature value); when the reference arrives and moved more than
     # provisional_tolerance_A, those points are made again from it (the old ones kept in superseded/)
@@ -101,7 +107,7 @@ HEADER = """#!/bin/bash
 #BSUB -J {jobname}
 #BSUB -q {queue}
 #BSUB -n {cores}
-#BSUB -R "span[ptile={cores}]"
+#BSUB -R "{rreq}"
 #BSUB -M {mem_limit}
 #BSUB -o job.%J.out
 #BSUB -e job.%J.err
@@ -251,7 +257,10 @@ def render(cfg, jobdir, title, jobname, body, max_tries=None):
     wall = ""
     if int(cfg.get("wall_minutes", 0) or 0) > 0:
         wall = "#BSUB -W %d\n#BSUB -wa USR1\n#BSUB -wt 10" % int(cfg["wall_minutes"])
-    txt = HEADER.format(title=title, jobname=jobname, queue=cfg["queue"], cores=cfg["cores"],
+    rreq = " ".join(x for x in (cfg.get("select", ""), ("rusage[mem=%d]" % int(cfg["mem_mb"]))
+                                                           if cfg.get("select") else "",
+                                "span[ptile=%d]" % int(cfg["cores"])) if x)
+    txt = HEADER.format(title=title, jobname=jobname, queue=cfg["queue"], cores=cfg["cores"], rreq=rreq,
                         mem_limit=cfg["mem_limit"], wall=wall, dir=q(jobdir), catrina_home=q(cfg["catrina_home"]),
                         mem_gb=max(1, int(int(cfg["mem_mb"]) * 0.85 / 1024)), py=q(cfg["py"]),
                         max_tries=max_tries or cfg.get("max_tries_step", 2))
@@ -261,7 +270,33 @@ def render(cfg, jobdir, title, jobname, body, max_tries=None):
     os.chmod(os.path.join(jobdir, "run.sh"), 0o755)
 
 
-def write_level_job(root, cfg, st, sysd, label, bkey, lev):
+def target_cfg(cfg, st, target):
+    """Queue, cores and memory of a job: 'points' (the campaign's queue), 'opt' (settings opt_queue) or 'bigmem'
+    (large-memory hosts of settings bigmem)."""
+    unit = float(cfg["mem_limit"]) / float(cfg["mem_mb"]) if float(cfg.get("mem_mb", 0) or 0) else 1024.0
+    if target == "opt" and st.get("opt_queue"):
+        out = dict(cfg, queue=st["opt_queue"], cores=int(st.get("opt_cores") or cfg["cores"]),
+                   mem_mb=int(st.get("opt_mem_mb") or cfg["mem_mb"]), select="")
+    elif target == "bigmem" and (st.get("bigmem") or {}).get("queue"):
+        b = st["bigmem"]
+        out = dict(cfg, queue=b["queue"], cores=int(b.get("cores") or cfg["cores"]),
+                   mem_mb=int(b.get("mem_mb") or cfg["mem_mb"]), select=b.get("select", ""))
+    else:
+        return dict(cfg, select="")
+    out["mem_limit"] = int(out["mem_mb"] * unit)
+    return out
+
+
+def level_target(st, bkey, lid):
+    """'bigmem' for the high-level jobs (settings bigmem_levels, bigmem_bases), else 'points'."""
+    if not (st.get("bigmem") or {}).get("queue"):
+        return "points"
+    if bkey in (st.get("bigmem_bases") or []) and re.search(st.get("bigmem_levels") or "$^", lid):
+        return "bigmem"
+    return "points"
+
+
+def write_level_job(root, cfg, st, sysd, label, bkey, lev, target=None):
     lid, fam, par = lev
     pdir = os.path.join(root, sysd["name"], "%s-%s" % (sysd["name"], label))
     jdir = os.path.join(pdir, "%s_%s" % (bkey, lid))
@@ -271,12 +306,13 @@ def write_level_job(root, cfg, st, sysd, label, bkey, lev):
     body = "".join("step %s %s\n" % (n, _cmd(a)) for n, a in steps)
     json.dump({"steps": [n for n, _ in steps], "system": sysd["name"], "point": label, "basis": st["bases"][bkey],
                "basis_key": bkey, "level": lid}, open(os.path.join(jdir, "job.json"), "w"), indent=1)
+    cfg = target_cfg(cfg, st, target or level_target(st, bkey, lid))
     render(cfg, jdir, "%s %s %s %s" % (sysd["name"], label, st["bases"][bkey], lid),
            "cd_%s_%s_%s_%s" % (sysd["name"], label, bkey, lid), body)
     return jdir
 
 
-def write_opt_job(root, cfg, sysd):
+def write_opt_job(root, cfg, sysd, target="opt"):
     jdir = os.path.join(root, sysd["name"], "%s-opt" % sysd["name"], "optimization")
     os.makedirs(jdir, exist_ok=True)
     with open(os.path.join(jdir, "start.xyz"), "w") as fh:
@@ -285,13 +321,9 @@ def write_opt_job(root, cfg, sysd):
                "max_tries": 40},
               open(os.path.join(jdir, "job.json"), "w"), indent=1)
     st = settings(root)
-    if st.get("opt_queue"):
-        # the reference optimization needs much more memory than the points (4c CCSD(T) in QZ: >130 GB for N2):
-        # its own queue, cores and memory (settings opt_queue, opt_cores, opt_mem_mb)
-        unit = float(cfg["mem_limit"]) / float(cfg["mem_mb"]) if float(cfg.get("mem_mb", 0) or 0) else 1024.0
-        cfg = dict(cfg, queue=st["opt_queue"], cores=int(st.get("opt_cores") or cfg["cores"]),
-                   mem_mb=int(st.get("opt_mem_mb") or cfg["mem_mb"]))
-        cfg["mem_limit"] = int(cfg["mem_mb"] * unit)
+    # the reference optimization needs much more memory than the points (4c CCSD(T) in QZ: >130 GB for N2):
+    # its own queue (opt_queue) or the large-memory hosts (bigmem)
+    cfg = target_cfg(cfg, st, target)
     render(cfg, jdir, "%s reference optimization: 4c Dirac-Coulomb CCSD(T), QZ then TZ" % sysd["name"],
            "cd_%s_opt" % sysd["name"], "step opt \"$PY\" %s opt %s\n" % (q(os.path.join(cfg["lib"], "campaign.py")),
                                                                         q(jdir)), max_tries=40)

@@ -1,7 +1,7 @@
 # CATRINA SbH3 validation qtaim_states: QTAIM of several SCF states in one run
 ! DHF x2c-SVPall QTAIM
 %qtaim
-  states rhf,rks
+  states rhf,rks/pbe0
 end
 * xyz 0 1
   Sb     0.000000     0.000000     0.000000

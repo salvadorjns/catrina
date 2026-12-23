@@ -637,13 +637,17 @@ def _geometry(args, mol, log):
         res["coords_angstrom"] = (np.asarray(x).reshape(-1, 3) * 0.529177210903).tolist()
         res["symbols"] = [mol.atom_pure_symbol(i) for i in range(mol.natm)]
         if args.raman:
-            if args.method not in ("rhf", "rks") or args.hamiltonian != "nr":
-                raise SystemExit("--raman: analytic polarizabilities need a nonrelativistic rhf/rks state")
+            if args.method not in ("rhf", "rks"):
+                raise SystemExit("--raman: analytic polarizabilities need a closed-shell rhf/rks state (any "
+                                 "spin-free Hamiltonian)")
+            if args.hamiltonian != "nr":
+                log("Raman: polarizabilities with the scalar-relativistic Hamiltonian; the dipole operator without "
+                    "picture change (a small effect on valence polarizabilities)")
             from catrina.properties import polarizability_response, raman_activities
             from catrina.scf_native import NativeSCF
 
             def afn(m):
-                sc = NativeSCF(m, args.method, "nr", args.xc, args.eri)
+                sc = NativeSCF(m, args.method, args.hamiltonian, args.xc, args.eri)
                 return polarizability_response(sc, sc.kernel())
             res["raman_activities_A4_amu"] = raman_activities(mol, None, x, h["modes_mass_weighted"], h["masses_u"],
                                                               alpha_fn=afn).tolist()
@@ -675,7 +679,9 @@ def _geometry(args, mol, log):
 def _excited(args, s, r, log):
     from catrina.tddft import LinearResponse, spectrum, EV
     kind = ("CIS" if args.tda else "TDHF") if not s.dft else ("TDA" if args.tda else "TDDFT")
-    if s.kind == "r" and args.hamiltonian == "nr":
+    if s.kind == "r" and (args.hamiltonian == "nr" or args.triplets):
+        # closed shell: spin-adapted singlets or triplets; scalar-relativistic (spin-free) Hamiltonians too
+        # (their triplets have no oscillator strength, so the dipole needs no picture change)
         lr = LinearResponse(s, r, singlet=not args.triplets, tda=args.tda)
         w, f = lr.kernel(args.excited)
         res = {"method": f"{kind} ({'triplet' if args.triplets else 'singlet'})", "transition_dipoles_au": lr.tdm.T.tolist()}
@@ -683,9 +689,12 @@ def _excited(args, s, r, log):
         # open-shell (UHF/UKS, spin-conserving), generalized (GHF) and two-component X2C references: matrix-free
         # spin-orbital solver; transition dipoles with the picture-changed operator
         if args.triplets:
-            raise SystemExit("--triplets: only for closed-shell rhf/rks references (other references give all states)")
+            raise SystemExit("--triplets: only for closed-shell rhf/rks references (with any spin-free Hamiltonian); "
+                             "uhf/ghf/gks and spin-orbit references give every state at once")
         from catrina.response import MatrixFreeResponse
         lr = MatrixFreeResponse(s, r, tda=args.tda)
+        if lr.note:
+            log(lr.note)
         w, f = lr.kernel(args.excited, log=log)
         keep = w > 1e-4
         if not keep.all():
@@ -743,7 +752,13 @@ def _iqa(args, mol, r, nmodel, env, log):
         mf.e_tot, mf.converged = r.e_tot, True
         ncas = nel = None
         if args.iqa_wavefunction == "casscf":
-            ncas, nel = (int(x) for x in args.iqa_cas.split(","))
+            from catrina.correlation import parse_cas
+            if not args.iqa_cas:
+                raise SystemExit("--iqa-wavefunction casscf needs --iqa-cas ELECTRONS,ORBITALS (e.g. 8,7)")
+            nel, ncas = parse_cas(args.iqa_cas)          # electrons,orbitals, as CASSCF(8,7) everywhere else
+            if nel > 2 * ncas or (mol.nelectron - nel) % 2 or nel > mol.nelectron:
+                raise SystemExit(f"--iqa-cas {args.iqa_cas}: {nel} electrons in {ncas} orbitals is not a valid "
+                                 f"active space for {mol.nelectron} electrons (ELECTRONS,ORBITALS)")
         res, ecorr = iqa.iqa_correlated(mol, mf, args.iqa_wavefunction, partition=args.iqa, level=args.iqa_grid,
                                         ncas=ncas, nelecas=nel, log=log)
     log(iqa.format_table(res))
@@ -953,8 +968,10 @@ def build_parser():
                         'Different guesses can converge to different SCF solutions of open shells: compare energies')
     p.add_argument("--cd-tau", type=float, default=1e-8,
                    help='Cholesky threshold of --eri cd (largest neglected diagonal integral)')
-    p.add_argument("--auxbasis", default="weigend",
-                   help='auxiliary basis of --eri df (e.g. weigend, cc-pvdz-jkfit)')
+    p.add_argument("--auxbasis", default="auto",
+                   help='auxiliary basis of --eri df: auto (def2-universal-jkfit up to Kr and for ECP atoms, an '
+                        'even-tempered set from the orbital basis for heavier all-electron atoms) or any PySCF name '
+                        '(e.g. cc-pvdz-jkfit)')
     p.add_argument("--grid-level", type=int, default=3,
                    help='DFT integration grid, 0 (coarse) to 9 (very fine); also used by Fukui and ELF')
     p.add_argument("--conv", type=float, default=1e-10,
@@ -1085,7 +1102,8 @@ def build_parser():
                    help="IQA integration/Poisson grid (coarse ~1e-4, normal ~1e-5 Eh closure)")
     p.add_argument("--iqa-wavefunction", default="scf", choices=["scf", "mp2", "ccsd", "fci", "casscf"],
                    help="IQA of a correlated wave function on the rhf orbitals (spin-traced 1- and 2-RDMs)")
-    p.add_argument("--iqa-cas", default="", metavar="NORB,NELEC", help="active space for --iqa-wavefunction casscf")
+    p.add_argument("--iqa-cas", default="", metavar="NELEC,NORB", help="active space for --iqa-wavefunction casscf: electrons,orbitals "
+                   "(as CASSCF(8,7))")
     p.add_argument("--thermo-temperature", type=float, default=298.15,
                    help="temperature (K) of the thermochemistry printed with --frequencies (default 298.15)")
     p.add_argument("--pressure", type=float, default=1.0, help="pressure (atm) of the thermochemistry (default 1)")
@@ -1506,9 +1524,12 @@ def _run(args, p, ctx):
         from catrina.electronic_state import _pc_label
         out["four_component_representation"] = _pc_label(args.hamiltonian)
         if args.fde:
-            out["fde"] = {"environment": args.fde, "interaction_energy_variable_part": s.e_environment,
-                          "constant_part": env.constant(), "note": "e_tot is E_A + E_int without the environment's "
-                          "own energy E_B; constant_part = environment density in the nuclei of A + nuclear repulsion"}
+            out["fde"] = {"environment": args.fde, "interaction_energy": s.e_environment,
+                          "interaction_constant_part": env.e_constant,
+                          "note": "e_tot is E_A + E_int (electrostatics with the nuclei and the density of the "
+                          "environment, nonadditive xc and kinetic energy) without the environment's own energy E_B"}
+            log(f"FDE: interaction energy E_int = {s.e_environment:.10f} Eh (of which {env.e_constant:.10f} Eh "
+                f"does not depend on the density of A); E_A + E_int = {r.e_tot:.10f} Eh")
         elif env is not None:
             out["solvation"] = {"model": env.method, "eps": env.eps, "polarization_energy": s.e_environment,
                                 "surface_charge": float(np.sum(env.q))}

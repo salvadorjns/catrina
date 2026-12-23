@@ -108,3 +108,18 @@ def test_x2c_gold_hydride():
     r = NativeSCF(mol, "ghf", "x2c1e").kernel()
     ref = scf.GHF(mol).x2c1e(); ref.with_x2c.xuncontract = True     # CATRINA decouples in the primitive basis
     assert r.converged and abs(r.e_tot - _ref(ref)) < 1e-8
+
+
+def test_density_fitting_heavy_all_electron_atom():
+    """RI with the default auxiliary basis for an all-electron heavy atom: the def2 fitting sets of Rb-Rn were made
+    for ECPs and collapsed SbH3/x2c-SVPall by 83 Eh; 'auto' uses an even-tempered set for Sb."""
+    from pyscf import gto
+    from catrina.scf_native import NativeSCF
+    from catrina.integrals_lowrank import resolve_auxbasis
+    mol = gto.M(atom="Sb 0 0 0; H 1.414282 0 -0.955853; H -0.707141 1.224804 -0.955853; "
+                     "H -0.707141 -1.224804 -0.955853", basis={"Sb": "x2c-svpall", "H": "x2c-svpall"}, verbose=0)
+    aux = resolve_auxbasis(mol, "auto")
+    assert isinstance(aux, dict) and aux["H"] == "def2-universal-jkfit" and not isinstance(aux["Sb"], str)
+    e0 = NativeSCF(mol, "rhf", "nr").kernel().e_tot
+    e1 = NativeSCF(mol, "rhf", "nr", two_electron="df").kernel().e_tot
+    assert abs(e1 - e0) < 1e-3

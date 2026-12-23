@@ -69,3 +69,32 @@ def test_x2c_spin_orbit_tda_dense():
     Rr = MatrixFreeResponse(s, r, tda=False)
     wr, fr = Rr.kernel(nroots=6, tol=1e-7)
     assert np.all(wr <= w + 1e-8) and np.all(fr >= 0)        # RPA roots lie below TDA roots (stable reference)
+
+
+def test_gks_collinear_kernel_against_pyscf():
+    """GKS TDDFT with the collinear kernel equals PySCF's GKS TDDFT (collinear='col')."""
+    mol = gto.M(atom="Li 0 0 0; H 0 0 1.6", basis="6-31g", verbose=0)
+    s = NativeSCF(mol, "gks", "nr", xc="pbe0", conv=1e-11)
+    r = s.kernel()
+    w, _ = MatrixFreeResponse(s, r).kernel(nroots=6, tol=1e-7)
+    mf = dft.GKS(mol)
+    mf.xc, mf.collinear, mf.conv_tol = "pbe0", "col", 1e-12
+    mf.kernel()
+    td = mf.TDDFT()
+    td.nstates, td.conv_tol = 6, 1e-10
+    td.kernel()
+    assert np.allclose(np.sort(w)[:6], np.sort(td.e)[:6], atol=2e-6)
+
+
+def test_x2c_oscillator_strengths_follow_the_nonrelativistic_ones():
+    """Complex X2C spinors: the bright singlet of LiH keeps its intensity (the transition dipole conjugation)."""
+    mol = gto.M(atom="Li 0 0 0; H 0 0 1.6", basis="6-31g", verbose=0)
+    out = {}
+    for ham in ("nr", "x2c1e"):
+        s = NativeSCF(mol, "ghf", ham, conv=1e-11)
+        w, f = MatrixFreeResponse(s, s.kernel()).kernel(nroots=6, tol=1e-7)
+        out[ham] = (w, f)
+    k = int(np.argmax(out["nr"][1]))
+    j = int(np.argmin(np.abs(out["x2c1e"][0] - out["nr"][0][k])))
+    assert abs(out["x2c1e"][1][j] - out["nr"][1][k]) < 2e-3
+    assert out["x2c1e"][1][np.abs(out["x2c1e"][0] - out["nr"][0][0]) < 1e-3].max() < 1e-3   # triplet stays dark

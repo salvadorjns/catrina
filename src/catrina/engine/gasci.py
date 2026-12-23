@@ -396,6 +396,34 @@ def _rdm12(dets, norb, c):
 # --------------------------------------------------------------------------------------------
 # Davidson
 # --------------------------------------------------------------------------------------------
+def _orthonormal(V):
+    """Orthonormal columns spanning V by Cholesky QR, twice: only the small Gram matrix goes to LAPACK, so a
+    vector of hundreds of millions of determinants never reaches a 32-bit LAPACK index (numpy's QR of a
+    153-million-row block failed with 'Incorrect argument')."""
+    for _ in range(2):
+        G = V.conj().T @ V
+        G = 0.5 * (G + G.conj().T)
+        try:
+            L = np.linalg.cholesky(G)
+        except np.linalg.LinAlgError:              # nearly dependent columns: drop them through the eigenbasis
+            w, U = np.linalg.eigh(G)
+            k = w > 1e-12 * max(w.max(), 1e-300)
+            V = (V @ U[:, k]) / np.sqrt(w[k])[None, :]
+            continue
+        V = np.linalg.solve(L, V.conj().T).conj().T     # V L^-H
+    return V
+
+
+def _space_cap(n, nroots, max_space):
+    """Davidson subspace size that keeps V and H V (two complex n x m blocks) within 60 % of the memory budget."""
+    try:
+        from catrina.engine.correlated import _budget_mb
+        m = int(0.6 * _budget_mb() * 2 ** 20 / (2 * 16.0 * n))
+    except Exception:
+        return max_space
+    return max(min(max_space, m), 2 * nroots + 2)
+
+
 def davidson(apply_h, diag, nroots, guess=None, tol=1e-9, max_iter=200, max_space=None, log=None):
     """Lowest nroots eigenpairs of a complex Hermitian operator; returns (e, vectors[ndet, nroots], converged)."""
     n = diag.shape[0]
@@ -405,14 +433,14 @@ def davidson(apply_h, diag, nroots, guess=None, tol=1e-9, max_iter=200, max_spac
         H = 0.5 * (H + H.conj().T)
         e, v = np.linalg.eigh(H)
         return e[:nroots], v[:, :nroots], True
-    max_space = max_space or max(8 * nroots, 40)
+    max_space = _space_cap(n, nroots, max_space or max(8 * nroots, 40))
     if guess is None:
         idx = np.argsort(diag)[: max(nroots, min(2 * nroots, n))]
         V = np.zeros((n, len(idx)), complex)
         V[idx, np.arange(len(idx))] = 1.0
     else:
         V = np.asarray(guess, complex)
-    V, _ = np.linalg.qr(V)
+    V = _orthonormal(V)
     AV = apply_h(V)
     conv = False
     for it in range(max_iter):
@@ -438,7 +466,7 @@ def davidson(apply_h, diag, nroots, guess=None, tol=1e-9, max_iter=200, max_spac
             new.append(R[:, k] / d)
         T = np.array(new).T
         if V.shape[1] + T.shape[1] > max_space:       # restart with the current Ritz vectors
-            V, _ = np.linalg.qr(X)
+            V = _orthonormal(X)
             AV = apply_h(V)
         # orthogonalize (twice)
         for _ in range(2):

@@ -1,5 +1,5 @@
-# CATRINA SbH3 validation corr_dhf_nevpt2: NEVPT2(8,14) on DHF
-! DHF NEVPT2(8,14) x2c-SVPall FrozenCore
+# CATRINA SbH3 validation corr_dhf_nevpt2: NEVPT2(4,8) on DHF
+! DHF NEVPT2(4,8) x2c-SVPall FrozenCore
 * xyz 0 1
   Sb     0.000000     0.000000     0.000000
   H      1.414282     0.000000    -0.955853

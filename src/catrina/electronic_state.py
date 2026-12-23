@@ -233,7 +233,7 @@ def dm4_from_spinor(mol, D_spinor):
     return 0.5 * (D4 + D4.conj().T)
 
 
-def run_state(mol, spec, log=None, conv=1e-10, max_iter=200, grid_level=3, cd_tau=1e-8, auxbasis="weigend",
+def run_state(mol, spec, log=None, conv=1e-10, max_iter=200, grid_level=3, cd_tau=1e-8, auxbasis="auto",
               nuclear_model=None, picture_change=True, dm0=None):
     """Run CATRINA's own SCF for a specification (dict from parse_state_spec or a string) and return the
     ElectronicState with its density in the common layout."""

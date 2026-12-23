@@ -350,7 +350,7 @@ def _atomic_guess(mol):
 class TwoElectron:
     """Coulomb and exchange builds: exact (direct libcint), Cholesky ('cd') or density fitting ('df')."""
 
-    def __init__(self, mol, mode="exact", cd_tau=1e-8, auxbasis="weigend", out_of_core=False, store_path=None):
+    def __init__(self, mol, mode="exact", cd_tau=1e-8, auxbasis="auto", out_of_core=False, store_path=None):
         self.mol, self.mode = mol, mode.lower()
         self.info = {"mode": self.mode}
         self.store = None
@@ -614,7 +614,7 @@ class NativeSCF:
     """method: rhf, uhf, ghf (HF) or rks, uks, gks (Kohn-Sham with ``xc``)."""
 
     def __init__(self, mol, method="rhf", hamiltonian="nr", xc=None, two_electron="exact", cd_tau=1e-8,
-                 auxbasis="weigend", grid_level=3, conv=1e-10, max_iter=200, level_shift=0.0, conv_grad=None, log=None,
+                 auxbasis="auto", grid_level=3, conv=1e-10, max_iter=200, level_shift=0.0, conv_grad=None, log=None,
                  nuclear_model=None, environment=None):
         self.mol = mol
         self.nuclear_model = nuclear_model

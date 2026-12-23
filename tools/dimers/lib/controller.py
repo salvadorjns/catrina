@@ -130,8 +130,37 @@ class Ctl:
                 self.bj[f[0]] = f[2]
         self.bj_ok = p.returncode == 0 or re.search(r"no (unfinished )?job found", p.stderr, re.I) is not None
 
+    def pick_target(self, jid, rec):
+        """Optimizations: opt_queue or the large-memory hosts, whichever has fewer of ours waiting. Points: the
+        high-level ones on the large-memory hosts. The job script is written again for the target chosen."""
+        st = self.settings
+        if not (st.get("bigmem") or {}).get("queue"):
+            return
+        sysd = CP.sysdict(rec["system"])
+        if rec["kind"] == "opt":
+            pend = {"opt": 0, "bigmem": 0}
+            for r in self.db["jobs"].values():
+                if r["state"] == "queued" and self.bj.get(r.get("lsf"), "PEND") == "PEND" and \
+                        r.get("target", "opt" if r["kind"] == "opt" else "points") in pend:
+                    pend[r.get("target", "opt")] += 1
+            t = "bigmem" if pend["bigmem"] < pend["opt"] else ("opt" if st.get("opt_queue") else "bigmem")
+            CP.write_opt_job(self.root, self.cfg, sysd, target=t)
+        else:
+            lev = [l for l in CP.levels() if l[0] == rec["level"]]
+            if not lev or rec.get("basis") not in st["bases"]:
+                return
+            t = CP.level_target(st, rec["basis"], rec["level"])
+            if t == rec.get("target", "points"):
+                return
+            CP.write_level_job(self.root, self.cfg, st, sysd, rec["point"], rec["basis"], lev[0], target=t)
+        rec["target"] = t
+
     def submit(self, jid, rec):
         d = self.jdir(jid)
+        try:
+            self.pick_target(jid, rec)
+        except Exception as exc:                      # never block a submission on the routing
+            self.say("%s: could not choose the queue (%s); sent as written" % (jid, exc))
         try:
             p = subprocess.run("bsub < run.sh", shell=True, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                universal_newlines=True, timeout=300)
@@ -153,7 +182,8 @@ class Ctl:
                 os.remove(os.path.join(d, f))
             except OSError:
                 pass
-        self.say("sent %s as LSF job %s (submission %d)" % (jid, rec["lsf"], rec["submits"]))
+        self.say("sent %s as LSF job %s (submission %d%s)" % (jid, rec["lsf"], rec["submits"],
+                                                            ", large-memory hosts" if rec.get("target") == "bigmem" else ""))
         return True
 
     def term_reason(self, d, lsf):
@@ -452,6 +482,32 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             return False
         return True
 
+    def rebalance(self):
+        """Jobs still waiting in LSF (PEND) that the routing would now send elsewhere: the optimizations (spread
+        between opt_queue and the large-memory hosts) and the high-level points (large-memory hosts). They are
+        killed while pending (nothing is lost) and sent again by the next check."""
+        self.bjobs()
+        n = 0
+        for jid, rec in self.db["jobs"].items():
+            if rec["state"] != "queued" or self.bj.get(rec.get("lsf")) != "PEND":
+                continue
+            if rec["kind"] == "opt":
+                move = True
+            else:
+                move = CP.level_target(self.settings, rec.get("basis"), rec.get("level", "")) != \
+                    rec.get("target", "points")
+            if not move:
+                continue
+            subprocess.run(["bkill", str(rec["lsf"])], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            rec["state"] = "waiting"
+            rec["submits"] = max(0, rec.get("submits", 1) - 1)
+            rec.setdefault("reasons", []).append("%s: pending job %s taken back to choose its queue again"
+                                                 % (time.strftime("%F %T"), rec["lsf"]))
+            n += 1
+        self.save()
+        self.say("rebalance: %d pending jobs taken back; the next check sends them to their queues" % n)
+        print("%d pending jobs taken back; the next check sends them to their queues" % n)
+
     def regenerate(self, jid, rec):
         """Write run.sh (and job.json) of a job again with this version of the campaign; the step markers
         (.done_, .tries_, .fail_) and every result already in the folder stay."""
@@ -735,6 +791,9 @@ def main(argv):
         return 0
     if argv[1] == "redo-references":
         Ctl(argv[2]).redo_references(argv[3] if len(argv) > 3 else "")
+        return 0
+    if argv[1] == "rebalance":
+        Ctl(argv[2]).rebalance()
         return 0
     print(__doc__)
     return 1

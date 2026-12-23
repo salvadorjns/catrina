@@ -138,7 +138,7 @@ EXAMPLES = [
       ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "rks", "--xc", "pbe0", "--eri", "cd", "--cd-tau", "1e-6"),
       ("h2o.xyz",),
       "The same SCF with the four-index integrals replaced by a Cholesky decomposition (threshold --cd-tau) or "
-      "by density fitting (--eri df with --auxbasis, default 'weigend'). Both reduce memory and time for large "
+      "by density fitting (--eri df with --auxbasis, default auto: def2-universal-jkfit, even-tempered for heavy all-electron atoms). Both reduce memory and time for large "
       "molecules.",
       "Compare the energy with the exact-integral run: the error is controlled by --cd-tau (about 1e-6 Eh for "
       "tau = 1e-6). Density fitting has a fixed error of the auxiliary basis (typically 1e-5 Eh per atom).",
@@ -468,7 +468,7 @@ EXAMPLES = [
       ("lih.xyz", "--basis", "6-31G", "--method", "rhf", "--iqa", "qtaim", "--iqa-wavefunction", "fci"),
       ("lih.xyz",),
       "IQA of a correlated wave function from its spin-traced one- and two-particle density matrices: fci, "
-      "casscf (with --iqa-cas NORB,NELEC), ccsd (Lambda densities) or mp2, on the rhf orbitals.",
+      "casscf (with --iqa-cas NELEC,NORB), ccsd (Lambda densities) or mp2, on the rhf orbitals.",
       "Correlation changes mainly V_xc: compare with the same run without --iqa-wavefunction. The closure is "
       "checked against the correlated energy.",
       (("lih_rhf_scf.json", "IQA block of the FCI state"),)),

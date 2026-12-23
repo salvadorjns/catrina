@@ -121,14 +121,40 @@ def cholesky_eri(mol, tau: float = 1e-8, intor: str = "int2e", max_vectors: int 
 
 
 # ------------------------------------------------------------------------------------------------ DF
-def density_fitting(mol, auxbasis: str | dict = "weigend", metric_cutoff: float = 1e-12):
+_DEF2_FITS = ("weigend", "def2-universal-jfit", "def2-universal-jkfit", "def2-svp-jkfit", "def2-tzvp-jkfit")
+
+
+def resolve_auxbasis(mol, auxbasis="auto"):
+    """The auxiliary basis actually used. 'auto' (default): def2-universal-jkfit for elements up to Kr and for
+    heavier elements with an ECP, and an even-tempered set generated from the orbital basis (PySCF aug_etb,
+    beta = 2) for heavier elements described with all electrons. The def2 fitting sets of Rb-Rn were made for
+    the def2 ECPs: they have no functions for the core, and with an all-electron basis the fitted Coulomb
+    energy collapses (SbH3/x2c-SVPall with 'weigend': 83 Eh below the exact energy). A def2 set named
+    explicitly gets the same treatment for those elements."""
+    from pyscf.df import addons
+    if not isinstance(auxbasis, str):
+        return auxbasis
+    name = auxbasis.lower()
+    if name not in ("auto", "default") + _DEF2_FITS:
+        return auxbasis
+    light = "def2-universal-jkfit" if name in ("auto", "default") else auxbasis
+    ecp = set(getattr(mol, "_ecp", {}) or {})
+    elements = sorted({mol.atom_symbol(i) for i in range(mol.natm)})
+    from pyscf.data.elements import charge as _z
+    heavy = [e for e in elements if _z(e) > 36 and e not in ecp]
+    if not heavy:
+        return light
+    etb = addons.aug_etb(mol, beta=2.0)
+    return {e: (etb[e] if e in heavy else light) for e in elements}
+
+
+def density_fitting(mol, auxbasis: str | dict = "auto", metric_cutoff: float = 1e-12):
     """Coulomb-metric density-fitting vectors L[P, p, q] = sum_Q (U^-1)_PQ (Q|pq) with (P|Q) = U U^T.
 
     The auxiliary basis is any name or dictionary PySCF understands (e.g. 'weigend', 'def2-universal-jkfit',
     'cc-pvdz-ri'); it is built as a separate molecule and the three-centre integrals are computed by libcint."""
     from pyscf.df import addons
-    if isinstance(auxbasis, str) and auxbasis.lower() in ("auto", "default"):
-        auxbasis = addons.make_auxbasis(mol)
+    auxbasis = resolve_auxbasis(mol, auxbasis)
     auxmol = addons.make_auxmol(mol, auxbasis)
     j2c = auxmol.intor("int2c2e")
     j3c = _int3c(mol, auxmol)                    # (p, q, P)

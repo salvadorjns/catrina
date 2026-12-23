@@ -83,7 +83,9 @@ def main():
         os.chmod(os.path.join(bindir, n), 0o755)
     st = os.path.join(root, "state")
     os.makedirs(st)
-    json.dump({"stretches": [0.0, 0.4], "bases": {"dz": "ano-rcc-vdzp"}}, open(os.path.join(root, "settings.json"), "w"))
+    json.dump({"stretches": [0.0, 0.4], "bases": {"dz": "ano-rcc-vdzp"},
+               "bigmem": {"queue": "q_fake_big", "select": "select[maxmem>200000]", "cores": 8, "mem_mb": 235000},
+               "bigmem_levels": "^4c-breit$", "bigmem_bases": ["dz"]}, open(os.path.join(root, "settings.json"), "w"))
     json.dump({"catrina_home": ch, "py": sys.executable, "queue": "q_fake", "cores": 8, "max_active": 5,
                "mem_mb": 4000, "poll": 1, "limit_unit": "MB", "mem_limit": 4000, "wall_minutes": 0,
                "only": "^(N2|U2|ethane)$"}, open(os.path.join(st, "config.json"), "w"))
@@ -124,6 +126,13 @@ def main():
           % events.get("upgrade_n"), errs)
     check(os.path.exists(os.path.join(st, "FINISHED")), "the campaign finished (%d jobs, %.0f s)" % (len(J), time.time() - t0), errs)
     check("probe OK" in log, "the probe job ran first", errs)
+    big = [l for l in log.splitlines() if "large-memory hosts" in l]
+    check(any("optimization" in l for l in big) and any("4c-breit" in l for l in big) and
+          not any("scalar-" in l for l in big),
+          "optimizations spread over opt_queue and the large-memory hosts; 4c-breit points on the large-memory hosts", errs)
+    fake_scripts = [open(os.path.join(fake, f)).read() for f in os.listdir(fake) if f.endswith(".sh")]
+    check(any('#BSUB -q q_fake_big' in t and 'select[maxmem>200000] rusage[mem=235000] span[ptile=8]' in t
+              for t in fake_scripts), "large-memory jobs ask LSF for select[maxmem] and reserve their memory", errs)
     check(seen_max <= 5, "never more than MAX_ACTIVE (5) point jobs in LSF; optimizations apart (most seen: %d)" % seen_max, errs)
     check("points made now from the provisional" in log, "points start before the optimizations finish (provisional geometry)", errs)
     check("its points are made again" in log, "a reference that moved more than the tolerance remakes the provisional points", errs)

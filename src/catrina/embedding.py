@@ -53,6 +53,7 @@ class FrozenDensityEmbedding:
                 V -= molB.atom_charge(b) * molA.intor("int1e_rinv")
         J = _jk.get_jk((molA, molA, molB, molB), self.dmB, scripts="ijkl,lk->ij", intor="int2e")
         self.v_el = V + J
+        self.e_constant = self.constant()
 
     def _f(self, name, rho):
         """energy density per particle and the potential in PySCF's 'eff' form (LDA: v_rho; GGA: (v_rho,
@@ -110,7 +111,10 @@ class FrozenDensityEmbedding:
             rhoA = numint.eval_rho(self.molA, self.aoA, P)
             e_nad, v_nad = self.nonadditive(rhoA)
             Vnad = (self.aoA * (self.w * v_nad)[:, None]).T @ self.aoA
-        e = float(np.einsum("ij,ji", self.v_el, P)) + e_nad
+        # the whole interaction energy E_int[rho_A, rho_B]: the P-independent part (the environment's density in
+        # the nuclei of A and the nucleus-nucleus repulsion) included, so that E_A + E_int is the energy of A in
+        # the environment (without it, SbH3 next to a water molecule came out 0.86 Eh above the free molecule)
+        e = float(np.einsum("ij,ji", self.v_el, P)) + e_nad + self.e_constant
         return e, self.v_el + Vnad
 
 
@@ -141,7 +145,7 @@ def freeze_and_thaw(molA, molB, method="rks", xc="pbe", fde_xc=None, kinetic="gg
         embB = FrozenDensityEmbedding(molB, molA, PA, xc=fde_xc, kinetic=kinetic, grid_level=grid_level)
         sB, rB, PB = scf(molB, embB, dmB0)
         dmA0, dmB0 = rA.dm, rB.dm
-        e_tot = (rA.e_tot - sA.e_environment) + rB.e_tot + embB.constant()
+        e_tot = (rA.e_tot - sA.e_environment) + rB.e_tot          # E_A + (E_B + E_int)
         hist.append(e_tot)
         log(f"freeze-and-thaw cycle {it}: E = {e_tot:.10f} Eh")
         if e_old is not None and abs(e_tot - e_old) < tol:

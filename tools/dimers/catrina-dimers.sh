@@ -8,6 +8,8 @@
 # Anderson script).
 #
 #   ./catrina-dimers.sh redo-references [REGEX]   optimize again the systems left with the starting geometry
+#   ./catrina-dimers.sh rebalance                 pending optimizations and high-level jobs to their queues again
+#                                                 (opt_queue / large-memory hosts of q_residual)
 #   ./catrina-dimers.sh start          start (or continue): at most 16 jobs in q_residual, checked every 10 min
 #   ./catrina-dimers.sh status         summary now (REPORT.txt; INVENTORY.csv has every job)
 #   ./catrina-dimers.sh watch          live view (Ctrl+C leaves it; the campaign goes on)
@@ -227,6 +229,18 @@ redo-references)
         rm -f "$ST/controller.pid" "$ST/heartbeat"
     fi
     "$PY" "$LIB/controller.py" redo-references "$ROOT" "${2:-}"
+    rm -f "$ST/STOPPED"
+    install_clock
+    start_daemon ;;
+rebalance)
+    [ -f "$ST/jobs.json" ] || { echo "no campaign here yet"; exit 1; }
+    setup
+    if [ -f "$ST/controller.pid" ]; then
+        read -r h p < "$ST/controller.pid"
+        [ "$h" = "$(hostname)" ] && kill "$p" 2>/dev/null && sleep 2
+        rm -f "$ST/controller.pid" "$ST/heartbeat"
+    fi
+    "$PY" "$LIB/controller.py" rebalance "$ROOT"
     rm -f "$ST/STOPPED"
     install_clock
     start_daemon ;;

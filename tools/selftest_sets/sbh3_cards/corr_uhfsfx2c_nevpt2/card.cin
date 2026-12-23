@@ -1,5 +1,5 @@
-# CATRINA SbH3 validation corr_uhfsfx2c_nevpt2: NEVPT2(7,7) on UHF SFX2C
-! UHF SFX2C NEVPT2(7,7) x2c-SVPall FrozenCore
+# CATRINA SbH3 validation corr_uhfsfx2c_nevpt2: NEVPT2(3,4) on UHF SFX2C
+! UHF SFX2C NEVPT2(3,4) x2c-SVPall FrozenCore
 * xyz 1 2
   Sb     0.000000     0.000000     0.000000
   H      1.414282     0.000000    -0.955853

@@ -1,5 +1,5 @@
-# CATRINA SbH3 validation corr_rhfsfx2c_caspt2: CASPT2(8,7) on RHF SFX2C
-! RHF SFX2C CASPT2(8,7) x2c-SVPall FrozenCore
+# CATRINA SbH3 validation corr_rhfsfx2c_caspt2: CASPT2(4,4) on RHF SFX2C
+! RHF SFX2C CASPT2(4,4) x2c-SVPall FrozenCore
 * xyz 0 1
   Sb     0.000000     0.000000     0.000000
   H      1.414282     0.000000    -0.955853

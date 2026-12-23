@@ -20,17 +20,7 @@ from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, Signal
 # options -> command line
 # --------------------------------------------------------------------------------------
 
-QUALITY_PRESETS = {
-    "topology": {"label": "Topology only (fast)",
-                 "help": "Critical points, molecular graph, maps and Laplacian critical points; no basin integration.",
-                 "args": ["--stop-after", "topology"]},
-    "standard": {"label": "Standard (certified)",
-                 "help": "Production integration with the engine's adaptive, certified grids (recommended).",
-                 "args": []},
-    "fine": {"label": "Fine",
-             "help": "Starts on a finer grid and allows two more refinement levels (slower).",
-             "args": ["--grid-level", "7", "--grid-convergence-max-level", "11", "--grid-convergence-auto-extend"]},
-}
+from catrina.qtaim_presets import QUALITY_PRESETS  # noqa: E402  (no Qt: also read by the input files)
 
 HAMILTONIANS = {
     "breit": "Dirac-Coulomb-Breit (Gaunt + gauge term) - recommended",

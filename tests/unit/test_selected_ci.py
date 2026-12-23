@@ -34,3 +34,28 @@ def test_hci_converges_to_fci(atom, basis, tol_var, tol_tot):
     assert abs(s.e_tot - efci) < tol_tot
     s.kernel(eps1=1e-7, eps2=0.0)
     assert abs(s.e_var[0] - efci) < 1e-9
+
+
+def test_pt2_in_memory_batches_equals_one_batch(monkeypatch):
+    """The Epstein-Nesbet PT2 processed in hash batches (memory budget) gives the same energy as in one batch."""
+    import numpy as np
+    from pyscf import gto, scf
+    from catrina.engine import correlated as CR
+    from catrina.engine.correlated import spinorbital_hamiltonian
+    from catrina.selected_ci import HeatBathCI
+    mol = gto.M(atom="Li 0 0 0; H 0 0 1.6", basis="6-31g", verbose=0)
+    mf = scf.RHF(mol).run()
+    C = mf.mo_coeff
+    n = C.shape[1]
+    Cs = np.zeros((2 * n, 2 * n))
+    Cs[:n, 0::2] = C
+    Cs[n:, 1::2] = C
+    H = spinorbital_hamiltonian(mol, np.kron(np.eye(2), mf.get_hcore()), Cs, mol.nelectron, 0)
+    out = []
+    for budget in (None, 0.02):
+        if budget is not None:
+            monkeypatch.setattr(CR, "_budget_mb", lambda: budget)
+        x = HeatBathCI(H.h, H.eri, H.nelec, H.ecore, log=lambda *a: None)
+        x.kernel(eps1=2e-3, eps2=1e-8)
+        out.append((x.e_var[0], x.e_pt2))
+    assert abs(out[0][0] - out[1][0]) < 1e-12 and abs(out[0][1] - out[1][1]) < 1e-12 and out[0][1] < 0

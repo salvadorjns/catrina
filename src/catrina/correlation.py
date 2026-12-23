@@ -176,6 +176,11 @@ def run(args, mol, ctx, log):
     fno = float(getattr(args, "fno", 0) or 0) if method in SINGLE else 0.0
     args._fno_now = fno
     fno_info = None
+    if method in SCALAR_ONLY and (ctx.get("dirac") is not None or args.method == "ghf"
+                                  or ctx["result"].mo_coeff.dtype.kind == "c"):
+        raise SystemExit(f"--correlation {method}: rhf/uhf references only (spin-adapted solvers); with spin-orbit "
+                         f"coupling or four components use ccsd(t), qcisd(t), mp4, the coupled-pair methods or "
+                         f"fci/hci")
     if ctx.get("dirac") is not None:
         key = ("4c", _frozen_spinors(args, mol), fno)
         hc = ctx.setdefault("_spinor_H", {})
@@ -343,7 +348,7 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
         out["e_corr"] = cos * os_ + css * ss_
     elif method in ("ccsdt", "ccsdt(q)", "ccsdtq"):
         if method != "ccsdt" and unr:
-            raise SystemExit(f"{method.upper()}: rhf references (PySCF's RCCSDT(Q)/RCCSDTQ); uhf: ccsdt")
+            raise SystemExit(f"{method.upper()}: rhf references only (PySCF's RCCSDT(Q)/RCCSDTQ); uhf: ccsdt")
         if getattr(mf, "_eri", None) is None:                      # the CCSDT codes need the AO integrals in core
             mf._eri = mol.intor("int2e", aosym="s8")
         if unr:
@@ -1163,5 +1168,7 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
         out["bond_dimension"] = st[0]["bond_dimension"]
         if len(st) > 1:
             out["roots_e_total"] = [float(s["e_total"]) for s in st]
+    if "e_corr" not in out:                         # a method no spinor solver handles: say so plainly
+        raise SystemExit(f"--correlation {method}: not available for spinor (ghf/dhf) references")
     out["e_total"] = e_ref + out["e_corr"]
     return out

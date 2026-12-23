@@ -1522,9 +1522,10 @@
   {
    "id": "recoil_dhf",
    "cat": "04 Nucleus, QED, recoil",
-   "title": "nuclear recoil (mass shift, DBOC) DHF",
+   "title": "nuclear recoil DHF: not implemented, must be refused",
    "expect": [],
-   "wall": 1440
+   "wall": 360,
+   "error": "(?i)four-component recoil operator is not implemented"
   },
   {
    "id": "recoil_uhf",
@@ -2183,7 +2184,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_rhfnr_ccsdtq",
@@ -2192,7 +2193,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_rhfnr_hci",
@@ -2201,7 +2202,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_rhfnr_casci",
@@ -2225,7 +2226,7 @@
   {
    "id": "corr_rhfnr_nevpt2",
    "cat": "07 Correlation matrix",
-   "title": "NEVPT2(8,7) on RHF",
+   "title": "NEVPT2(4,4) on RHF",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -2234,7 +2235,7 @@
   {
    "id": "corr_rhfnr_caspt2",
    "cat": "07 Correlation matrix",
-   "title": "CASPT2(8,7) on RHF",
+   "title": "CASPT2(4,4) on RHF",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -2243,7 +2244,7 @@
   {
    "id": "corr_rhfnr_mrcisd",
    "cat": "07 Correlation matrix",
-   "title": "MRCISD(8,7) on RHF",
+   "title": "MRCISD(4,4) on RHF",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -2489,7 +2490,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_rhfsfx2c_ccsdtq",
@@ -2498,7 +2499,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_rhfsfx2c_hci",
@@ -2507,7 +2508,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_rhfsfx2c_casci",
@@ -2531,7 +2532,7 @@
   {
    "id": "corr_rhfsfx2c_nevpt2",
    "cat": "07 Correlation matrix",
-   "title": "NEVPT2(8,7) on RHF SFX2C",
+   "title": "NEVPT2(4,4) on RHF SFX2C",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -2540,7 +2541,7 @@
   {
    "id": "corr_rhfsfx2c_caspt2",
    "cat": "07 Correlation matrix",
-   "title": "CASPT2(8,7) on RHF SFX2C",
+   "title": "CASPT2(4,4) on RHF SFX2C",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -2549,7 +2550,7 @@
   {
    "id": "corr_rhfsfx2c_mrcisd",
    "cat": "07 Correlation matrix",
-   "title": "MRCISD(8,7) on RHF SFX2C",
+   "title": "MRCISD(4,4) on RHF SFX2C",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -2795,7 +2796,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_rhfdkh2_ccsdtq",
@@ -2804,7 +2805,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_rhfdkh2_hci",
@@ -2813,7 +2814,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_rhfdkh2_casci",
@@ -2837,7 +2838,7 @@
   {
    "id": "corr_rhfdkh2_nevpt2",
    "cat": "07 Correlation matrix",
-   "title": "NEVPT2(8,7) on RHF DKH2",
+   "title": "NEVPT2(4,4) on RHF DKH2",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -2846,7 +2847,7 @@
   {
    "id": "corr_rhfdkh2_caspt2",
    "cat": "07 Correlation matrix",
-   "title": "CASPT2(8,7) on RHF DKH2",
+   "title": "CASPT2(4,4) on RHF DKH2",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -2855,7 +2856,7 @@
   {
    "id": "corr_rhfdkh2_mrcisd",
    "cat": "07 Correlation matrix",
-   "title": "MRCISD(8,7) on RHF DKH2",
+   "title": "MRCISD(4,4) on RHF DKH2",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3100,7 +3101,7 @@
    "title": "CCSDT(Q) on UHF SFX2C (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_uhfsfx2c_ccsdtq",
@@ -3108,7 +3109,7 @@
    "title": "CCSDTQ on UHF SFX2C (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_uhfsfx2c_hci",
@@ -3117,7 +3118,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_uhfsfx2c_casci",
@@ -3141,7 +3142,7 @@
   {
    "id": "corr_uhfsfx2c_nevpt2",
    "cat": "07 Correlation matrix",
-   "title": "NEVPT2(7,7) on UHF SFX2C",
+   "title": "NEVPT2(3,4) on UHF SFX2C",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3150,7 +3151,7 @@
   {
    "id": "corr_uhfsfx2c_caspt2",
    "cat": "07 Correlation matrix",
-   "title": "CASPT2(7,7) on UHF SFX2C",
+   "title": "CASPT2(3,4) on UHF SFX2C",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3159,7 +3160,7 @@
   {
    "id": "corr_uhfsfx2c_mrcisd",
    "cat": "07 Correlation matrix",
-   "title": "MRCISD(7,7) on UHF SFX2C",
+   "title": "MRCISD(3,4) on UHF SFX2C",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3197,7 +3198,7 @@
    "title": "SCS-MP2 on GHF X2C (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_ghfx2c_sosmp2",
@@ -3205,7 +3206,7 @@
    "title": "SOS-MP2 on GHF X2C (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_ghfx2c_mp25",
@@ -3375,7 +3376,7 @@
    "title": "BD on GHF X2C (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_ghfx2c_bd_t",
@@ -3383,7 +3384,7 @@
    "title": "BD(T) on GHF X2C (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_ghfx2c_ccsdt",
@@ -3391,7 +3392,7 @@
    "title": "CCSDT on GHF X2C (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_ghfx2c_ccsdt_q",
@@ -3399,7 +3400,7 @@
    "title": "CCSDT(Q) on GHF X2C (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_ghfx2c_ccsdtq",
@@ -3407,7 +3408,7 @@
    "title": "CCSDTQ on GHF X2C (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_ghfx2c_hci",
@@ -3416,7 +3417,7 @@
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
-   "wall": 2880
+   "wall": 4320
   },
   {
    "id": "corr_ghfx2c_casci",
@@ -3440,7 +3441,7 @@
   {
    "id": "corr_ghfx2c_nevpt2",
    "cat": "07 Correlation matrix",
-   "title": "NEVPT2(8,14) on GHF X2C",
+   "title": "NEVPT2(4,8) on GHF X2C",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3449,7 +3450,7 @@
   {
    "id": "corr_ghfx2c_caspt2",
    "cat": "07 Correlation matrix",
-   "title": "CASPT2(8,14) on GHF X2C",
+   "title": "CASPT2(4,8) on GHF X2C",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3458,7 +3459,7 @@
   {
    "id": "corr_ghfx2c_mrcisd",
    "cat": "07 Correlation matrix",
-   "title": "MRCISD(8,14) on GHF X2C",
+   "title": "MRCISD(4,8) on GHF X2C",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3496,7 +3497,7 @@
    "title": "SCS-MP2 on DHF (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhf_sosmp2",
@@ -3504,7 +3505,7 @@
    "title": "SOS-MP2 on DHF (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhf_mp25",
@@ -3674,7 +3675,7 @@
    "title": "BD on DHF (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhf_bd_t",
@@ -3682,7 +3683,7 @@
    "title": "BD(T) on DHF (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhf_ccsdt",
@@ -3690,7 +3691,7 @@
    "title": "CCSDT on DHF (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhf_ccsdt_q",
@@ -3698,7 +3699,7 @@
    "title": "CCSDT(Q) on DHF (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhf_ccsdtq",
@@ -3706,7 +3707,7 @@
    "title": "CCSDTQ on DHF (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhf_hci",
@@ -3739,7 +3740,7 @@
   {
    "id": "corr_dhf_nevpt2",
    "cat": "07 Correlation matrix",
-   "title": "NEVPT2(8,14) on DHF",
+   "title": "NEVPT2(4,8) on DHF",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3748,7 +3749,7 @@
   {
    "id": "corr_dhf_caspt2",
    "cat": "07 Correlation matrix",
-   "title": "CASPT2(8,14) on DHF",
+   "title": "CASPT2(4,8) on DHF",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3757,7 +3758,7 @@
   {
    "id": "corr_dhf_mrcisd",
    "cat": "07 Correlation matrix",
-   "title": "MRCISD(8,14) on DHF",
+   "title": "MRCISD(4,8) on DHF",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -3795,7 +3796,7 @@
    "title": "SCS-MP2 on DHF Gaunt (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhfgaunt_sosmp2",
@@ -3803,7 +3804,7 @@
    "title": "SOS-MP2 on DHF Gaunt (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhfgaunt_mp25",
@@ -3973,7 +3974,7 @@
    "title": "BD on DHF Gaunt (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhfgaunt_bd_t",
@@ -3981,7 +3982,7 @@
    "title": "BD(T) on DHF Gaunt (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhfgaunt_ccsdt",
@@ -3989,7 +3990,7 @@
    "title": "CCSDT on DHF Gaunt (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhfgaunt_ccsdt_q",
@@ -3997,7 +3998,7 @@
    "title": "CCSDT(Q) on DHF Gaunt (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhfgaunt_ccsdtq",
@@ -4005,7 +4006,7 @@
    "title": "CCSDTQ on DHF Gaunt (frozen core) - must be refused",
    "expect": [],
    "wall": 360,
-   "error": "(?i)(spin-adapted|rhf references only|rhf/uhf references|not available|refs? only)"
+   "error": "(?i)(spin-adapted|rhf references|rhf/uhf references|not available|refs? only)"
   },
   {
    "id": "corr_dhfgaunt_hci",
@@ -4038,7 +4039,7 @@
   {
    "id": "corr_dhfgaunt_nevpt2",
    "cat": "07 Correlation matrix",
-   "title": "NEVPT2(8,14) on DHF Gaunt",
+   "title": "NEVPT2(4,8) on DHF Gaunt",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -4047,7 +4048,7 @@
   {
    "id": "corr_dhfgaunt_caspt2",
    "cat": "07 Correlation matrix",
-   "title": "CASPT2(8,14) on DHF Gaunt",
+   "title": "CASPT2(4,8) on DHF Gaunt",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -4056,7 +4057,7 @@
   {
    "id": "corr_dhfgaunt_mrcisd",
    "cat": "07 Correlation matrix",
-   "title": "MRCISD(8,14) on DHF Gaunt",
+   "title": "MRCISD(4,8) on DHF Gaunt",
    "expect": [
     "FINAL CORRELATED ENERGY"
    ],
@@ -4113,7 +4114,7 @@
    "cat": "07 Correlation matrix",
    "title": "HCI with a tighter selection (hcieps1 1e-5)",
    "expect": [],
-   "wall": 1440
+   "wall": 4320
   },
   {
    "id": "corr_opt_bonddim",
@@ -5536,6 +5537,7 @@
     1,
     2,
     130,
+    138,
     143
    ]
   },

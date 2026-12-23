@@ -14,8 +14,11 @@ the alpha-alpha and beta-beta blocks. RPA: generalized Davidson on the paired sp
 metric diag(1,-1) (positive roots); TDA: Hermitian Davidson on A. Oscillator strengths in the length gauge with
 the picture-changed dipole operator for two-component Hamiltonians (catrina.properties).
 
-Generalized Kohn-Sham (GKS) response needs a non-collinear kernel and is not implemented; range-separated
-hybrids are not implemented in the matrix-free kernel.
+Generalized Kohn-Sham (GKS) states use the collinear kernel too (as PySCF's TDDFT with collinear='col'): the
+exchange-correlation kernel acts on the alpha-alpha and beta-beta blocks of the transition density around the
+z-projected ground-state densities; spin-flip blocks get exact exchange only. For closed-shell states (zero
+magnetization) this is the usual adiabatic kernel; for open shells it is an approximation (a multicollinear
+kernel is not implemented). Range-separated hybrids are not implemented in the matrix-free kernel.
 """
 from __future__ import annotations
 
@@ -33,8 +36,10 @@ class MatrixFreeResponse:
         n = mol.nao_nr()
         self.n = n
         kind = scf_obj.kind
+        self.note = ""
         if kind == "g" and scf_obj.dft:
-            raise NotImplementedError("GKS response needs a non-collinear kernel (not implemented); use GHF")
+            self.note = ("GKS response with the collinear kernel (alpha-alpha and beta-beta blocks; spin-flip "
+                         "blocks: exact exchange only)")
         if scf_obj.dft and getattr(scf_obj, "omega", 0):
             raise NotImplementedError("range-separated hybrids in the matrix-free kernel")
         C, e, occ = result.mo_coeff, result.mo_energy, result.mo_occ
@@ -69,8 +74,15 @@ class MatrixFreeResponse:
         if scf_obj.dft:
             from pyscf.dft import numint
             self.ni, self.grids = scf_obj.ni, scf_obj.grids
+            if kind == "g":                             # the collinear kernel of the z-projected densities
+                self.ni = numint.NumInt()
             dm = np.asarray(result.dm)
-            self._dm0 = (dm / 2, dm / 2) if kind == "r" else (dm[0], dm[1])
+            if kind == "r":
+                self._dm0 = (dm / 2, dm / 2)
+            elif kind == "u":
+                self._dm0 = (dm[0], dm[1])
+            else:                                       # GKS: z-projected spin densities
+                self._dm0 = (np.ascontiguousarray(dm[:n, :n].real), np.ascontiguousarray(dm[n:, n:].real))
             self._fxc = None
             self.numint = numint
 
@@ -268,8 +280,10 @@ class MatrixFreeResponse:
         dip = np.einsum("pi,xpq,qa->xia", self.Co.conj(), r, self.Cv, optimize=True)
         out = []
         for k in range(len(self.omega)):
-            t = np.einsum("xia,ia->x", dip.conj(), self.X[k], optimize=True)            # <a|r|i> X_ia
+            # transition dipole Tr(dD r) with the transition density dD = C_v X^T C_o^+ + C_o Y C_v^+ of the
+            # response equations: sum_ia X_ia <i|r|a> + Y_ia <a|r|i> (complex spinors: the conjugation matters)
+            t = np.einsum("xia,ia->x", dip, self.X[k], optimize=True)
             if self.Y is not None:
-                t = t + np.einsum("xia,ia->x", dip, self.Y[k], optimize=True)            # <i|r|a> Y_ia
+                t = t + np.einsum("xia,ia->x", dip.conj(), self.Y[k], optimize=True)
             out.append(2.0 / 3.0 * self.omega[k] * float(np.real(np.vdot(t, t))))
         return np.array(out)

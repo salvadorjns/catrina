@@ -18,6 +18,7 @@ import time
 import numpy as np
 
 from catrina.engine import gasci as g
+from catrina.engine.gasci import pnjit, prange
 
 try:
     import numba as _nb
@@ -82,6 +83,53 @@ def _connected(lo, hi, h, eri, norb, ci_abs, thresh, out_lo, out_hi, out_v):
                     out_lo[n] = l4; out_hi[n] = h4; out_v[n] = sign * v
                     n += 1
     return n
+
+
+NSLOT = 4096                                         # hash slots; a batch is the slots with slot % nb == b
+
+
+@njit
+def _slot(lo, hi):
+    x = (lo * np.uint64(0x9E3779B97F4A7C15)) ^ (hi * np.uint64(0xC2B2AE3D27D4EB4F))
+    x ^= x >> np.uint64(31)
+    return np.int64(x % np.uint64(NSLOT))
+
+
+@pnjit
+def _pt2_count(dets, cvec, h, eri, norb, thresh, bounds, nbuf):
+    """Number of connections H_ai c_i to determinants a outside the variational space, per chunk of variational
+    determinants and hash slot of a."""
+    nch = bounds.shape[0] - 1
+    counts = np.zeros((nch, NSLOT), np.int64)
+    for ch in prange(nch):
+        blo = np.empty(nbuf, np.uint64); bhi = np.empty(nbuf, np.uint64); bv = np.empty(nbuf, np.complex128)
+        for I in range(bounds[ch], bounds[ch + 1]):
+            m = _connected(dets[I, 0], dets[I, 1], h, eri, norb, abs(cvec[I]), thresh, blo, bhi, bv)
+            for k in range(m):
+                if g._find(dets, blo[k], bhi[k]) < 0:
+                    counts[ch, _slot(blo[k], bhi[k])] += 1
+    return counts
+
+
+@pnjit
+def _pt2_fill(dets, cvec, h, eri, norb, thresh, bounds, nbuf, nb, b, offsets, out_lo, out_hi, out_v):
+    """The connections of batch b (slots with slot % nb == b), each chunk at its own offset."""
+    nch = bounds.shape[0] - 1
+    for ch in prange(nch):
+        blo = np.empty(nbuf, np.uint64); bhi = np.empty(nbuf, np.uint64); bv = np.empty(nbuf, np.complex128)
+        pos = offsets[ch]
+        for I in range(bounds[ch], bounds[ch + 1]):
+            cI = cvec[I]
+            m = _connected(dets[I, 0], dets[I, 1], h, eri, norb, abs(cI), thresh, blo, bhi, bv)
+            for k in range(m):
+                if _slot(blo[k], bhi[k]) % nb != b:
+                    continue
+                if g._find(dets, blo[k], bhi[k]) >= 0:
+                    continue
+                out_lo[pos] = blo[k]
+                out_hi[pos] = bhi[k]
+                out_v[pos] = bv[k] * cI
+                pos += 1
 
 
 def _sorted_unique(dets):
@@ -155,22 +203,56 @@ class HeatBathCI:
         return self.e_tot
 
     def pt2(self, eps2=1e-8, root=0):
-        """Epstein-Nesbet second-order energy of the determinants outside the variational space."""
-        dets, c, ev = self.dets, self.ci[:, root], self.e_var[root] - self.ecore
-        L, Hh, V = [], [], []
-        for I in range(dets.shape[0]):
-            lo, hi, v = self._excitations(dets[I], abs(c[I]), eps2)
-            L.append(lo); Hh.append(hi); V.append(v * c[I])
-        lo, hi, v = np.concatenate(L), np.concatenate(Hh), np.concatenate(V)
-        key = np.stack([hi, lo], axis=1)
-        uk, inv = np.unique(key, axis=0, return_inverse=True)
-        inv = inv.ravel()
-        num = np.zeros(len(uk), complex)
-        np.add.at(num, inv, v)
-        ext = np.ascontiguousarray(uk[:, [1, 0]], dtype=np.uint64)
-        inside = np.array([g._find(dets, ext[k, 0], ext[k, 1]) >= 0 for k in range(len(ext))], bool)
-        ext, num = ext[~inside], num[~inside]
-        if not len(ext):
+        """Epstein-Nesbet second-order energy of the determinants outside the variational space. The external
+        determinants are processed in hash batches sized to the memory budget, in parallel over the variational
+        determinants (SbH3 with 281,702 variational determinants: holding every connection at once was killed by
+        the 256 GB limit)."""
+        dets, c, ev = self.dets, np.ascontiguousarray(self.ci[:, root]), self.e_var[root] - self.ecore
+        nd = dets.shape[0]
+        nch = int(min(nd, 64 * max(1, _threads())))
+        bounds = np.linspace(0, nd, nch + 1).astype(np.int64)
+        counts = _pt2_count(dets, c, self.h, self.eri, self.norb, eps2, bounds, self._buf)
+        ntot = int(counts.sum())
+        if ntot == 0:
             return 0.0
-        Haa = g._diag(ext, self.h, self.eri, self.norb)
-        return float(np.sum(np.abs(num) ** 2 / (ev - Haa)))
+        try:
+            from catrina.engine.correlated import _budget_mb
+            budget = _budget_mb() * 2 ** 20
+        except Exception:
+            budget = 4e9
+        per = 32.0 * 4                                  # lo, hi, value and the sorting copies
+        nb = 1
+        while nb < NSLOT and ntot * per / nb > 0.5 * budget:
+            nb *= 2
+        if nb > 1:
+            self.log(f"HCI PT2: {ntot} connections outside the variational space, in {nb} batches")
+        slots = np.arange(NSLOT)
+        e2 = 0.0
+        for b in range(nb):
+            per_chunk = counts[:, slots % nb == b].sum(axis=1)
+            n = int(per_chunk.sum())
+            if n == 0:
+                continue
+            offsets = np.concatenate([[0], np.cumsum(per_chunk)[:-1]]).astype(np.int64)
+            lo = np.empty(n, np.uint64); hi = np.empty(n, np.uint64); v = np.empty(n, complex)
+            _pt2_fill(dets, c, self.h, self.eri, self.norb, eps2, bounds, self._buf, nb, b, offsets, lo, hi, v)
+            order = np.lexsort((lo, hi))
+            lo, hi, v = lo[order], hi[order], v[order]
+            del order
+            start = np.ones(n, bool)
+            start[1:] = (lo[1:] != lo[:-1]) | (hi[1:] != hi[:-1])
+            idx = np.flatnonzero(start)
+            num = np.add.reduceat(v, idx)
+            ext = np.ascontiguousarray(np.stack([lo[idx], hi[idx]], axis=1), dtype=np.uint64)
+            del lo, hi, v, start
+            Haa = g._diag(ext, self.h, self.eri, self.norb)
+            e2 += float(np.sum(np.abs(num) ** 2 / (ev - Haa)))
+        return e2
+
+
+def _threads():
+    try:
+        import numba
+        return numba.get_num_threads()
+    except Exception:
+        return 1

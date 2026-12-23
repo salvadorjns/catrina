@@ -841,7 +841,7 @@ def resolve(steps, base: Path, name: str):
                 k = p[0]
                 v = _unq(p[1]) if len(p) > 1 else ""
                 if k.lower() == "quality":           # the presets of the Run QTAIM dialog (catrina.jobs)
-                    from catrina.jobs import QUALITY_PRESETS
+                    from catrina.qtaim_presets import QUALITY_PRESETS
                     if v.lower() not in QUALITY_PRESETS:
                         raise InputError(f"%qtaim quality {v}: one of {', '.join(QUALITY_PRESETS)}")
                     e += list(QUALITY_PRESETS[v.lower()]["args"])
@@ -860,7 +860,8 @@ def resolve(steps, base: Path, name: str):
             f = Path(st.geometry["file"])
             if not f.is_absolute():
                 f = base / f
-            if not f.exists():
+            made_earlier = prev is not None and f.name.startswith(f"{name}_step")   # an output of an earlier step
+            if not f.exists() and not made_earlier:
                 raise InputError(f"step {st.number}: geometry file {st.geometry['file']} not found")
         prev = st
     if res.get("maxcore_mb") and res.get("memory_mb") is None:

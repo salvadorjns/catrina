@@ -53,7 +53,9 @@ def test_open_shell_log(tmp_path):
     assert "SPIN DOWN ORBITALS" in log and "<S**2>" in log and " spin " in log
 
 
-def test_not_converged_writes_err(tmp_path):
+def test_not_converged_writes_err(tmp_path, monkeypatch):
+    # the second-order (Newton) rescue would converge it: off, so that the SCF really stops unconverged
+    monkeypatch.setenv("CATRINA_SOSCF", "0")
     rc, _ = _run(tmp_path, "--method", "rhf", "--basis", "sto-3g", "--max-iter", "2")
     assert rc == 2
     assert "FAILURE" in (tmp_path / "w_rhf.log").read_text()

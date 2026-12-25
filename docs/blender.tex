@@ -1,0 +1,221 @@
+% ==========================================================================================
+\chapter{Ray-traced 3D images with Blender (the engine of ALEBRIJE)}\label{ch:blender}
+
+CATRINA draws its three-dimensional pictures in two ways. The quick previews of
+\cli{-{}-formats png} and \cli{-{}-orbital-images} use matplotlib. The second way is the one of this chapter:
+the isosurfaces are path-traced by Blender, an open-source 3D modelling and rendering program, with the
+rendering engine of ALEBRIJE~\cite{alebrije2026}. The images are in Full HD or 4K, with real light, shadows and
+reflections. Blender draws the orbitals, the density, the Laplacian, ELF, LOL and NCI surfaces, and the induced
+current density (stills and films).
+
+\begin{center}
+\fbox{\begin{minipage}{0.92\linewidth}\small
+\textbf{Cite ALEBRIJE whenever you use these images.} The renderer is the one of ALEBRIJE 5.2:
+\begin{quote}
+Y.~Barrera, C.~A.~S. Jim\'enez-Rosas, J.~I. Salazar-Barrientos, T.~Rocha-Rinza, J.~S.~M. Anderson,
+\emph{ALEBRIJE: Watching Where Molecules React as Electrons Flow In and Out}, J. Comput. Chem.
+(submitted, 2026).
+\end{quote}
+Also cite Blender (Blender Foundation, \url{www.blender.org}) and blmol (C.~S. Hartley,
+\url{github.com/scotthartley/blmol}, MIT licence). Every run that renders with Blender prints this request in its log. It also
+adds ALEBRIJE to the essential citations of the run (\cli{.log} and \cli{.bibtex}).
+\cli{catrina-render cite} prints it again.
+\end{minipage}}
+\end{center}
+
+\section{What is drawn, and how it looks}
+CATRINA builds the geometry with its own grids, and Blender only draws it. For each surface:
+\begin{enumerate}
+\item The field is computed on a 3D grid.
+\item The grid is refined by cubic interpolation (after clipping the field far from the level, so that steep
+fields such as $\nabla^2\rho$ near the nuclei do not ring).
+\item Marching cubes cuts the surface.
+\item Taubin smoothing removes the voxel terraces without shrinking the surface.
+\end{enumerate}
+The molecule is drawn by blmol in the version of ALEBRIJE: all elements, the CPK/Jmol colours, and
+ball-and-stick with atoms at 0.2 of their radius and 0.05\,\AA{} white bonds. The materials are those of ALEBRIJE:
+Principled surfaces with roughness 0.2 and metallic 0.5. Positive lobes are teal (\#008E94) and negative lobes are
+wine. The ALEBRIJE ring of 13 point lights is scaled to the size of the scene, and the image is rendered with
+Cycles on the processor and denoised with OpenImageDenoise when the Blender build has it. The camera sees every
+image of one molecule from the same side: the longest extent of the nuclei goes across the picture, in a
+three-quarter view, at a distance that frames everything drawn.
+
+\begin{center}
+\begin{tabular}{p{0.24\linewidth}p{0.68\linewidth}}
+\toprule
+quantity & surfaces \\
+\midrule
+orbital (rhf, uhf) & $\psi=\pm c$, where $c$ is chosen so that the lobes enclose 85\,\% of $|\psi|^2$ (the
+automatic lobe size of ALEBRIJE). This works alike for compact core-like and diffuse virtual orbitals; the value of
+$c$ is written in \cli{orbitals.json}. The picture change of X2C/DKH is included. UHF: $\alpha$ and $\beta$
+orbitals separately. \\
+spinor (ghf, gks, dhf, dks) & $|\psi|^2=c$ enclosing 85\,\% of it (a spinor has no single sign) \\
+$\rho$ & 0.25 (opaque), 0.05 (translucent) and 0.002\,au (the van der Waals envelope, glass) \\
+$\nabla^2\rho$ & $-0.5$\,au (charge concentration, teal) and $+0.5$\,au (depletion, translucent wine) \\
+ELF, LOL & 0.8 and 0.6 (violet) \\
+NCI & RDG $=0.5$ where $|\mathrm{sign}(\lambda_2)\rho|<0.05$, coloured per vertex by sign$(\lambda_2)\rho$
+on $[-0.05,0.05]$\,au: blue attractive, green van der Waals, red repulsive. NCI needs a fine grid
+(\cli{-{}-spacing 0.15} or less). \\
+current density & streamlines of the induced current (see below), the field axis as an arrow \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/blender_n2_orbitals.jpg}
+\caption{N$_2$ RHF/cc-pVDZ at 1.0977\,\AA, rendered by Blender (Full HD here; 4K by default). Left: HOMO
+($\pi_u$). Middle: HOMO$-$2 ($3\sigma_g$). Right: LUMO ($\pi_g^*$, with its node through the bond midpoint). The
+lobes enclose 85\,\% of $|\psi|^2$; teal is positive and wine is negative.}
+\label{fig:blender-orbitals}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/blender_fields.jpg}
+\caption{Blender renders of \cli{catrina-field cube -{}-formats blender}. Top: ELF $=0.8$ and LOL $=0.6$ of
+N$_2$ (core shells, lone pairs, the bonding torus). Bottom left: $\nabla^2\rho=-0.5$ of N$_2$. Bottom right:
+the NCI surface of the water dimer (RHF/cc-pVDZ): the hydrogen bond, blue-green.}
+\label{fig:blender-fields}
+\end{figure}
+
+\section{Using it}
+\begin{lstlisting}
+# frontier orbitals HOMO-5 ... LUMO+5, ray-traced in 4K (and the plane maps, as before)
+catrina-scf mol.xyz --method rhf --basis cc-pVTZ --orbital-images 5 --render blender
+# isosurfaces of a wave-function file: rho, Laplacian, ELF, LOL and NCI
+catrina-field cube mol_rhf.wfx --props rho,lap,elf,lol,rdg,sl2rho --spacing 0.15 --formats cube,blender
+# cubes written before (one Blender process per catrina-field run)
+catrina-field render --engine blender fields/          # or: catrina-render cubes fields/
+# the induced current density: 4K still and a Full-HD film
+catrina-scf mol.xyz --method rhf --current-density --current-plane atoms:1,2,3 --render blender --current-film
+catrina-render check --test       # which Blender is used; a test render
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{lp{0.62\linewidth}}
+\toprule
+option & meaning \\
+\midrule
+\cli{-{}-render blender} & Blender instead of matplotlib for the 3D images (\cli{catrina-scf}) \\
+\cli{-{}-render-resolution} & \cli{4k} (3840$\times$2160, default), \cli{fhd} (1920$\times$1080), \cli{qhd}, \cli{hd}
+or \cli{W}x\cli{H} \\
+\cli{-{}-render-samples} & Cycles samples per pixel (default 48 at 4K, 64 below; the image is denoised) \\
+\cli{-{}-render-background} & \cli{white} (default), \cli{black} or \cli{transparent} (PNG with alpha, for figures) \\
+\cli{-{}-render-no-caption} & no caption line (orbital, energy, method, isovalue) at the bottom \\
+\cli{-{}-formats blender} & \cli{catrina-field cube}: one image per property, \cli{<stem>\_<prop>\_blender.png},
+and \cli{<stem>\_blender.json} with the surfaces of each \\
+\cli{-{}-current-film} & film of the current (with \cli{-{}-current-density}); \cli{-{}-current-film-frames}
+(144: 6\,s at 24 per second), \cli{-{}-current-film-resolution} (\cli{fhd}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The files are:
+\begin{itemize}
+\item orbitals: \cli{<name>\_<method>\_orbitals/<label>\_blender.png}, for example \cli{HOMO-1\_blender.png};
+\item volume properties: \cli{<stem>\_grid\_<prop>\_blender.png};
+\item the current: \cli{<name>\_<method>\_current\_blender.png} (still) and
+\cli{<name>\_<method>\_current\_film.mp4} (film).
+\end{itemize}
+The output of Blender itself goes to \cli{blender\_render.log} in the same folder. If Blender is not found, the run
+says so and draws the matplotlib images instead: no calculation is lost for a missing renderer.
+
+\section{The induced current density in 3D, and its film}\label{sec:currentfilm}
+With \cli{-{}-current-density} and \cli{-{}-render blender} (or \cli{-{}-current-film}), the current $\mathcal J$
+for a unit field along \cli{-{}-current-field} (default: the normal of the current plane) is computed on a 3D
+grid with 0.25\,bohr spacing (\cli{-{}-current-cube} sets another spacing). Streamlines of the electric current
+$-\ve j$ follow from it:
+\begin{enumerate}
+\item The seeds are drawn where $|\mathcal J|$ is large.
+\item All of them are followed at once, in both directions, with fourth-order Runge--Kutta steps on the
+trilinearly interpolated direction.
+\item A line stops when it leaves the box, when it falls below 2\,\% of the largest $|\mathcal J|$, or when it
+closes on itself. Lines that would run over cells that a stronger line already took are dropped.
+\end{enumerate}
+Each line is classified by the magnetic moment of its loop,
+\[
+m=\tfrac12\big\langle(\ve r-\ve c)\times\ve j_{\rm el}\big\rangle\cdot\hat{\ve B},
+\]
+where $\ve c$ is the centroid of a closed line, or else the nearest nucleus. A line is \emph{diatropic} (blue) when
+$m<0$: the induced moment opposes the field, and the current runs clockwise seen from the tip of $\ve B$, as in
+aromatic rings. It is \emph{paratropic} (red) when $m>0$. The test suite checks the classification with a
+rigid diamagnetic rotation and its reverse, and with the Ne atom (every line diatropic).
+
+The still (4K) shows the tubes, the molecule and the field axis. The film adds beads that flow along every line
+at a speed that grows with the mean $|\mathcal J|$ of the line, while the camera goes once round the molecule. It
+is Full HD, 24 frames per second and H.264 MP4 (FFmpeg from \cli{imageio-ffmpeg}). The frames are rendered one by
+one and kept until the film is encoded: a film cut by a time limit goes on from the last frame when the step runs
+again. The flow is a picture of the direction and relative size of the stationary current, not a time
+evolution.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/blender_n2_current.jpg}
+\caption{Current density induced in N$_2$ (RHF/cc-pVDZ) by a field perpendicular to the bond, rendered by
+Blender. Left: the still. Right: a frame of the film. Diatropic loops (blue) circle the bond. Paratropic vortices
+(red) sit at the nitrogens: this is the large paramagnetic contribution to the shielding of N$_2$ perpendicular
+to its axis.}
+\label{fig:blender-current}
+\end{figure}
+
+\section{Where Blender comes from}
+The job that CATRINA writes (JSON plus NPZ arrays) runs in either of two ways. One is the \cli{bpy} module of
+PyPI, which is Blender as a Python module (\cli{bpy} 5.3.1 needs Python 3.13 and glibc $\ge2.28$). The other
+is a Blender executable, version 3.3 LTS or newer, in background mode. They are looked for in this order:
+\begin{enumerate}
+\item \cli{CATRINA\_BLENDER}: a \cli{blender} executable, or a Python whose \cli{import bpy} works;
+\item \cli{FUKUI\_BLENDER} (the variable of ALEBRIJE);
+\item the choice saved by ALEBRIJE's window (\cli{\textasciitilde/.config/alebrije/config.json} or
+\cli{\%APPDATA\%\textbackslash ALEBRIJE\textbackslash config.json});
+\item the render environment of CATRINA (\cli{catrina-cluster/blender/}, or \cli{blender/} next to the desktop
+installation);
+\item the Python that runs CATRINA, if it can import \cli{bpy};
+\item \cli{blender} on the \cli{PATH}, then the usual folders: \cli{/opt/blender*}, \cli{\textasciitilde/blender*},
+\cli{/snap/bin}, \cli{/Applications/Blender.app}, \cli{C:\textbackslash Program Files\textbackslash Blender
+Foundation}.
+\end{enumerate}
+\begin{itemize}
+\item \textbf{CATRINA-cluster.} \cli{bash CATRINA\_v1.0\_cluster.sh} installs \cli{catrina-cluster/blender}:
+Python 3.13 and \cli{bpy}, about 1\,GB. This happens also when it updates an existing folder. \cli{-{}-no-blender}
+leaves it out. On systems with glibc older than 2.28 it says so and installs nothing; a Blender 3.3 LTS
+executable (it runs on glibc 2.17) can then be given with \cli{CATRINA\_BLENDER}. \cli{bpy} links to the X11 and
+OpenGL libraries of the system (\cli{libGL}, \cli{libX11}, \cli{libXi}, \cli{libxkbcommon}, \ldots) even in
+background mode. If a node lacks them, the installer fetches them from conda-forge into
+\cli{blender/libs} (this fallback has not been tested on Miztli or Nibi).
+\item \textbf{Desktop.} The installer uses your Blender if it finds one; otherwise it installs \cli{bpy} next to
+CATRINA (\cli{-{}-no-blender} to skip). \cli{catrina-render install} does the same at any time.
+\end{itemize}
+
+\paragraph{Cost.} Blender starts once for all the images of one step: about one second with \cli{bpy}. It uses the
+cores of the job: \cli{LSB\_DJOB\_NUMPROC} (LSF), \cli{SLURM\_CPUS\_PER\_TASK} (Slurm), or
+\cli{CATRINA\_RENDER\_THREADS}. Times measured on this workspace with 2 cores:
+\begin{itemize}
+\item a 4K orbital at 48 samples: about 1--2\,min;
+\item a Full-HD film frame at 16 samples: about 20\,s;
+\item 8 cores divide these times by about four.
+\end{itemize}
+A step with $K=5$ (12 orbitals, 24 for UHF) therefore adds minutes to an SCF, not hours. The memory is that of
+the mesh, a few hundred MB.
+
+\section{In the bond-breaking campaigns}
+The dimer campaigns on Miztli and Nibi render every 3D image with Blender (\cli{settings.json}, block
+\cli{render}):
+\begin{itemize}
+\item the orbitals HOMO$-$5 \ldots{} LUMO+5 of every SCF step;
+\item the cubes ($\rho$, $\nabla^2\rho$, ELF, LOL, NCI; grid 0.15\,bohr);
+\item the current density (4K still).
+\end{itemize}
+The resolution is 4K at the reference point. On Nibi the stretched points are rendered in Full HD
+(\cli{resolution\_stretched}). The film of the current is made at the reference point, in the TZ basis, for the
+scalar levels (Miztli) or for \cli{scalar-nr} (Nibi).
+
+Blender is checked when a campaign starts and at every \cli{upgrade}. If it is missing, the jobs keep the
+matplotlib images. Once it is found, the jobs that finished before are sent again with only the steps that their
+images need:
+\begin{itemize}
+\item each SCF from its checkpoint (\cli{-{}-guess-from <name>.cchk}, a few iterations) for the orbitals;
+\item \cli{catrina-field render -{}-engine blender} on the cubes already written;
+\item the current again, with its still and film;
+\item the new \cli{magnetic} step.
+\end{itemize}
+Their results stay. \cli{./catrina-dimers.sh renders} (or \cli{./catrina-dft-dimers.sh renders}) does the same
+by hand, and \cli{blender} runs \cli{catrina-render check -{}-test}.

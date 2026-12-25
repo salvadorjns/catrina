@@ -235,6 +235,16 @@ def install_online(vpy, src, root, env, win):
     gpu_optional(vpy, env)
     if run([str(vpy), "-m", "pip", "install", "--prefer-binary", "vtk>=9.2", "Pillow"], "VTK viewer (optional)") != 0:
         print("VTK could not be installed: CATRINA's own 3D viewer is used.")
+    # Blender for the 3D images (renderer of ALEBRIJE): the one installed on this computer (Program Files) is
+    # used; without it, the bpy module goes into <root>\blender (Python 3.13, about 1 GB) when uv is available
+    chk = subprocess.run([str(vpy), "-m", "catrina.programs", "catrina-render", "check"], capture_output=True, text=True,
+                         env=env)
+    if chk.stdout.startswith("Blender "):
+        log("    " + chk.stdout.splitlines()[0])
+    elif run([str(vpy), "-m", "catrina.programs", "catrina-render", "install", "--dest", str(root / "blender")],
+             "Blender (bpy, optional)", env=env) != 0:
+        print("Blender was not installed: the 3D images use matplotlib. Install Blender from blender.org (CATRINA "
+              "finds it in Program Files) or run:  catrina-render install")
 
 
 def main() -> None:

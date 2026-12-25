@@ -9,7 +9,8 @@ from catrina import scf_cli
 # options that are explained in the generated option reference instead of a separate example
 REFERENCE_ONLY = {"--help", "--charge", "--conv", "--max-iter", "--grid-level", "--point-nucleus",
                   "--nuclear-mass-numbers", "--eps", "--auxbasis", "--fde-charge", "--fde-kinetic", "--fde-xc",
-                  "--iqa-cas", "--outdir", "--thermostat", "--cores", "--ram", "--corr-roots", "--dmrg-bond-dim", "--symmetry-number"}
+                  "--iqa-cas", "--outdir", "--thermostat", "--cores", "--ram", "--corr-roots", "--dmrg-bond-dim", "--symmetry-number",
+                  "--no-wavefunction-files", "--render-background", "--render-no-caption"}
 
 
 def test_ids_unique_and_categories():

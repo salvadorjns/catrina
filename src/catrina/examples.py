@@ -643,6 +643,44 @@ EXAMPLES = [
       "formal bond order 3 (1 sigma_g + 2 pi_u). N(A) = 7.000 checks the integration.",
       (("n2_rhf_scf.json", "bond_analysis: BCP descriptors, N/LI/DI, DI by orbital symmetry, bond orders"),
        ("n2_rhf_bond_maps.png", "rho, Laplacian, ELF and H in the bond plane"))),
+    E("orbital-images-n2", "tools", "Pictures of the frontier orbitals: HOMO-3 ... LUMO+3 of N2", "catrina-scf",
+      ("n2.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--orbital-images", "3", "--orbital-plane",
+       "vectors:0,0,0;1,0,0;0,0,1"), ("n2.xyz",),
+      "Each frontier orbital on the xz plane (signed contours, nodes) and as isosurfaces (quick matplotlib "
+      "previews), with orbitals.json: energy, occupation, index, beta and small-component weights.",
+      "HOMO and HOMO-1 are the degenerate pi_u pair at r = 1.0977 A, HOMO-2 the 3 sigma_g; LUMO and LUMO+1 the "
+      "pi_g* pair, with their node through the bond midpoint.",
+      (("n2_rhf_orbitals/HOMO_plane.png", "the HOMO on the xz plane"),
+       ("n2_rhf_orbitals/orbitals.json", "which orbital each picture is"))),
+    E("blender-orbitals-n2", "tools", "Ray-traced orbitals in 4K with Blender (engine of ALEBRIJE)", "catrina-scf",
+      ("n2.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--orbital-images", "2", "--render", "blender",
+       "--render-resolution", "4k", "--render-samples", "48"), ("n2.xyz",),
+      "The orbitals rendered by Blender (Cycles, denoised) with the look of ALEBRIJE: blmol ball-and-stick nuclei, "
+      "positive lobes teal and negative lobes wine, lobes that enclose 85 % of |psi|^2, a white background and a "
+      "caption that names the orbital (--render-background transparent --render-no-caption for figures). Cite "
+      "ALEBRIJE (the log and the citation list say so).",
+      "One 3840 x 2160 PNG per orbital in n2_rhf_orbitals/ (about a minute each on 8 cores); orbitals.json gives "
+      "the isovalue of each.",
+      (("n2_rhf_orbitals/HOMO_blender.png", "the HOMO, 4K"),
+       ("n2_rhf_orbitals/orbitals.json", "isovalue_au of every picture")), slow=True),
+    E("current-film-n2", "tools", "A film of the induced current density (Blender)", "catrina-scf",
+      ("n2.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--current-density", "--current-plane",
+       "vectors:0,0,0;1,0,0;0,0,1", "--no-current-animation", "--render", "blender", "--current-film",
+       "--current-film-frames", "144", "--current-film-resolution", "fhd"), ("n2.xyz",),
+      "The current induced by a field perpendicular to the xz plane, on a 3D grid: streamlines coloured by "
+      "tropicity (blue diatropic, red paratropic), beads that flow along them at a speed that follows |J|, the "
+      "camera going round once: a 4K still and a 6 s Full-HD MP4.",
+      "N2 with B perpendicular to the bond: diatropic loops around the bond and paratropic vortices at the "
+      "nitrogens (the large paramagnetic shielding of N2 perpendicular to its axis).",
+      (("n2_rhf_current_blender.png", "the 4K still"), ("n2_rhf_current_film.mp4", "the film")), slow=True),
+    E("dhf-kinetic-balance-hbr", "dirac", "Restricted kinetic balance with contracted bases (DHF)", "catrina-scf",
+      ("hbr.xyz", "--basis", "x2c-SVPall", "--method", "dhf", "--dhf-kinetic-balance", "auto",
+       "--dhf-kinetic-balance-tol", "1e-4"), ("hbr.xyz",),
+      "A contracted basis can break restricted kinetic balance for atoms beyond Zn (the 4c energy then falls "
+      "below the exact Dirac value). 'auto' tests every shell set and replaces the ones that fail by their "
+      "primitives; 'uncontract' decontracts all, 'off' leaves the basis as given.",
+      "The log lists the shell sets of Br that were decontracted; the energy stays above the Dirac limit.",
+      (("hbr_dhf_scf.json", "basis provenance: four_component_kinetic_balance (the shell sets replaced)"),)),
     E("aim-n2-forces", "analysis", "AIMAll optional blocks: Ehrenfest and Feynman forces, IAS, isodensity surfaces",
       "catrina-scf",
       ("n2.xyz", "--basis", "cc-pVDZ", "--method", "rhf", "--bond-analysis", "1,2", "--aim-ehrenfest",

@@ -396,6 +396,31 @@ curves.
 \item \cli{results-pack} packs all of it into one file to download.
 \end{itemize}
 
+\paragraph{Blender images, magnetic properties, wave functions (build 2026-12-25).}
+\begin{itemize}
+\item \textbf{Blender images.} The 3D images of both campaigns are rendered by Blender, with the engine of
+ALEBRIJE (Chapter~\ref{ch:blender}; cite it): the orbitals of every SCF step, the cube properties and a still of
+the induced current. They are 4K at the reference point; on Nibi the stretched points are Full HD. The film of
+the current is made at the reference point in the TZ basis.
+\item \textbf{Magnetic step.} A new step \cli{magnetic} of the nonrelativistic scalar level computes the GIAO NMR
+shieldings, the magnetizability, NICS at the bond midpoint and the spin--spin couplings (closed shells), or the
+spin--spin couplings and hyperfine tensors (open shells; on Nibi the hyperfine tensors). \cli{analyze} lists
+them, with the current flux and the number of diatropic and paratropic streamlines.
+\item \textbf{Wave functions.} \cli{results/} also keeps the wave functions of every step, gzip-compressed in
+\cli{wavefunctions/}: \cli{.cchk}, \cli{.molden}, \cli{.wfx}/\cli{.wfn}, the 4c folders and the correlated
+natural orbitals. The 4K images and the films are kept too.
+\end{itemize}
+New commands:
+\begin{itemize}
+\item \cli{blender}: is Blender usable (\cli{catrina-render check -{}-test});
+\item \cli{renders}: the finished jobs made before Blender get their render and magnetic steps only. The first
+\cli{upgrade} that finds Blender does this by itself;
+\item \cli{results-pack}: now without wave functions and films, so that the numbers download quickly;
+\item \cli{wavefunctions-pack}: those two in one \cli{.tar}.
+\end{itemize}
+Without Blender (an old installation, or a node without its libraries), the jobs keep the matplotlib images, and
+the next \cli{upgrade} after installing it brings the Blender ones.
+
 \paragraph{Large-memory hosts on Miztli.} Besides \cli{q\_16p\_256g}, some hosts of \cli{q\_residual} have
 256~GB. The setting \cli{bigmem} of \cli{settings.json} describes them:
 \begin{lstlisting}

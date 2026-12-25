@@ -23,6 +23,7 @@ DESKTOP=1
 UNINSTALL=0
 OFFLINE=""
 OPTIONAL=1
+BLENDER=1
 ASSUME_YES=0
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 FROM_TREE=""
@@ -36,6 +37,8 @@ Options:
   --bindir DIR       where to link the commands (default $BINDIR)
   --no-desktop       do not add CATRINA to the applications menu / desktop
   --no-optional      skip the optional libraries (VTK viewer, DMRG)
+  --no-blender       do not install Blender for the 3D images when none is found (about 1 GB; the renderer of
+                     ALEBRIJE uses your own Blender when there is one)
   --offline DIR      install the Python libraries from a wheelhouse folder (no internet)
   --yes              answer yes to questions (installing missing system libraries for the window)
   --uninstall        remove CATRINA (the environment, the commands and the menu entries)
@@ -49,6 +52,7 @@ while [ $# -gt 0 ]; do
         --bindir) BINDIR="$2"; shift 2 ;;
         --no-desktop) DESKTOP=0; shift ;;
         --no-optional) OPTIONAL=0; shift ;;
+        --no-blender) BLENDER=0; shift ;;
         --offline) OFFLINE="$2"; shift 2 ;;
         --yes|-y) ASSUME_YES=1; shift ;;
         --uninstall) UNINSTALL=1; shift ;;
@@ -191,6 +195,16 @@ if [ "$OPTIONAL" = 1 ] && [ -z "$OFFLINE" ]; then
         || echo "ASE/Open Babel not installed: CATRINA's own readers cover the common structure formats"
     if command -v nvidia-smi >/dev/null 2>&1; then
         "$UV" pip install --python "$VPY" cupy-cuda12x || echo "CuPy not installed: processor only"
+    fi
+fi
+
+if [ "$BLENDER" = 1 ] && [ -z "$OFFLINE" ]; then
+    step "Blender for the 3D images (the renderer of ALEBRIJE)"
+    if "$VPY" -m catrina.programs catrina-render check 2>/dev/null | grep -q "^Blender "; then
+        "$VPY" -m catrina.programs catrina-render check | head -1
+    else
+        PATH="$PREFIX/bin:$PATH" "$VPY" -m catrina.programs catrina-render install --dest "$PREFIX/blender" \
+            || echo "Blender not installed: the 3D images use matplotlib (install Blender from blender.org, or run: catrina-render install)"
     fi
 fi
 

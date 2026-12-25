@@ -13,6 +13,8 @@
 #   Default folder: the catrina-cluster it is run in, else $CATRINA_HOME, else $HOME/catrina-cluster.
 #   bash CATRINA_v@VERSION@_cluster.sh --pack              # self-contained + catrina-cluster.tar.gz to upload
 #   bash CATRINA_v@VERSION@_cluster.sh --standalone        # never use the cluster's modules
+#   bash CATRINA_v@VERSION@_cluster.sh --no-blender        # without the Blender renderer (catrina-cluster/blender,
+#                                                          # about 1 GB: Python 3.13 + the bpy module, engine of ALEBRIJE)
 #
 # On a cluster with 'module' (Nibi, Miztli, ...) it first uses what the cluster already has: a Python >= 3.10
 # module (and scipy-stack / rdkit where they exist) and installs only the missing libraries on top of it (about
@@ -22,7 +24,7 @@
 # the folder:   scp catrina-cluster.tar.gz user@cluster:   then on the cluster:   tar xzf catrina-cluster.tar.gz
 set -u
 die() { echo; echo "CATRINA-cluster: $*" >&2; exit 1; }
-DEST=""; PACK=""; WHEELS=""; FORCE=""; MODE="auto"; UPDATE=""
+DEST=""; PACK=""; WHEELS=""; FORCE=""; MODE="auto"; UPDATE=""; BLENDER=1; BPY_VERSION="5.3.1"
 UV_VERSION="@UV_VERSION@"; PYVER="3.12"
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 VERSION="@VERSION@"; BUILD="@BUILD@"
@@ -36,6 +38,7 @@ while [ $# -gt 0 ]; do
         --force) FORCE="--force"; shift ;;
         --mode) MODE="$2"; shift 2 ;;
         --standalone) MODE="standalone"; shift ;;
+        --no-blender) BLENDER=0; shift ;;
         -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option: $1 (see --help)"; exit 2 ;;
     esac
@@ -87,7 +90,7 @@ download() {   # url dest
     return 1
 }
 
-echo "[1/4] CATRINA source"
+echo "[1/5] CATRINA source"
 mkdir -p "$WORK/src"
 if [ -n "$TREE" ]; then
     (cd "$TREE" && tar --exclude=.git --exclude='*.pyc' --exclude=__pycache__ --exclude=./docs --exclude=./tests \
@@ -98,7 +101,7 @@ else
     tail -n +"$LINE" "$SELF" | tar -xzm -C "$WORK/src" || die "this installer file is damaged or incomplete; download it again"
 fi
 
-echo "[2/4] uv $UV_VERSION (downloads Python)"
+echo "[2/5] uv $UV_VERSION (downloads Python)"
 download "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-x86_64-unknown-linux-musl.tar.gz" "$WORK/uv.tgz" \
     || die "could not reach github.com (internet? behind a proxy set https_proxy=http://host:port)"
 mkdir -p "$WORK/uv" && tar -xzf "$WORK/uv.tgz" -C "$WORK/uv" --strip-components=1 || die "could not unpack uv"
@@ -106,15 +109,64 @@ export UV_SYSTEM_CERTS="${UV_SYSTEM_CERTS:-1}" UV_CACHE_DIR="$WORK/cache"
 unset PYTHONPATH PYTHONHOME VIRTUAL_ENV CONDA_PREFIX PIP_CONFIG_FILE PIP_FIND_LINKS PIP_INDEX_URL PIP_EXTRA_INDEX_URL PIP_NO_INDEX 2>/dev/null || true
 export PIP_CONFIG_FILE=/dev/null
 
-echo "[3/4] Python $PYVER (python-build-standalone: relocatable, glibc >= 2.17)"
+echo "[3/5] Python $PYVER (python-build-standalone: relocatable, glibc >= 2.17)"
 "$WORK/uv/uv" python install "$PYVER" --install-dir "$WORK/py" --no-bin >/dev/null || die "could not download Python $PYVER"
 PYHOME="$(ls -d "$WORK"/py/cpython-"$PYVER"*-linux-x86_64-gnu 2>/dev/null | head -1)"
 [ -x "$PYHOME/bin/python3" ] || die "the downloaded Python is not where it should be"
 
-echo "[4/4] libraries: those of the cluster's modules first, the missing ones installed (mode: $MODE)"
+echo "[4/5] libraries: those of the cluster's modules first, the missing ones installed (mode: $MODE)"
 "$PYHOME/bin/python3" -E -s "$WORK/src/tools/build_cluster.py" --source "$WORK/src" --dest "$DEST" \
     --python-home "$PYHOME" --build "$BUILD" --mode "$MODE" $PACK $FORCE $UPDATE ${WHEELS:+--wheels "$WHEELS"} \
     || die "the build failed (see the messages above)"
+if [ "$BLENDER" = 1 ]; then
+    echo "[5/5] Blender for the 3D images (bpy $BPY_VERSION, Python 3.13; the renderer of ALEBRIJE)"
+    BL="$DEST/blender"
+    GL=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')
+    GLMAJ=${GL%%.*}; GLMIN=${GL#*.}; GLMIN=${GLMIN%%.*}
+    if [ -n "$GL" ] && { [ "$GLMAJ" -lt 2 ] || { [ "$GLMAJ" -eq 2 ] && [ "$GLMIN" -lt 28 ]; }; }; then
+        echo "  this system has glibc $GL; the bpy module needs glibc >= 2.28: no Blender installed. A Blender 3.3 LTS"
+        echo "  executable (blender.org, runs on glibc 2.17) works too: export CATRINA_BLENDER=/path/to/blender"
+    elif [ -x "$BL/bin/python" ] && "$BL/bin/python" -I -c "import bpy, sys; sys.exit(0 if bpy.app.version_string.startswith('${BPY_VERSION%.*}') else 1)" >/dev/null 2>&1; then
+        echo "  already installed: $("$BL/bin/python" -I -c 'import bpy; print(bpy.app.version_string)')"
+    else
+        rm -rf "${BL:?}/python" "${BL:?}/bin"
+        mkdir -p "$BL/bin"
+        if "$WORK/uv/uv" python install 3.13 --install-dir "$BL/python" --no-bin >/dev/null; then
+            BPY=$(ls -d "$BL"/python/cpython-3.13.*-linux-x86_64-gnu 2>/dev/null | head -1)/bin/python3
+            "$WORK/uv/uv" pip install --python "$BPY" --break-system-packages --quiet "bpy==$BPY_VERSION" numpy \
+                || echo "  could not install bpy (about 430 MB from PyPI)"
+            cat > "$BL/bin/python" <<'PYW'
+#!/bin/sh
+# the Python of CATRINA's Blender renderer (bpy); libraries that the system lacks go in ../libs/lib
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+[ -d "$HERE/libs/lib" ] && export LD_LIBRARY_PATH="$HERE/libs/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$(ls -d "$HERE"/python/cpython-3.13.*-linux-x86_64-gnu | head -1)/bin/python3" "$@"
+PYW
+            chmod +x "$BL/bin/python"
+            if ! "$BL/bin/python" -I -c "import bpy" >/dev/null 2>"$WORK/bpy.err"; then
+                MISSING=$(grep -o "lib[A-Za-z0-9_+-]*\.so[.0-9]*" "$WORK/bpy.err" | head -3 | tr '\n' ' ')
+                echo "  bpy needs system libraries that this node lacks (${MISSING:-see $BL/bpy-import.err}): getting"
+                echo "  them from conda-forge (micromamba) into $BL/libs"
+                cp "$WORK/bpy.err" "$BL/bpy-import.err"
+                if download "https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64" "$WORK/micromamba"; then
+                    chmod +x "$WORK/micromamba"
+                    MAMBA_ROOT_PREFIX="$WORK/mamba" "$WORK/micromamba" create -y -q -p "$BL/libs" -c conda-forge \
+                        libgl libglx libegl xorg-libx11 xorg-libxi xorg-libxrender xorg-libxfixes xorg-libxext \
+                        xorg-libxxf86vm xorg-libsm xorg-libice libxkbcommon >/dev/null 2>&1 \
+                        || echo "  conda-forge was not reachable"
+                fi
+            fi
+            if "$BL/bin/python" -I -c "import bpy" >/dev/null 2>&1; then
+                echo "  Blender $("$BL/bin/python" -I -c 'import bpy; print(bpy.app.version_string)') ready (catrina-render check --test)"
+            else
+                echo "  WARNING: bpy does not import on this node (see $BL/bpy-import.err); the 3D images fall back to"
+                echo "  matplotlib. Point CATRINA_BLENDER to a working blender executable, or ask the admins for libGL/libX11."
+            fi
+        else
+            echo "  could not download Python 3.13: no Blender installed (the 3D images fall back to matplotlib)"
+        fi
+    fi
+fi
 case "$DEST" in
     /baul*)
         cat <<EOF
@@ -137,6 +189,7 @@ Done. Keep the folder where the compute nodes can read it (Miztli: /tmpu; Nibi: 
     sbatch h2_nibi.sh                                 # Nibi (Slurm; edit --account first)
 
 The job script runs:   catrina h2.cin > h2.log
+Blender renderer (3D images, engine of ALEBRIJE: please cite it):   catrina-render check --test
 EOF
 exit 0
 __CATRINA_PAYLOAD_BELOW__

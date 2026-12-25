@@ -39,6 +39,32 @@ is the SCF energy at the \emph{input} geometry ($-76.338820768768\,\Eh$ here), a
 \texttt{geometry.optimization}.
 \end{gok}
 
+\section{The wave-function files}\label{sec:g-wavefunctions}
+Every SCF leaves its wave function in several forms, for restarts and for other programs:
+\begin{center}
+\begin{tabular}{lp{0.64\linewidth}}
+\toprule
+file & what it holds \\
+\midrule
+\texttt{<name>\_<method>.cchk} & CATRINA checkpoint: geometry, the complete basis, \emph{every} orbital (virtuals
+included), occupations, energies, density matrix; all methods, 4c included. \texttt{--guess-from} and
+\texttt{catrina-scf FILE.cchk} restart from it \\
+\texttt{<name>\_scf.molden} & rhf/rks/uhf/uks: every orbital (Molden, Avogadro, Jmol, Multiwfn, IboView) \\
+\texttt{<name>\_<method>.wfx}, \texttt{.wfn} & \texttt{--wfx}: the occupied orbitals for AIMAll, Multiwfn,
+Critic2, NCIPLOT (ghf/gks: WFX in the Anderson GKS-component convention) \\
+\texttt{<name>\_<method>\_wavefunction/} & \texttt{--wfx} with dhf/dks: the four-component folder of the Anderson
+script \\
+\texttt{<name>\_<method>\_<corr>\_natorb.wfx}, \texttt{.molden} & a correlated step (MP2, CCSD, CASSCF,
+\ldots): the natural orbitals of its density with fractional occupations, so that AIMAll or Multiwfn do the
+QTAIM of the \emph{correlated} density (natural spinors for GHF references); \texttt{--no-wavefunction-files}
+leaves them out \\
+\bottomrule
+\end{tabular}
+\end{center}
+The bond-breaking campaigns keep a gzip-compressed copy of all of them in
+\texttt{results/.../wavefunctions/} (with the films), and \texttt{wavefunctions-pack} puts them in one archive;
+\texttt{results-pack} leaves them out so that the numbers download quickly.
+
 \section{The programs}
 \texttt{catrina} runs cards; everything it does is also a program of its own, for scripts and for the cards'
 \texttt{\%options} lines. Every program answers \texttt{--help}.
@@ -49,7 +75,7 @@ is the SCF energy at the \emph{input} geometry ($-76.338820768768\,\Eh$ here), a
 \node[comp,p] at (7.4,0) {\textbf{compute}\\\texttt{catrina-scf} (SCF, props, bonds, currents)\\\texttt{catrina-external} (ORCA, G16)};
 \node[comp,p] at (11.1,0) {\textbf{QTAIM}\\\texttt{catrina-engine}\\\texttt{catrina-qb} (AIMQB-like)};
 \node[ana,p] at (0,-1.9) {\textbf{read results}\\\texttt{catrina-sum} (.sum)\\\texttt{catrina-ext}, \texttt{-int}};
-\node[ana,p] at (3.7,-1.9) {\textbf{pictures}\\\texttt{catrina-view}, \texttt{-plot}};
+\node[ana,p] at (3.7,-1.9) {\textbf{pictures}\\\texttt{catrina-view}, \texttt{-plot}\\\texttt{catrina-render} (Blender)};
 \node[g,fill=cdcyan!8,draw=cdcyan!70!black,p] at (7.4,-1.9) {\textbf{files}\\\texttt{catrina-gbw}, \texttt{-convert}\\\texttt{catrina-geom}, \texttt{-util}};
 \node[g,fill=cdcyan!8,draw=cdcyan!70!black,p] at (11.1,-1.9) {\textbf{more}\\\texttt{catrina-studio} (window)\\\texttt{-campaign}, \texttt{-examples}};
 \end{tikzpicture}

@@ -17,7 +17,10 @@ def _ints(mol):
 
 
 @pytest.mark.parametrize("atom,basis,tol_var,tol_tot", [
-    ("Li 0 0 0; H 0 0 1.6", "6-31g", 2e-6, 1e-7),
+    # LiH: several determinants have |H_ai c_i| within 1e-12 of eps1, so threaded BLAS (Davidson) moves them in or
+    # out of the space from run to run: E(var) - E(FCI) spreads over 1.6-2.0e-6 and E(var+PT2) - E(FCI) over
+    # 0.7-1.1e-7 (identical runs with one thread); the bound covers that spread
+    ("Li 0 0 0; H 0 0 1.6", "6-31g", 2.5e-6, 1.5e-7),
     # water: at eps1 = 1e-4 the variational space holds 259 of the 273 determinants that matter and lies 2.5e-9 Eh
     # above FCI; the exact second-order correction (eps2 = 0) recovers it to 1e-11
     # (the HCI integrals come from CATRINA's SCF, the FCI reference from PySCF's: conventional and direct

@@ -454,6 +454,11 @@ class Job:
             f"{self.res[0]}x{self.res[1]}, {self.samples} samples, {self.threads} threads")
         env = dict(os.environ)
         env.pop("PYTHONPATH", None)
+        # Blender's user folders next to the images, not in $HOME (a full home quota, e.g. Miztli, must not matter)
+        ub = self.folder / ".blender_user"
+        for k in ("BLENDER_USER_RESOURCES", "BLENDER_USER_CONFIG", "BLENDER_USER_SCRIPTS", "BLENDER_USER_DATAFILES",
+                  "BLENDER_USER_EXTENSIONS"):
+            env.setdefault(k, str(ub / k.split("_")[-1].lower()))
         logf = self.folder / "blender_render.log"
         with open(logf, "a") as fh:
             fh.write(f"\n==== {time.strftime('%F %T')}  {' '.join(cmd)}\n")
@@ -479,6 +484,7 @@ class Job:
                 f.unlink()
             except OSError:
                 pass
+        shutil.rmtree(ub, ignore_errors=True)
         dt = time.time() - t0
         miss = [s["name"] for s in self.scenes if s["name"] not in out]
         log(f"Blender renders: {len(out)}/{len(self.scenes)} written in {dt:.0f} s"

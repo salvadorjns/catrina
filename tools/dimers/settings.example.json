@@ -13,5 +13,9 @@
  "bigmem": {"queue": "q_residual", "select": "select[maxmem>200000]", "cores": 8, "mem_mb": 235000},
  "bigmem_levels": "^(4c-coulomb|4c-gaunt|4c-breit|4c-qed)$",
  "bigmem_bases": ["tz"],
- "provisional_points": true, "provisional_tolerance_A": 0.01
+ "provisional_points": true, "provisional_tolerance_A": 0.01,
+ "render": {"engine": "blender", "resolution": "4k", "samples": 32, "cube_spacing": 0.15,
+            "film_stretches": [0.0], "film_bases": ["tz"], "film_frames": 144, "film_resolution": "fhd",
+            "redo_finished": true},
+ "magnetic": true
 }

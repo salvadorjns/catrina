@@ -189,11 +189,12 @@ CATRINA (\cli{-{}-no-blender} to skip). \cli{catrina-render install} does the sa
 cores of the job: \cli{LSB\_DJOB\_NUMPROC} (LSF), \cli{SLURM\_CPUS\_PER\_TASK} (Slurm), or
 \cli{CATRINA\_RENDER\_THREADS}. Times measured on this workspace with 2 cores:
 \begin{itemize}
-\item a 4K orbital at 48 samples: about 1--2\,min;
-\item a Full-HD film frame at 16 samples: about 20\,s;
+\item a 4K orbital at 48 samples: about 4\,min;
+\item a Full-HD film frame at 16 samples: about 20\,s, so 144 frames take about 50\,min;
 \item 8 cores divide these times by about four.
 \end{itemize}
-A step with $K=5$ (12 orbitals, 24 for UHF) therefore adds minutes to an SCF, not hours. The memory is that of
+The campaigns use 32 samples. A step with $K=5$ (12 orbitals, 24 for UHF) therefore adds about 10--20\,min on 8
+cores to an SCF, and a film about 15\,min. The memory is that of
 the mesh, a few hundred MB.
 
 \section{In the bond-breaking campaigns}

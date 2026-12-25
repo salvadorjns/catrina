@@ -674,17 +674,7 @@ def _current_blender(args, mol, s, r, J, org, axes, Jg, field, stem, film, log):
             "check); no 3D images of the current")
         return {"error": "Blender not found"}
     atoms = [(mol.atom_pure_symbol(i), mol.atom_coord(i)) for i in range(mol.natm)]
-    rho = None
-    try:
-        from pyscf.dft import numint
-        sh = Jg.shape[:3]
-        G = org[None] + np.stack(np.meshgrid(*[np.arange(n) for n in sh], indexing="ij"), -1).reshape(-1, 3) @ axes
-        dm = np.asarray(r.dm)
-        dm = dm[0] + dm[1] if dm.ndim == 3 else dm
-        rho = np.concatenate([numint.eval_rho(mol, numint.eval_ao(mol, G[i:i + 20000]), dm)
-                              for i in range(0, len(G), 20000)]).reshape(sh)
-    except Exception as exc:
-        log(f"(current film: no density envelope: {exc})")
+    rho = None                                       # (a density envelope hides the streamlines: not drawn)
     lines = RS.streamlines(org, axes, Jg, field, atoms)
     nd = sum(l["tropicity"] == 1 for l in lines)
     log(f"current density in 3D: {len(lines)} streamlines ({nd} diatropic, {len(lines) - nd} paratropic) on a "

@@ -33,7 +33,14 @@ meaningful atomic charges.
   - IQA (NR only);
   - planes of ρ, ∇ρ, ∇²ρ, G, K, V, H, ELF, LOL, RDG and ESP in the bond plane;
   - cubes of ρ, ∇²ρ and ELF;
-  - the induced current density (scalar Hamiltonians except ZORA).
+  - the induced current density (scalar Hamiltonians except ZORA);
+  - magnetic properties at scalar-nr: NMR shieldings, magnetizability and NICS at the bond midpoint for closed
+    shells, hyperfine tensors for open shells;
+  - 3D images rendered by Blender with the engine of ALEBRIJE (cite it): the orbitals HOMO−5 … LUMO+5, the
+    cube properties and the current. They are 4K at R_e and Full HD at the stretched points. A film of the
+    current is made at R_e in the TZ basis at scalar-nr;
+  - the wave functions (`.cchk`, `.molden`, `.wfx`/`.wfn`, the 4c folders), gzip-compressed in
+    `results/<job>/wavefunctions/`.
 
 What is not available:
 - The VV10 nonlocal functionals (B97M-V, ωB97X-V, ωB97M-V) are not available with the four-component

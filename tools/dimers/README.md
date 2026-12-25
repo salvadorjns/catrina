@@ -92,7 +92,25 @@ Every step that computes a state writes its wave-function file:
 - 4c: the folder `*_wavefunction/` of the Anderson script, which holds `*_4c.wfx`, `*_4c.molden`,
   `*_large.molden`, `*_monorm.txt`, `*_overlap.txt` and `*_spinors.npz`.
 
-Every SCF also writes a `.cchk` restart file.
+Every SCF also writes a `.cchk` restart file, and every correlated step the natural orbitals of its density
+(`*_natorb.wfx` and `.molden`). `results/<job>/wavefunctions/` keeps a gzip-compressed copy of all of them.
+
+**3D images (Blender, engine of ALEBRIJE: cite it).** The images are rendered by Blender (`catrina-render`):
+
+- the orbitals HOMO−5 … LUMO+5 of every SCF step;
+- ρ, ∇²ρ, ELF, LOL and NCI of every cube step;
+- a still of the induced current, with a Full-HD film of it at the reference point in the TZ basis.
+
+They are 4K at 32 samples (block `render` of `settings.json`). If Blender is missing the jobs keep matplotlib
+images; `upgrade` or `renders` brings the Blender ones once it is installed. Only the render steps run again:
+each SCF from its checkpoint, the cubes already written, and the current.
+
+**Magnetic step (scalar-nr).**
+
+- Closed shells: GIAO NMR shieldings, magnetizability, NICS at the bond midpoint and spin–spin couplings.
+- Open shells: spin–spin couplings and hyperfine tensors.
+
+`analyze` lists these values with the current flux and the number of diatropic and paratropic streamlines.
 
 ## The controller
 

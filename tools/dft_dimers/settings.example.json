@@ -11,5 +11,9 @@
  "current": true,
  "iqa_nr": true,
  "only_functionals": "",
- "only_levels": ""
+ "only_levels": "",
+ "render": {"engine": "blender", "resolution": "4k", "resolution_stretched": "fhd", "samples": 32,
+            "film_stretches": [0.0], "film_bases": ["tz"], "film_levels": ["scalar-nr"], "film_frames": 144,
+            "film_resolution": "fhd", "redo_finished": true},
+ "magnetic": true
 }

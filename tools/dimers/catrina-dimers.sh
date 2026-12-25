@@ -138,13 +138,14 @@ PYEOF
     echo "CATRINA-cluster : $CH  (build ${inst:-unknown})"
     if [ -n "$inst" ] && [ -n "$want" ] && [ "$inst" != "$want" ] && [ "$inst" != unknown ]; then
         echo "STOP            : this campaign was made with CATRINA build $want; the one the compute nodes will use"
-        echo "                  ($CH) is build $inst (without the 2c/4c wave-function export and --virtual-cutoff"
-        echo "                  the jobs would fail). Update it (seconds; Python and libraries stay):"
+        echo "                  ($CH) is build $inst: the jobs need the new one. Nothing was changed (the controller"
+        echo "                  that was running still runs). Update CATRINA-cluster with the installer of build $want"
+        echo "                  (head -2 CATRINA_v1.0_cluster.sh must say 'build $want'; Python and libraries stay):"
         echo ""
         echo "    cp CATRINA_v1.0_cluster.sh $CH/ && (cd $CH && bash CATRINA_v1.0_cluster.sh)"
-        echo "    ./catrina-dimers.sh start"
+        echo "    ./catrina-dimers.sh $CMD"
         echo ""
-        echo "                  ALLOW_OLD_BUILD=1 ./catrina-dimers.sh start runs it anyway."
+        echo "                  ALLOW_OLD_BUILD=1 ./catrina-dimers.sh $CMD runs it anyway."
         [ "${ALLOW_OLD_BUILD:-0}" = 1 ] || exit 3
     fi
     echo "queue           : $QUEUE, $CORES cores per job, at most $MAX_ACTIVE jobs in LSF at a time, check every $POLL s"
@@ -216,6 +217,9 @@ upgrade)
     # after: CATRINA_v1.0_cluster.sh of the new build installed, and this package unzipped over the campaign
     # folder (unzip -o: lib/, catrina-dimers.sh, BUILD change; state/, settings.json and every job stay)
     [ -f "$ST/jobs.json" ] || { echo "no campaign here yet: use ./catrina-dimers.sh start"; exit 1; }
+    # first the build check (setup stops when CATRINA-cluster is older than this package): the running
+    # controller is left alone until the new one can really start
+    setup
     if [ -f "$ST/controller.pid" ]; then
         read -r h p < "$ST/controller.pid"
         if [ "$h" = "$(hostname)" ] && kill -0 "$p" 2>/dev/null; then
@@ -226,7 +230,6 @@ upgrade)
             exit 1
         fi
     fi
-    setup
     . "$ST/env.sh"
     "$PY" "$LIB/controller.py" upgrade "$ROOT" "$(cat "$ROOT/BUILD")"
     install_clock

@@ -59,6 +59,40 @@ cube viewers, spreadsheets and the Plot Studio. \cli{catrina-scf FILE -{}-basis 
 file: with \cli{-{}-no-scf} on its orbitals as they are, otherwise converging the SCF from its density, which is how
 NMR shieldings, NICS and induced currents (absent from the file) are obtained; \cli{-{}-wfx} writes the result back
 as WFX and WFN. Chapter~\ref{ch:magnetic} gives the details and the checks.
+
+\paragraph{Images.} \cli{-{}-formats png} draws what was computed:
+\begin{itemize}
+\item \cli{catrina-field plane}: one map per property, as in the analysis window. The density and the energy
+densities have logarithmic contour families. The Laplacian has 15 levels per sign. ELF and LOL have
+contours every 0.05. Orbitals are signed: solid lines are positive, dashed lines negative, and thick
+lines are nodes. The ESP and sign($\lambda_2$)$\rho$ colour scales are clipped so that the nuclei do not
+dominate. Nuclei in and near the plane are marked.
+\item \cli{catrina-field cube}: isosurfaces with the nuclei and the bonds, in two views:
+  \begin{itemize}
+  \item $\rho$ at 0.05 and 0.002 (the molecular envelope);
+  \item $\nabla^2\rho=\mp0.5$;
+  \item ELF at 0.8 and LOL at 0.6;
+  \item the NCI surface (RDG $=0.5$ where $|\mathrm{sign}(\lambda_2)\rho|<0.05$), coloured by
+  sign($\lambda_2$)$\rho$ from blue (attractive) through green to red (repulsive);
+  \item orbitals at $\pm0.05$.
+  \end{itemize}
+\end{itemize}
+A WFX file holds only the occupied orbitals, so \cli{mo:lumo} from a WFX is skipped with a message. Take the
+virtual orbitals from the Molden file, or use the next option.
+
+\cli{catrina-scf -{}-orbital-images K [-{}-orbital-plane SPEC]} draws HOMO$-K$ \dots\ HOMO and LUMO \dots\
+LUMO$+K$ of the converged state, on a plane and as isosurfaces, in \cli{<name>\_<method>\_orbitals/}. Each
+orbital's energy and occupation are in the title and in \cli{orbitals.json}. What is drawn depends on the
+method:
+\begin{itemize}
+\item rhf/rks and the scalar-relativistic Hamiltonians: the orbital itself, signed, with the X2C or DKH
+picture change.
+\item uhf/uks: the $\alpha$ and $\beta$ orbitals.
+\item ghf/gks and dhf/dks: the orbital density $|\psi|^2$, summed over the components, because a spinor has
+no single sign. Its $\beta$ and small-component weights are written to \cli{orbitals.json}.
+\end{itemize}
+The bond-breaking campaigns (Section~\ref{sec:campaigns}) draw these images in every calculation with
+$K=5$.
 Outputs are read with the cclib library \cite{cclib} (BSD licence) and, when cclib does not recognise a
 file, with CATRINA's own reader of the coordinate tables of ORCA, Gaussian, GAMESS, Q-Chem, NWChem, Psi4 and
 Molpro (on the regression outputs of cclib both give the same coordinates to $10^{-9}$~bohr).

@@ -1052,6 +1052,12 @@ def build_parser():
                    help="optimize the geometry (BFGS on finite-difference gradients of this method); writes <name>_opt.xyz")
     p.add_argument("--frequencies", action="store_true",
                    help="harmonic frequencies and IR intensities at the (optimized) geometry")
+    p.add_argument("--orbital-images", type=int, default=0, metavar="K",
+                   help="images of HOMO-K ... HOMO, LUMO ... LUMO+K on a plane and as isosurfaces (PNG, folder "
+                        "<name>_<method>_orbitals/): the orbitals themselves for rhf/uhf, |psi|^2 for spinors")
+    p.add_argument("--orbital-plane", default="", metavar="SPEC",
+                   help="plane of --orbital-images: '' (the molecular plane), atoms:1,2,3, points:..., "
+                        "vectors:o;a;b (angstrom)")
     p.add_argument("--bond-analysis", default=None, nargs="?", const="1,2", metavar="I,J",
                    help="chemical-bond analysis of the pair I,J (1-based; default 1,2): BCP descriptors, orbital "
                         "(sigma/pi/delta/phi) decomposition, exact QTAIM N/LI/DI for homonuclear dimers, formal/effective "
@@ -1762,6 +1768,16 @@ def _run(args, p, ctx):
         res_b = bonding.analyse_dimer(mol, ctx, args, ij[0], ij[1], maps=True,
                                       outstem=str(od / f"{nm_}_{args.method}"), log=log, e_mol=e_mol)
         out["bond_analysis"] = res_b
+    if int(getattr(args, "orbital_images", 0) or 0) > 0:
+        from catrina import orbital_images
+        od, nm_ = _outdir_name(args)
+        try:
+            out["orbital_images"] = orbital_images.write(mol, ctx, args, od, f"{nm_}_{args.method}",
+                                                         k=int(args.orbital_images), plane=args.orbital_plane,
+                                                         log=log)
+        except Exception as exc:
+            log(f"orbital images: not made ({type(exc).__name__}: {exc})")
+            out["orbital_images"] = {"error": f"{type(exc).__name__}: {exc}"}
     if getattr(args, "dispersion", None):
         out["dispersion"] = _dispersion(args, mol, out, log)
     if getattr(args, "charges", None):

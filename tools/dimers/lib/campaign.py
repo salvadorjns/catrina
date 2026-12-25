@@ -166,6 +166,7 @@ def level_steps(sysd, family, param, basis, st):
     S = []
     mult = sysd["mult"]
     closed = mult == 1
+    SPIN = ",spin" if mult > 1 else ""
     ne, no = sysd["cas"]
     vc = str(st["virtual_cutoff"])
     nat = 2 if sysd["kind"] == "diatomic" else len(SY.geometry(sysd, sysd["q0"]))
@@ -177,7 +178,7 @@ def level_steps(sysd, family, param, basis, st):
         else:
             hf, ks = "ghf", "gks"
         base = ["catrina-scf", "mol.xyz", "--hamiltonian", param] + com
-        S.append(("hf", base + ["--method", hf, "--wfx", "--aim-all", "--bond-analysis", "1,2", "--outdir", "hf"]))
+        S.append(("hf", base + ["--method", hf, "--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1",  "--outdir", "hf"]))
         if family == "scalar" and param != "zora":
             # induced current density (GIAO): nonrelativistic, or scalar-relativistic (sfX2C, DKH). CATRINA has no
             # current with spin-orbit coupling (it needs magnetic balance and London spinors) nor with ZORA
@@ -190,7 +191,7 @@ def level_steps(sysd, family, param, basis, st):
         fno = ["--fno", str(st["fno"])] if float(st.get("fno", 0) or 0) > 0 else []
         S.append(("hf-cc", base + ["--method", hf, "--correlation", "mp2,ccsd,ccsd(t)", "--frozen-core", "auto",
                                    "--bond-analysis", "1,2", "--outdir", "cc"] + cut + fno))
-        S.append(("dft", base + ["--method", ks, "--xc", st["xc"], "--wfx", "--aim-all", "--bond-analysis", "1,2",
+        S.append(("dft", base + ["--method", ks, "--xc", st["xc"], "--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1", 
                                  "--outdir", "dft"]))
         spinor = family == "2c"
         cas = (ne, 2 * no) if spinor else (ne, no)
@@ -203,10 +204,10 @@ def level_steps(sysd, family, param, basis, st):
                                 "--outdir", "mr"] + cut))
         for src, wfx in (("hf", "hf/mol_%s.wfx" % hf), ("dft", "dft/mol_%s.wfx" % ks)):
             S.append(("fields-" + src, ["catrina-field", "plane", wfx, "--plane", plane,
-                                        "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg", "--formats", "npz,vts,cube,dat",
+                                        "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp" + SPIN, "--formats", "npz,vts,cube,dat,png",
                                         "-o", "fields/%s_xz" % src]))
-            S.append(("cube-" + src, ["catrina-field", "cube", wfx, "--props", "rho,lap,elf",
-                                      "--formats", "cube,vti", "-o", "fields/%s" % src]))
+            S.append(("cube-" + src, ["catrina-field", "cube", wfx, "--props", "rho,lap,elf,lol,rdg,sl2rho",
+                                      "--formats", "cube,vti,png", "-o", "fields/%s" % src]))
         return S
     nfc = str(SY.frozen_core_spinors([a for a, *_ in SY.geometry(sysd, sysd["q0"])]))
     if family == "4c":
@@ -223,20 +224,20 @@ def level_steps(sysd, family, param, basis, st):
         S.append(("dhf-mr", eng + ["--post-hf", mr, "--post-hf-cas", "%d,%d" % cas, "--post-hf-frozen", nfc,
                                    "--dmrg-bond-dim", str(st["dmrg_bond_dim"]), "--post-hf-max-memory-mb", "$MEMMB"]))
         base = ["catrina-scf", "mol.xyz", "--method", "dhf", "--interaction", param] + com
-        S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--outdir", "dhf"]))
+        S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1",  "--outdir", "dhf"]))
         S.append(("dks", ["catrina-scf", "mol.xyz", "--method", "dks", "--xc", st["xc"], "--interaction", param] + com
-                  + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--outdir", "dks"]))
+                  + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1",  "--outdir", "dks"]))
         for src, wfx in (("dhf", "dhf/mol_dhf_wavefunction/mol_dhf_4c.wfx"),
                          ("dks", "dks/mol_dks_wavefunction/mol_dks_4c.wfx")):
             S.append(("fields-" + src, ["catrina-field", "plane", wfx, "--plane", plane,
-                                        "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg", "--formats", "npz,vts,cube,dat",
+                                        "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp" + SPIN, "--formats", "npz,vts,cube,dat,png",
                                         "-o", "fields/%s_xz" % src]))
-            S.append(("cube-" + src, ["catrina-field", "cube", wfx, "--props", "rho,lap,elf",
-                                      "--formats", "cube,vti", "-o", "fields/%s" % src]))
+            S.append(("cube-" + src, ["catrina-field", "cube", wfx, "--props", "rho,lap,elf,lol,rdg,sl2rho",
+                                      "--formats", "cube,vti,png", "-o", "fields/%s" % src]))
         return S
     # QED: Dirac-Coulomb-Breit + vacuum polarization and self-energy, Fermi nucleus (catrina-scf)
     base = ["catrina-scf", "mol.xyz", "--method", "dhf", "--interaction", param, "--qed", "--nucleus", "fermi"] + com
-    S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--outdir", "dhf"]))
+    S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1",  "--outdir", "dhf"]))
     fno = ["--fno", str(st["fno"])] if float(st.get("fno", 0) or 0) > 0 else []
     S.append(("dhf-cc", base + ["--correlation", "mp2,ccsd,ccsd(t)", "--frozen-core", "auto", "--virtual-cutoff", vc,
                                 "--bond-analysis", "1,2", "--outdir", "cc"] + fno))
@@ -246,10 +247,10 @@ def level_steps(sysd, family, param, basis, st):
                                 "--virtual-cutoff", vc, "--dmrg-bond-dim", str(st["dmrg_bond_dim"]),
                                 "--bond-analysis", "1,2", "--outdir", "mr"]))
     S.append(("fields-dhf", ["catrina-field", "plane", "dhf/mol_dhf_wavefunction/mol_dhf_4c.wfx", "--plane", plane,
-                             "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg", "--formats", "npz,vts,cube,dat",
+                             "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp" + SPIN, "--formats", "npz,vts,cube,dat,png",
                              "-o", "fields/dhf_xz"]))
-    S.append(("cube-dhf", ["catrina-field", "cube", "dhf/mol_dhf_wavefunction/mol_dhf_4c.wfx", "--props", "rho,lap,elf",
-                           "--formats", "cube,vti", "-o", "fields/dhf"]))
+    S.append(("cube-dhf", ["catrina-field", "cube", "dhf/mol_dhf_wavefunction/mol_dhf_4c.wfx", "--props", "rho,lap,elf,lol,rdg,sl2rho",
+                           "--formats", "cube,vti,png", "-o", "fields/dhf"]))
     return S
 
 
@@ -577,6 +578,8 @@ def harvest(root, jdir):
                     shutil.copy(p, rp)
                 elif f.endswith((".log", ".err", ".out")) or f in ("history.log", "optimization.log"):
                     _copy_text(p, rp)
+                elif f.endswith((".png", ".svg")) and os.path.getsize(p) < 3 * 2 ** 20:
+                    shutil.copy(p, rp)                 # the images of planes, isosurfaces and orbitals
             except OSError:
                 pass
     return dest

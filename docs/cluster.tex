@@ -380,6 +380,22 @@ points stay as provisional ones until the new reference settles them.
 reaches the time limit is sent again (up to 30 times on Nibi) and continues from its last geometry and the
 energies it already computed (\cli{energies.json}).
 
+\paragraph{What each calculation leaves.} Every SCF step of both campaigns draws HOMO$-5$ \dots\ LUMO$+5$
+(\cli{-{}-orbital-images 5}, xz plane plus isosurfaces). The plane step draws one image of each of
+$\rho$, $|\nabla\rho|$, $\nabla^2\rho$, $G$, $K$, $V$, $H$, ELF, LOL, RDG, sign($\lambda_2$)$\rho$, IRI,
+the ESP and, for open shells, the spin density. The cube step draws $\rho$, $\nabla^2\rho$, ELF, LOL and NCI
+in 3D. \cli{results/} keeps these images, every JSON and \cli{.sum} file, and the output (\cli{.log},
+\cli{.err}) of every step. It is updated when each job ends. Three commands help after that:
+\begin{itemize}
+\item \cli{./catrina-dimers.sh analyze} writes \cli{ANALYSIS/}: the potential-energy curves of every
+Hamiltonian and method, the bond critical point and delocalization index along the curve, and
+\cli{CHECKS.txt}. The checks cover the same reference energy in every step, the signs and sizes of the
+scalar, Gaunt, Breit and QED terms, (T) and T1/D1, the charges of homonuclear dimers, and kinks in the
+curves.
+\item \cli{failures} writes the last lines of every failed step.
+\item \cli{results-pack} packs all of it into one file to download.
+\end{itemize}
+
 \paragraph{Large-memory hosts on Miztli.} Besides \cli{q\_16p\_256g}, some hosts of \cli{q\_residual} have
 256~GB. The setting \cli{bigmem} of \cli{settings.json} describes them:
 \begin{lstlisting}

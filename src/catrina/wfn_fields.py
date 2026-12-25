@@ -69,7 +69,14 @@ class WaveFunctionField:
                 raise ValueError(f"{Path(path).name}: no stored '{density}' density "
                                  f"(found: {', '.join(stored) or 'none'})")
         if name is None:
-            return cls(wf.mol, wf.C, wf.occ, wf.energies, source=src)
+            obj = cls(wf.mol, wf.C, wf.occ, wf.energies, source=src)
+            # orbitals the file really has (a WFX holds the occupied ones only; the reader completes the basis
+            # with columns that are not orbitals): 'lumo' and beyond exist only up to this number
+            try:
+                obj.n_file_orbitals = int(np.shape(wf.raw.C)[-1])
+            except Exception:
+                pass
+            return obj
         B = _file_to_pyscf(wf)
         Dt = B @ wf.raw.densities[f"total:{name}"] @ B.T
         Ds = wf.raw.densities.get(f"spin:{name}")
@@ -206,8 +213,11 @@ class WaveFunctionField:
             k = homo + 1 + int(s[4:] or 0)
         else:
             k = int(s) - 1
-        if not 0 <= k < self.C[ch].shape[1]:
-            raise ValueError(f"{spec}: orbital out of range (1 ... {self.C[ch].shape[1]})")
+        n = min(self.C[ch].shape[1], int(getattr(self, "n_file_orbitals", 10 ** 9)))
+        if not 0 <= k < n:
+            raise ValueError(f"{spec}: orbital out of range (1 ... {n}"
+                             + (": the file has no virtual orbitals; use a Molden or fchk file)" if k > homo
+                                and n == homo + 1 else ")"))
         return ch, k
 
     # ------------------------------------------------------------------------------------ grids
@@ -370,8 +380,8 @@ def write_vts_plane(path, pm):
     return Path(path)
 
 
-VOLUME_FORMATS = ("cube", "vti", "vtk", "dx", "xsf", "npz")
-PLANE_FORMATS = ("npz", "csv", "vtk", "vts", "cube", "dat")
+VOLUME_FORMATS = ("cube", "vti", "vtk", "dx", "xsf", "npz", "png")
+PLANE_FORMATS = ("npz", "csv", "vtk", "vts", "cube", "dat", "png")
 
 
 def safe_name(name):
@@ -381,6 +391,7 @@ def safe_name(name):
 
 def save_volume(stem, origin, axes, fields: dict, atoms, formats=("cube", "vti")):
     from catrina import fieldops
+    raw = dict(fields)
     fields = {safe_name(k): v for k, v in fields.items()}
     files = []
     for f in formats:
@@ -401,6 +412,9 @@ def save_volume(stem, origin, axes, fields: dict, atoms, formats=("cube", "vti")
             np.savez_compressed(f"{stem}.npz", origin_bohr=origin, axes_bohr=axes,
                                 **{k: np.asarray(v) for k, v in fields.items()})
             files.append(Path(f"{stem}.npz"))
+        elif f == "png":                             # isosurfaces with the nuclei (catrina.field_images)
+            from catrina import field_images
+            files += [Path(x) for x in field_images.volume_images(stem, origin, axes, raw, atoms)]
         else:
             raise ValueError(f"unknown volume format {f!r} ({', '.join(VOLUME_FORMATS)})")
     return files
@@ -408,6 +422,7 @@ def save_volume(stem, origin, axes, fields: dict, atoms, formats=("cube", "vti")
 
 def save_plane(stem, pm, atoms, formats=("npz", "csv", "vtk")):
     from catrina import fieldops, planeio
+    raw = pm
     pm = {**pm, "grids": {safe_name(k): v for k, v in pm["grids"].items()},
           "units": {safe_name(k): v for k, v in pm.get("units", {}).items()}}
     files = []
@@ -426,6 +441,9 @@ def save_plane(stem, pm, atoms, formats=("npz", "csv", "vtk")):
         elif f == "dat":
             for nm in pm["grids"]:
                 files.append(planeio.save_dat(pm, f"{stem}_{nm}.dat", nm))
+        elif f == "png":                             # one image per property (catrina.field_images)
+            from catrina import field_images
+            files += [Path(x) for x in field_images.plane_images(stem, raw, atoms)]
         else:
             raise ValueError(f"unknown plane format {f!r} ({', '.join(PLANE_FORMATS)})")
     return files

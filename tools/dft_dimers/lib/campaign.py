@@ -227,6 +227,7 @@ def point_steps(sysd, func, lev, basis, bkey, lab, st, sup):
     closed = sysd["mult"] == 1
     xyz = "geom/%s.xyz" % lab
     od = "%s/%s" % (bkey, lab)
+    SPIN = ",spin" if sysd["mult"] > 1 else ""
     com = ["--basis", basis, "--charge", "0", "--multiplicity", str(sysd["mult"]), "--nprocs", "$NP",
            "--memory", "$MEM", "--xc", func["xc"], "--grid-level", str(st["grid_level"])]
     if fam == "scalar":
@@ -241,7 +242,8 @@ def point_steps(sysd, func, lev, basis, bkey, lab, st, sup):
             meth += ["--qed", "--nucleus", "fermi"]
         wfx = "%s/scf/%s_dks_wavefunction/%s_dks_4c.wfx" % (od, lab, lab)
     disp = ["--dispersion", func["disp"], "--dispersion-xc", func["disp_xc"]] if func.get("disp") else []
-    ana = ["--wfx", "--charges", "all", "--bond-analysis", "1,2"]
+    ana = ["--wfx", "--charges", "all", "--bond-analysis", "1,2", "--orbital-images", str(st.get("orbital_images", 5)),
+           "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"]
     if homonuclear_diatomic(sysd):
         ana += ["--aim-all"]
     opts = sup.get("options", {}).get(fam, {})
@@ -258,11 +260,11 @@ def point_steps(sysd, func, lev, basis, bkey, lab, st, sup):
                   + (["--current-relativistic"] if par != "nr" else [])))
     if st.get("planes", True):
         S.append(("%s-%s-plane" % (bkey, lab), ["catrina-field", "plane", wfx, "--plane", "vectors:0,0,0;1,0,0;0,0,1",
-                                                "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg,esp",
-                                                "--formats", "npz,vts,cube,dat", "-o", od + "/fields/xz"]))
+                                                "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp" + SPIN,
+                                                "--formats", "npz,vts,cube,dat,png", "-o", od + "/fields/xz"]))
     if st.get("cubes", True):
-        S.append(("%s-%s-cube" % (bkey, lab), ["catrina-field", "cube", wfx, "--props", "rho,lap,elf",
-                                               "--spacing", str(st["cube_spacing"]), "--formats", "cube",
+        S.append(("%s-%s-cube" % (bkey, lab), ["catrina-field", "cube", wfx, "--props", "rho,lap,elf,lol,rdg,sl2rho",
+                                               "--spacing", str(st["cube_spacing"]), "--formats", "cube,png",
                                                "-o", od + "/fields/mol"]))
     return S
 
@@ -533,6 +535,8 @@ def harvest(root, jdir):
                     shutil.copy(p, rp)
                 elif f.endswith((".log", ".err", ".out")) or f in ("history.log", "optimization.log"):
                     _copy_text(p, rp)
+                elif f.endswith((".png", ".svg")) and os.path.getsize(p) < 3 * 2 ** 20:
+                    shutil.copy(p, rp)                 # the images of planes, isosurfaces and orbitals
             except OSError:
                 pass
     return dest

@@ -335,6 +335,18 @@ def _from_wavefunction(a, WF):
     for p in props:
         if p not in WF.PROPS and not p.startswith("mo"):
             raise SystemExit(f"unknown property {p!r}; known: {', '.join(WF.PROPS)}, mo:N")
+    keep = []
+    for p in props:                                  # orbitals beyond the basis (lumo+5 of a small one): skipped
+        if p.startswith("mo"):
+            try:
+                f._mo_index(p)
+            except (ValueError, IndexError) as exc:
+                print(f"  {p}: skipped ({exc})")
+                continue
+        keep.append(p)
+    props = keep
+    if not props:
+        raise SystemExit("no property left to compute")
     print(f"{f.source}: {f.mol.natm} atoms, {f.mol.nao_nr()} basis functions"
           f"{' (Cartesian)' if f.mol.cart else ''}, {f.nelectron:.4f} electrons"
           f"{', unrestricted' if f.unrestricted else ''}")
@@ -403,14 +415,14 @@ def main(argv=None):
     pl.add_argument("--rect", default=None, help="umin,umax,vmin,vmax (A, plane coordinates)")
     pl.add_argument("--points", type=int, default=101); pl.add_argument("--height", type=float, default=0.0,
                                                                          help="shift along the normal (A)")
-    pl.add_argument("--formats", default="npz,csv,vtk", help=",".join(WF.PLANE_FORMATS))
+    pl.add_argument("--formats", default="npz,csv,vtk", help=",".join(WF.PLANE_FORMATS) + " (png: one image per property)")
     pl.add_argument("-o", "--out", default=None, help="output stem")
     cu = sub.add_parser("cube", help="properties on a 3D grid from a wave-function file")
     cu.add_argument("wavefunction"); cu.add_argument("--props", default="rho", help=hp)
     cu.add_argument("--spacing", type=float, default=0.2, help="grid step (bohr)")
     cu.add_argument("--margin", type=float, default=4.0, help="space around the nuclei (bohr)")
     cu.add_argument("--npoints", default=None, metavar="N1,N2,N3", help="number of points (overrides --spacing)")
-    cu.add_argument("--formats", default="cube,vti", help=",".join(WF.VOLUME_FORMATS))
+    cu.add_argument("--formats", default="cube,vti", help=",".join(WF.VOLUME_FORMATS) + " (png: isosurface images)")
     cu.add_argument("-o", "--out", default=None, help="output stem")
     pt = sub.add_parser("points", help="properties at points from a wave-function file")
     pt.add_argument("wavefunction"); pt.add_argument("--at", required=True, help="x,y,z;x,y,z (A) or a file of x y z")

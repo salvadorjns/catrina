@@ -144,7 +144,9 @@ class Ctl:
                 if r["state"] == "queued" and self.bj.get(r.get("lsf"), "PEND") == "PEND" and \
                         r.get("target", "opt" if r["kind"] == "opt" else "points") in pend:
                     pend[r.get("target", "opt")] += 1
-            t = "bigmem" if pend["bigmem"] < pend["opt"] else ("opt" if st.get("opt_queue") else "bigmem")
+            # opt_queue (q_16p_256g: two jobs at a time on Miztli) gets one waiting optimization at most; the rest
+            # wait for the large-memory hosts of q_residual, which are many more
+            t = "opt" if st.get("opt_queue") and pend["opt"] == 0 else "bigmem"
             CP.write_opt_job(self.root, self.cfg, sysd, target=t)
         else:
             lev = [l for l in CP.levels() if l[0] == rec["level"]]
@@ -231,6 +233,13 @@ class Ctl:
             state, steps = CP.job_state(d, self.cfg["max_tries_step"])
         rec.pop("upgrade_pending", None) if state == "done" else None
         rec["steps"] = steps
+        if state in ("done", "failed"):
+            # results/ follows every job as it ends (not only when its whole point is compressed): the numbers,
+            # the .sum files and the CATRINA outputs (.log/.err) of every step can be looked at at once
+            try:
+                CP.harvest(self.root, d)
+            except Exception as exc:
+                self.say("%s: could not copy its results (%s)" % (jid, exc))
         if state == "done":
             rec["state"] = "done"
             self.say("finished %s: done" % jid)
@@ -482,6 +491,45 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             open(os.path.join(self.st_dir, "FINISHED"), "w").write(time.strftime("%F %T\n"))
             return False
         return True
+
+    def failures(self, out=None, lines=60):
+        """FAILURES.txt: for every failed job, the reason and the last lines of the output (.log/.err) of each
+        failed step, read from the job folder or, if it is compressed, from its archive."""
+        out = out or os.path.join(self.root, "FAILURES.txt")
+        L = ["failed jobs of the campaign, %s" % time.strftime("%F %T"), ""]
+        import tarfile
+        for jid, rec in sorted(self.db["jobs"].items()):
+            if rec["state"] != "failed":
+                continue
+            L += ["=" * 100, jid, "  " + (rec["reasons"][-1] if rec.get("reasons") else "")]
+            d = self.jdir(jid)
+            files = {}
+            if os.path.isdir(d):
+                bad = [f[len(".fail_"):] for f in os.listdir(d) if f.startswith(".fail_")]
+                for n in bad:
+                    for ext in (".err", ".log"):
+                        p = os.path.join(d, n + ext)
+                        if os.path.exists(p):
+                            files[n + ext] = open(p, errors="replace").read().splitlines()[-lines:]
+            elif rec.get("archived") and os.path.exists(os.path.join(self.root, rec["archived"])):
+                try:
+                    with tarfile.open(os.path.join(self.root, rec["archived"])) as tf:
+                        pre = os.path.relpath(d, os.path.dirname(os.path.join(self.root, rec["group"])))
+                        names = tf.getnames()
+                        bad = [os.path.basename(x)[len(".fail_"):] for x in names
+                               if x.startswith(pre + "/.fail_")]
+                        for n in bad:
+                            for ext in (".err", ".log"):
+                                m = pre + "/" + n + ext
+                                if m in names:
+                                    files[n + ext] = tf.extractfile(m).read().decode(errors="replace").splitlines()[-lines:]
+                except Exception as exc:
+                    L.append("  (archive not readable: %s)" % exc)
+            for name, txt in sorted(files.items()):
+                L += ["  --- %s (last %d lines)" % (name, lines)] + ["    " + x for x in txt]
+            L.append("")
+        open(out, "w").write("\n".join(L) + "\n")
+        print("%s written" % out)
 
     def rebalance(self):
         """Jobs still waiting in LSF (PEND) that the routing would now send elsewhere: the optimizations (spread
@@ -837,6 +885,21 @@ def main(argv):
         return 0
     if argv[1] == "rebalance":
         Ctl(argv[2]).rebalance()
+        return 0
+    if argv[1] == "failures":
+        Ctl(argv[2]).failures()
+        return 0
+    if argv[1] == "harvest-all":
+        c = Ctl(argv[2])
+        n = 0
+        for jid, rec in c.db["jobs"].items():
+            if rec["state"] in ("done", "failed") and os.path.isdir(c.jdir(jid)):
+                try:
+                    CP.harvest(c.root, c.jdir(jid))
+                    n += 1
+                except Exception as exc:
+                    print("%s: %s" % (jid, exc))
+        print("results/ brought up to date from %d finished job folders" % n)
         return 0
     print(__doc__)
     return 1

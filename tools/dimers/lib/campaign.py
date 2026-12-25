@@ -544,18 +544,41 @@ def jobstatus(jdir, jid):
     return 0
 
 
+LOG_MAX = 8 * 2 ** 20           # larger outputs keep their first and last 4 MB
+
+
+def _copy_text(src, dst):
+    size = os.path.getsize(src)
+    if size <= LOG_MAX:
+        shutil.copy(src, dst)
+        return
+    with open(src, "rb") as f, open(dst, "wb") as g:
+        g.write(f.read(LOG_MAX // 2))
+        g.write(b"\n\n[... %d bytes left out: the whole file is in the archive ...]\n\n" % (size - LOG_MAX))
+        f.seek(size - LOG_MAX // 2)
+        g.write(f.read())
+
+
 def harvest(root, jdir):
-    """Copy the small result files of a job (JSON, .sum, .csv, history, logs' tails) to results/, the inventory of
-    numbers that stays loose when the folder is compressed."""
+    """Copy the small result files of a job to results/: JSON, .sum and .csv files, the job's history, and the
+    output of every step (<step>.log/.err and the CATRINA .log files of the step folders, the largest cut to
+    their first and last 4 MB). This is the inventory of numbers that stays loose when the folder is
+    compressed, and it is refreshed each time the job ends."""
     rel = os.path.relpath(jdir, root)
     dest = os.path.join(root, "results", rel)
     os.makedirs(dest, exist_ok=True)
     for dp, dn, fn in os.walk(jdir):
+        dn[:] = [x for x in dn if not x.startswith(("catrina_scratch", ".cache"))]
         for f in fn:
             p = os.path.join(dp, f)
-            if (f.endswith((".json", ".sum", ".csv")) and os.path.getsize(p) < 4 * 2 ** 20) or f in ("history.log", "optimization.log"):
-                rp = os.path.relpath(p, jdir).replace(os.sep, "__")
-                shutil.copy(p, os.path.join(dest, rp))
+            rp = os.path.join(dest, os.path.relpath(p, jdir).replace(os.sep, "__"))
+            try:
+                if f.endswith((".json", ".sum", ".csv")) and os.path.getsize(p) < 4 * 2 ** 20:
+                    shutil.copy(p, rp)
+                elif f.endswith((".log", ".err", ".out")) or f in ("history.log", "optimization.log"):
+                    _copy_text(p, rp)
+            except OSError:
+                pass
     return dest
 
 

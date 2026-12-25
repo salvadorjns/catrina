@@ -8,6 +8,9 @@
 # Anderson script).
 #
 #   ./catrina-dimers.sh redo-references [REGEX]   optimize again the systems left with the starting geometry
+#   ./catrina-dimers.sh analyze                   ANALYSIS/: curves, bond data, checks of everything in results/
+#   ./catrina-dimers.sh failures                  FAILURES.txt: reason and last output lines of every failed job
+#   ./catrina-dimers.sh results-pack              results-<date>.tar.gz: results/, ANALYSIS/, reports (to download)
 #   ./catrina-dimers.sh rebalance                 pending optimizations and high-level jobs to their queues again
 #                                                 (opt_queue / large-memory hosts of q_residual)
 #   ./catrina-dimers.sh start          start (or continue): at most 16 jobs in q_residual, checked every 10 min
@@ -232,6 +235,21 @@ redo-references)
     rm -f "$ST/STOPPED"
     install_clock
     start_daemon ;;
+analyze)
+    setup; . "$ST/env.sh"
+    "$PY" "$LIB/controller.py" harvest-all "$ROOT"
+    "$PY" "$LIB/analyze.py" "$ROOT/results" "$ROOT/ANALYSIS" ;;
+failures)
+    setup; . "$ST/env.sh"
+    "$PY" "$LIB/controller.py" failures "$ROOT" ;;
+results-pack)
+    setup; . "$ST/env.sh"
+    "$PY" "$LIB/controller.py" harvest-all "$ROOT"
+    "$PY" "$LIB/analyze.py" "$ROOT/results" "$ROOT/ANALYSIS" >/dev/null
+    "$PY" "$LIB/controller.py" failures "$ROOT" >/dev/null
+    out="$ROOT/../catrina-dimers-results-$(date +%Y%m%d-%H%M).tar.gz"
+    (cd "$ROOT" && tar -czf "$out" results ANALYSIS FAILURES.txt REPORT.txt INVENTORY.csv state/jobs.json state/controller.log)
+    ls -lh "$out" ;;
 rebalance)
     [ -f "$ST/jobs.json" ] || { echo "no campaign here yet"; exit 1; }
     setup

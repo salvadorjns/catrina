@@ -232,6 +232,11 @@ def run(args, mol, ctx, log):
     out["seconds"] = time.perf_counter() - t0
     log(f"correlation {method.upper()}: E(ref) = {out['e_reference']:.12f}  E(corr) = {out['e_corr']:.12f}  "
         f"E(total) = {out['e_total']:.12f} Eh" + (f"  [(T) {out['e_triples']:.10f}]" if "e_triples" in out else ""))
+    nos = out.pop("_natural_orbitals", None)
+    if nos is not None:
+        # the density of this method for the step's bond analysis and QTAIM (the last method of the list wins:
+        # for mp2,ccsd,ccsd(t) the CCSD Lambda density, which (T) does not change in PySCF)
+        ctx["correlated_natural_orbitals"] = dict(nos, method={"ccsd(t)": "CCSD"}.get(method, method.upper()))
     _character(out, ctx, mol, log)
     return out
 
@@ -519,11 +524,15 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
                        caspt2_note="IC-CASPT2 (IPEA shift 0) in spin orbitals on the CASSCF orbitals")
             out["e_corr"] += pt["E2"]
         if method == "nevpt2" and nf:
-            # PySCF's NEVPT2 has no frozen core: the spin-orbital SC-NEVPT2 on the same CASSCF orbitals
-            pt = _caspt2_on_casscf(mol, mc, h, ne, no, log, nf=nf, method="nevpt2")
+            # PySCF's NEVPT2 has no frozen core: the frozen orbitals are folded into an effective Hamiltonian
+            # over the others, and PySCF's spin-adapted SC-NEVPT2 runs on that (the spin-orbital SC-NEVPT2 of
+            # CATRINA, the former route, needs every double excitation out of the CAS: 7e8 determinants for N2
+            # in ANO-RCC-VTZP)
+            ept = _nevpt2_frozen_core(mol, mc, h, nf, log)
             out["e_casscf"] = float(e[0])
-            out["e_nevpt2_correction"] = float(pt["E2"])
-            out["e_corr"] += float(pt["E2"])
+            out["e_nevpt2_correction"] = ept
+            out["nevpt2_route"] = "PySCF SC-NEVPT2 (spin-adapted) on the frozen-core effective Hamiltonian"
+            out["e_corr"] += ept
         elif method == "nevpt2":
             from pyscf import mrpt
             ept = float(mrpt.NEVPT(mc).kernel())
@@ -544,12 +553,24 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
 
 
 def _rdm_occupations(out, s, unr):
-    """Natural occupations of a PySCF correlated object's (unrelaxed) 1-RDM, MO basis."""
+    """Natural occupations of a PySCF correlated object's (unrelaxed) 1-RDM, MO basis, and the natural orbitals
+    (AO coefficients) that the bond analysis and the QTAIM of the step use (ctx['correlated_natural_orbitals'])."""
     d = s.make_rdm1()
+    C = getattr(s, "mo_coeff", None)
     if unr:
         out["_occupations"] = ("unrestricted", [np.linalg.eigvalsh(np.asarray(x))[::-1] for x in d])
+        if C is not None:
+            nos = []
+            for x, Cx in zip(d, C):
+                w, U = np.linalg.eigh(np.asarray(x))
+                nos.append((np.asarray(Cx) @ U[:, ::-1], w[::-1]))
+            out["_natural_orbitals"] = {"kind": "unrestricted", "coeff": [nos[0][0], nos[1][0]],
+                                        "occ": [nos[0][1], nos[1][1]]}
     else:
-        out["_occupations"] = ("spatial", np.linalg.eigvalsh(np.asarray(d))[::-1])
+        w, U = np.linalg.eigh(np.asarray(d))
+        out["_occupations"] = ("spatial", w[::-1])
+        if C is not None:
+            out["_natural_orbitals"] = {"kind": "spatial", "coeff": np.asarray(C) @ U[:, ::-1], "occ": w[::-1]}
 
 
 def _cas_start_orbitals(mf, unr, frozen):
@@ -593,6 +614,55 @@ def _mp2_spin_components(s, unr):
     e_ss = float(0.25 * (np.einsum("ijab,ijab", t2aa, gaa - gaa.transpose(0, 1, 3, 2)) +
                         np.einsum("ijab,ijab", t2bb, gbb - gbb.transpose(0, 1, 3, 2))).real)
     return e_os, e_ss
+
+
+def _nevpt2_frozen_core(mol, mc, h, nf, log):
+    """PySCF's spin-adapted SC-NEVPT2 with the first nf orbitals of the CASSCF frozen. Those orbitals are folded
+    into h_eff = h + 2J - K over the other orbitals, which become an orthonormal basis of a model system with
+    the same CAS; the CASCI there reproduces the CASSCF energy, and NEVPT2 sees no frozen orbitals."""
+    from pyscf import ao2mo, gto as _gto, mcscf as _mcscf, mrpt, scf as _scf
+    C = np.asarray(mc.mo_coeff)
+    if np.iscomplexobj(C):
+        raise SystemExit("--correlation nevpt2: the frozen-core spin-adapted route needs real orbitals")
+    m = C.shape[1]
+    Cf, Ca = C[:, :nf], C[:, nf:]
+    hao = np.asarray(h).real
+    dmf = 2.0 * Cf @ Cf.T
+    vj, vk = _scf.hf.get_jk(mol, dmf)
+    vf = vj - 0.5 * vk
+    e_fc = float(np.einsum("ij,ji", dmf, hao + 0.5 * vf))
+    n = m - nf
+    heff = Ca.T @ (hao + vf) @ Ca
+    eri = ao2mo.restore(8, ao2mo.full(mol, Ca), n)
+    fm = _gto.M(verbose=0)
+    fm.nelectron = int(mol.nelectron) - 2 * nf
+    fm.spin = int(mol.spin)
+    fm.incore_anyway = True
+    fm.nao_nr = lambda *a: n
+    e_shift = float(mol.energy_nuc()) + e_fc
+    fm.energy_nuc = lambda *a: e_shift
+    fs = _scf.RHF(fm) if fm.spin == 0 else _scf.ROHF(fm)
+    fs.get_hcore = lambda *a: heff
+    fs.get_ovlp = lambda *a: np.eye(n)
+    fs._eri = eri
+    fs.mo_coeff = np.eye(n)
+    occ = np.zeros(n)
+    nb, na = (fm.nelectron - fm.spin) // 2, (fm.nelectron + fm.spin) // 2
+    occ[:nb] = 2
+    occ[nb:na] = 1
+    fs.mo_occ = occ
+    fs.mo_energy = np.zeros(n)
+    fs.e_tot = 0.0
+    fs.converged = True
+    c2 = _mcscf.CASCI(fs, mc.ncas, mc.nelecas)
+    c2.fcisolver.conv_tol = 1e-12
+    e2 = float(c2.kernel(np.eye(n))[0])
+    e1 = float(np.atleast_1d(mc.e_tot)[0])
+    if abs(e2 - e1) > 1e-6:
+        log(f"WARNING: frozen-core NEVPT2: the model CASCI gives {e2:.10f} Eh, the CASSCF {e1:.10f} Eh")
+    ept = float(mrpt.NEVPT(c2).kernel())
+    log(f"NEVPT2 (SC, spin-adapted, {nf} frozen orbitals): correction {ept:.10f} Eh")
+    return ept
 
 
 def _caspt2_on_casscf(mol, mc, h, ne, no, log, nf=0, method="caspt2"):
@@ -1134,6 +1204,13 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
         out["e_corr"] = float(r["e_total"] - e_ref)
         if r.get("dm1") is not None:
             out["_occupations"] = ("spin", np.linalg.eigvalsh(np.asarray(r["dm1"]))[::-1])
+            Cs, nfs = getattr(args, "_spinor_C", None), int(getattr(args, "_spinor_nf", 0) or 0)
+            dm = np.asarray(r["dm1"])
+            if Cs is not None and getattr(args, "_dirac", None) is None and Cs.shape[1] - nfs == dm.shape[0]:
+                w, U = np.linalg.eigh(0.5 * (dm + dm.conj().T))
+                out["_natural_orbitals"] = {
+                    "kind": "spin", "coeff": np.hstack([Cs[:, :nfs], Cs[:, nfs:] @ U[:, ::-1]]),
+                    "occ": np.concatenate([np.ones(nfs), w[::-1]])}
         for k in ("e_triples", "e_t", "triples"):
             if k in r and method == "ccsd(t)":
                 out["e_triples"] = float(r[k])

@@ -65,3 +65,31 @@ def test_analytic_zvector_dipole_matches_extrapolated_finite_field():
     ref = (4 * d[5e-4] - d[1e-3]) / 3
     assert abs(mu[2] - ref) < 2e-8
     assert np.allclose(mu[:2], 0, atol=1e-8)
+
+
+def test_nevpt2_frozen_core_spin_adapted_equals_spin_orbital():
+    """Frozen-core SC-NEVPT2 through PySCF's spin-adapted code on the folded Hamiltonian equals CATRINA's
+    spin-orbital SC-NEVPT2 (N2/STO-3G, CAS(4,4), 2 frozen orbitals)."""
+    from pyscf import gto, scf, mcscf
+    from catrina.correlation import _nevpt2_frozen_core, _caspt2_on_casscf
+    mol = gto.M(atom="N 0 0 0; N 0 0 1.1", basis="sto-3g", verbose=0)
+    mf = scf.RHF(mol).run()
+    mc = mcscf.CASSCF(mf, 4, 4).run()
+    e1 = _nevpt2_frozen_core(mol, mc, mf.get_hcore(), 2, lambda *a: None)
+    e2 = _caspt2_on_casscf(mol, mc, mf.get_hcore(), 4, 4, lambda *a: None, nf=2, method="nevpt2")["E2"]
+    assert abs(e1 - e2) < 1e-8
+
+
+def test_ccsd_bond_analysis_uses_the_correlated_density(tmp_path):
+    """--correlation ...ccsd --bond-analysis: the bond analysis of the step is that of the CCSD density."""
+    import json
+    import subprocess
+    import sys
+    xyz = tmp_path / "n2.xyz"
+    xyz.write_text("2\nN2\nN 0 0 0\nN 0 0 1.0977\n")
+    subprocess.run([sys.executable, "-m", "catrina.programs", "catrina-scf", str(xyz), "--method", "rhf", "--basis",
+                    "sto-3g", "--correlation", "ccsd", "--bond-analysis", "1,2", "--outdir", str(tmp_path / "o")],
+                   check=True, capture_output=True)
+    d = json.load(open(next((tmp_path / "o").glob("*_scf.json"))))
+    assert d["bond_analysis"]["density"] == "CCSD"
+    assert d["bond_analysis"]["partition"]["DI"] < 2.9

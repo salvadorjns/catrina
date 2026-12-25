@@ -400,16 +400,31 @@ def natural_orbitals_4c(mol, ctx, args):
     spin-orbital columns of the common 4c layout with occupations n/2 each (picture change of the reference
     Hamiltonian); None if the step has none."""
     nos = ctx.get("correlated_natural_orbitals")
-    if not nos or nos.get("kind") != "spatial":
+    if not nos or nos.get("kind") not in ("spatial", "unrestricted", "spin") or ctx.get("dirac") is not None:
         return None
     from catrina.scf_native import decoupling_spin_orbital
     from catrina.electronic_state import overlap4
-    C = np.asarray(nos["coeff"]); n_occ = np.asarray(nos["occ"], float)
-    keep = n_occ > 1e-6
-    C, n_occ = C[:, keep], n_occ[keep]
-    Z = np.zeros_like(C)
-    Cso = np.hstack([np.vstack([C, Z]), np.vstack([Z, C])]).astype(complex)
-    occ = np.concatenate([n_occ / 2, n_occ / 2])
+    if nos["kind"] == "spatial":
+        C = np.asarray(nos["coeff"]); n_occ = np.asarray(nos["occ"], float)
+        keep = n_occ > 1e-6
+        C, n_occ = C[:, keep], n_occ[keep]
+        Z = np.zeros_like(C)
+        Cso = np.hstack([np.vstack([C, Z]), np.vstack([Z, C])]).astype(complex)
+        occ = np.concatenate([n_occ / 2, n_occ / 2])
+    elif nos["kind"] == "unrestricted":              # alpha and beta natural orbitals, occupations 0..1
+        cols, occ = [], []
+        for sp, (Cx, ox) in enumerate(zip(nos["coeff"], nos["occ"])):
+            Cx, ox = np.asarray(Cx), np.asarray(ox, float)
+            k = ox > 1e-6
+            blk = np.zeros((2 * Cx.shape[0], int(k.sum())), complex)
+            blk[sp * Cx.shape[0]:(sp + 1) * Cx.shape[0]] = Cx[:, k]
+            cols.append(blk)
+            occ.append(ox[k])
+        Cso, occ = np.hstack(cols), np.concatenate(occ)
+    else:                                            # natural spinors (GHF references), occupations 0..1
+        C = np.asarray(nos["coeff"], complex); occ = np.asarray(nos["occ"], float)
+        k = occ > 1e-6
+        Cso, occ = C[:, k], occ[k]
     W = decoupling_spin_orbital(mol, args.hamiltonian, ctx.get("nuclear_model"))
     if W is None:
         C4 = np.vstack([Cso, np.zeros_like(Cso)])

@@ -61,6 +61,7 @@ catrina-engine = "catrina.engine.core:main"
 catrina-scf = "catrina.scf_cli:main"
 catrina-field = "catrina.fieldops:main"
 catrina-benchmark = "catrina.benchmark:main"
+catrina-render = "catrina.render.cli:main"
 catrina-view = "catrina.viewer_vtk:main"
 catrina-plot = "catrina.plot_studio:main"
 catrina-campaign = "catrina.campaign:main"
@@ -86,3 +87,4 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 catrina = ["resources/*"]
+"catrina.render" = ["*.txt"]

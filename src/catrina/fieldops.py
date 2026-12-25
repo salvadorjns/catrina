@@ -372,6 +372,67 @@ def _render(paths):
     return 0
 
 
+def _render_blender(paths, res="4k", samples=None):
+    """catrina-field render --engine blender FILES: ray-traced isosurfaces of cube files written before; the
+    cubes of one catrina-field run (<stem>_grid_<prop>.cube) go to one Blender process."""
+    from pathlib import Path as _P
+    from pyscf.data.elements import ELEMENTS
+    from catrina import render as RND
+    from catrina.render import scenes as RS
+    if RND.find_blender() is None:
+        print("Blender was not found (catrina-render check): the images are drawn with matplotlib instead")
+        return _render([str(p) for p in paths if not _P(p).is_dir()] +
+                       [str(x) for p in paths if _P(p).is_dir() for x in sorted(_P(p).glob("*_grid_*.cube"))
+                        if not x.name.endswith("_rdg.cube")])
+    groups = {}
+    planes = []
+    exp = []
+    for p in paths:
+        p = _P(p)
+        if p.is_dir():                                   # a folder: every cube of catrina-field cube in it
+            exp += sorted(x for x in p.glob("*_grid_*.cube"))
+        else:
+            exp.append(p)
+    for p in exp:
+        p = _P(p)
+        if p.name.endswith(".cplane.npz"):
+            planes.append(str(p))
+            continue
+        if p.suffix.lower() not in (".cube", ".cub"):
+            print(f"{p}: not a cube file, skipped")
+            continue
+        stem_, _, nm = p.stem.rpartition("_grid_") if "_grid_" in p.stem else (p.stem, "", p.stem)
+        key = str(p.parent / ((stem_ + "_grid") if "_grid_" in p.stem else stem_))
+        groups.setdefault(key, {})[nm] = p
+    n = 0
+    for key, cubes in groups.items():
+        fields, o = {}, None
+        for nm, p in cubes.items():
+            o_, axes, V, at, _t = read_cube(p)
+            if o is None:
+                o, ax0, atoms = o_, axes, [(ELEMENTS[int(round(q[0]))], tuple(q[1:4])) for q in at]
+            elif V.shape != next(iter(fields.values())).shape:
+                print(f"{p}: another grid than the other cubes of {key}, skipped")
+                continue
+            fields[nm] = V
+        if "sl2rho" in fields and "rdg" not in fields:
+            r = _P(str(cubes["sl2rho"]).replace("_sl2rho", "_rdg"))
+            if r.exists():
+                fields["rdg"] = read_cube(r)[2]
+        try:
+            got, _leg = RS.render_volumes(key, o, ax0, fields, atoms, resolution=res, samples=samples)
+        except Exception as exc:
+            print(f"{key}: no Blender images ({type(exc).__name__}: {exc})")
+            continue
+        for x in got:
+            print(f"wrote {x}")
+            n += 1
+    if planes:
+        _render(planes)
+    print(f"{n} Blender images")
+    return 0
+
+
 def _from_wavefunction(a, WF):
     """catrina-field plane | cube | points FILE: properties of the density of a wave-function file."""
     f = WF.WaveFunctionField.from_file(a.wavefunction, density=a.density)
@@ -418,7 +479,9 @@ def _from_wavefunction(a, WF):
         npts = [int(t) for t in a.npoints.split(",")] if a.npoints else None
         o, axes, fields = f.cube(props, spacing=a.spacing, margin=a.margin, points=npts)
         files = WF.save_volume(f"{stem}_grid", o, axes, fields, f.atoms(),
-                               [t.strip() for t in a.formats.split(",") if t.strip()])
+                               [t.strip() for t in a.formats.split(",") if t.strip()],
+                               render={"resolution": a.render_resolution, "samples": a.render_samples,
+                                       "background": a.render_background})
         dv = abs(np.linalg.det(axes))
         for k, g in fields.items():
             extra = f"  integral {g.sum() * dv:.5f}" if k in ("rho", "spin") else ""
@@ -466,7 +529,12 @@ def main(argv=None):
     cu.add_argument("--spacing", type=float, default=0.2, help="grid step (bohr)")
     cu.add_argument("--margin", type=float, default=4.0, help="space around the nuclei (bohr)")
     cu.add_argument("--npoints", default=None, metavar="N1,N2,N3", help="number of points (overrides --spacing)")
-    cu.add_argument("--formats", default="cube,vti", help=",".join(WF.VOLUME_FORMATS) + " (png: isosurface images)")
+    cu.add_argument("--formats", default="cube,vti", help=",".join(WF.VOLUME_FORMATS) + " (png: isosurface images; "
+                    "blender: ray-traced isosurfaces with the engine of ALEBRIJE, cite it)")
+    for q in (cu,):
+        q.add_argument("--render-resolution", default="4k", help="Blender images: 4k, fhd, qhd, hd or WxH")
+        q.add_argument("--render-samples", type=int, default=None, help="Cycles samples of the Blender images")
+        q.add_argument("--render-background", default="white", choices=["white", "black", "transparent"])
     cu.add_argument("-o", "--out", default=None, help="output stem")
     pt = sub.add_parser("points", help="properties at points from a wave-function file")
     pt.add_argument("wavefunction"); pt.add_argument("--at", required=True, help="x,y,z;x,y,z (A) or a file of x y z")
@@ -474,6 +542,10 @@ def main(argv=None):
     pt.add_argument("--json", default=None)
     rd = sub.add_parser("render", help="PNG images of plane maps (*.cplane.npz) and cubes (*.cube) already written")
     rd.add_argument("files", nargs="+")
+    rd.add_argument("--engine", default="matplotlib", choices=["matplotlib", "blender"],
+                    help="blender: ray-traced isosurfaces of the cubes (ALEBRIJE engine; planes stay matplotlib)")
+    rd.add_argument("--render-resolution", default="4k")
+    rd.add_argument("--render-samples", type=int, default=None)
     for q in (pl, cu, pt):
         q.add_argument("--density", default="auto",
                        help="auto: a correlated density stored in the file (Gaussian fchk 'Total CC/MP2/CI "
@@ -487,6 +559,8 @@ def main(argv=None):
     if a.cmd in ("plane", "cube", "points"):
         return _from_wavefunction(a, WF)
     if a.cmd == "render":
+        if a.engine == "blender":
+            return _render_blender(a.files, a.render_resolution, a.render_samples)
         return _render(a.files)
     if a.cmd == "calc":
         files = dict(x.split("=", 1) for x in a.vars)

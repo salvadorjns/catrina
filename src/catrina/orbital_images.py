@@ -120,6 +120,28 @@ def write(mol, ctx, args, outdir, stem, k=5, plane="", points=121, cube_points=5
            "x_bohr": u.tolist(), "y_bohr": u.tolist(), "spec": plane or "molecular plane"}
     ann = {"atoms": FI._plane_atoms(pm0, atoms)}
     summary = {"plane": pm0["spec"], "orbitals": []}
+    blender = str(getattr(args, "render", "matplotlib")).lower() == "blender"
+    job = None
+    if blender:
+        from catrina import render as RND
+        if RND.find_blender() is None:
+            log("orbital images: --render blender asked, but Blender was not found (catrina-render check); the 3D "
+                "images are drawn with matplotlib this time")
+            blender = False
+        else:
+            # finer grid with a wider margin for the ray-traced lobes (diffuse virtual orbitals included)
+            bp = int(getattr(args, "render_points", 0) or 72)
+            blo, bhi = mol.atom_coords().min(0) - 5.0, mol.atom_coords().max(0) + 5.0
+            bg = [np.linspace(blo[i], bhi[i], bp) for i in range(3)]
+            BG = np.stack(np.meshgrid(*bg, indexing="ij"), -1).reshape(-1, 3)
+            bstep = np.diag([(bhi[i] - blo[i]) / (bp - 1) for i in range(3)])
+            job = RND.Job(folder, getattr(args, "render_resolution", "4k"),
+                          samples=getattr(args, "render_samples", None),
+                          background=getattr(args, "render_background", "white"),
+                          threads=int(getattr(args, "nprocs", 0) or 0) or None)
+            molspec = RND.molecule_spec([int(mol.atom_charge(i)) for i in range(mol.natm)], mol.atom_coords())
+            captions = {}
+    summary["render"] = "blender" if blender else "matplotlib"
     for ch, C4, occ, eps, signed in _channels(mol, ctx, args):
         labs = _labels(occ, k)
         if not labs:
@@ -127,7 +149,10 @@ def write(mol, ctx, args, outdir, stem, k=5, plane="", points=121, cube_points=5
         idx = [i for _, i in labs]
         Cs = C4[:, idx]
         Zp = _values(mol, Cs, P, signed).reshape(points, points, len(idx))
-        Zc = _values(mol, Cs, G, signed).reshape(cube_points, cube_points, cube_points, len(idx))
+        if blender:
+            Zb = _values(mol, Cs, BG, signed).reshape(bp, bp, bp, len(idx))
+        else:
+            Zc = _values(mol, Cs, G, signed).reshape(cube_points, cube_points, cube_points, len(idx))
         n4 = mol.nao_nr()
         for j, (lab, i) in enumerate(labs):
             name = (f"{ch}_" if ch else "") + lab
@@ -147,14 +172,40 @@ def write(mol, ctx, args, outdir, stem, k=5, plane="", points=121, cube_points=5
                 _draw_density(fig, data, Z / BOHR_A ** 3, title + f" — {FI._plane_name(pm0)}")
             fp = folder / f"{name}_plane.png"
             fig.savefig(fp, dpi=180)
-            field = {("mo:" + name.lower()) if signed else ("density " + name): Zc[:, :, :, j]}
-            if not signed:
-                field = {"rho_" + name: Zc[:, :, :, j]}
-            f3 = FI.volume_images(str(folder / name), lo, step, field, atoms)
-            summary["orbitals"].append({"label": name, "index": int(i) + 1, "energy_Eh": float(eps[i]),
-                                        "occupation": float(occ[i]), "signed": bool(signed),
-                                        "beta_weight": w_beta, "small_component_weight": w_small,
-                                        "plane_png": fp.name, "isosurface_png": [Path(x).name for x in f3]})
+            rec = {"label": name, "index": int(i) + 1, "energy_Eh": float(eps[i]),
+                   "occupation": float(occ[i]), "signed": bool(signed),
+                   "beta_weight": w_beta, "small_component_weight": w_small, "plane_png": fp.name}
+            if blender:
+                from catrina.render import scenes as RS
+                # psi in a0^-3/2 (signed) or |psi|^2 in a0^-3; the lobes enclose 85 % of |psi|^2
+                surf, iso = RS.orbital_surfaces(Zb[:, :, :, j], blo, bstep, signed=signed)
+                out3 = folder / f"{name}_blender.png"
+                job.scene(name, out3, molecule=molspec, surfaces=surf)
+                lev = f"isovalue ±{iso:.3g} au" if signed else f"|ψ|² = {iso:.3g} au"
+                captions[name] = (out3, f"{name}   ε = {eps[i]:.5f} Eh   occupation {occ[i]:.3g}   "
+                                        f"{args.method.upper()}/{getattr(args, 'basis', '')}   "
+                                        f"{lev} (85 % of |ψ|² inside)")
+                rec.update({"isosurface_png": [out3.name], "isovalue_au": iso,
+                            "isovalue_rule": "surface that encloses 85 % of |psi|^2 (ALEBRIJE automatic size)"})
+            else:
+                field = {("mo:" + name.lower()) if signed else ("density " + name): Zc[:, :, :, j]}
+                if not signed:
+                    field = {"rho_" + name: Zc[:, :, :, j]}
+                f3 = FI.volume_images(str(folder / name), lo, step, field, atoms)
+                rec["isosurface_png"] = [Path(x).name for x in f3]
+            summary["orbitals"].append(rec)
+    if blender and job is not None and job.scenes:
+        from catrina import render as RND
+        got = job.run(log=log)
+        for nm, (path, cap) in captions.items():
+            if nm in got and not getattr(args, "render_no_caption", False):
+                RND.caption_png(path, cap)
+        miss = [r["label"] for r in summary["orbitals"] if r["label"] not in got]
+        for r in summary["orbitals"]:
+            if r["label"] in miss:
+                r["isosurface_png"] = []
+        summary["blender"] = {"resolution": list(job.res), "samples": job.samples, "missing": miss,
+                              "citation": RND.CITATION}
     (folder / "orbitals.json").write_text(json.dumps(summary, indent=1))
     log(f"orbital images: {len(summary['orbitals'])} orbitals (HOMO-{k} ... LUMO+{k}) in {folder}/")
     return {"folder": str(folder), "n": len(summary["orbitals"])}

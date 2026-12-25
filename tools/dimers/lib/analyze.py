@@ -110,6 +110,25 @@ def read_job(path):
                     add(step, dens, q, pa[q])
         elif "bond_analysis" in j:
             add(step, "", "bcp_missing", 1)
+        # magnetic properties (step magnetic) and the induced current (step current)
+        for i, v in enumerate((j.get("nmr_shielding_ppm") or {}).get("isotropic") or []):
+            add(step, ref, "sigma_iso_%d_ppm" % (i + 1), v)
+        mz = j.get("magnetizability_au") or {}
+        if mz.get("isotropic") is not None:
+            add(step, ref, "magnetizability_iso_au", mz["isotropic"])
+        for row in j.get("nics") or []:
+            add(step, ref, "NICS_iso_%s_ppm" % row.get("label", "point").replace(" ", "_"), row.get("NICS_iso_ppm"))
+        for row in (j.get("spin_spin_couplings") or {}).get("pairs") or []:
+            add(step, ref, "J_%s_Hz" % row.get("pair", "?"), row.get("J_iso_Hz"))
+        for k, v in (j.get("hyperfine_nr") or {}).items():
+            add(step, ref, "A_iso_%s_MHz" % k, v.get("isotropic_MHz"))
+        cd = j.get("current_density") or {}
+        if cd.get("flux_through_plane_nA_T") is not None:
+            add(step, ref, "current_flux_nA_T", cd["flux_through_plane_nA_T"])
+        bl = cd.get("blender") or {}
+        if bl.get("lines"):
+            add(step, ref, "current_streamlines_diatropic", bl.get("diatropic"))
+            add(step, ref, "current_streamlines_paratropic", bl.get("paratropic"))
         ch = j.get("charges") or {}
         for scheme, v in (ch.items() if isinstance(ch, dict) else []):
             qs = v.get("charges") if isinstance(v, dict) else None

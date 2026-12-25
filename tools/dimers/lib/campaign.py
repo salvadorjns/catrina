@@ -52,6 +52,15 @@ DEFAULTS = {
     "dmrg_bond_dim": 500,
     "xc": "pbe0",
     "fno": 0.0,                     # > 0: MP2 frozen natural orbitals/spinors for MP2/CCSD/CCSD(T) (e.g. 1e-5); 0 = all
+    # 3D images: Blender with the engine of ALEBRIJE (cite it) for orbitals, isosurfaces and the current density;
+    # 'matplotlib' only if Blender is missing. The film of the current goes with the points and bases listed.
+    # redo_finished: an upgrade that brings Blender sends the finished jobs again for the render steps only
+    "render": {"engine": "blender", "resolution": "4k", "samples": 32, "cube_spacing": 0.15,
+               "film_stretches": [0.0], "film_bases": ["tz"], "film_frames": 144, "film_resolution": "fhd",
+               "redo_finished": True},
+    # magnetic properties of the nonrelativistic SCF states: NMR shieldings, magnetizability, NICS at the bond
+    # midpoint and spin-spin couplings (closed shell), spin-spin couplings and hyperfine tensors (open shell)
+    "magnetic": True,
 }
 
 SCALAR = ["nr", "sfx2c1e", "dkh2", "dkh4", "zora"]
@@ -161,9 +170,39 @@ def _cmd(argv):
     return " ".join(a if a.startswith("$") else q(a) for a in argv)
 
 
+def render_args(st):
+    """catrina-scf options of the orbital images (Blender when the campaign renders with it)."""
+    r = st.get("render") or {}
+    if r.get("engine") != "blender":
+        return []
+    return ["--render", "blender", "--render-resolution", str(r.get("resolution", "4k")),
+            "--render-samples", str(int(r.get("samples", 32)))]
+
+
+def cube_formats(st):
+    r = st.get("render") or {}
+    if r.get("engine") == "blender":
+        return ["--formats", "cube,vti,blender", "--spacing", str(r.get("cube_spacing", 0.15)),
+                "--render-resolution", str(r.get("resolution", "4k")), "--render-samples", str(int(r.get("samples", 32)))]
+    return ["--formats", "cube,vti,png"]
+
+
+def film_args(st):
+    r = st.get("render") or {}
+    if r.get("engine") != "blender":
+        return []
+    a = ["--render", "blender", "--render-resolution", str(r.get("resolution", "4k")),
+         "--render-samples", str(int(r.get("samples", 32)))]
+    if st.get("_film"):
+        a += ["--current-film", "--current-film-frames", str(int(r.get("film_frames", 144))),
+              "--current-film-resolution", str(r.get("film_resolution", "fhd"))]
+    return a
+
+
 def level_steps(sysd, family, param, basis, st):
     """[(step name, argv)] of one level; the structure file is mol.xyz in the job folder."""
     S = []
+    RA = render_args(st)
     mult = sysd["mult"]
     closed = mult == 1
     SPIN = ",spin" if mult > 1 else ""
@@ -178,21 +217,25 @@ def level_steps(sysd, family, param, basis, st):
         else:
             hf, ks = "ghf", "gks"
         base = ["catrina-scf", "mol.xyz", "--hamiltonian", param] + com
-        S.append(("hf", base + ["--method", hf, "--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1",  "--outdir", "hf"]))
+        S.append(("hf", base + ["--method", hf, "--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"] + RA + ["--outdir", "hf"]))
         if family == "scalar" and param != "zora":
             # induced current density (GIAO): nonrelativistic, or scalar-relativistic (sfX2C, DKH). CATRINA has no
             # current with spin-orbit coupling (it needs magnetic balance and London spinors) nor with ZORA
             S.append(("current", base + ["--method", hf, "--current-density", "--current-plane", plane,
                                          "--no-current-animation", "--outdir", "current"]
-                      + (["--current-relativistic"] if param != "nr" else [])))
+                      + (["--current-relativistic"] if param != "nr" else []) + film_args(st)))
+        if family == "scalar" and param == "nr" and st.get("magnetic", True):
+            mag = (["--nmr", "--magnetizability", "--nics", "atoms:1,2", "--ssc", "all"] if closed
+                   else ["--ssc", "all", "--hyperfine", "1,2"])
+            S.append(("magnetic", base + ["--method", hf] + mag + ["--outdir", "magnetic"]))
         if family == "scalar" and param == "nr":
             S.append(("iqa", base + ["--method", hf, "--iqa", "qtaim", "--outdir", "iqa"]))
         cut = ["--virtual-cutoff", vc] if family == "2c" else []
         fno = ["--fno", str(st["fno"])] if float(st.get("fno", 0) or 0) > 0 else []
         S.append(("hf-cc", base + ["--method", hf, "--correlation", "mp2,ccsd,ccsd(t)", "--frozen-core", "auto",
                                    "--bond-analysis", "1,2", "--outdir", "cc"] + cut + fno))
-        S.append(("dft", base + ["--method", ks, "--xc", st["xc"], "--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1", 
-                                 "--outdir", "dft"]))
+        S.append(("dft", base + ["--method", ks, "--xc", st["xc"], "--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"]
+                                 + RA + ["--outdir", "dft"]))
         spinor = family == "2c"
         cas = (ne, 2 * no) if spinor else (ne, no)
         if ndet(cas[0], cas[1], mult, spinor) <= st["max_determinants"]:
@@ -206,8 +249,8 @@ def level_steps(sysd, family, param, basis, st):
             S.append(("fields-" + src, ["catrina-field", "plane", wfx, "--plane", plane,
                                         "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp" + SPIN, "--formats", "npz,vts,cube,dat,png",
                                         "-o", "fields/%s_xz" % src]))
-            S.append(("cube-" + src, ["catrina-field", "cube", wfx, "--props", "rho,lap,elf,lol,rdg,sl2rho",
-                                      "--formats", "cube,vti,png", "-o", "fields/%s" % src]))
+            S.append(("cube-" + src, ["catrina-field", "cube", wfx, "--props", "rho,lap,elf,lol,rdg,sl2rho"]
+                                     + cube_formats(st) + ["-o", "fields/%s" % src]))
         return S
     nfc = str(SY.frozen_core_spinors([a for a, *_ in SY.geometry(sysd, sysd["q0"])]))
     if family == "4c":
@@ -224,20 +267,20 @@ def level_steps(sysd, family, param, basis, st):
         S.append(("dhf-mr", eng + ["--post-hf", mr, "--post-hf-cas", "%d,%d" % cas, "--post-hf-frozen", nfc,
                                    "--dmrg-bond-dim", str(st["dmrg_bond_dim"]), "--post-hf-max-memory-mb", "$MEMMB"]))
         base = ["catrina-scf", "mol.xyz", "--method", "dhf", "--interaction", param] + com
-        S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1",  "--outdir", "dhf"]))
+        S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"] + RA + ["--outdir", "dhf"]))
         S.append(("dks", ["catrina-scf", "mol.xyz", "--method", "dks", "--xc", st["xc"], "--interaction", param] + com
-                  + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1",  "--outdir", "dks"]))
+                  + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"] + RA + ["--outdir", "dks"]))
         for src, wfx in (("dhf", "dhf/mol_dhf_wavefunction/mol_dhf_4c.wfx"),
                          ("dks", "dks/mol_dks_wavefunction/mol_dks_4c.wfx")):
             S.append(("fields-" + src, ["catrina-field", "plane", wfx, "--plane", plane,
                                         "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp" + SPIN, "--formats", "npz,vts,cube,dat,png",
                                         "-o", "fields/%s_xz" % src]))
-            S.append(("cube-" + src, ["catrina-field", "cube", wfx, "--props", "rho,lap,elf,lol,rdg,sl2rho",
-                                      "--formats", "cube,vti,png", "-o", "fields/%s" % src]))
+            S.append(("cube-" + src, ["catrina-field", "cube", wfx, "--props", "rho,lap,elf,lol,rdg,sl2rho"]
+                                     + cube_formats(st) + ["-o", "fields/%s" % src]))
         return S
     # QED: Dirac-Coulomb-Breit + vacuum polarization and self-energy, Fermi nucleus (catrina-scf)
     base = ["catrina-scf", "mol.xyz", "--method", "dhf", "--interaction", param, "--qed", "--nucleus", "fermi"] + com
-    S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1",  "--outdir", "dhf"]))
+    S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"] + RA + ["--outdir", "dhf"]))
     fno = ["--fno", str(st["fno"])] if float(st.get("fno", 0) or 0) > 0 else []
     S.append(("dhf-cc", base + ["--correlation", "mp2,ccsd,ccsd(t)", "--frozen-core", "auto", "--virtual-cutoff", vc,
                                 "--bond-analysis", "1,2", "--outdir", "cc"] + fno))
@@ -249,8 +292,8 @@ def level_steps(sysd, family, param, basis, st):
     S.append(("fields-dhf", ["catrina-field", "plane", "dhf/mol_dhf_wavefunction/mol_dhf_4c.wfx", "--plane", plane,
                              "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp" + SPIN, "--formats", "npz,vts,cube,dat,png",
                              "-o", "fields/dhf_xz"]))
-    S.append(("cube-dhf", ["catrina-field", "cube", "dhf/mol_dhf_wavefunction/mol_dhf_4c.wfx", "--props", "rho,lap,elf,lol,rdg,sl2rho",
-                           "--formats", "cube,vti,png", "-o", "fields/dhf"]))
+    S.append(("cube-dhf", ["catrina-field", "cube", "dhf/mol_dhf_wavefunction/mol_dhf_4c.wfx", "--props", "rho,lap,elf,lol,rdg,sl2rho"]
+                          + cube_formats(st) + ["-o", "fields/dhf"]))
     return S
 
 
@@ -303,14 +346,91 @@ def write_level_job(root, cfg, st, sysd, label, bkey, lev, target=None):
     jdir = os.path.join(pdir, "%s_%s" % (bkey, lid))
     os.makedirs(jdir, exist_ok=True)
     shutil.copy(os.path.join(pdir, "geometry.xyz"), os.path.join(jdir, "mol.xyz"))
+    r = st.get("render") or {}
+    try:
+        stretch = float(json.load(open(os.path.join(pdir, "point.json"))).get("stretch_A", -1))
+    except (OSError, ValueError):
+        stretch = -1.0
+    film = (any(abs(stretch - float(x)) < 1e-6 for x in r.get("film_stretches", [0.0]))
+            and bkey in r.get("film_bases", ["tz"]))
+    st = dict(st, _film=film)
     steps = level_steps(sysd, fam, par, st["bases"][bkey], st)
+    engine = r.get("engine", "matplotlib")
+    old = {}
+    try:
+        old = json.load(open(os.path.join(jdir, "job.json")))
+    except (OSError, ValueError):
+        pass
+    extras = [tuple(x) for x in old.get("extras", [])]          # render steps of a job finished before Blender
+    if engine == "blender" and old and old.get("render_engine") != "blender" and r.get("redo_finished", True):
+        extras = blender_extras(jdir, steps, st)
+    names = {n for n, _ in steps}
+    steps = steps + [(n, list(a)) for n, a in extras if n not in names]
     body = "".join("step %s %s\n" % (n, _cmd(a)) for n, a in steps)
     json.dump({"steps": [n for n, _ in steps], "system": sysd["name"], "point": label, "basis": st["bases"][bkey],
-               "basis_key": bkey, "level": lid}, open(os.path.join(jdir, "job.json"), "w"), indent=1)
+               "basis_key": bkey, "level": lid, "render_engine": engine, "film": film,
+               "extras": [list(x) for x in extras]},
+              open(os.path.join(jdir, "job.json"), "w"), indent=1)
     cfg = target_cfg(cfg, st, target or level_target(st, bkey, lid))
     render(cfg, jdir, "%s %s %s %s" % (sysd["name"], label, st["bases"][bkey], lid),
            "cd_%s_%s_%s_%s" % (sysd["name"], label, bkey, lid), body)
     return jdir
+
+
+SCF_STEPS = ("hf", "dft", "dhf", "dks")
+
+
+def blender_extras(jdir, steps, st):
+    """Steps that a job finished before the Blender build needs for its 3D images: the SCF again from its
+    checkpoint (a few iterations) for the orbitals, the isosurfaces of the cubes already written, and the current
+    density again with its Blender still (and film). The other results of the finished steps are kept."""
+    done = {n for n, _ in steps if os.path.exists(os.path.join(jdir, ".done_" + n))}
+    out = []
+    for n, a in steps:
+        if n not in done:
+            continue
+        if n in SCF_STEPS and a and a[0] == "catrina-scf":
+            od = a[a.index("--outdir") + 1] if "--outdir" in a else "."
+            meth = a[a.index("--method") + 1] if "--method" in a else n
+            keep, i = [], 0
+            drop1 = {"--wfx", "--aim-all"}
+            drop2 = {"--bond-analysis", "--outdir", "--orbital-images", "--orbital-plane", "--render",
+                     "--render-resolution", "--render-samples"}
+            while i < len(a):
+                if a[i] in drop1:
+                    i += 1
+                elif a[i] in drop2:
+                    i += 2
+                else:
+                    keep.append(a[i])
+                    i += 1
+            ck = "%s/mol_%s.cchk" % (od, meth)
+            out.append(("blender-" + n, keep + ["--guess-from", ck, "--orbital-images", "5", "--orbital-plane",
+                                               "vectors:0,0,0;1,0,0;0,0,1"] + render_args(st)
+                        + ["--outdir", "blender-" + od]))
+        elif n == "current":
+            out.append(("blender-current", _strip_render(a) + film_args(st)))
+    if any(n.startswith("cube-") for n in done):
+        r = st.get("render") or {}
+        out.append(("blender-cubes", ["catrina-field", "render", "--engine", "blender", "fields",
+                                      "--render-resolution", str(r.get("resolution", "4k")),
+                                      "--render-samples", str(int(r.get("samples", 32)))]))
+    return out
+
+
+def _strip_render(a):
+    out, i = [], 0
+    flags1 = {"--current-film"}
+    flags2 = {"--render", "--render-resolution", "--render-samples", "--current-film-frames", "--current-film-resolution"}
+    while i < len(a):
+        if a[i] in flags1:
+            i += 1
+        elif a[i] in flags2:
+            i += 2
+        else:
+            out.append(a[i])
+            i += 1
+    return out
 
 
 def write_opt_job(root, cfg, sysd, target="opt"):
@@ -569,7 +689,7 @@ def harvest(root, jdir):
     dest = os.path.join(root, "results", rel)
     os.makedirs(dest, exist_ok=True)
     for dp, dn, fn in os.walk(jdir):
-        dn[:] = [x for x in dn if not x.startswith(("catrina_scratch", ".cache"))]
+        dn[:] = [x for x in dn if not x.startswith(("catrina_scratch", ".cache")) and not x.endswith("_frames")]
         for f in fn:
             p = os.path.join(dp, f)
             rp = os.path.join(dest, os.path.relpath(p, jdir).replace(os.sep, "__"))
@@ -578,11 +698,38 @@ def harvest(root, jdir):
                     shutil.copy(p, rp)
                 elif f.endswith((".log", ".err", ".out")) or f in ("history.log", "optimization.log"):
                     _copy_text(p, rp)
-                elif f.endswith((".png", ".svg")) and os.path.getsize(p) < 3 * 2 ** 20:
-                    shutil.copy(p, rp)                 # the images of planes, isosurfaces and orbitals
+                elif f.endswith((".png", ".svg")) and os.path.getsize(p) < 40 * 2 ** 20:
+                    _copy_new(p, rp)                   # the images of planes, isosurfaces and orbitals (4K Blender)
+                elif f.endswith(".mp4") and os.path.getsize(p) < 600 * 2 ** 20:
+                    _copy_new(p, rp)                   # the films of the induced current
+                elif f.endswith(WAVEFUNCTION_FILES) and os.path.getsize(p) < 2 * 2 ** 30:
+                    # the wave functions (WFX/WFN, Molden, CATRINA checkpoints, the 4c folder), gzip-compressed
+                    wd = os.path.join(dest, "wavefunctions")
+                    os.makedirs(wd, exist_ok=True)
+                    _gzip_new(p, os.path.join(wd, os.path.basename(rp) + ".gz"))
             except OSError:
                 pass
     return dest
+
+
+WAVEFUNCTION_FILES = (".wfx", ".wfn", ".molden", ".cchk", ".fchk", ".molden.input")
+
+
+def _copy_new(src, dst):
+    if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src) \
+            and os.path.getsize(dst) == os.path.getsize(src):
+        return
+    shutil.copy(src, dst)
+
+
+def _gzip_new(src, dst):
+    import gzip
+    if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src):
+        return
+    tmp = dst + ".part"
+    with open(src, "rb") as f, gzip.open(tmp, "wb", compresslevel=6) as g:
+        shutil.copyfileobj(f, g, 2 ** 22)
+    os.replace(tmp, dst)
 
 
 def main(argv):

@@ -177,6 +177,42 @@ def main():
            "--aim-all" not in lst2 or "O2" in lst2, "an open-shell scalar card: UKS, current density, IQA")
         r = run("retry")
         ok("0 failed jobs" in r.stdout, "retry with nothing to retry")
+        # no Blender in the test CATRINA: matplotlib images; when Blender appears, 'renders' sends the finished jobs
+        # again for their Blender steps (orbitals from the checkpoint, cubes, current) and the magnetic step only
+        ok("--render' 'blender'" not in lst2 and json.load(open(os.path.join(root, "state", "jobs.json"))).get(
+            "blender", {}).get("ok") is False, "no Blender at start: the cards have no --render blender")
+        os.makedirs(os.path.join(cat, "bin"), exist_ok=True)
+        fr = os.path.join(cat, "bin", "catrina-render")
+        open(fr, "w").write("#!/bin/bash\necho 'Blender 5.3.1: fake (module)'\necho 'test render: OK'\n")
+        os.chmod(fr, 0o755)
+        if os.path.exists(os.path.join(root, "state", "FINISHED")):
+            os.remove(os.path.join(root, "state", "FINISHED"))
+        r = run("renders")
+        J = jobs()
+        dft = {j: r_ for j, r_ in J["jobs"].items() if r_["kind"] == "dft"}
+        ok("8 finished jobs sent again" in r.stdout and all(r_["state"] == "waiting" for r_ in dft.values()),
+           "Blender found: 'renders' sends the 8 finished jobs again (%s)" % r.stdout.strip().splitlines()[-1:])
+        meta = json.load(open(os.path.join(root, "N2", "PBE", "scalar-nr", "job.json")))
+        ok(meta.get("render_engine") == "blender" and "dz-re-blender" in meta["steps"]
+           and "dz-re-cube-blender" in meta["steps"] and "dz-re-current-blender" in meta["steps"]
+           and "dz-re-magnetic" in meta["steps"], "their new steps: orbitals, cubes and current with Blender, magnetic")
+        for _ in range(40):
+            run("cycle")
+            run_queued()
+            run("cycle")
+            J = jobs()
+            if all(r_["state"] in ("done", "failed", "not_available") for r_ in J["jobs"].values()):
+                break
+        J = jobs()
+        dft = [r_ for r_ in J["jobs"].values() if r_["kind"] == "dft"]
+        ok(all(r_["state"] == "done" for r_ in dft), "and they finish again (%s)" % sorted(set(r_["state"] for r_ in dft)))
+        a2 = [os.path.join(dp, f) for dp, _, fn in os.walk(os.path.join(root, "archive")) for f in fn
+              if "/N2/PBE/scalar-nr" in os.path.join(dp, f)]
+        lst3 = subprocess.run(["tar", "-xJOf", a2[0], "scalar-nr/run.sh"], stdout=subprocess.PIPE,
+                              universal_newlines=True).stdout if a2 else ""
+        ok("--render' 'blender'" in lst3 and "--current-film'" in lst3 and "--guess-from'" in lst3,
+           "the card of N2/PBE/scalar-nr renders with Blender, makes the TZ current film and restarts the SCF "
+           "from its checkpoint")
     finally:
         if not fail:
             shutil.rmtree(T, ignore_errors=True)

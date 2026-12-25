@@ -380,7 +380,7 @@ def write_vts_plane(path, pm):
     return Path(path)
 
 
-VOLUME_FORMATS = ("cube", "vti", "vtk", "dx", "xsf", "npz", "png")
+VOLUME_FORMATS = ("cube", "vti", "vtk", "dx", "xsf", "npz", "png", "blender")
 PLANE_FORMATS = ("npz", "csv", "vtk", "vts", "cube", "dat", "png")
 
 
@@ -389,7 +389,8 @@ def safe_name(name):
     return "".join(ch if ch.isalnum() or ch in "-_+" else "_" for ch in str(name))
 
 
-def save_volume(stem, origin, axes, fields: dict, atoms, formats=("cube", "vti")):
+def save_volume(stem, origin, axes, fields: dict, atoms, formats=("cube", "vti"), render=None):
+    """render: options of the Blender images (format 'blender'): resolution, samples, background."""
     from catrina import fieldops
     raw = dict(fields)
     fields = {safe_name(k): v for k, v in fields.items()}
@@ -415,6 +416,24 @@ def save_volume(stem, origin, axes, fields: dict, atoms, formats=("cube", "vti")
         elif f == "png":                             # isosurfaces with the nuclei (catrina.field_images)
             from catrina import field_images
             files += [Path(x) for x in field_images.volume_images(stem, origin, axes, raw, atoms)]
+        elif f == "blender":                         # ray-traced isosurfaces (catrina.render, ALEBRIJE engine)
+            from catrina import render as RND
+            from catrina.render import scenes as RS
+            ro = dict(render or {})
+            if RND.find_blender() is None:
+                print("Blender was not found (catrina-render check): isosurface images drawn with matplotlib instead")
+                from catrina import field_images
+                files += [Path(x) for x in field_images.volume_images(stem, origin, axes, raw, atoms)]
+                continue
+            got, legends = RS.render_volumes(stem, origin, axes, raw, atoms, resolution=ro.get("resolution", "4k"),
+                                             samples=ro.get("samples"), background=ro.get("background", "white"),
+                                             log=ro.get("log", print))
+            files += [Path(x) for x in got]
+            if got:
+                import json as _json
+                Path(f"{stem}_blender.json").write_text(_json.dumps(
+                    {"images": [Path(x).name for x in got], "surfaces": legends}, indent=1, ensure_ascii=False))
+                files.append(Path(f"{stem}_blender.json"))
         else:
             raise ValueError(f"unknown volume format {f!r} ({', '.join(VOLUME_FORMATS)})")
     return files

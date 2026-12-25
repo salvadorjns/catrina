@@ -59,6 +59,8 @@ class Ctl:
         self.cfg["lib"] = HERE
         self.db_p = os.path.join(self.st_dir, "jobs.json")
         self.db = json.load(open(self.db_p)) if os.path.exists(self.db_p) else {"jobs": {}, "refs": {}}
+        if (self.db.get("blender") or {}).get("ok") is False and (self.settings.get("render") or {}).get("engine") == "blender":
+            self.settings["render"] = dict(self.settings["render"], engine="matplotlib")   # until an upgrade finds it
         self.sq = {}
         self.sq_ok = False
 
@@ -299,6 +301,9 @@ class Ctl:
         if state == "PREEMPTED":
             rec["submits"] = max(0, rec["submits"] - 1)
         js, steps = CP.job_state(d, self.cfg["max_tries_step"])
+        if rec.get("upgrade_pending") and js == "done" and self.needs_render(rec):
+            self.write(jid, rec)                       # finished with the old build: its Blender steps now
+            js, steps = CP.job_state(d, self.cfg["max_tries_step"])
         if rec.get("upgrade_pending") and js != "done":
             self.reset_failed_steps(jid)
             rec["reasons"].append("%s: left Slurm after the upgrade to build %s: failed steps sent again with it" % (
@@ -531,9 +536,71 @@ class Ctl:
         self.say(msg)
         print(msg)
 
+    def check_blender(self):
+        """Is Blender usable by CATRINA? If not the jobs are written with matplotlib images until an upgrade finds
+        it (settings.json render.engine stays 'blender')."""
+        r = dict(CP.settings(self.root).get("render") or {})
+        if r.get("engine") != "blender":
+            return True
+        exe = os.path.join(self.cfg["catrina_home"], "bin", "catrina-render")
+        ok, msg = False, ""
+        try:
+            p = subprocess.run([exe, "check", "--test"], capture_output=True, text=True, timeout=900)
+            ok, msg = p.returncode == 0, (p.stdout + p.stderr).strip()
+        except (OSError, subprocess.SubprocessError) as exc:
+            msg = str(exc)
+        self.db["blender"] = {"ok": ok, "checked": time.strftime("%F %T"), "message": msg[-600:]}
+        if ok:
+            self.settings["render"] = r
+            print("Blender: " + msg.splitlines()[0])
+        else:
+            self.settings["render"] = dict(r, engine="matplotlib")
+            print("Blender NOT available (%s).\n  The jobs keep matplotlib 3D images until it is: install CATRINA "
+                  "again (bash CATRINA_v1.0_cluster.sh installs catrina-cluster/blender) and run upgrade again."
+                  % (msg.splitlines()[-1] if msg else "no answer"))
+        return ok
+
+    def needs_render(self, rec):
+        r = self.settings.get("render") or {}
+        if rec.get("kind") != "dft" or r.get("engine") != "blender" or not r.get("redo_finished", True):
+            return False
+        try:
+            return json.load(open(os.path.join(self.jdir(self.jid_of(rec)), "job.json"))).get("render_engine") != "blender"
+        except (OSError, ValueError, KeyError):
+            return rec.get("render_engine") != "blender"
+
+    def jid_of(self, rec):
+        for k, v in self.db["jobs"].items():
+            if v is rec:
+                return k
+        raise KeyError("job")
+
+    def send_for_render(self, jid, rec, build):
+        self.unarchive(jid, rec)
+        if not os.path.isdir(self.jdir(jid)):
+            return False
+        self.write(jid, rec)
+        js, _steps = CP.job_state(self.jdir(jid), self.cfg["max_tries_step"])
+        if js != "done":
+            rec.update(state="waiting", submits=0)
+            rec["render_engine"] = "blender"
+            rec["reasons"].append("%s: sent again with build %s for the Blender images, magnetic properties and "
+                                  "current film (finished steps kept)" % (time.strftime("%F %T"), build))
+            return True
+        return False
+
+    def renders(self, build="renders"):
+        n = 0
+        for jid, rec in self.db["jobs"].items():
+            if rec["state"] == "done" and self.needs_render(rec):
+                n += bool(self.send_for_render(jid, rec, build))
+        self.save()
+        return n
+
     def upgrade(self, build):
         if not self.db.get("kb1"):
             self.kinetic_balance_migration(build)
+        blender_ok = self.check_blender()
         q = 0
         for rec in self.db["jobs"].values():
             if rec["state"] == "queued":
@@ -549,8 +616,12 @@ class Ctl:
                 if CP.functional_ok(sup, rec["functional"], lev[1]):
                     rec["state"] = "waiting"
                     av += 1
+        nr = self.renders(build) if blender_ok else 0
+        if nr:
+            print("%d finished jobs sent again for their Blender images, magnetic properties and current film only "
+                  "(their results stay)" % nr)
         self.db.setdefault("upgrades", []).append({"when": time.strftime("%F %T"), "build": build, "in_slurm": q,
-                                                   "failed_resent": n, "now_available": av})
+                                                   "failed_resent": n, "now_available": av, "done_render": nr})
         self.save()
         msg = ("upgrade to build %s: %d jobs in Slurm left alone (their failed steps get one new chance), %d failed "
                "jobs sent again, %d jobs that the new build makes available" % (build, q, n, av))
@@ -627,7 +698,7 @@ def main(argv):
     if len(argv) < 3:
         print(__doc__)
         return 1
-    if argv[1] in ("retry", "upgrade", "redo-references"):
+    if argv[1] in ("retry", "upgrade", "redo-references", "renders"):
         lock = _hold_lock(argv[2])
         try:
             return _main(argv)
@@ -670,6 +741,16 @@ def _main(argv):
         return 0
     if argv[1] == "plan":
         c.plan()
+        return 0
+    if argv[1] == "check-blender":
+        ok = c.check_blender()
+        c.save()
+        return 0 if ok else 1
+    if argv[1] == "renders":
+        if not c.check_blender():
+            c.save()
+            return 1
+        print("%d finished jobs sent again for their Blender images" % c.renders())
         return 0
     if argv[1] == "redo-references":
         c.redo_references(argv[3] if len(argv) > 3 else "")

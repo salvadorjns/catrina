@@ -34,6 +34,7 @@ ENTRY = {
     "catrina-pack": ("catrina.cluster", "pack_main"),
     "catrina-field": ("catrina.fieldops", "main"),
     "catrina-benchmark": ("catrina.benchmark", "main"),
+    "catrina-render": ("catrina.render.cli", "main"),
 }
 
 # programs that compute (allowed in a job card) - the interface and viewers need a display

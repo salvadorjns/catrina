@@ -28,7 +28,14 @@
 #   ./catrina-dft-dimers.sh upgrade                    after installing a new CATRINA build and unzipping the new
 #                                                      package over this folder
 #   ./catrina-dft-dimers.sh stop [--kill]              stop the checks (--kill: also scancel the campaign's jobs)
+#   ./catrina-dft-dimers.sh renders                    finished jobs made before Blender: sent again for their
+#                                                      Blender images, magnetic properties and current film only
+#   ./catrina-dft-dimers.sh blender                    is Blender usable here? (catrina-render check --test)
+#   ./catrina-dft-dimers.sh results-pack               results-<date>.tar.gz (without wave functions and films)
+#   ./catrina-dft-dimers.sh wavefunctions-pack         wavefunctions-<date>.tar (gzipped wave functions, films)
 #   ./catrina-dft-dimers.sh plan                       number of jobs and what each one does
+# 3D images are rendered with Blender, with the engine of ALEBRIJE: cite Y. Barrera, C. A. S. Jimenez-Rosas,
+# J. I. Salazar-Barrientos, T. Rocha-Rinza, J. S. M. Anderson, J. Comput. Chem. (submitted, 2026).
 #   ./catrina-dft-dimers.sh selftest                   the controller with a simulated Slurm (no CATRINA run)
 # Options of start (or environment variables): --account NAME (required on Nibi), --catrina DIR, --max-jobs N
 # (32), --cores N (8), --poll MIN (10), --only REGEX (systems), --no-keeper-job, --no-login-loop.
@@ -165,6 +172,7 @@ beat_age() { [ -f "$ST/heartbeat" ] && echo $(( $(date +%s) - $(stat -c %Y "$ST/
 case "$CMD" in
 start)
     setup "$@"
+    "$PY" "$LIB/controller.py" check-blender "$ROOT" || true
     start_keepers
     echo
     echo "Follow it: ./catrina-dft-dimers.sh watch (or status). Results: REPORT.txt, INVENTORY.csv, results/, archive/." ;;
@@ -209,6 +217,18 @@ upgrade)
     [ "$(beat_age)" -lt 1800 ] || start_keepers ;;
 redo-references)
     cfg; "$PY" "$LIB/controller.py" redo-references "$ROOT" "${1:-}" ;;
+renders)
+    cfg; "$PY" "$LIB/controller.py" renders "$ROOT" ;;
+blender)
+    cfg; "$CATRINA_HOME/bin/catrina-render" check --test ;;
+results-pack)
+    cfg; out="$ROOT/../catrina-dft-dimers-results-$(date +%Y%m%d-%H%M).tar.gz"
+    (cd "$ROOT" && tar -czf "$out" --exclude="*/wavefunctions" --exclude="*.mp4" results REPORT.txt state/jobs.json state/controller.log 2>/dev/null)
+    ls -lh "$out" ;;
+wavefunctions-pack)
+    cfg; out="$ROOT/../catrina-dft-dimers-wavefunctions-$(date +%Y%m%d-%H%M).tar"
+    (cd "$ROOT" && find results \( -path "*/wavefunctions/*" -o -name "*.mp4" \) -print0 | tar --null -cf "$out" -T -)
+    ls -lh "$out" ;;
 stop)
     touch "$ST/STOPPED"; cfg
     [ -f "$ST/keeper.jid" ] && scancel "$(cut -d';' -f1 "$ST/keeper.jid")" 2>/dev/null

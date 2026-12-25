@@ -152,6 +152,17 @@ DB = {
                        "J. Chem. Phys.", 2023, "159", "234801", "10.1063/5.0180424"),
     "cclib2008": ("O'Boyle, N. M.; Tenderholt, A. L.; Langner, K. M.", "cclib: A library for package-independent "
                   "computational chemistry algorithms", "J. Comput. Chem.", 2008, "29", "839-845", "10.1002/jcc.20823"),
+    "ALEBRIJE2026": ("Barrera, Y.; Jiménez-Rosas, C. A. S.; Salazar-Barrientos, J. I.; Rocha-Rinza, T.; Anderson, J. S. M.",
+                     "ALEBRIJE: Watching Where Molecules React as Electrons Flow In and Out",
+                     "J. Comput. Chem. (submitted)", 2026, "", "", ""),
+    "Blender": ("Blender Online Community", "Blender - a 3D modelling and rendering package (www.blender.org)",
+                "software", 2025, "", "", ""),
+    "blmol2015": ("Hartley, C. S.", "blmol: a script for importing molecular geometries into Blender "
+                  "(github.com/scotthartley/blmol)", "software", 2015, "", "", ""),
+    "Juselius2004": ("Jusélius, J.; Sundholm, D.; Gauss, J.", "Calculation of current densities using gauge-including "
+                     "atomic orbitals", "J. Chem. Phys.", 2004, "121", "3952-3963", "10.1063/1.1773136"),
+    "Fliegl2011": ("Fliegl, H.; Taubert, S.; Lehtonen, O.; Sundholm, D.", "The gauge including magnetically induced "
+                   "current method", "Phys. Chem. Chem. Phys.", 2011, "13", "20500-20518", "10.1039/C1CP21812C"),
     "Neese2022": ("Neese, F.", "Software update: The ORCA program system - Version 5.0", "WIREs Comput. Mol. Sci.",
                   2022, "12", "e1606", "10.1002/wcms.1606"),
 }
@@ -177,6 +188,8 @@ def features_from_scf(args, out) -> dict:
          "aromaticity": bool(getattr(args, "aromaticity", None)), "elf": getattr(args, "elf_basins", False),
          "iqa": getattr(args, "iqa", None), "iqa_wavefunction": getattr(args, "iqa_wavefunction", None),
          "md": bool(getattr(args, "md", 0)), "thermostat": getattr(args, "thermostat", None),
+         "blender": str(getattr(args, "render", "")).lower() == "blender" or bool(getattr(args, "current_film", False)),
+         "current": bool(getattr(args, "current_density", False) or getattr(args, "ring_current", "")),
          "imported": "imported" in str(out.get("molecule", {}).get("source", "")).lower()}
     return f
 
@@ -249,6 +262,11 @@ def collect(features: dict, elements=None):
         high.append("Roos1980")
     if "dmrg" in wf:
         high.append("Zhai2023block2")
+    if features.get("blender"):
+        ess.append("ALEBRIJE2026")
+        sug += ["Blender", "blmol2015"]
+    if features.get("current"):
+        high += ["Juselius2004", "Fliegl2011"]
     if features.get("md"):
         high.append({"bussi": "Bussi2007", "berendsen": "Berendsen1984"}.get(features.get("thermostat"), "Bussi2007"))
     if features.get("qtaim"):

@@ -10,8 +10,16 @@
 #   ./catrina-dimers.sh redo-references [REGEX]   optimize again the systems left with the starting geometry
 #   ./catrina-dimers.sh analyze                   ANALYSIS/: curves, bond data, checks of everything in results/
 #   ./catrina-dimers.sh failures                  FAILURES.txt: reason and last output lines of every failed job
-#   ./catrina-dimers.sh images                    PNG of the planes and cubes that finished jobs wrote before
-#   ./catrina-dimers.sh results-pack              results-<date>.tar.gz: results/, ANALYSIS/, reports (to download)
+#   ./catrina-dimers.sh images                    PNG previews (matplotlib) of planes and cubes of finished jobs
+#   ./catrina-dimers.sh renders                   finished jobs made before Blender: sent again for their Blender
+#                                                 images (4K), magnetic properties and current film only
+#   ./catrina-dimers.sh blender                   is Blender usable here? (catrina-render check --test)
+#   ./catrina-dimers.sh results-pack              results-<date>.tar.gz: results/, ANALYSIS/, reports (to download;
+#                                                 without the wave functions and films)
+#   ./catrina-dimers.sh wavefunctions-pack        wavefunctions-<date>.tar: the gzipped wave functions and films
+#
+# 3D images are rendered with Blender, with the engine of ALEBRIJE: cite Y. Barrera, C. A. S. Jimenez-Rosas,
+# J. I. Salazar-Barrientos, T. Rocha-Rinza, J. S. M. Anderson, J. Comput. Chem. (submitted, 2026).
 #   ./catrina-dimers.sh rebalance                 pending optimizations and high-level jobs to their queues again
 #                                                 (opt_queue / large-memory hosts of q_residual)
 #   ./catrina-dimers.sh start          start (or continue): at most 16 jobs in q_residual, checked every 10 min
@@ -167,6 +175,7 @@ beat_age() { [ -f "$ST/heartbeat" ] && echo $(( $(date +%s) - $(stat -c %Y "$ST/
 case "$CMD" in
 start)
     setup
+    "$PY" "$LIB/controller.py" check-blender "$ROOT" || true
     install_clock
     start_daemon
     echo
@@ -245,6 +254,18 @@ images)
     . "$CH/catrina-env.sh"
     nohup "$PY" "$LIB/controller.py" images "$ROOT" > "$ST/images.log" 2>&1 &
     echo "drawing in the background (nice 19): tail -f $ST/images.log" ;;
+renders)
+    setup; . "$ST/env.sh"
+    "$PY" "$LIB/controller.py" renders "$ROOT" ;;
+blender)
+    setup; . "$ST/env.sh"
+    "$CH/bin/catrina-render" check --test ;;
+wavefunctions-pack)
+    setup; . "$ST/env.sh"
+    "$PY" "$LIB/controller.py" harvest-all "$ROOT"
+    out="$ROOT/../catrina-dimers-wavefunctions-$(date +%Y%m%d-%H%M).tar"
+    (cd "$ROOT" && find results \( -path "*/wavefunctions/*" -o -name "*.mp4" \) -print0 | tar --null -cf "$out" -T -)
+    ls -lh "$out" ;;
 failures)
     setup; . "$ST/env.sh"
     "$PY" "$LIB/controller.py" failures "$ROOT" ;;
@@ -254,7 +275,7 @@ results-pack)
     "$PY" "$LIB/analyze.py" "$ROOT/results" "$ROOT/ANALYSIS" >/dev/null
     "$PY" "$LIB/controller.py" failures "$ROOT" >/dev/null
     out="$ROOT/../catrina-dimers-results-$(date +%Y%m%d-%H%M).tar.gz"
-    (cd "$ROOT" && tar -czf "$out" results ANALYSIS FAILURES.txt REPORT.txt INVENTORY.csv state/jobs.json state/controller.log)
+    (cd "$ROOT" && tar -czf "$out" --exclude="*/wavefunctions" --exclude="*.mp4" results ANALYSIS FAILURES.txt REPORT.txt INVENTORY.csv state/jobs.json state/controller.log)
     ls -lh "$out" ;;
 rebalance)
     [ -f "$ST/jobs.json" ] || { echo "no campaign here yet"; exit 1; }

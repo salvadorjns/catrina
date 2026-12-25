@@ -592,11 +592,22 @@ def _current_density(args, mol, ctx, log):
                 res["animation_mp4"] = f"{stem}_current_flow.mp4"
         except Exception as exc:
             log(f"(current animation not written: {exc})")
-    if getattr(args, "current_cube", None):
-        org, axes, Jg = CU.cube_field(J, mol, field, spacing=float(args.current_cube))
-        res["cube_files"] = fieldops.save_vector_cube(f"{stem}_current", org, axes, Jg, atoms3,
-                                                      title="induced current density (unit field)")
-        log(f"current density on a 3D grid {Jg.shape[:3]}: " + ", ".join(Path(f).name for f in res["cube_files"]))
+    film = getattr(args, "current_film", False)
+    blender = str(getattr(args, "render", "matplotlib")).lower() == "blender"
+    Jg = None
+    if getattr(args, "current_cube", None) or film or blender:
+        sp_ = float(args.current_cube) if getattr(args, "current_cube", None) else 0.25
+        org, axes, Jg = CU.cube_field(J, mol, field, spacing=sp_)
+        if getattr(args, "current_cube", None):
+            res["cube_files"] = fieldops.save_vector_cube(f"{stem}_current", org, axes, Jg, atoms3,
+                                                          title="induced current density (unit field)")
+            log(f"current density on a 3D grid {Jg.shape[:3]}: " + ", ".join(Path(f).name for f in res["cube_files"]))
+    if Jg is not None and (film or blender):
+        try:
+            res["blender"] = _current_blender(args, mol, s, r, J, org, axes, Jg, field, stem, film, log)
+        except Exception as exc:
+            log(f"current density: Blender images not made ({type(exc).__name__}: {exc})")
+            res["blender"] = {"error": f"{type(exc).__name__}: {exc}"}
     rings = []
     for spec in [p_ for p_ in (args.ring_current or "").split(";") if p_.strip()]:
         bond, _, ring = spec.partition("@")
@@ -612,6 +623,87 @@ def _current_density(args, mol, ctx, log):
     if rings:
         res["ring_currents"] = rings
     return res
+
+
+def _write_correlated_nos(args, mol, ctx, out, log):
+    """The correlated wave function of the step as natural orbitals: <name>_<method>_<CORR>_natorb.wfx (AIMAll,
+    Multiwfn, Critic2: QTAIM of the correlated density) and .molden (every orbital, occupations 0..2)."""
+    from catrina import wfn_fields as WF
+    nos = ctx["correlated_natural_orbitals"]
+    od, nm_ = _outdir_name(args)
+    tag = str(nos.get("method", "corr")).replace("(", "").replace(")", "").lower()
+    stem = od / f"{nm_}_{args.method}_{tag}_natorb"
+    e = (out.get("correlation") or {}).get("e_total", out.get("e_tot", 0.0)) or 0.0
+    title = f"CATRINA {tag.upper()} natural orbitals on {args.method.upper()}/{args.basis} {args.hamiltonian}"
+    files = {}
+    kind = nos.get("kind")
+    if kind == "spatial":
+        C, n = [np.asarray(nos["coeff"])], [np.asarray(nos["occ"], float)]
+    elif kind == "unrestricted":
+        C, n = [np.asarray(x) for x in nos["coeff"]], [np.asarray(x, float) for x in nos["occ"]]
+    elif kind == "spin":
+        C2, n2 = np.asarray(nos["coeff"], complex), np.asarray(nos["occ"], float)
+        files["wfx"] = str(stem) + ".wfx"
+        WF.write_wfx_2c(files["wfx"], mol, C2, n2, np.zeros(len(n2)), float(e), title + " (natural spinors)")
+        log(f"correlated wave function: {files['wfx']} (natural spinors, Anderson GKS components)")
+        return files
+    else:
+        return {}
+    files["wfx"] = str(stem) + ".wfx"
+    WF.write_wfx(files["wfx"], mol, C, n, [np.zeros(len(x)) for x in n], float(e), title)
+    from pyscf.tools import molden
+    files["molden"] = str(stem) + ".molden"
+    with open(files["molden"], "w") as fh:
+        molden.header(mol, fh)
+        if len(C) == 2:
+            molden.orbital_coeff(mol, fh, C[0], ene=np.zeros(len(n[0])), occ=n[0], spin="Alpha")
+            molden.orbital_coeff(mol, fh, C[1], ene=np.zeros(len(n[1])), occ=n[1], spin="Beta")
+        else:
+            molden.orbital_coeff(mol, fh, C[0], ene=np.zeros(len(n[0])), occ=n[0])
+    log(f"correlated wave function: {files['wfx']} and {Path(files['molden']).name} ({tag.upper()} natural "
+        f"orbitals, {float(sum(x.sum() for x in n)):.4f} electrons)")
+    return files
+
+
+def _current_blender(args, mol, s, r, J, org, axes, Jg, field, stem, film, log):
+    """4K still and Full-HD film of the induced current density, rendered by Blender (catrina.render)."""
+    from catrina import render as RND
+    from catrina.render import scenes as RS
+    if RND.find_blender() is None:
+        log("current density: --current-film/--render blender asked, but Blender was not found (catrina-render "
+            "check); no 3D images of the current")
+        return {"error": "Blender not found"}
+    atoms = [(mol.atom_pure_symbol(i), mol.atom_coord(i)) for i in range(mol.natm)]
+    rho = None
+    try:
+        from pyscf.dft import numint
+        sh = Jg.shape[:3]
+        G = org[None] + np.stack(np.meshgrid(*[np.arange(n) for n in sh], indexing="ij"), -1).reshape(-1, 3) @ axes
+        dm = np.asarray(r.dm)
+        dm = dm[0] + dm[1] if dm.ndim == 3 else dm
+        rho = np.concatenate([numint.eval_rho(mol, numint.eval_ao(mol, G[i:i + 20000]), dm)
+                              for i in range(0, len(G), 20000)]).reshape(sh)
+    except Exception as exc:
+        log(f"(current film: no density envelope: {exc})")
+    lines = RS.streamlines(org, axes, Jg, field, atoms)
+    nd = sum(l["tropicity"] == 1 for l in lines)
+    log(f"current density in 3D: {len(lines)} streamlines ({nd} diatropic, {len(lines) - nd} paratropic) on a "
+        f"{'x'.join(map(str, Jg.shape[:3]))} grid")
+    cap = (f"Induced current density   {args.method.upper()}/{getattr(args, 'basis', '')} {args.hamiltonian}   "
+           f"B along ({field[0]:+.2f}, {field[1]:+.2f}, {field[2]:+.2f})\n"
+           "blue: diatropic   red: paratropic   (CATRINA, rendered with ALEBRIJE/Blender)")
+    if not film:
+        out = RS.current_film(str(stem), org, axes, Jg, field, atoms, rho=rho, frames=0, lines=lines, log=log,
+                              still_resolution=getattr(args, "render_resolution", "4k"), caption=cap, film_off=True)
+    else:
+        out = RS.current_film(str(stem), org, axes, Jg, field, atoms, rho=rho, lines=lines, log=log,
+                              frames=int(getattr(args, "current_film_frames", 144)),
+                              resolution=getattr(args, "current_film_resolution", "fhd"),
+                              still_resolution=getattr(args, "render_resolution", "4k"),
+                              still_samples=getattr(args, "render_samples", None), caption=cap)
+    if out.get("still") and not getattr(args, "render_no_caption", False):
+        RND.caption_png(out["still"], cap)
+    return out
 
 
 def _geometry(args, mol, log):
@@ -1058,6 +1150,26 @@ def build_parser():
     p.add_argument("--orbital-plane", default="", metavar="SPEC",
                    help="plane of --orbital-images: '' (the molecular plane), atoms:1,2,3, points:..., "
                         "vectors:o;a;b (angstrom)")
+    p.add_argument("--render", default="matplotlib", choices=["matplotlib", "blender"],
+                   help="engine of the 3D images (orbitals, isosurfaces, current density): 'matplotlib' (quick "
+                        "previews) or 'blender' (ray-traced with the engine of ALEBRIJE: blmol + Blender/Cycles, "
+                        "Full HD or 4K; please cite ALEBRIJE, see the manual)")
+    p.add_argument("--render-resolution", default="4k", metavar="RES",
+                   help="size of the Blender images: 4k (3840x2160, default), fhd (1920x1080), qhd, hd or WxH")
+    p.add_argument("--render-samples", type=int, default=None,
+                   help="Cycles samples per pixel of the Blender images (default 48 at 4K, 64 below; denoised)")
+    p.add_argument("--render-background", default="white", choices=["white", "black", "transparent"],
+                   help="background of the Blender images")
+    p.add_argument("--no-wavefunction-files", action="store_true",
+                   help="do not write the correlated natural orbitals (<name>_<method>_<corr>_natorb.wfx/.molden)")
+    p.add_argument("--render-no-caption", action="store_true",
+                   help="Blender images without the caption line (orbital, energy, method) at the bottom")
+    p.add_argument("--current-film", action="store_true",
+                   help="with --current-density: a Blender film (MP4) of the current flowing along its streamlines "
+                        "(blue diatropic, red paratropic) while the camera goes round, and a 4K still")
+    p.add_argument("--current-film-frames", type=int, default=144, help="frames of the current film (24 per second)")
+    p.add_argument("--current-film-resolution", default="fhd", metavar="RES",
+                   help="size of the current film: fhd (default), 4k, hd or WxH")
     p.add_argument("--bond-analysis", default=None, nargs="?", const="1,2", metavar="I,J",
                    help="chemical-bond analysis of the pair I,J (1-based; default 1,2): BCP descriptors, orbital "
                         "(sigma/pi/delta/phi) decomposition, exact QTAIM N/LI/DI for homonuclear dimers, formal/effective "
@@ -1737,6 +1849,11 @@ def _run(args, p, ctx):
             good = [allr[k_] for k_ in ms if "error" not in allr[k_]]
             if good:
                 out["correlation"] = good[-1]
+    if ctx.get("correlated_natural_orbitals") is not None and not getattr(args, "no_wavefunction_files", False):
+        try:
+            out["natural_orbital_files"] = _write_correlated_nos(args, mol, ctx, out, log)
+        except Exception as exc:
+            log(f"(correlated natural orbitals not written: {type(exc).__name__}: {exc})")
     if getattr(args, "wfx", False) and args.method in ("dhf", "dks"):
         from catrina import wfn_fields as WF
         from catrina.bonding import occupied_orbitals_4c

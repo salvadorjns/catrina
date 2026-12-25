@@ -225,6 +225,41 @@ def main():
     db = json.load(open(os.path.join(st, "jobs.json")))
     check(all(r["state"] == "done" for r in db["jobs"].values() if r["system"] == "U2" and r["kind"] == "level"),
           "and they finish again", errs)
+    # without Blender every job was written with matplotlib images; when Blender appears, 'renders' sends the
+    # finished jobs again for their Blender steps only (the finished steps are not run again)
+    nb = [r for r in db["jobs"].values() if r["kind"] == "level" and r.get("render_engine") == "blender"]
+    check(not nb and (db.get("blender") or {}).get("ok") is False,
+          "no Blender: the jobs are written with matplotlib images (%d with blender)" % len(nb), errs)
+    os.makedirs(os.path.join(ch, "bin"), exist_ok=True)
+    fr = os.path.join(ch, "bin", "catrina-render")
+    open(fr, "w").write("#!/bin/bash\necho 'Blender 5.3.1: fake (module; found by: test)'\necho 'test render: OK'\n")
+    os.chmod(fr, 0o755)
+    done_before = {j: sorted(f for f in os.listdir(os.path.join(root, j)) if f.startswith(".done_"))
+                   for j, r in db["jobs"].items() if r["kind"] == "level" and os.path.isdir(os.path.join(root, j))}
+    if os.path.exists(os.path.join(st, "FINISHED")):
+        os.remove(os.path.join(st, "FINISHED"))
+    subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "renders", root], env=env,
+                    stdout=subprocess.DEVNULL)
+    db = json.load(open(os.path.join(st, "jobs.json")))
+    lv = [j for j, r in db["jobs"].items() if r["kind"] == "level"]
+    w = [j for j in lv if db["jobs"][j]["state"] == "waiting"]
+    meta = json.load(open(os.path.join(root, "N2/N2-opt/dz_scalar-nr/job.json")))
+    check(len(w) == len(lv) and meta.get("render_engine") == "blender" and "blender-hf" in meta["steps"]
+          and "blender-cubes" in meta["steps"] and "magnetic" in meta["steps"] and "blender-current" in meta["steps"],
+          "Blender found: every finished job is sent again with its render steps (blender-hf, blender-cubes, "
+          "blender-current) and the magnetic step", errs)
+    t4 = time.time()
+    while time.time() - t4 < 300:
+        subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "once", root], env=env)
+        if os.path.exists(os.path.join(st, "FINISHED")):
+            break
+        time.sleep(1.0)
+    db = json.load(open(os.path.join(st, "jobs.json")))
+    ok_done = all(db["jobs"][j]["state"] == "done" for j in lv if j != "U2/U2-0.4/dz_scalar-zora")
+    run_sh = open(os.path.join(root, "N2/N2-opt/dz_scalar-nr/run.sh")).read() if \
+        os.path.isdir(os.path.join(root, "N2/N2-opt/dz_scalar-nr")) else ""
+    check(ok_done, "and they finish again (render steps only)", errs)
+    check(all(db["jobs"][j].get("render_engine") == "blender" for j in lv), "every level job is now a Blender job", errs)
     print()
     if errs:
         print("SELF-TEST FAILED (%d): %s\nfolder kept: %s" % (len(errs), "; ".join(errs), tmp))

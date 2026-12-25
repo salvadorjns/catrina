@@ -49,6 +49,8 @@ class Ctl:
         self.cfg["lib"] = HERE
         self.db_p = os.path.join(self.st_dir, "jobs.json")
         self.db = json.load(open(self.db_p)) if os.path.exists(self.db_p) else {"jobs": {}, "groups": {}, "points": {}}
+        if (self.db.get("blender") or {}).get("ok") is False and (self.settings.get("render") or {}).get("engine") == "blender":
+            self.settings["render"] = dict(self.settings["render"], engine="matplotlib")   # until an upgrade finds it
         self.bj = {}
         self.bj_ok = False
 
@@ -108,6 +110,8 @@ class Ctl:
                     jd = CP.write_level_job(self.root, self.cfg, self.settings, sysd, lab, bkey, lev)
                     self.add_job(jd, "level", sysd, [1, si, pi, bi, li], point=lab, basis=bkey, level=lev[0],
                                  group=grp)
+                    self.db["jobs"][os.path.relpath(jd, self.root)]["render_engine"] = (
+                        self.settings.get("render") or {}).get("engine", "matplotlib")
                     n += 1
         self.db["points"][name] = {"made": time.strftime("%F %T"), "reference": ref}
         self.say("%s: reference %s (%s%s) -> %d jobs in %d points" % (
@@ -156,6 +160,7 @@ class Ctl:
             if t == rec.get("target", "points"):
                 return
             CP.write_level_job(self.root, self.cfg, st, sysd, rec["point"], rec["basis"], lev[0], target=t)
+            rec["render_engine"] = (st.get("render") or {}).get("engine", "matplotlib")
         rec["target"] = t
 
     def submit(self, jid, rec):
@@ -223,6 +228,9 @@ class Ctl:
                 rec["reasons"].append("%s: step %s killed by LSF (%s)" % (time.strftime("%F %T"), n, why))
             os.remove(running)
         state, steps = CP.job_state(d, self.cfg["max_tries_step"])
+        if rec.get("upgrade_pending") and state == "done" and self.needs_render(rec):
+            self.regenerate(jid, rec)                  # finished with the old build: its Blender steps now
+            state, steps = CP.job_state(d, self.cfg["max_tries_step"])
         if rec.get("upgrade_pending") and state != "done":
             # it ran with the build that was installed before the upgrade: what failed gets one new chance
             self.reset_failed_steps(jid, rec)
@@ -568,6 +576,7 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
         if not lev or rec.get("basis") not in self.settings["bases"]:
             return
         CP.write_level_job(self.root, self.cfg, self.settings, sysd, rec["point"], rec["basis"], lev[0])
+        rec["render_engine"] = (self.settings.get("render") or {}).get("engine", "matplotlib")
 
     def settle_provisional(self, name):
         """The reference of a system whose points were made from a provisional geometry has arrived: kept if it
@@ -770,7 +779,8 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
         - finished jobs stay as they are."""
         if not self.db.get("kb1"):
             self.kinetic_balance_migration(build)
-        cnt = {"in_lsf": 0, "failed_resent": 0, "waiting_rewritten": 0, "done_kept": 0}
+        self.check_blender()
+        cnt = {"in_lsf": 0, "failed_resent": 0, "waiting_rewritten": 0, "done_kept": 0, "done_render": 0}
         for jid, rec in self.db["jobs"].items():
             st = rec["state"]
             if st == "queued":
@@ -787,6 +797,9 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                 if os.path.isdir(self.jdir(jid)):
                     self.regenerate(jid, rec)
                 cnt["waiting_rewritten"] += 1
+            elif self.needs_render(rec):
+                self.send_for_render(jid, rec, build)
+                cnt["done_render"] += 1
             else:
                 cnt["done_kept"] += 1
         self.db.setdefault("upgrades", []).append({"when": time.strftime("%F %T"), "build": build, **cnt})
@@ -797,6 +810,51 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
         print("upgrade to build %s: %d jobs in LSF left alone, %d failed jobs will be sent again, %d waiting jobs "
               "rewritten, %d finished jobs kept" % (build, cnt["in_lsf"], cnt["failed_resent"],
                                                     cnt["waiting_rewritten"], cnt["done_kept"]))
+        if cnt["done_render"]:
+            print("%d finished jobs sent again for their Blender images, magnetic properties and current film only "
+                  "(their results stay)" % cnt["done_render"])
+
+    def check_blender(self):
+        """Is Blender usable by CATRINA-cluster? If not the jobs are written with matplotlib images until an
+        upgrade finds it (settings.json render.engine stays 'blender')."""
+        r = dict(CP.settings(self.root).get("render") or {})        # what settings.json asks for
+        if r.get("engine") != "blender":
+            return True
+        exe = os.path.join(self.cfg["catrina_home"], "bin", "catrina-render")
+        ok = False
+        try:
+            p = subprocess.run([exe, "check", "--test"], capture_output=True, text=True, timeout=900)
+            ok = p.returncode == 0
+            msg = (p.stdout + p.stderr).strip()
+        except (OSError, subprocess.SubprocessError) as exc:
+            msg = str(exc)
+        self.db["blender"] = {"ok": ok, "checked": time.strftime("%F %T"), "message": msg[-600:]}
+        if ok:
+            print("Blender: " + msg.splitlines()[0])
+            self.settings["render"] = r
+        else:
+            print("Blender NOT available (%s).\n  The jobs keep matplotlib 3D images until it is: install CATRINA-cluster "
+                  "again (bash CATRINA_v1.0_cluster.sh installs catrina-cluster/blender) and run upgrade again."
+                  % msg.splitlines()[-1] if msg else "no answer")
+            self.settings["render"] = dict(r, engine="matplotlib")
+        return ok
+
+    def needs_render(self, rec):
+        """A finished level job made before Blender (render_engine not blender) and Blender is on."""
+        r = self.settings.get("render") or {}
+        return (rec.get("kind") != "opt" and r.get("engine") == "blender" and r.get("redo_finished", True)
+                and rec.get("render_engine") != "blender")
+
+    def send_for_render(self, jid, rec, build):
+        self.unarchive(rec)
+        if not os.path.isdir(self.jdir(jid)):
+            return
+        self.regenerate(jid, rec)
+        state, steps = CP.job_state(self.jdir(jid), self.cfg["max_tries_step"])
+        if state != "done":
+            rec.update(state="waiting", submits=0, refused=0)
+            rec["reasons"].append("%s: sent again with build %s for the Blender images, magnetic properties and "
+                                  "current film (finished steps kept)" % (time.strftime("%F %T"), build))
 
     def retry(self):
         n = 0
@@ -915,6 +973,24 @@ def main(argv):
                 n += 1
                 print("%s: %d files drawn" % (jid, len(todo)))
         print("images made in %d job folders" % n)
+        return 0
+    if argv[1] == "check-blender":
+        c = Ctl(argv[2])
+        ok = c.check_blender()
+        c.save()
+        return 0 if ok else 1
+    if argv[1] == "renders":
+        # finished jobs made before Blender: sent again for their render, magnetic and film steps only
+        c = Ctl(argv[2])
+        if not c.check_blender():
+            return 1
+        n = 0
+        for jid, rec in c.db["jobs"].items():
+            if rec["state"] == "done" and c.needs_render(rec):
+                c.send_for_render(jid, rec, "renders")
+                n += 1
+        c.save()
+        print("%d finished jobs sent again for their Blender images" % n)
         return 0
     if argv[1] == "harvest-all":
         c = Ctl(argv[2])

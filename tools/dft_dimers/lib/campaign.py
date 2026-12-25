@@ -54,6 +54,15 @@ DEFAULTS = {
     "provisional_tolerance_A": 0.01,
     "mirror_dir": "",               # e.g. "~/projects/def-xxx/USER/catrina-dft-results": copy of results/ and archive/
     "only_levels": "",              # regex on the level ids
+    # 3D images with Blender, engine of ALEBRIJE (cite it): 4K at the reference point, Full HD at the stretched
+    # ones (resolution_stretched: "4k" for every point); the film of the current at the reference point, in these
+    # bases and levels. redo_finished: an upgrade that finds Blender sends finished jobs again for those steps only
+    "render": {"engine": "blender", "resolution": "4k", "resolution_stretched": "fhd", "samples": 32,
+               "film_stretches": [0.0], "film_bases": ["tz"], "film_levels": ["scalar-nr"], "film_frames": 144,
+               "film_resolution": "fhd", "redo_finished": True},
+    # magnetic properties of the nonrelativistic KS states: NMR shieldings, magnetizability and NICS at the bond
+    # midpoint (closed shell), hyperfine tensors (open shell)
+    "magnetic": True,
 }
 
 SCALAR = ["nr", "sfx2c1e", "dkh2", "dkh4", "zora"]
@@ -221,9 +230,29 @@ def render(cfg, jobdir, title, jobname, body, mem_gb, max_tries=None):
     os.chmod(os.path.join(jobdir, "run.sh"), 0o755)
 
 
+def _stretch_of(st, lab):
+    for d in st["stretches"]:
+        if point_label(d) == lab:
+            return float(d)
+    return -1.0
+
+
+def render_args(st, stretch):
+    r = st.get("render") or {}
+    if r.get("engine") != "blender":
+        return []
+    res = r.get("resolution", "4k") if abs(stretch) < 1e-9 else r.get("resolution_stretched", r.get("resolution", "4k"))
+    return ["--render", "blender", "--render-resolution", str(res), "--render-samples", str(int(r.get("samples", 32)))]
+
+
 def point_steps(sysd, func, lev, basis, bkey, lab, st, sup):
     """[(step, argv)] of one point and basis, run inside the job folder (geometry: geom/<label>.xyz)."""
     lid, fam, par = lev
+    stretch = _stretch_of(st, lab)
+    RA = render_args(st, stretch)
+    r = st.get("render") or {}
+    film = (bool(RA) and any(abs(stretch - float(x)) < 1e-6 for x in r.get("film_stretches", [0.0]))
+            and bkey in r.get("film_bases", ["tz"]) and lid in r.get("film_levels", ["scalar-nr"]))
     closed = sysd["mult"] == 1
     xyz = "geom/%s.xyz" % lab
     od = "%s/%s" % (bkey, lab)
@@ -243,7 +272,7 @@ def point_steps(sysd, func, lev, basis, bkey, lab, st, sup):
         wfx = "%s/scf/%s_dks_wavefunction/%s_dks_4c.wfx" % (od, lab, lab)
     disp = ["--dispersion", func["disp"], "--dispersion-xc", func["disp_xc"]] if func.get("disp") else []
     ana = ["--wfx", "--charges", "all", "--bond-analysis", "1,2", "--orbital-images", str(st.get("orbital_images", 5)),
-           "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"]
+           "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"] + RA
     if homonuclear_diatomic(sysd):
         ana += ["--aim-all"]
     opts = sup.get("options", {}).get(fam, {})
@@ -257,15 +286,22 @@ def point_steps(sysd, func, lev, basis, bkey, lab, st, sup):
                   ["catrina-scf", xyz] + meth + com + ["--current-density", "--current-plane",
                                                        "vectors:0,0,0;1,0,0;0,0,1", "--no-current-animation",
                                                        "--outdir", od + "/current"]
-                  + (["--current-relativistic"] if par != "nr" else [])))
+                  + (["--current-relativistic"] if par != "nr" else []) + RA
+                  + (["--current-film", "--current-film-frames", str(int(r.get("film_frames", 144))),
+                      "--current-film-resolution", str(r.get("film_resolution", "fhd"))] if film else [])))
+    if st.get("magnetic", True) and fam == "scalar" and par == "nr" and opts.get("magnetic", True):
+        mag = ["--nmr", "--magnetizability", "--nics", "atoms:1,2"] if closed else ["--hyperfine", "1,2"]
+        S.append(("%s-%s-magnetic" % (bkey, lab), ["catrina-scf", xyz] + meth + com + disp + mag
+                  + ["--outdir", od + "/magnetic"]))
     if st.get("planes", True):
         S.append(("%s-%s-plane" % (bkey, lab), ["catrina-field", "plane", wfx, "--plane", "vectors:0,0,0;1,0,0;0,0,1",
                                                 "--props", "rho,grad,lap,G,K,V,H,elf,lol,rdg,sl2rho,iri,esp" + SPIN,
                                                 "--formats", "npz,vts,cube,dat,png", "-o", od + "/fields/xz"]))
     if st.get("cubes", True):
         S.append(("%s-%s-cube" % (bkey, lab), ["catrina-field", "cube", wfx, "--props", "rho,lap,elf,lol,rdg,sl2rho",
-                                               "--spacing", str(st["cube_spacing"]), "--formats", "cube,png",
-                                               "-o", od + "/fields/mol"]))
+                                               "--spacing", str(st["cube_spacing"]),
+                                               "--formats", "cube,blender" if RA else "cube,png"]
+                  + (RA[2:] if RA else []) + ["-o", od + "/fields/mol"]))
     return S
 
 
@@ -289,13 +325,65 @@ def write_job(root, cfg, st, sysd, fid, lev, ref, mem_gb):
     for bkey in sorted(st["bases"], key=lambda k: ["dz", "tz", "qz"].index(k) if k in ("dz", "tz", "qz") else 9):
         for d in st["stretches"]:
             steps += point_steps(sysd, func, lev, st["bases"][bkey], bkey, point_label(d), st, sup)
+    r = st.get("render") or {}
+    engine = r.get("engine", "matplotlib")
+    try:
+        old = json.load(open(os.path.join(jdir, "job.json")))
+    except (OSError, ValueError):
+        old = {}
+    extras = [tuple(x) for x in old.get("extras", [])]          # render steps of a job finished before Blender
+    if engine == "blender" and old and old.get("render_engine") != "blender" and r.get("redo_finished", True):
+        extras = blender_extras(jdir, steps, st)
+    names = {n for n, _ in steps}
+    steps = steps + [(n, list(a)) for n, a in extras if n not in names]
     body = "".join("step %s %s\n" % (n, _cmd(a)) for n, a in steps)
     json.dump({"steps": [n for n, _ in steps], "system": sysd["name"], "functional": fid, "xc": func["xc"],
                "dispersion": func.get("disp"), "level": lev[0], "reference": ref, "bases": st["bases"],
-               "stretches": st["stretches"]}, open(os.path.join(jdir, "job.json"), "w"), indent=1)
+               "stretches": st["stretches"], "render_engine": engine, "extras": [list(x) for x in extras]},
+              open(os.path.join(jdir, "job.json"), "w"), indent=1)
     render(cfg, jdir, "%s %s %s (both bases, 8 points)" % (sysd["name"], fid, lev[0]),
            "cdft_%s_%s_%s" % (sysd["name"], FN.slug(fid), lev[0]), body, mem_gb)
     return jdir
+
+
+def blender_extras(jdir, steps, st):
+    """Steps that a job finished before the Blender build needs for its 3D images: each SCF again from its
+    checkpoint (a few iterations) for the orbitals, the isosurfaces of the cubes already written, and the current
+    density again with its Blender still (and film). The other results of the finished steps are kept."""
+    done = {n for n, _ in steps if os.path.exists(os.path.join(jdir, ".done_" + n))}
+    out = []
+    for n, a in steps:
+        if n not in done:
+            continue
+        if n.endswith("-scf") and a and a[0] == "catrina-scf":
+            od = a[a.index("--outdir") + 1]
+            meth = a[a.index("--method") + 1]
+            lab = os.path.splitext(os.path.basename(a[1]))[0]
+            keep, i = [], 0
+            drop1 = {"--wfx", "--aim-all", "--elf-basins"}
+            drop2 = {"--charges", "--bond-analysis", "--outdir", "--orbital-images", "--orbital-plane", "--iqa",
+                     "--render", "--render-resolution", "--render-samples"}
+            while i < len(a):
+                if a[i] in drop1:
+                    i += 1
+                elif a[i] in drop2:
+                    i += 2
+                else:
+                    keep.append(a[i])
+                    i += 1
+            stretch = _stretch_of(st, lab)
+            out.append((n[:-4] + "-blender", keep + ["--guess-from", "%s/%s_%s.cchk" % (od, lab, meth),
+                                                     "--orbital-images", str(st.get("orbital_images", 5)),
+                                                     "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"]
+                        + render_args(st, stretch) + ["--outdir", od.rsplit("/", 1)[0] + "/blender"]))
+        elif n.endswith("-current"):
+            out.append((n + "-blender", list(a)))                  # the new step already has its render options
+        elif n.endswith("-cube"):
+            od = a[a.index("-o") + 1].rsplit("/", 1)[0]
+            lab = n.split("-", 1)[1].rsplit("-", 1)[0]
+            ra = render_args(st, _stretch_of(st, lab))
+            out.append((n + "-blender", ["catrina-field", "render", "--engine", "blender", od] + ra[2:]))
+    return out
 
 
 # ------------------------------------------------------------------------------------------- the reference
@@ -526,7 +614,7 @@ def harvest(root, jdir):
     dest = os.path.join(root, "results", rel)
     os.makedirs(dest, exist_ok=True)
     for dp, dn, fn in os.walk(jdir):
-        dn[:] = [x for x in dn if not x.startswith(("catrina_scratch", ".cache"))]
+        dn[:] = [x for x in dn if not x.startswith(("catrina_scratch", ".cache")) and not x.endswith("_frames")]
         for f in fn:
             p = os.path.join(dp, f)
             rp = os.path.join(dest, os.path.relpath(p, jdir).replace(os.sep, "__"))
@@ -535,11 +623,37 @@ def harvest(root, jdir):
                     shutil.copy(p, rp)
                 elif f.endswith((".log", ".err", ".out")) or f in ("history.log", "optimization.log"):
                     _copy_text(p, rp)
-                elif f.endswith((".png", ".svg")) and os.path.getsize(p) < 3 * 2 ** 20:
-                    shutil.copy(p, rp)                 # the images of planes, isosurfaces and orbitals
+                elif f.endswith((".png", ".svg")) and os.path.getsize(p) < 40 * 2 ** 20:
+                    _copy_new(p, rp)                   # the images of planes, isosurfaces and orbitals (4K Blender)
+                elif f.endswith(".mp4") and os.path.getsize(p) < 600 * 2 ** 20:
+                    _copy_new(p, rp)                   # the films of the induced current
+                elif f.endswith(WAVEFUNCTION_FILES) and os.path.getsize(p) < 2 * 2 ** 30:
+                    wd = os.path.join(dest, "wavefunctions")  # WFX/WFN, Molden, checkpoints: gzip-compressed
+                    os.makedirs(wd, exist_ok=True)
+                    _gzip_new(p, os.path.join(wd, os.path.basename(rp) + ".gz"))
             except OSError:
                 pass
     return dest
+
+
+WAVEFUNCTION_FILES = (".wfx", ".wfn", ".molden", ".cchk", ".fchk", ".molden.input")
+
+
+def _copy_new(src, dst):
+    if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src) \
+            and os.path.getsize(dst) == os.path.getsize(src):
+        return
+    shutil.copy(src, dst)
+
+
+def _gzip_new(src, dst):
+    import gzip
+    if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src):
+        return
+    tmp = dst + ".part"
+    with open(src, "rb") as f, gzip.open(tmp, "wb", compresslevel=6) as g:
+        shutil.copyfileobj(f, g, 2 ** 22)
+    os.replace(tmp, dst)
 
 
 def main(argv):

@@ -101,7 +101,8 @@ Every SCF also writes a `.cchk` restart file, and every correlated step the natu
 - ρ, ∇²ρ, ELF, LOL and NCI of every cube step;
 - a still of the induced current, with a Full-HD film of it at the reference point in the TZ basis.
 
-They are 4K at 32 samples (block `render` of `settings.json`). If Blender is missing the jobs keep matplotlib
+They are 4K at the reference point and Full HD at the stretched points, at 32 samples (block `render` of
+`settings.json`; `"resolution_stretched": "4k"` for 4K everywhere). If Blender is missing the jobs keep matplotlib
 images; `upgrade` or `renders` brings the Blender ones once it is installed. Only the render steps run again:
 each SCF from its checkpoint, the cubes already written, and the current.
 

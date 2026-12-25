@@ -55,7 +55,7 @@ DEFAULTS = {
     # 3D images: Blender with the engine of ALEBRIJE (cite it) for orbitals, isosurfaces and the current density;
     # 'matplotlib' only if Blender is missing. The film of the current goes with the points and bases listed.
     # redo_finished: an upgrade that brings Blender sends the finished jobs again for the render steps only
-    "render": {"engine": "blender", "resolution": "4k", "samples": 32, "cube_spacing": 0.15,
+    "render": {"engine": "blender", "resolution": "4k", "resolution_stretched": "fhd", "samples": 32, "cube_spacing": 0.15,
                "film_stretches": [0.0], "film_bases": ["tz"], "film_frames": 144, "film_resolution": "fhd",
                "redo_finished": True},
     # magnetic properties of the nonrelativistic SCF states: NMR shieldings, magnetizability, NICS at the bond
@@ -170,20 +170,27 @@ def _cmd(argv):
     return " ".join(a if a.startswith("$") else q(a) for a in argv)
 
 
+def _res(st):
+    """4K at the reference point, resolution_stretched (Full HD) at the stretched ones."""
+    r = st.get("render") or {}
+    if abs(float(st.get("_stretch", 0.0))) < 1e-9:
+        return str(r.get("resolution", "4k"))
+    return str(r.get("resolution_stretched", r.get("resolution", "4k")))
+
+
 def render_args(st):
     """catrina-scf options of the orbital images (Blender when the campaign renders with it)."""
     r = st.get("render") or {}
     if r.get("engine") != "blender":
         return []
-    return ["--render", "blender", "--render-resolution", str(r.get("resolution", "4k")),
-            "--render-samples", str(int(r.get("samples", 32)))]
+    return ["--render", "blender", "--render-resolution", _res(st), "--render-samples", str(int(r.get("samples", 32)))]
 
 
 def cube_formats(st):
     r = st.get("render") or {}
     if r.get("engine") == "blender":
         return ["--formats", "cube,vti,blender", "--spacing", str(r.get("cube_spacing", 0.15)),
-                "--render-resolution", str(r.get("resolution", "4k")), "--render-samples", str(int(r.get("samples", 32)))]
+                "--render-resolution", _res(st), "--render-samples", str(int(r.get("samples", 32)))]
     return ["--formats", "cube,vti,png"]
 
 
@@ -191,8 +198,7 @@ def film_args(st):
     r = st.get("render") or {}
     if r.get("engine") != "blender":
         return []
-    a = ["--render", "blender", "--render-resolution", str(r.get("resolution", "4k")),
-         "--render-samples", str(int(r.get("samples", 32)))]
+    a = ["--render", "blender", "--render-resolution", _res(st), "--render-samples", str(int(r.get("samples", 32)))]
     if st.get("_film"):
         a += ["--current-film", "--current-film-frames", str(int(r.get("film_frames", 144))),
               "--current-film-resolution", str(r.get("film_resolution", "fhd"))]
@@ -353,7 +359,7 @@ def write_level_job(root, cfg, st, sysd, label, bkey, lev, target=None):
         stretch = -1.0
     film = (any(abs(stretch - float(x)) < 1e-6 for x in r.get("film_stretches", [0.0]))
             and bkey in r.get("film_bases", ["tz"]))
-    st = dict(st, _film=film)
+    st = dict(st, _film=film, _stretch=stretch if stretch >= 0 else 0.0)
     steps = level_steps(sysd, fam, par, st["bases"][bkey], st)
     engine = r.get("engine", "matplotlib")
     old = {}
@@ -413,7 +419,7 @@ def blender_extras(jdir, steps, st):
     if any(n.startswith("cube-") for n in done):
         r = st.get("render") or {}
         out.append(("blender-cubes", ["catrina-field", "render", "--engine", "blender", "fields",
-                                      "--render-resolution", str(r.get("resolution", "4k")),
+                                      "--render-resolution", _res(st),
                                       "--render-samples", str(int(r.get("samples", 32)))]))
     return out
 

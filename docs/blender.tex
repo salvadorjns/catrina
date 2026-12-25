@@ -75,7 +75,7 @@ lobes enclose 85\,\% of $|\psi|^2$; teal is positive and wine is negative.}
 \includegraphics[width=\linewidth]{figures/blender_fields.jpg}
 \caption{Blender renders of \cli{catrina-field cube -{}-formats blender}. Top: ELF $=0.8$ and LOL $=0.6$ of
 N$_2$ (core shells, lone pairs, the bonding torus). Bottom left: $\nabla^2\rho=-0.5$ of N$_2$. Bottom right:
-the NCI surface of the water dimer (RHF/cc-pVDZ): the hydrogen bond, blue-green.}
+the NCI surface of the water dimer (RHF/cc-pVDZ): the hydrogen bond (green-blue: weak and attractive).}
 \label{fig:blender-fields}
 \end{figure}
 
@@ -164,8 +164,8 @@ is a Blender executable, version 3.3 LTS or newer, in background mode. They are 
 \begin{enumerate}
 \item \cli{CATRINA\_BLENDER}: a \cli{blender} executable, or a Python whose \cli{import bpy} works;
 \item \cli{FUKUI\_BLENDER} (the variable of ALEBRIJE);
-\item the choice saved by ALEBRIJE's window (\cli{\textasciitilde/.config/alebrije/config.json} or
-\cli{\%APPDATA\%\textbackslash ALEBRIJE\textbackslash config.json});
+\item the choice saved by ALEBRIJE's window: \cli{config.json} in \cli{\textasciitilde/.config/alebrije/}
+(Linux) or in \cli{\%APPDATA\%\textbackslash ALEBRIJE} (Windows);
 \item the render environment of CATRINA (\cli{catrina-cluster/blender/}, or \cli{blender/} next to the desktop
 installation);
 \item the Python that runs CATRINA, if it can import \cli{bpy};
@@ -205,8 +205,8 @@ The dimer campaigns on Miztli and Nibi render every 3D image with Blender (\cli{
 \item the cubes ($\rho$, $\nabla^2\rho$, ELF, LOL, NCI; grid 0.15\,bohr);
 \item the current density (4K still).
 \end{itemize}
-The resolution is 4K at the reference point. On Nibi the stretched points are rendered in Full HD
-(\cli{resolution\_stretched}). The film of the current is made at the reference point, in the TZ basis, for the
+The resolution is 4K at the reference point and Full HD at the stretched points (\cli{resolution\_stretched};
+\cli{"4k"} renders every point in 4K). The film of the current is made at the reference point, in the TZ basis, for the
 scalar levels (Miztli) or for \cli{scalar-nr} (Nibi).
 
 Blender is checked when a campaign starts and at every \cli{upgrade}. If it is missing, the jobs keep the

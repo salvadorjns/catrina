@@ -10,6 +10,7 @@
 #   ./catrina-dimers.sh redo-references [REGEX]   optimize again the systems left with the starting geometry
 #   ./catrina-dimers.sh analyze                   ANALYSIS/: curves, bond data, checks of everything in results/
 #   ./catrina-dimers.sh failures                  FAILURES.txt: reason and last output lines of every failed job
+#   ./catrina-dimers.sh images                    PNG of the planes and cubes that finished jobs wrote before
 #   ./catrina-dimers.sh results-pack              results-<date>.tar.gz: results/, ANALYSIS/, reports (to download)
 #   ./catrina-dimers.sh rebalance                 pending optimizations and high-level jobs to their queues again
 #                                                 (opt_queue / large-memory hosts of q_residual)
@@ -239,6 +240,11 @@ analyze)
     setup; . "$ST/env.sh"
     "$PY" "$LIB/controller.py" harvest-all "$ROOT"
     "$PY" "$LIB/analyze.py" "$ROOT/results" "$ROOT/ANALYSIS" ;;
+images)
+    setup; . "$ST/env.sh"
+    . "$CH/catrina-env.sh"
+    nohup "$PY" "$LIB/controller.py" images "$ROOT" > "$ST/images.log" 2>&1 &
+    echo "drawing in the background (nice 19): tail -f $ST/images.log" ;;
 failures)
     setup; . "$ST/env.sh"
     "$PY" "$LIB/controller.py" failures "$ROOT" ;;

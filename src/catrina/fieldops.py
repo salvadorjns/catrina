@@ -328,6 +328,50 @@ def _sym(z):
     return elements.ELEMENTS[int(z)]
 
 
+def _render(paths):
+    """catrina-field render FILES: the images of plane maps and cubes written before (no recomputation)."""
+    from pathlib import Path as _P
+    from pyscf.data.elements import ELEMENTS
+    from catrina import field_images as FI
+    n = 0
+    for p in paths:
+        p = _P(p)
+        try:
+            if p.name.endswith(".cplane.npz"):
+                z = np.load(p, allow_pickle=False)
+                meta = json.loads(bytes(z["meta"]).decode("utf-8"))
+                pm = {k: meta.get(k) for k in ("spec", "origin_bohr", "u", "v", "normal")}
+                pm["x_bohr"], pm["y_bohr"] = z["x_bohr"].tolist(), z["y_bohr"].tolist()
+                pm["grids"] = {k[5:]: np.asarray(z[k]) for k in z.files if k.startswith("grid_")}
+                atoms = [(s_, tuple(r)) for s_, r in meta.get("atoms", [])]
+                out = FI.plane_images(str(p)[:-len(".cplane.npz")], pm, atoms)
+            elif p.suffix.lower() in (".cube", ".cub"):
+                o, axes, V, at, _t = read_cube(p)
+                atoms = [(ELEMENTS[int(round(q[0]))], tuple(q[1:4])) for q in at]
+                # <stem>_grid_<prop>.cube (catrina-field cube): the image is <stem>_grid_<prop>_3d.png
+                stem_, _, nm = p.stem.rpartition("_grid_") if "_grid_" in p.stem else ("", "", p.stem)
+                stem_ = str(p.parent / ((stem_ + "_grid") if stem_ else ""))
+                fields = {nm: V}
+                if nm == "sl2rho":
+                    r = p.with_name(p.name.replace("_sl2rho", "_rdg"))
+                    if r.exists():
+                        fields["rdg"] = read_cube(r)[2]
+                out = FI.volume_images(stem_ if stem_ != str(p.parent / "") else str(p.parent / "cube"), o, axes,
+                                       fields, atoms)
+                out = [x for x in out if x.endswith(f"_{nm}_3d.png")]
+            else:
+                print(f"{p}: not a .cplane.npz or a cube file, skipped")
+                continue
+        except Exception as exc:
+            print(f"{p}: no image ({type(exc).__name__}: {exc})")
+            continue
+        for x in out:
+            print(f"wrote {x}")
+            n += 1
+    print(f"{n} images")
+    return 0
+
+
 def _from_wavefunction(a, WF):
     """catrina-field plane | cube | points FILE: properties of the density of a wave-function file."""
     f = WF.WaveFunctionField.from_file(a.wavefunction, density=a.density)
@@ -428,6 +472,8 @@ def main(argv=None):
     pt.add_argument("wavefunction"); pt.add_argument("--at", required=True, help="x,y,z;x,y,z (A) or a file of x y z")
     pt.add_argument("--props", default="rho,grad,lap,G,K,V,H,elf", help=hp)
     pt.add_argument("--json", default=None)
+    rd = sub.add_parser("render", help="PNG images of plane maps (*.cplane.npz) and cubes (*.cube) already written")
+    rd.add_argument("files", nargs="+")
     for q in (pl, cu, pt):
         q.add_argument("--density", default="auto",
                        help="auto: a correlated density stored in the file (Gaussian fchk 'Total CC/MP2/CI "
@@ -440,6 +486,8 @@ def main(argv=None):
         _P(a.out).parent.mkdir(parents=True, exist_ok=True)     # -o dir/stem: the folder is made
     if a.cmd in ("plane", "cube", "points"):
         return _from_wavefunction(a, WF)
+    if a.cmd == "render":
+        return _render(a.files)
     if a.cmd == "calc":
         files = dict(x.split("=", 1) for x in a.vars)
         kinds = {k: _load_any(p) for k, p in files.items()}

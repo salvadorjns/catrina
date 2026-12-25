@@ -98,7 +98,7 @@ def plane_images(stem, pm, atoms, dpi=200):
         if key == "ELF" and "rho" in pm["grids"]:
             data["grids"]["rho"] = _b64(pm["grids"]["rho"])
         fig = Figure(figsize=(5.4, 4.6))
-        title = (f"orbital {name.split(':', 1)[1].upper()}" if mo else P.PROP_TITLES.get(key, name)) \
+        title = (f"orbital {_orb(name)}" if mo else P.PROP_TITLES.get(key, name)) \
             + f" — {_plane_name(pm)}"
         fixed = None
         if key == "MO":
@@ -154,6 +154,11 @@ def _draw_signed(fig, data, Z, title, norm_cmap):
     fig.text(0.01, 0.005, "contours ±0.01, 0.02, 0.04 … a₀^-3/2; solid positive, dashed negative, thick: node",
              fontsize=6.2, color="#555555")
     fig.tight_layout(rect=(0, 0.02, 1, 1))
+
+
+def _orb(name):
+    """'mo:homo-1' or 'mo_homo-1' -> 'HOMO-1'."""
+    return str(name)[3:].upper()
 
 
 def _safe(name):
@@ -253,7 +258,7 @@ def volume_images(stem, origin, axes, fields, atoms, dpi=170, max_points=90):
             ax.set_title(ttl, fontsize=8)
         labels = ", ".join(s[4] for s in surfs) or ("no noncovalent-interaction region (RDG = 0.5 with "
                                                      "|sign(λ2)ρ| < 0.05)" if nci else "no isosurface in the box")
-        ttl = f"orbital {name.split(':', 1)[1].upper()}" if name.startswith("mo") else name
+        ttl = f"orbital {_orb(name)}" if name.startswith("mo") else name
         fig.suptitle(f"{ttl}: {labels}", fontsize=9)
         path = f"{stem}_{_safe(name)}_3d.png"
         fig.savefig(path, dpi=dpi)

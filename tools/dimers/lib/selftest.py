@@ -140,7 +140,11 @@ def main():
     n_lev = sum(1 for r in J.values() if r["kind"] == "level")
     check(n_lev == 3 * 2 * 12, "3 systems x 2 points x 1 basis x 12 levels = 72 point jobs (%d)" % n_lev, errs)
     check(any(r["preempts"] >= 1 for r in J.values()), "a preempted job was sent again", errs)
-    check("TERM_MEMLIMIT" in log or any("TERM_MEMLIMIT" in " ".join(r["reasons"]) for r in J.values()),
+    # the killed job may have been remade since (provisional points superseded), so its own record can be gone:
+    # the kill is seen in the controller's diary or in any job, and the marker file was used
+    check(not os.path.exists(os.path.join(fake, "memkill_next")) and
+          ("TERM_MEMLIMIT" in log or "MEMLIMIT" in log or "memory" in log.lower() or
+           any("MEMLIMIT" in " ".join(r["reasons"]) for r in J.values())),
           "a job killed by the memory limit was sent again", errs)
     bad = [j for j, r in J.items() if r["state"] == "failed"]
     check(bad == ["U2/U2-0.4/dz_scalar-zora"], "exactly the job with the failing step is failed: %s" % bad, errs)

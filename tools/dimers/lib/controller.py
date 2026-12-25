@@ -889,6 +889,33 @@ def main(argv):
     if argv[1] == "failures":
         Ctl(argv[2]).failures()
         return 0
+    if argv[1] == "images":
+        # the images of the planes and cubes that finished jobs wrote before the build that draws them
+        c = Ctl(argv[2])
+        n = 0
+        for jid, rec in sorted(c.db["jobs"].items()):
+            d = c.jdir(jid)
+            if rec["state"] not in ("done", "failed") or not os.path.isdir(os.path.join(d, "fields")):
+                continue
+            todo = []
+            for f in sorted(os.listdir(os.path.join(d, "fields"))):
+                p = os.path.join(d, "fields", f)
+                stem = p[:-len(".cplane.npz")] if f.endswith(".cplane.npz") else p[:-len(".cube")]
+                if f.endswith(".cplane.npz") and not any(x.startswith(os.path.basename(stem) + "_") and x.endswith(".png")
+                                                         for x in os.listdir(os.path.dirname(p))):
+                    todo.append(p)
+                elif f.endswith(".cube") and "_grid_" in f and not os.path.exists(stem + "_3d.png") \
+                        and not f.endswith("_rdg.cube"):
+                    todo.append(p)
+            if todo:
+                exe = shutil.which("catrina-field")
+                cmd = [exe, "render"] if exe else [sys.executable, "-m", "catrina.programs", "catrina-field", "render"]
+                subprocess.call(["nice", "-n", "19"] + cmd + todo, stdout=subprocess.DEVNULL)
+                CP.harvest(c.root, d)
+                n += 1
+                print("%s: %d files drawn" % (jid, len(todo)))
+        print("images made in %d job folders" % n)
+        return 0
     if argv[1] == "harvest-all":
         c = Ctl(argv[2])
         n = 0

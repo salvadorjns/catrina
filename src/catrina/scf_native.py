@@ -902,8 +902,18 @@ class NativeSCF:
             # the energy and the density are fixed. Accept that point, and say so, instead of iterating to max_iter.
             if it >= 12 and gnorm >= self.conv_grad and dP is not None and dP < 1e-7:
                 last = history[-6:]
+                # stagnation of the gradient: either it stays within a factor 3 over the last 6 iterations, or it
+                # oscillates (DIIS noise of a nearly dependent basis, e.g. 3e-7 .. 5e-6 for Sb primitives) and the
+                # best of the last 8 iterations is no better than half the best before them, while energy and
+                # density have been fixed for 4 iterations (before: 80 more iterations were spent at the floor)
+                g_all = [x["max_gradient"] for x in history]
+                steady = max(x["max_gradient"] for x in last) < 3.0 * min(x["max_gradient"] for x in last)
+                stalled = (len(g_all) > 16 and min(g_all[-8:]) > 0.5 * min(g_all[:-8])
+                           and all(x.get("rms_density_change") is not None and x["rms_density_change"] < 1e-7
+                                   for x in history[-4:])
+                           and all(x["dE"] is not None and abs(x["dE"]) < self.conv for x in history[-4:]))
                 if (all(x["dE"] is not None and abs(x["dE"]) < self.conv for x in last[-3:])
-                        and max(x["max_gradient"] for x in last) < 3.0 * min(x["max_gradient"] for x in last)
+                        and (steady or stalled)
                         and min(x["max_gradient"] for x in last) < 1e-3):
                     conv = True
                     self.convergence_note = (

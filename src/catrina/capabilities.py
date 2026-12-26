@@ -77,6 +77,30 @@ CAPABILITIES = {
 }
 
 
+# picture change of property operators per Hamiltonian family (audit 4.6): transformed / exact (finite field or
+# four-component) / not transformed / not applicable. Read with the table above: an operator not transformed in a
+# 2c picture carries a picture-change error of the order of the relativistic effect on that property.
+OPERATORS = {
+    "density and every real-space field (QTAIM, ELF, NCI, charges)": {
+        "x2c/sfx2c": "transformed (4c density rebuilt with the decoupling X, R)",
+        "dkh": "transformed with the exact one-electron (sfX2C) decoupling of the same potential",
+        "zora": "orbital-wise reconstruction (not a linear map)", "4c": "exact", "nr": "n/a"},
+    "dipole moment and transition dipoles (UV-Vis oscillator strengths)": {
+        "x2c/sfx2c": "transformed (r_LL + X^+ r_SS X)", "dkh": "transformed (exact one-electron decoupling)",
+        "zora": "not transformed", "4c": "exact", "nr": "n/a"},
+    "finite-field dipole and polarizability": {
+        "x2c/sfx2c": "exact (field before decoupling)", "dkh": "exact (field before decoupling)",
+        "zora": "exact (field before decoupling)", "4c": "exact", "nr": "n/a"},
+    "electric field gradient": {
+        "x2c/sfx2c": "transformed (through the 4c density)", "dkh": "transformed (through the 4c density)",
+        "zora": "orbital-wise reconstruction", "4c": "exact", "nr": "n/a"},
+    "magnetic operators (current density, NMR, magnetizability)": {
+        "x2c/sfx2c": "not transformed (scalar-relativistic current only; no spin-orbit)",
+        "dkh": "not transformed (scalar-relativistic current only)", "zora": "not implemented",
+        "4c": "g-tensor and hyperfine only (4c operators)", "nr": "n/a"},
+}
+
+
 def _dc(method, hamiltonian):
     return "dc" if method in FOUR_C_METHODS else hamiltonian
 
@@ -108,9 +132,20 @@ def markdown():
     return "\n".join(rows) + "\n"
 
 
+def operators_markdown():
+    fam = ("nr", "x2c/sfx2c", "dkh", "zora", "4c")
+    rows = ["| Operator | " + " | ".join(fam) + " |", "|---" * (len(fam) + 1) + "|"]
+    for op, d in OPERATORS.items():
+        rows.append(f"| {op} | " + " | ".join(d.get(f, "") for f in fam) + " |")
+    return "\n".join(rows) + "\n"
+
+
 def latex():
-    esc = lambda s: str(s).replace("_", r"\_").replace("%", r"\%").replace("&", r"\&")   # noqa: E731
-    out = [r"\begin{longtable}{p{2.6cm}p{2.6cm}p{3.0cm}p{1.4cm}p{1.0cm}p{4.4cm}}", r"\toprule",
+    esc = lambda s: (str(s).replace("_", r"\_").replace("%", r"\%").replace("&", r"\&")   # noqa: E731
+                     .replace("--", "-{}-"))
+    R = r">{\raggedright\arraybackslash}"
+    out = [r"\begin{longtable}{" + "".join(R + f"p{{{w}cm}}" for w in (2.9, 2.4, 2.9, 1.5, 0.7, 4.4)) + "}",
+           r"\toprule",
            r"Option & Methods & Hamiltonians & Status & Ev. & When refused \\", r"\midrule", r"\endhead"]
     for c in CAPABILITIES.values():
         out.append(rf"\texttt{{{esc(c['option'])}}} & {esc(', '.join(c['methods']))} & "
@@ -119,12 +154,35 @@ def latex():
     return "\n".join(out) + "\n"
 
 
+def operators_latex():
+    esc = lambda s: str(s).replace("_", r"\_").replace("^+", r"$^+$")   # noqa: E731
+    fam = ("x2c/sfx2c", "dkh", "zora", "4c")
+    R = r">{\raggedright\arraybackslash}"
+    out = [r"\begin{longtable}{" + "".join(R + f"p{{{w}cm}}" for w in (3.4, 3.4, 3.2, 2.4, 2.4)) + "}",
+           r"\toprule",
+           r"Operator & X2C, sfX2C & DKH1--5 & ZORA & 4c \\", r"\midrule", r"\endhead"]
+    for op, d in OPERATORS.items():
+        out.append(esc(op) + " & " + " & ".join(esc(d.get(f, "")) for f in fam) + r" \\")
+    out += [r"\bottomrule", r"\end{longtable}"]
+    return "\n".join(out) + "\n"
+
+
+def write_docs(folder):
+    """docs/generated/capabilities.tex and capabilities_operators.tex (tools/sync_docs.py and the tests call it)."""
+    from pathlib import Path
+    f = Path(folder)
+    f.mkdir(parents=True, exist_ok=True)
+    (f / "capabilities.tex").write_text(latex())
+    (f / "capabilities_operators.tex").write_text(operators_latex())
+    return f
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="catrina-capabilities", description=__doc__.split("\n\n")[0])
     ap.add_argument("--markdown", action="store_true")
     ap.add_argument("--latex", action="store_true")
     a = ap.parse_args(argv)
-    sys.stdout.write(latex() if a.latex else markdown())
+    sys.stdout.write(latex() if a.latex else markdown() + "\n" + operators_markdown())
     return 0
 
 

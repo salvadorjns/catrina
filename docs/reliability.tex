@@ -1,0 +1,120 @@
+% Reliability of results: convergence contracts, integrity checks and the scope of each route.
+% Written after the forensic audit of December 2026; the tables are generated from src/catrina/capabilities.py.
+\chapter{Reliability of results: what is checked, what is not}\label{ch:reliability}
+
+A number printed by CATRINA is only as good as the equations that were solved to get it. This chapter says, for
+each route, what ``converged'' means, which checks run on the result, what is \emph{not} checked, and where a
+property stops being the physics its name suggests. It was written after an external forensic audit of the code
+(December 2026); every finding of that audit that was confirmed is corrected in this release, and the
+corrections are covered by \cli{tests/unit/test\_audit\_fixes.py}.
+
+\section{No unconverged result is returned as a normal one}
+Every iterative solver that feeds a property either reaches its criterion or stops the run with a message:
+\begin{description}
+\item[Magnetic CPHF] (NMR, NICS, magnetizability, current density). Preconditioned conjugate gradients on the
+  symmetric magnetic Hessian. Converged means a relative residual $\|r\|/\|b\| < 10^{-9}$ or an absolute residual
+  $\|r\| < 10^{-12}$ (the second covers a right-hand side that is zero by symmetry, e.g.\ the field along the
+  axis of a linear molecule). Non-positive curvature, non-finite numbers or an orbital-energy difference
+  $\varepsilon_a-\varepsilon_i\le 0$ stop the solve. The JSON carries a \cli{cphf} block: number of solves,
+  worst residual, iterations, tolerance.
+\item[Coupled cluster] The dense and the factorized spinor CCSD raise when \cli{max\_iter} is reached. The
+  residual criterion actually used, $\max(100\,\epsilon,10^{-8})$ for the dense code and $\sqrt{\epsilon}$ for the
+  factorized one, is written next to the energy criterion $\epsilon$; the log prints both.
+\item[CI] GAS-CI and heat-bath selected CI raise when their Davidson solver does not converge.
+\item[Response] the matrix-free TDA/RPA solver writes \cli{converged} per run and warns in the log.
+\item[Localization, critical points] IBO and the bond-critical-point search write whether their gradient
+  criterion was reached; a $(3,-1)$ signature at a point that is not stationary is not reported as a BCP.
+\end{description}
+\cli{CATRINA\_ALLOW\_UNCONVERGED=1} keeps an unconverged CPHF or CI result for diagnosis; it is then flagged
+\cli{converged: false} in the JSON, never silently.
+
+\section{What ``converged'' means for an SCF}
+The JSON of every \cli{catrina-scf} run has a \cli{convergence} block with the requested criteria (energy change
+and maximum orbital gradient), the values reached at the last iteration and one of four states:
+\begin{description}
+\item[\cli{converged\_strict}] both criteria met.
+\item[\cli{numerical\_floor\_accepted}] energy and density fixed ($|\Delta E|$ below its criterion, rms density
+  change below $10^{-7}$) while the gradient stays at the floor set by a nearly linearly dependent basis
+  (decontracted heavy-atom sets).
+\item[\cli{stalled\_accepted}] four-component SCF: energy converged for ten iterations and the gradient stalled
+  below 100 times its criterion (open-shell Kramers-unrestricted states). \cli{CATRINA\_SCF\_STRICT=1} iterates to
+  \cli{max\_iter} instead.
+\item[\cli{not\_converged}] nothing downstream should be used.
+\end{description}
+The two accepted states are not failures, but properties that depend on the orbital response (NMR, currents,
+polarizabilities) are more sensitive to them than the energy: read them with that in mind.
+
+\section{Basic density checks}
+\cli{ElectronicState.certify} (stored as \cli{basic\_density\_checks} in the provenance of every state, and under
+its old name \cli{certificate}) checks that the density matrix in the common four-component layout is finite,
+integrates to the number of electrons, is Hermitian, has natural occupations in $[0,1]$, and records the SCF
+state. It lists what it does not check: stationarity, RDM sum rules, the positive-energy projection, integral
+accuracy and response equations. It is a set of necessary conditions, not a certificate of the calculation.
+
+\section{Which property runs on which state}
+The table is generated from \cli{src/catrina/capabilities.py}. \cli{catrina-scf} refuses an option outside it
+with the reason in the last column, the examples gallery is checked against it by the test suite, and
+\cli{catrina-capabilities} prints it. Evidence: E1 runs; E2 internal consistency (sum rules, limits, invariances,
+two internal routes agree); E3 agreement with an independent program or published reference.
+
+{\small\input{generated/capabilities}}
+
+\subsection*{Picture change of property operators}
+A two-component calculation gives orbitals in a transformed picture; an operator that is not transformed the same
+way carries a picture-change error of the order of the relativistic effect on that property.
+
+{\small\input{generated/capabilities_operators}}
+
+\section{Scope of the induced current density}
+The current density of CATRINA is the first-order current induced by a static, uniform magnetic field
+($\omega=0$; not a frequency-dependent $\mathbf J(\mathbf r,\omega)$), from GIAO/London orbitals and the CPHF
+response. Two routes exist: nonrelativistic (rhf, rks, uhf, uks) and scalar-relativistic (sfX2C-1e, DKH1--5),
+where the orbitals and the London derivative of the one-electron operator are scalar-relativistic but the
+paramagnetic and diamagnetic current operators keep their nonrelativistic form: no picture change of the magnetic
+operators, no spin-orbit coupling. The fully relativistic current (London spinors, magnetic balance, spin-orbit,
+four components) is not implemented; the JSON says which model was used in \cli{current\_density.model} and
+\cli{scope}.
+
+The documented gauge residuals of the resolution of the identity (0.18\,\% for HBr, 0.26\,\% for AuH) are the size
+of the numerical error of the scalar-relativistic current: a relativistic change smaller than, or comparable to,
+that residual (light atoms) is not a relativistic effect. Converge basis, grid and CPHF before reading one.
+
+The tropicity attached to each drawn streamline is \cli{linewise\_tropicity\_estimate}: the sign of
+$\tfrac12\langle(\mathbf r-\mathbf c)\times\mathbf j\rangle\cdot\mathbf B$ along the sampled line ($\mathbf c$ the
+centroid of a closed line or the nearest nucleus of an open one). It describes the lines drawn, which depend on the
+seeds, the floor, the step and the maximum length (all written in the JSON); it is not an integrated ring-current
+strength. For a number, use the flux through a plane (\cli{flux\_through\_plane\_nA\_T}) or \cli{-{}-ring-current}.
+The film of the current (\cli{-{}-current-film}) moves beads along fixed streamlines and turns the camera: it is a
+picture of the static current, not a time evolution.
+
+\section{Figures and their numbers}
+\begin{itemize}
+\item Spectra (\cli{catrina-plot -{}-kind ir|raman|uvvis}): \cli{-{}-normalization peak} (default; the curve is scaled to the
+  tallest stick, a picture whose area means nothing), \cli{area} (each line a profile whose area is its
+  intensity: integrable and comparable between spectra) or \cli{none}. The choice is written in the provenance of
+  the figure. A FWHM of zero or less is refused; the default width is used only when none is given.
+\item Isosurfaces: grids are mapped with the full affine transform $\mathbf r=\mathbf o+\mathbf i\,A$ (rows of
+  $A$ the grid steps), so rotated and skewed cube files are drawn where they are. ``No isosurface in the box''
+  means that the level does not cross the field in the box: the legend gives the field range so that it is not
+  read as the absence of a physical feature. A failure of the surface extraction is reported as such.
+\item Blender films resume after a time limit only with frames that are whole PNG files of the same scene (a hash
+  of the scene and its arrays is kept next to the frames); each frame is written to a temporary file and renamed.
+  The render report says whether the \cli{.blend} scene file was written.
+\end{itemize}
+
+\section{Files that are written}
+States (\cli{ElectronicState.save}), render reports and the JSON files of the cluster campaigns are written to a
+temporary file and renamed, so a run killed by its time limit never leaves a cut file. The out-of-core integral
+store checks the SHA-256 of every vector chunk, AO and MO, when it reads it, and its fingerprint includes the
+geometry, charges, basis, Cartesian or spherical functions, nuclear model, ECPs, number of AOs and the PySCF
+version.
+
+\section{What remains research}
+These are not switches to add but projects with their own theory and validation: the fully relativistic magnetic
+response (picture change of the magnetic operators, London spinors with magnetic balance, spin-orbit, four
+components); relativistic IQA; a frequency-dependent current density; four-component response; external (E3)
+validation of the 4c QTAIM partition against an independent program and of the definition of a relativistic atom;
+bases for $Z>118$ optimized rather than generated (the \cli{catrina-sh} sets are extrapolated from Og and flagged
+\cli{origin: generated, published: false}); and DKH beyond fifth order (refused unless
+\cli{CATRINA\_DKH\_EXPERIMENTAL=1}). ZORA runs record their model potential and quadrature in the JSON
+(\cli{zora}); converge the grid before reading differences below $10^{-5}$\,E$_h$.

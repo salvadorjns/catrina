@@ -1,12 +1,12 @@
 {
- "tests": 586,
+ "tests": 615,
  "slow": 26,
- "fast": 560,
- "test_files": 67,
+ "fast": 589,
+ "test_files": 68,
  "selftest_pass": 59,
  "selftest_total": 59,
  "pytest_passed": 527,
  "pytest_skipped": 2,
- "pages": 453,
+ "pages": 459,
  "engine_options": 1188
 }

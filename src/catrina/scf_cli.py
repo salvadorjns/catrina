@@ -1714,6 +1714,9 @@ def _run(args, p, ctx):
         out = {**r.summary(), "orbital_energies": np.asarray(r.mo_energy).tolist(), "history": r.history}
         if getattr(r, "convergence_note", ""):
             out["convergence_note"] = r.convergence_note
+        if args.hamiltonian in ("zora", "zora-so"):
+            from catrina import zora_pauli
+            out["zora"] = zora_pauli.settings()
         note = getattr(r, "convergence_note", "") or ""
         out["convergence"] = convergence_record(out, getattr(s, "conv", args.conv), getattr(s, "conv_grad", None),
                                                 "numerical_floor_accepted" if "numerical floor" in note else None)

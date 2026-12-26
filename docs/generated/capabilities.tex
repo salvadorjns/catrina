@@ -1,0 +1,17 @@
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{4.4cm}}
+\toprule
+Option & Methods & Hamiltonians & Status & Ev. & When refused \\
+\midrule
+\endhead
+\texttt{-{}-iqa} & rhf, uhf, rks, uks & nr & partial & E2 & relativistic IQA is not implemented (ZORA self energies are gauge dependent; a 2c/4c formulation is a research problem) \\
+\texttt{-{}-nmr} & rhf, rks & nr & available & E3 & GIAO response of nonrelativistic closed-shell rhf/rks states; relativistic NMR is not implemented \\
+\texttt{-{}-nics} & rhf, rks & nr & available & E2 & GIAO response of nonrelativistic closed-shell rhf/rks states \\
+\texttt{-{}-nics-plane} & rhf, rks & nr & available & E2 & GIAO response of nonrelativistic closed-shell rhf/rks states \\
+\texttt{-{}-magnetizability} & rhf, rks & nr & available & E3 & PySCF's GIAO magnetizability of nonrelativistic rhf/rks states \\
+\texttt{-{}-ssc} & rhf, uhf & nr & available & E3 & relativistic spin-spin couplings are not implemented \\
+\texttt{-{}-gtensor} & dhf, dks & dc & available & E2 & four-component dhf/dks Kramers doublets (spin-orbit coupling to all orders) \\
+\texttt{-{}-hyperfine} & dhf, dks, uhf, uks & dc, nr & available & E2 & four-component dhf/dks or nonrelativistic uhf/uks states \\
+\texttt{-{}-current-density} & rhf, uhf, rks, uks & nr, sfx2c1e, dkh1, dkh2, dkh3, dkh4, dkh5 & available & E2 & the fully relativistic current (spin-orbit, London spinors, magnetic balance) is not implemented \\
+\texttt{-{}-fde} & rhf, uhf, rks, uks & nr, sfx2c1e, dkh1, dkh2, dkh3, dkh4, dkh5, zora, x2c1e, x2c1e-snso, zora-so & available & E2 & rhf/uhf/rks/uks subsystems \\
+\bottomrule
+\end{longtable}

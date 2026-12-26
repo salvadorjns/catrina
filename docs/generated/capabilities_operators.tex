@@ -1,0 +1,12 @@
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}}
+\toprule
+Operator & X2C, sfX2C & DKH1--5 & ZORA & 4c \\
+\midrule
+\endhead
+density and every real-space field (QTAIM, ELF, NCI, charges) & transformed (4c density rebuilt with the decoupling X, R) & transformed with the exact one-electron (sfX2C) decoupling of the same potential & orbital-wise reconstruction (not a linear map) & exact \\
+dipole moment and transition dipoles (UV-Vis oscillator strengths) & transformed (r\_LL + X$^+$ r\_SS X) & transformed (exact one-electron decoupling) & not transformed & exact \\
+finite-field dipole and polarizability & exact (field before decoupling) & exact (field before decoupling) & exact (field before decoupling) & exact \\
+electric field gradient & transformed (through the 4c density) & transformed (through the 4c density) & orbital-wise reconstruction & exact \\
+magnetic operators (current density, NMR, magnetizability) & not transformed (scalar-relativistic current only; no spin-orbit) & not transformed (scalar-relativistic current only) & not implemented & g-tensor and hyperfine only (4c operators) \\
+\bottomrule
+\end{longtable}

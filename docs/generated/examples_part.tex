@@ -2223,7 +2223,7 @@ E = -108.867749806889 Eh  converged=True  -> n2_rhf_scf.json
 \section{Every AIMAll property of N2 (and IQA)}\label{ex:aim-n2}
 \noindent\textbf{Example} \cli{aim-n2} \quad\textbf{Recorded run} 90\,s on 2 CPU cores
 
-\paragraph{What it computes.} The complete property set of AIMAll's .sum file for a homonuclear dimer, with AIMAll's names and definitions: at every critical point V, G, K, L, Vnuc, Ven, Vrep, the Laplacians of V, Ven, Vrep, G and K, the stress tensor eigensystem, the Ehrenfest force density and the electrostatic potentials; per atom the charges, L, K, K\_Scaled, intra-atomic and bond dipoles, quadrupoles, radial and distortion moments, Feynman forces, basin- and surface-integrated Ehrenfest forces and virials; the interatomic-surface integrals and areas, the 0.0004/0.001/0.002 isodensity surfaces with every ESP statistic, volumes and populations; and with -{}-iqa the IQA energy tables. Works for every Hamiltonian (X2C, DKH, Dirac) through the 4c spinors.
+\paragraph{What it computes.} The complete property set of AIMAll's .sum file for a homonuclear dimer, with AIMAll's names and definitions: at every critical point V, G, K, L, Vnuc, Ven, Vrep, the Laplacians of V, Ven, Vrep, G and K, the stress tensor eigensystem, the Ehrenfest force density and the electrostatic potentials; per atom the charges, L, K, K\_Scaled, intra-atomic and bond dipoles, quadrupoles, radial and distortion moments, Feynman forces, basin- and surface-integrated Ehrenfest forces and virials; the interatomic-surface integrals and areas, the 0.0004/0.001/0.002 isodensity surfaces with every ESP statistic, volumes and populations; and with -{}-iqa the IQA energy tables. The QTAIM property set works for every Hamiltonian (X2C, DKH, Dirac: it is computed from the 4c spinors); IQA is nonrelativistic only (rhf/uhf/rks/uks with -{}-hamiltonian nr) and refuses any other Hamiltonian.
 
 \par\medskip\noindent\textbf{Command.}\par\nopagebreak
 \begin{lstlisting}[columns=flexible,keepspaces=true,basicstyle=\ttfamily\scriptsize]
@@ -3445,7 +3445,8 @@ Generated from the programs. The last column names the worked examples that use 
 usage: catrina-plot [-h] --kind {uvvis,ir,raman,convergence,md} [--panels |
                     --overlay] [--labels LABELS] [--no-metadata]
                     [--style {journal-1col,journal-2col,presentation}]
-                    [--fwhm FWHM] [--shape {gaussian,lorentzian}] [--out OUT]
+                    [--fwhm FWHM] [--shape {gaussian,lorentzian}]
+                    [--normalization {peak,area,none}] [--out OUT]
                     results [results ...]
 
 catrina-plot: publication figures from a catrina-scf JSON file.
@@ -3465,6 +3466,11 @@ options:
   --style {journal-1col,journal-2col,presentation}
   --fwhm FWHM
   --shape {gaussian,lorentzian}
+  --normalization {peak,area,none}
+                        peak: curve maximum = largest stick (picture); area:
+                        each line's area = its intensity (integrable,
+                        comparable between spectra); none: sum of unit-peak
+                        profiles
   --out OUT             output file (.png, .svg or .pdf)
 \end{lstlisting}
 

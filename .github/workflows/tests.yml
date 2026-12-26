@@ -1,0 +1,33 @@
+# Unit tests of CATRINA (audit 10.3). Runs on pull requests and on demand (Actions > tests > Run workflow);
+# not on every push, so routine commits do not use runner minutes. The slow tests and the cluster campaigns stay
+# local (tests/unit --run-slow, tools/*/lib/selftest.py).
+name: tests
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install (tested versions)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c constraints/tested-versions.txt -e . pytest
+      - name: Unit tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+          OMP_NUM_THREADS: "2"
+        run: python -m pytest -q tests/unit
+      - name: Campaign self-tests
+        run: |
+          python tools/dimers/lib/selftest.py
+          python tools/dft_dimers/lib/selftest.py
+      - name: Capability table is current
+        run: |
+          python -c "from catrina import capabilities as c; c.write_docs('docs/generated')"
+          git diff --exit-code docs/generated/capabilities.tex docs/generated/capabilities_operators.tex

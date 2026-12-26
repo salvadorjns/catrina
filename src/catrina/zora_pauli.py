@@ -120,6 +120,17 @@ def zora_w4(mol, potential="model", level=6, block=20000):
     return W
 
 
+def settings(potential="model", level=6, n_ang=302):
+    """The numerical choices of the ZORA operator, for the JSON of a run (audit 4.3)."""
+    return {"potential": ("model: nuclear attraction + Coulomb potential of spherically averaged free-atom "
+                          "densities (van Wullen), fixed during the SCF" if potential == "model" else
+                          "bare nuclear attraction"),
+            "quadrature": f"Becke partition, {60 + 25 * level} radial (log grid) x {n_ang} Lebedev points per atom",
+            "radial_points": 60 + 25 * level, "angular_points": n_ang, "level": level,
+            "note": "energies and near-nucleus properties depend on this grid and on the model potential; check "
+                    "with a finer grid before reading differences below ~1e-5 Eh as relativistic effects"}
+
+
 def zora_hcore(mol, spin_orbit=True, potential="model", level=6, nuclear_model=None):
     """ZORA core Hamiltonian: spin-orbital (2n, complex) with spin-orbit, or scalar (n, real) spin-free.
     V in the Hamiltonian is the nuclear attraction of the molecule (or of an explicit NuclearModel)."""

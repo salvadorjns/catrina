@@ -39,6 +39,14 @@ import systems as SY  # noqa: E402
 ACTIVE = ("PEND", "RUN", "PSUSP", "USUSP", "SSUSP", "WAIT", "PROV")
 
 
+def _dump(obj, path, indent=1):
+    """json.dump to a temporary file and os.replace: a job killed by its time limit never leaves a cut JSON
+    (the energies of a scan, the job list) behind."""
+    tmp = "%s.tmp%d" % (path, os.getpid())
+    with open(tmp, "w") as fh:
+        json.dump(obj, fh, indent=indent)
+    os.replace(tmp, path)
+
 
 def build_mismatch(root):
     """The installed CATRINA build when it is not the one this campaign was made for (BUILD), else None. The
@@ -74,9 +82,7 @@ class Ctl:
             fh.write("%s %s\n" % (time.strftime("%F %T"), s))
 
     def save(self):
-        tmp = self.db_p + ".tmp"
-        json.dump(self.db, open(tmp, "w"), indent=1)
-        os.replace(tmp, self.db_p)
+        _dump(self.db, self.db_p)
 
     def jdir(self, jid):
         return os.path.join(self.root, jid)

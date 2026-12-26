@@ -39,6 +39,15 @@ GONE_OK = ("COMPLETED",)
 MEM_STATES = ("OUT_OF_MEMORY",)
 
 
+def _dump(obj, path, indent=1):
+    """json.dump to a temporary file and os.replace: a job killed by its time limit never leaves a cut JSON
+    (the energies of a scan, the job list) behind."""
+    tmp = "%s.tmp%d" % (path, os.getpid())
+    with open(tmp, "w") as fh:
+        json.dump(obj, fh, indent=indent)
+    os.replace(tmp, path)
+
+
 def sh(cmd, timeout=300, cwd=None):
     try:
         p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True,
@@ -83,9 +92,7 @@ class Ctl:
             fh.write("%s %s\n" % (time.strftime("%F %T"), s))
 
     def save(self):
-        tmp = self.db_p + ".tmp"
-        json.dump(self.db, open(tmp, "w"))
-        os.replace(tmp, self.db_p)
+        _dump(self.db, self.db_p, indent=None)
 
     # ------------------------------------------------------------------ the list of jobs
     def systems(self):
@@ -162,7 +169,7 @@ class Ctl:
                 ref = {"system": s["name"], "q": sysd["q0"], "level": "none: the reference job failed", "basis": None,
                        "fallback": True, "source": "nibi", "note": "reference = starting value from %s" % sysd["source"]}
                 os.makedirs(os.path.dirname(p), exist_ok=True)
-                json.dump(ref, open(p, "w"), indent=1)
+                _dump(ref, p)
 
     def settle(self, name, ref):
         """The 4c CCSD(T) reference of a system whose DFT jobs used a provisional geometry has arrived."""

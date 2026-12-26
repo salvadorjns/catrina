@@ -519,6 +519,12 @@ class GASCI:
         self.e = np.asarray(e) + self.ecore
         self.ci = X
         self.converged = bool(conv)
+        if not conv:
+            import os
+            msg = (f"GAS-CI Davidson did not converge ({nroots} root(s), tol {tol:.0e}, {max_iter} iterations)")
+            if os.environ.get("CATRINA_ALLOW_UNCONVERGED") != "1":
+                raise RuntimeError(msg + "; CATRINA_ALLOW_UNCONVERGED=1 keeps the vectors, flagged")
+            self.log(msg + " (kept: CATRINA_ALLOW_UNCONVERGED=1)")
         return self.e, X
 
     def make_rdm12(self, k=0):

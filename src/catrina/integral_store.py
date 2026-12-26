@@ -22,10 +22,20 @@ SCHEMA = "catrina-integral-store-v1"
 
 
 def _fingerprint(mol):
+    """Geometry, nuclear charges, basis, and what else changes the integrals or their order: Cartesian or
+    spherical functions, the nuclear model (point / Gaussian / finite nuclei and their exponents), ECPs, the
+    number of AOs and the PySCF/libcint version that computed them."""
+    import pyscf
     h = hashlib.sha256()
     h.update(np.ascontiguousarray(mol.atom_coords()).tobytes())
     h.update(np.ascontiguousarray(mol.atom_charges()).tobytes())
     h.update(repr(sorted((k, repr(v)) for k, v in mol._basis.items())).encode())
+    h.update(repr((bool(mol.cart), repr(getattr(mol, "nucmod", None)), repr(sorted((mol._ecp or {}).items())),
+                   int(mol.nao_nr()), pyscf.__version__)).encode())
+    try:
+        h.update(np.ascontiguousarray(mol._env[mol._atm[:, 3] if mol._atm.shape[1] > 3 else []]).tobytes())
+    except Exception:                         # noqa: BLE001 - the nuclear-model slots of _env are optional
+        pass
     return h.hexdigest()
 
 
@@ -75,7 +85,10 @@ class IntegralStore:
 
     def chunks(self, verify=True):
         sums = json.loads(self.h.attrs["checksums"])
-        for k, name in enumerate(sorted(self.h["vectors"])):
+        names = sorted(self.h["vectors"])
+        if len(names) != len(sums):
+            raise IOError(f"{self.path}: {len(names)} vector chunks stored, {len(sums)} checksums (incomplete file)")
+        for k, name in enumerate(names):
             blk = np.asarray(self.h["vectors"][name])
             if verify and hashlib.sha256(np.ascontiguousarray(blk).tobytes()).hexdigest() != sums[k]:
                 raise IOError(f"{self.path}: checksum mismatch in vector chunk {name}")
@@ -133,6 +146,19 @@ class IntegralStore:
         """(ij|kl) = sum_P B1^P_ij B2^P_kl from two stored MO vector sets (only the requested block)."""
         g = self.h["mo"]
         out = 0
-        for a, b in zip(sorted(g[name1]), sorted(g[name2])):
-            out = out + np.einsum("Pij,Pkl->ijkl", np.asarray(g[name1][a]), np.asarray(g[name2][b]), optimize=True)
+        for a, b in zip(self._mo_blocks(name1), self._mo_blocks(name2)):
+            out = out + np.einsum("Pij,Pkl->ijkl", a, b, optimize=True)
         return out
+
+    def _mo_blocks(self, name, verify=True):
+        """The stored MO vector chunks, each checked against the checksum written with it."""
+        g = self.h["mo"][name]
+        sums = json.loads(g.attrs["checksums"])
+        names = sorted(g)
+        if len(names) != len(sums):
+            raise IOError(f"{self.path}: mo/{name} has {len(names)} chunks and {len(sums)} checksums")
+        for k, nm in enumerate(names):
+            blk = np.asarray(g[nm])
+            if verify and hashlib.sha256(np.ascontiguousarray(blk).tobytes()).hexdigest() != sums[k]:
+                raise IOError(f"{self.path}: checksum mismatch in mo/{name}/{nm}")
+            yield blk

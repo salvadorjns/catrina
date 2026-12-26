@@ -210,5 +210,6 @@ def ibo(mol, C_occ, p=4, minao="minao", gtol=1e-9, max_iter=500):
             break
     C = np.asarray(C_occ) @ (U if complex_ else np.real(U))
     pops = np.array([[np.real((U.conj().T @ Q @ U)[i, i]) for Q in Q0] for i in range(nocc)])
-    return C, {"functional": float(L), "iterations": it + 1, "max_gradient": float(np.max(np.abs(pack(G)))),
-               "atomic_populations": pops}
+    gmax = float(np.max(np.abs(pack(G))))
+    return C, {"functional": float(L), "iterations": it + 1, "max_gradient": gmax, "gradient_tolerance": gtol,
+               "converged": bool(gmax < gtol), "atomic_populations": pops}

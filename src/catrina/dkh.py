@@ -27,6 +27,8 @@ or of an explicit catrina.nuclear_qed.NuclearModel.
 """
 from __future__ import annotations
 
+import os
+
 import numpy as np
 
 
@@ -149,6 +151,12 @@ def dkh_arbitrary(mol, order: int, nuclear_model=None, return_parts=False):
     n = int(order)
     if n < 1:
         raise ValueError("DKH order must be >= 1")
+    if n > 5 and os.environ.get("CATRINA_DKH_EXPERIMENTAL", "0") != "1":
+        # above fifth order the even terms depend on the parametrization of U (Reiher & Wolf 2004) and CATRINA
+        # has validated only orders 1-5 against SFX2C; higher orders run only when asked for explicitly
+        raise ValueError(f"DKH{n}: only orders 1-5 are validated (above 5 the result depends on the "
+                         f"parametrization of the unitary transformations); set CATRINA_DKH_EXPERIMENTAL=1 to run it "
+                         f"anyway, or use --hamiltonian x2c (the exact decoupling DKHn tends to)")
     c = _light()
     S = mol.intor_symmetric("int1e_ovlp")
     T = mol.intor_symmetric("int1e_kin")

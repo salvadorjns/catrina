@@ -560,8 +560,17 @@ def _current_density(args, mol, ctx, log):
     log(f"induced current density ({getattr(J, 'label', 'GIAO, nonrelativistic')}): field along "
         f"({field[0]:+.4f}, {field[1]:+.4f}, {field[2]:+.4f}); plane origin {np.round(origin * CU.BOHR_A, 4).tolist()} A, "
         f"normal {np.round(normal, 4).tolist()}")
+    lab = getattr(J, "label", "GIAO, nonrelativistic")
     res = {"field_direction": field.tolist(), "gauge": "GIAO", "units": "au current density per au field",
-           "hamiltonian": args.hamiltonian, "reference": getattr(s, "kind", "")}
+           "hamiltonian": args.hamiltonian, "reference": getattr(s, "kind", ""),
+           "model": lab,
+           "scope": ("first-order current induced by a static, uniform magnetic field (omega = 0; not J(omega)); "
+                     "closed- or open-shell one-determinant reference; "
+                     + ("nonrelativistic: no spin-orbit coupling, no relativistic magnetic operators"
+                        if args.hamiltonian == "nr" else
+                        "scalar-relativistic orbitals and London term of the scalar-relativistic one-electron "
+                        "operator; the paramagnetic/diamagnetic current operators are nonrelativistic (no "
+                        "picture-change transformation of the magnetic operators, no spin-orbit coupling)"))}
     od, nm_ = _outdir_name(args)
     stem = od / f"{nm_}_{args.method}"
     half = getattr(args, "current_size", None) or float(np.abs((X - origin) @ np.vstack([e1, e2]).T).max()) + 4.0
@@ -665,6 +674,34 @@ def _write_correlated_nos(args, mol, ctx, out, log):
     return files
 
 
+CONVERGENCE_STATES = ("converged_strict", "numerical_floor_accepted", "stalled_accepted", "not_converged")
+
+
+def convergence_record(out, conv, conv_grad, relaxed=None):
+    """What 'converged' means for this SCF, for the JSON: the state (converged_strict: both criteria met;
+    numerical_floor_accepted: energy and density fixed, gradient at the floor of a nearly dependent basis;
+    stalled_accepted: 4c energy converged for 10 iterations, gradient stalled below 100 x its criterion;
+    not_converged), the criteria asked for and the values reached at the last iteration."""
+    h = out.get("history") or []
+    last = h[-1] if h else {}
+    de = last.get("dE")
+    g = last.get("max_gradient")
+    if not out.get("converged"):
+        state = "not_converged"
+    elif relaxed:
+        state = relaxed
+    else:
+        state = "converged_strict"
+    rec = {"state": state, "requested": {"energy_change_Eh": conv, "max_gradient": conv_grad},
+           "reached": {"energy_change_Eh": None if de is None else abs(float(de)),
+                       "max_gradient": None if g is None else float(g)},
+           "iterations": out.get("iterations", len(h))}
+    if state in ("numerical_floor_accepted", "stalled_accepted"):
+        rec["note"] = ("accepted below the strict gradient criterion; CATRINA_SCF_STRICT=1 iterates to max_iter "
+                       "instead (4c), and the JSON keeps this state for every property computed from it")
+    return rec
+
+
 def _current_blender(args, mol, s, r, J, org, axes, Jg, field, stem, film, log):
     """4K still and Full-HD film of the induced current density, rendered by Blender (catrina.render)."""
     from catrina import render as RND
@@ -693,6 +730,10 @@ def _current_blender(args, mol, s, r, J, org, axes, Jg, field, stem, film, log):
                               still_samples=getattr(args, "render_samples", None), caption=cap)
     if out.get("still") and not getattr(args, "render_no_caption", False):
         RND.caption_png(out["still"], cap)
+    if out.get("film"):
+        out["film_note"] = ("the film shows the static (omega = 0) induced current: beads move along fixed "
+                            "streamlines at a speed that follows |J| and the camera turns; it is not a time "
+                            "evolution of the current")
     return out
 
 
@@ -827,6 +868,9 @@ def _excited(args, s, r, log):
                 f"state, e.g. the pi components of a 2Pi state)")
             w, f = w[keep], f[keep]
         res = {"method": f"{kind} ({s.kind}-reference, spin-orbital, matrix-free)", "converged": lr.converged}
+        if not lr.converged:
+            log(f"WARNING: the {kind} Davidson solver did not converge every root (residual tolerance 1e-6); the "
+                f"energies are flagged converged = false in the JSON")
     res.update({"energies_hartree": w.tolist(), "energies_ev": (w * EV).tolist(),
                 "wavelengths_nm": (1239.8419843320026 / (w * EV)).tolist(), "oscillator_strengths": f.tolist()})
     for k, (e, ff) in enumerate(zip(w * EV, f), 1):
@@ -1326,24 +1370,13 @@ def main(argv=None):
             return launchers.open_gui([])
     p = build_parser()
     args = p.parse_args(argv)
-    if args.fde and args.method not in ("rhf", "uhf", "rks", "uks"):
-        p.error("--fde: rhf/uhf/rks/uks subsystems")
+    from catrina import capabilities
+    msg = capabilities.check(args)             # one registry for the CLI, the examples and the manual table
+    if msg:
+        p.error(msg)
     if getattr(args, "eri", "exact") == "sgx" and args.method in ("dhf", "dks"):
         p.error("--eri sgx: seminumerical exchange is for the scalar and two-component methods; for dhf/dks use "
                 "exact (screened, incremental) or cd")
-    if args.hyperfine and args.method not in ("dhf", "dks", "uhf", "uks"):
-        p.error("--hyperfine: four-component dhf/dks or nonrelativistic uhf/uks states")
-    nr_closed = args.method in ("rhf", "rks") and args.hamiltonian == "nr"
-    for opt, on in (("--nmr", args.nmr), ("--nics", args.nics), ("--nics-plane", args.nics_plane),
-                    ("--magnetizability", args.magnetizability)):
-        if on and not nr_closed:
-            p.error(f"{opt}: GIAO response of nonrelativistic closed-shell rhf/rks states (this is {args.method}"
-                    f"{'' if args.hamiltonian == 'nr' else ' with ' + args.hamiltonian}); relativistic NMR and "
-                    f"magnetizabilities are not implemented")
-    if args.ssc and not (args.method in ("rhf", "uhf") and args.hamiltonian == "nr"):
-        p.error("--ssc: nonrelativistic rhf/uhf states (relativistic spin-spin couplings are not implemented)")
-    if args.gtensor and args.method not in ("dhf", "dks"):
-        p.error("--gtensor: four-component dhf/dks states (spin-orbit coupling to all orders)")
     if args.method in ("rks", "uks", "gks", "dks") and not args.xc:
         p.error("Kohn-Sham methods need --xc")
     from catrina import resources
@@ -1571,6 +1604,12 @@ def _run(args, p, ctx):
                "history": d.history}
         if getattr(d, "gradient_stalled", None):
             out["gradient_stalled"] = d.gradient_stalled
+        out["convergence"] = convergence_record(out, d.conv, d.conv_grad,
+                                                "stalled_accepted" if getattr(d, "gradient_stalled", None) else None)
+        if out["convergence"]["state"] != "converged_strict":
+            log(f"SCF convergence state: {out['convergence']['state']} (requested |dE| < "
+                f"{out['convergence']['requested']['energy_change_Eh']}, |g| < "
+                f"{out['convergence']['requested']['max_gradient']}; reached {out['convergence']['reached']})")
         ctx["out"] = out
         if args.gtensor:
             if mol.nelectron % 2 == 0:
@@ -1675,6 +1714,13 @@ def _run(args, p, ctx):
         out = {**r.summary(), "orbital_energies": np.asarray(r.mo_energy).tolist(), "history": r.history}
         if getattr(r, "convergence_note", ""):
             out["convergence_note"] = r.convergence_note
+        note = getattr(r, "convergence_note", "") or ""
+        out["convergence"] = convergence_record(out, getattr(s, "conv", args.conv), getattr(s, "conv_grad", None),
+                                                "numerical_floor_accepted" if "numerical floor" in note else None)
+        if out["convergence"]["state"] != "converged_strict":
+            log(f"SCF convergence state: {out['convergence']['state']} (requested |dE| < "
+                f"{out['convergence']['requested']['energy_change_Eh']}, |g| < "
+                f"{out['convergence']['requested']['max_gradient']}; reached {out['convergence']['reached']})")
         ctx["out"] = out
         if getattr(args, "_double_hybrid", None):
             from catrina.correlation import double_hybrid_pt2
@@ -1704,13 +1750,20 @@ def _run(args, p, ctx):
             log(f"static polarizability (isotropic) = {np.trace(a) / 3:.6f} au")
         if args.nmr:
             from catrina.nmr import shielding, isotropic
+            from catrina.currents import CPHF_HISTORY, cphf_summary
+            h0 = len(CPHF_HISTORY)
             t = shielding(s, r)
-            out["nmr_shielding_ppm"] = {"tensors": t.tolist(), "isotropic": isotropic(t).tolist(), "gauge": "GIAO"}
+            out["nmr_shielding_ppm"] = {"tensors": t.tolist(), "isotropic": isotropic(t).tolist(), "gauge": "GIAO",
+                                        "cphf": cphf_summary(h0)}
             for i, v in enumerate(isotropic(t)):
                 log(f"NMR shielding {mol.atom_pure_symbol(i)}{i + 1}: {v:.3f} ppm")
         if args.nics or args.nics_plane or args.magnetizability or args.ssc or (
                 args.hyperfine and args.method in ("uhf", "uks")):
+            from catrina.currents import CPHF_HISTORY, cphf_summary
+            h0 = len(CPHF_HISTORY)
             out.update(_magnetic(args, mol, ctx, log))
+            if cphf_summary(h0):
+                out["magnetic_cphf"] = cphf_summary(h0)
         if args.ibo:
             from catrina import orbital_analysis as oa
             Cocc = np.asarray(r.mo_coeff)
@@ -1719,7 +1772,13 @@ def _run(args, p, ctx):
             Cocc = Cocc[:, np.asarray(r.mo_occ) > 0]
             C_ibo, info = oa.ibo(mol, Cocc)
             out["ibo"] = {"iao_charges": oa.iao_charges(mol, Cocc).tolist(), "functional": info["functional"],
-                          "atomic_populations": info["atomic_populations"].tolist()}
+                          "atomic_populations": info["atomic_populations"].tolist(),
+                          "converged": info.get("converged", True), "iterations": info["iterations"],
+                          "max_gradient": info["max_gradient"]}
+            if not info.get("converged", True):
+                log(f"IBO localization did not converge: max gradient {info['max_gradient']:.1e} > "
+                    f"{info.get('gradient_tolerance', 0):.0e} after {info['iterations']} iterations (orbitals kept, "
+                    f"flagged in the JSON)")
             log("IAO charges: " + ", ".join(f"{mol.atom_pure_symbol(i)}{i + 1} {q:+.4f}"
                                             for i, q in enumerate(out["ibo"]["iao_charges"])))
         if args.aromaticity:
@@ -1862,7 +1921,15 @@ def _run(args, p, ctx):
         out["wavefunction_export"] = _export_wavefunction(args, mol, r, outdir, Path(args.structure).stem
                                                           + f"_{args.method}", log)
     if getattr(args, "current_density", False) or getattr(args, "ring_current", ""):
+        from catrina.currents import CPHF_HISTORY, cphf_summary
+        h0 = len(CPHF_HISTORY)
         out["current_density"] = _current_density(args, mol, ctx, log)
+        cs = cphf_summary(h0)
+        if cs and isinstance(out["current_density"], dict):
+            out["current_density"]["cphf"] = cs
+            log(f"current density CPHF: {cs['solves']} solves, largest relative residual "
+                f"{cs['max_relative_residual']:.1e} (tolerance {cs['tolerance']:.0e})"
+                + ("" if cs["converged"] else "  ** NOT CONVERGED (kept by CATRINA_ALLOW_UNCONVERGED) **"))
     if any(getattr(args, f"aim_{k}", False) for k in ("ehrenfest", "feynman", "ias", "ids", "all")):
         args.aim_properties = True
     if getattr(args, "aim_properties", False) and not getattr(args, "bond_analysis", None):

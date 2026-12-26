@@ -234,8 +234,8 @@ def from_smiles(smiles: str, seed: int = 61453):
             AllChem.MMFFOptimizeMolecule(m); ff = "MMFF94"
         else:
             AllChem.UFFOptimizeMolecule(m); ff = "UFF"
-    except Exception:
-        pass
+    except Exception as exc:                          # noqa: BLE001 - the ETKDG geometry stays, labelled as such
+        ff = f"none (force-field cleanup failed: {type(exc).__name__})"
     conf = m.GetConformer()
     syms = [a.GetSymbol() for a in m.GetAtoms()]
     xyz = np.array([list(conf.GetAtomPosition(i)) for i in range(m.GetNumAtoms())]) * ANGSTROM_TO_BOHR

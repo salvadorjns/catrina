@@ -20,6 +20,7 @@ ENTRY = {
     "catrina-plot": ("catrina.plot_studio", "main"),
     "catrina-campaign": ("catrina.campaign", "main"),
     "catrina-examples": ("catrina.examples", "main"),
+    "catrina-capabilities": ("catrina.capabilities", "main"),
     "catrina-gbw": ("catrina.orca_gbw", "main"),
     "catrina-convert": ("catrina.convert_cli", "main"),
     "catrina-qb": ("catrina.launchers", "qb"),

@@ -188,6 +188,9 @@ def _iso_levels(name, V, fields):
     return [(q, "#3b6fb6", 0.8, f"{q:.3g}")]
 
 
+SURFACE_STATUS = {}        # per field of the last volume_images call: drawn / no_crossing for every surface
+
+
 def volume_images(stem, origin, axes, fields, atoms, dpi=170, max_points=90):
     """One PNG per volume property: isosurfaces, nuclei and bonds in two views. Returns the paths."""
     import matplotlib
@@ -196,7 +199,7 @@ def volume_images(stem, origin, axes, fields, atoms, dpi=170, max_points=90):
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
     from skimage import measure
     origin = np.asarray(origin, float)
-    step = np.diag(np.asarray(axes, float)).copy()
+    axes = np.asarray(axes, float)                 # rows: the grid steps (bohr); r = origin + idx @ axes, any grid
     R = np.array([r for _, r in atoms], float) * BOHR_A
     syms = [s for s, _ in atoms]
     files = []
@@ -204,35 +207,41 @@ def volume_images(stem, origin, axes, fields, atoms, dpi=170, max_points=90):
         V = np.asarray(V, float)
         stride = max(1, int(np.ceil(max(V.shape) / max_points)))
         Vs = V[::stride, ::stride, ::stride]
-        sp = step * stride * BOHR_A
+        ax_s = axes * stride * BOHR_A               # steps of the strided grid (A), full affine (rotated/skewed ok)
         org = origin * BOHR_A
+
+        def to_xyz(iv):
+            return org + np.asarray(iv, float) @ ax_s
         surfs = []
+        status = []
         nci = name == "sl2rho" and "rdg" in fields
         if nci:
             # NCI: the RDG = 0.5 surface where the density is small (|sign(l2) rho| < 0.05), coloured by
             # sign(lambda2) rho (blue attractive, green van der Waals, red repulsive)
             R_ = np.asarray(fields["rdg"], float)[::stride, ::stride, ::stride]
-            try:
-                verts, faces, _n, _v = measure.marching_cubes(np.where(np.abs(Vs) < 0.05, R_, 2.0), level=0.5,
-                                                              spacing=tuple(sp))
-                idx = np.clip(np.rint(verts / sp).astype(int), 0, np.array(Vs.shape) - 1)
+            Rm = np.where(np.abs(Vs) < 0.05, R_, 2.0)
+            if np.nanmin(Rm) < 0.5 < np.nanmax(Rm):
+                verts, faces, _n, _v = measure.marching_cubes(Rm, level=0.5)
+                idx = np.clip(np.rint(verts).astype(int), 0, np.array(Vs.shape) - 1)
                 val = Vs[idx[:, 0], idx[:, 1], idx[:, 2]][faces].mean(1)
-                from matplotlib import cm, colors as mcolors
+                from matplotlib import colors as mcolors
                 cols = matplotlib.colormaps["jet"](mcolors.Normalize(-0.05, 0.05)(val))
-                surfs.append((verts + org, faces, cols, 0.9, "NCI: RDG = 0.5, colour sign(λ2)ρ ∈ [−0.05, 0.05]"))
-            except Exception:
-                pass                                # no low-density, low-gradient region: no NCI surface
+                surfs.append((to_xyz(verts), faces, cols, 0.9, "NCI: RDG = 0.5, colour sign(λ2)ρ ∈ [−0.05, 0.05]"))
+                status.append({"surface": "nci", "status": "drawn", "triangles": int(len(faces))})
+            else:
+                status.append({"surface": "nci", "status": "no_crossing"})   # no low-density, low-gradient region
         for iso, col, al, lab in ([] if nci else _iso_levels(name, Vs, fields)):
             if not (np.nanmin(Vs) < iso < np.nanmax(Vs)):
+                status.append({"surface": lab, "status": "no_crossing"})
                 continue
-            try:
-                verts, faces, _n, _v = measure.marching_cubes(Vs, level=iso, spacing=tuple(sp))
-            except Exception:
-                continue
-            surfs.append((verts + org, faces, col, al, lab))
+            # the level is inside the field range: a failure of marching cubes here is real and is raised
+            verts, faces, _n, _v = measure.marching_cubes(Vs, level=iso)
+            surfs.append((to_xyz(verts), faces, col, al, lab))
+            status.append({"surface": lab, "status": "drawn", "triangles": int(len(faces))})
         fig = Figure(figsize=(9.6, 4.6))
-        lo = org
-        hi = org + sp * (np.array(Vs.shape) - 1)
+        n1 = np.array(Vs.shape) - 1
+        corners = to_xyz(np.array([[i, j, k] for i in (0, n1[0]) for j in (0, n1[1]) for k in (0, n1[2])]))
+        lo, hi = corners.min(0), corners.max(0)
         for k, (elev, azim, ttl) in enumerate(((22, -58, "perspective"), (0, 0, "along x"))):
             ax = fig.add_subplot(1, 2, k + 1, projection="3d")
             for verts, faces, col, al, lab in surfs:
@@ -256,8 +265,11 @@ def volume_images(stem, origin, axes, fields, atoms, dpi=170, max_points=90):
             ax.set_xlabel("x (Å)", fontsize=7); ax.set_ylabel("y (Å)", fontsize=7); ax.set_zlabel("z (Å)", fontsize=7)
             ax.tick_params(labelsize=6)
             ax.set_title(ttl, fontsize=8)
+        rng_txt = f"field range {np.nanmin(Vs):.3g} .. {np.nanmax(Vs):.3g}"
         labels = ", ".join(s[4] for s in surfs) or ("no noncovalent-interaction region (RDG = 0.5 with "
                                                      "|sign(λ2)ρ| < 0.05)" if nci else "no isosurface in the box")
+        labels += f"  [{rng_txt}]"
+        SURFACE_STATUS[name] = status
         ttl = f"orbital {_orb(name)}" if name.startswith("mo") else name
         fig.suptitle(f"{ttl}: {labels}", fontsize=9)
         path = f"{stem}_{_safe(name)}_3d.png"

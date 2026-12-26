@@ -368,6 +368,22 @@ def build(scene, sc, arrays):
     return cam, beads
 
 
+def _png_complete(path):
+    """Whole PNG: signature at the start, IEND chunk at the end (same test as catrina.render.png_complete)."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(8)
+            fh.seek(0, 2)
+            n = fh.tell()
+            if n < 57:
+                return False
+            fh.seek(n - 12)
+            tail = fh.read(12)
+    except OSError:
+        return False
+    return head == b"\x89PNG\r\n\x1a\n" and tail[4:8] == b"IEND"
+
+
 def render_still(scene, path):
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -382,25 +398,38 @@ def run(job_path):
         scene = reset()
         den = setup_render(scene, sc, job.get("threads", 1))
         cam, beads = build(scene, sc, arrays)
+        rec = {"name": sc["name"], "denoiser": "OpenImageDenoise" if den else "none"}
         if sc.get("blend"):
             try:
                 bpy.ops.wm.save_as_mainfile(filepath=sc["blend"])
+                rec["blend_saved"] = os.path.exists(sc["blend"])
             except Exception as exc:
+                rec["blend_saved"] = False
+                rec["blend_error"] = f"{type(exc).__name__}: {exc}"
                 _say("blend file not written:", exc)
         film = sc.get("film")
-        rec = {"name": sc["name"], "denoiser": "OpenImageDenoise" if den else "none"}
         if film:
             try:
                 scene.render.use_persistent_data = True       # keep the BVH of the static objects between frames
             except Exception:
                 pass
             os.makedirs(film["frames"], exist_ok=True)
+            # frames of an earlier, cut run are reused only for the same scene (hash) and only when whole
+            hp = os.path.join(film["frames"], "scene.sha256")
+            old = open(hp).read().strip() if os.path.exists(hp) else None
+            if film.get("hash") and old != film["hash"]:
+                for fn in os.listdir(film["frames"]):
+                    if fn.endswith(".png"):
+                        os.remove(os.path.join(film["frames"], fn))
+                with open(hp, "w") as fh:
+                    fh.write(film["hash"] + "\n")
             cams = arrays[film["cameras"]] if film.get("cameras") else None
             nf = int(film["n"])
-            done = 0
+            done = reused = 0
             for f in range(nf):
                 fp = os.path.join(film["frames"], "%05d.png" % f)
-                if os.path.exists(fp) and os.path.getsize(fp) > 0:
+                if _png_complete(fp):
+                    reused += 1
                     continue                           # a film cut by a time limit goes on from here
                 for po, key in beads:
                     P = arrays[key][f].astype(np.float32)
@@ -409,17 +438,25 @@ def run(job_path):
                 if cams is not None:
                     set_camera(cam, cams[f])
                 scene.frame_set(f + 1)
-                render_still(scene, fp)
+                tmp = os.path.join(film["frames"], "%05d.tmp.png" % f)
+                render_still(scene, tmp)
+                if not _png_complete(tmp):
+                    raise RuntimeError(f"frame {f}: Blender wrote no complete PNG")
+                os.replace(tmp, fp)                    # atomic: a frame under its final name is always whole
                 done += 1
                 if done == 1 or f % 12 == 0:
                     _say(f"{sc['name']}: frame {f + 1}/{nf} ({time.time() - t0:.0f} s)")
             rec["frames"] = nf
+            rec["frames_rendered"] = done
+            rec["frames_reused"] = reused
         else:
             render_still(scene, sc["output"])
         rec["seconds"] = round(time.time() - t0, 2)
         _say(f"{sc['name']}: {rec['seconds']} s")
         report["scenes"].append(rec)
-        json.dump(report, open(job["report"], "w"), indent=1)
+        with open(job["report"] + ".tmp", "w") as fh:
+            json.dump(report, fh, indent=1)
+        os.replace(job["report"] + ".tmp", job["report"])
     return report
 
 

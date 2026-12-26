@@ -181,6 +181,8 @@ def find_bcp(F, RA, RB, tol=1e-10, max_iter=60):
     H = F.hessian(x[None])[0]
     w = np.linalg.eigvalsh(H)
     sig = int(np.sum(np.sign(w[np.abs(w) > 1e-12])))
+    g_end = float(np.linalg.norm(F.rho_grad_G(x[None])[1][0]))
+    find_bcp.last = {"gradient_norm": g_end, "tolerance": tol, "converged": bool(g_end < max(tol, 1e-8))}
     return x, w, sig
 
 
@@ -454,8 +456,12 @@ def analyse_dimer(mol, ctx, args, i=0, j=1, maps=True, outstem=None, log=None, e
     res = {"atoms": [mol.atom_pure_symbol(i) + str(i + 1), mol.atom_pure_symbol(j) + str(j + 1)],
            "density": label or "SCF",
            "R_angstrom": float(np.linalg.norm(RB - RA) * BOHR_A), "bcp_found": sig == -1,
-           "bcp_signature": sig, "bcp_bohr": x.tolist()}
-    if sig == -1:
+           "bcp_signature": sig, "bcp_bohr": x.tolist(), "bcp_search": dict(getattr(find_bcp, "last", {}))}
+    if sig == -1 and not res["bcp_search"].get("converged", True):
+        # a (3,-1) signature at a point that is not stationary is not a bond critical point
+        res["bcp_found"] = False
+        log(f"bond critical point search did not converge: |grad rho| = {res['bcp_search']['gradient_norm']:.1e}")
+    if sig == -1 and res["bcp_found"]:
         res["bcp"] = bcp_descriptors(F, x, w)
     part = None
     if homo:

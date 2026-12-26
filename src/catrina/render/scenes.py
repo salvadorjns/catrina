@@ -42,10 +42,16 @@ def property_surfaces(name, V, origin, axes, fields=None):
     S, leg = [], []
 
     def add(level, legend, **mat):
-        s = _surf(R.iso_mesh(V, origin, axes, level), **mat)
+        try:
+            s = _surf(R.iso_mesh(V, origin, axes, level), **mat)
+        except RuntimeError as exc:
+            leg.append(f"{legend}: FAILED ({exc})")
+            return
         if s is not None:
             S.append(s)
             leg.append(legend)
+        else:
+            leg.append(f"{legend}: no crossing in the box (field range {np.nanmin(V):.3g} .. {np.nanmax(V):.3g})")
 
     if n in ("rho", "density") or n.startswith("rho_"):
         add(0.25, "ρ = 0.25 au", color=R.TEAL, roughness=0.2, metallic=0.5, name="rho_025")
@@ -135,6 +141,15 @@ def _trilinear(F, idx):
     return out
 
 
+STREAMLINE_DEFAULTS = {"n_seeds": 160, "step_bohr": 0.06, "max_len_bohr": 60.0, "rel_floor": 0.02, "seed": 7,
+                       "integrator": "RK4 on the trilinear field, unit speed in index space"}
+
+
+class _Lines(list):
+    """A list of streamlines that also carries the parameters it was made with (for the JSON)."""
+    params = None
+
+
 def streamlines(origin, axes, Jg, field, atoms_bohr, n_seeds=160, step=0.06, max_len=60.0, rel_floor=0.02,
                 seed=7):
     """Streamlines of the induced current (electric current, unit field) on a 3D grid (bohr).
@@ -154,13 +169,19 @@ def streamlines(origin, axes, Jg, field, atoms_bohr, n_seeds=160, step=0.06, max
     jmax = float(mag.max()) or 1.0
     floor = rel_floor * jmax
     p = np.where(mag > floor, mag, 0.0).ravel()
+    params = {"n_seeds": n_seeds, "step_bohr": step, "max_len_bohr": max_len, "rel_floor": rel_floor,
+              "seed": seed, "integrator": STREAMLINE_DEFAULTS["integrator"], "max_abs_j": jmax}
     if p.sum() <= 0:
-        return []
+        out = _Lines()
+        out.params = params
+        return out
     ns = min(n_seeds * 4, int((p > 0).sum()))
     cells = rng.choice(p.size, size=ns, replace=False, p=p / p.sum())
     S0 = np.stack(np.unravel_index(cells, tuple(shape)), 1).astype(float) + rng.uniform(-0.45, 0.45, (ns, 3))
     S0 = np.clip(S0, 0, shape - 1)
-    D = Jg @ np.linalg.inv(ax).T                              # current in index units per bohr of the grid
+    # r = origin + idx @ ax (rows of ax are the grid steps), so d idx = d r @ inv(ax): the current in index units
+    # (for a skewed or rotated grid inv(ax) and inv(ax).T differ; test_render_blender checks a rotated grid)
+    D = Jg @ np.linalg.inv(ax)
     hb = step / float(np.mean(np.linalg.norm(ax, axis=1)))
     nmax = int(max_len / step)
     Bn = np.asarray(field, float) / np.linalg.norm(field)
@@ -201,7 +222,8 @@ def streamlines(origin, axes, Jg, field, atoms_bohr, n_seeds=160, step=0.06, max
     Tb, nb, _cb = follow(-1.0)
     order = np.argsort(-mag.ravel()[cells])                   # strongest seeds first
     taken = np.zeros(tuple(shape), bool)
-    lines = []
+    lines = _Lines()
+    lines.params = params
     for i in order:
         if cf[i]:
             idx = Tf[i, :nf[i]]
@@ -289,7 +311,16 @@ def current_film(stem, origin, axes, Jg, field, atoms_bohr, rho=None, rho_axes=N
     env.append(dict(zip(("verts", "faces"), _cone(c + Bn * (ext - 0.4), Bn, 0.42, 0.09)),
                     color=(0.12, 0.12, 0.12), roughness=0.4, metallic=0.2, name="field_tip"))
     folder = Path(stem).parent
-    out = {"lines": len(lines), "diatropic": sum(l["tropicity"] == 1 for l in lines),
+    out = {"lines": len(lines),
+           # a per-line estimate (sign of 1/2 <(r - c) x j> . B along the sampled line, c the loop centre or the
+           # nearest nucleus); it is a picture of the streamlines drawn, not an integrated ring-current strength
+           "linewise_tropicity_estimate": {
+               "diatropic": sum(l["tropicity"] == 1 for l in lines),
+               "paratropic": sum(l["tropicity"] == -1 for l in lines),
+               "definition": "sign of m = 1/2 <(r - c) x j> . B per streamline (m < 0: diatropic); c = centroid of "
+                             "a closed line or the nearest nucleus of an open one",
+               "streamline_parameters": dict(getattr(lines, "params", {}) or STREAMLINE_DEFAULTS)},
+           "diatropic": sum(l["tropicity"] == 1 for l in lines),
            "paratropic": sum(l["tropicity"] == -1 for l in lines)}
     frame_pts = np.vstack([l["points"] for l in lines]) * BOHR_A
     frame_pts = np.vstack([frame_pts, np.array([a[1:] for a in mol["atoms"]])])

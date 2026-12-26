@@ -106,6 +106,11 @@ def assign(symbols, spec: str) -> tuple[dict, dict]:
                 "basis": f"catrina-sh-{lev}", "requested": bname, "uncontracted": True, "Z": _z,
                 "family": "CATRINA-generated (Og dyall-v%s exponents scaled by (Z/118)^2 in the core)" % lev[0],
                 "warning": "not energy-optimized: check basis-set convergence with the 2z/3z/4z levels",
+                "origin": "generated", "extrapolated_from": "Og (Z = 118) exponents of dyall-v%s" % lev[0],
+                "published": False, "validated_against_reference": False,
+                "note": ("no published Gaussian basis covers Z > 118; a request for a 'dyall-v*' name above Og gets "
+                         "this generated set, not a Dyall basis") if bname.lower().startswith("dyall") else
+                        "CATRINA-generated set (no published basis covers Z > 118)",
                 "lmax": int(max(sh[0] for sh in shells)), "n_shells": len(shells), "references": [],
                 "sha256": hashlib.sha256(json.dumps(shells, sort_keys=True).encode()).hexdigest()}
             continue

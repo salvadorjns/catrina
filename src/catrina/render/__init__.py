@@ -28,6 +28,7 @@ Where Blender is looked for, in order:
 from __future__ import annotations
 
 import glob
+import hashlib
 import json
 import os
 import shutil
@@ -248,12 +249,14 @@ def iso_mesh(V, origin, axes, level, upsample=2, smooth=6, mask=None):
     if upsample and upsample > 1 and max(V.shape) < 220:
         from scipy import ndimage
         V = ndimage.zoom(V, float(upsample), order=3 if mask is None else 1, mode="nearest", grid_mode=False)
+    if not np.all(np.isfinite(V)):
+        raise RuntimeError("isosurface: the field has non-finite values")
     if not (np.nanmin(V) < level < np.nanmax(V)):
-        return None
+        return None                                               # no crossing of the level in the box
     try:
         vi, faces, _n, _v = measure.marching_cubes(V, level=level, allow_degenerate=False)
-    except (ValueError, RuntimeError):
-        return None
+    except (ValueError, RuntimeError) as exc:                     # the level is inside the range: a real failure
+        raise RuntimeError(f"isosurface at {level:g} failed: {exc}") from exc
     shape = np.array(V.shape, float)
     idx = vi * (n0 - 1) / np.maximum(shape - 1, 1)               # back to the indices of the original grid
     if smooth:
@@ -433,6 +436,23 @@ class Job:
         self.scenes.append(sc)
         return sc
 
+    def _scene_hash(self, sc):
+        """SHA-256 of what a film frame depends on: the scene description (geometry keys, materials, camera,
+        resolution, samples) and the bytes of every array it uses. Frames left by a cut run are reused only when
+        the hash written next to them is this one."""
+        h = hashlib.sha256()
+        desc = {k: v for k, v in sc.items() if k not in ("film_meta",)}
+        desc = dict(desc, film={k: v for k, v in sc["film"].items() if k not in ("frames", "hash")})
+        txt = json.dumps(desc, sort_keys=True, default=str)
+        h.update(txt.encode())
+        h.update(repr((tuple(self.res), self.samples)).encode())
+        for k in sorted(self.arrays):
+            if json.dumps(k) in txt:
+                a = np.ascontiguousarray(self.arrays[k])
+                h.update(k.encode()); h.update(str(a.dtype).encode()); h.update(repr(a.shape).encode())
+                h.update(a.tobytes())
+        return h.hexdigest()
+
     def run(self, log=print, timeout=None):
         """Render every scene; returns {name: output path} of what was written (films encoded to MP4)."""
         if not self.scenes:
@@ -443,6 +463,9 @@ class Job:
         ap = self.folder / f".render_{tag}.npz"
         rp = self.folder / f".render_{tag}_report.json"
         np.savez(ap, **self.arrays)
+        for s in self.scenes:
+            if s.get("film"):
+                s["film"]["hash"] = self._scene_hash(s)
         job = {"threads": self.threads, "arrays": str(ap), "report": str(rp),
                "scenes": [{k: v for k, v in s.items() if k != "film_meta"} for s in self.scenes]}
         jp.write_text(json.dumps(job))
@@ -468,9 +491,17 @@ class Job:
             p = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, env=env, timeout=timeout,
                                cwd=str(self.folder))
         out = {}
+        try:
+            self.report = json.loads(rp.read_text())
+        except (OSError, ValueError):
+            self.report = {"scenes": []}
+        for rec in self.report.get("scenes", []):
+            if rec.get("blend_error"):
+                log(f"{rec['name']}: the .blend scene file was not written ({rec['blend_error']})")
         for s in self.scenes:
             if s.get("film"):
-                fr = sorted(Path(s["film"]["frames"]).glob("*.png"))
+                fr = [f for f in sorted(Path(s["film"]["frames"]).glob("[0-9][0-9][0-9][0-9][0-9].png"))
+                      if png_complete(f)]
                 if len(fr) >= s["film"]["n"]:
                     meta = s.get("film_meta", {})
                     mp4 = encode_mp4(s["film"]["frames"], s["output"], fps=int(meta.get("fps", 24)),
@@ -497,6 +528,23 @@ class Job:
         return out
 
 
+def png_complete(path):
+    """True when the file is a whole PNG: the 8-byte signature at the start and the IEND chunk at the end (a frame
+    cut by a time limit or a full disk is not)."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(8)
+            fh.seek(0, 2)
+            n = fh.tell()
+            if n < 57:
+                return False
+            fh.seek(n - 12)
+            tail = fh.read(12)
+    except OSError:
+        return False
+    return head == b"\x89PNG\r\n\x1a\n" and tail[4:8] == b"IEND"
+
+
 def _ffmpeg():
     try:
         import imageio_ffmpeg
@@ -508,7 +556,7 @@ def _ffmpeg():
 def encode_mp4(frames_dir, output, fps=24, caption="", log=print, crf=18):
     """H.264 MP4 (yuv420p, plays everywhere) of the PNG frames; a caption is drawn on every frame."""
     ff = _ffmpeg()
-    frames = sorted(Path(frames_dir).glob("*.png"))
+    frames = sorted(Path(frames_dir).glob("[0-9][0-9][0-9][0-9][0-9].png"))
     if not frames:
         return None
     if ff is None:

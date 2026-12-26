@@ -114,10 +114,16 @@ class FactorizedCCSD:
             x = diis.update(_pack(t1n, t2n), _pack(t1n - t1, t2n - t2))
             t1, t2 = _unpack(x, no, nv)
             ec = self.energy(t1, t2)
-            if abs(ec - e_old) < conv and max(np.abs(R1).max(), np.abs(R2).max()) < np.sqrt(conv):
+            res = float(max(np.abs(R1).max(), np.abs(R2).max()))
+            if abs(ec - e_old) < conv and res < np.sqrt(conv):
                 break
             e_old = ec
+        else:
+            # the same contract as the dense CCSD of engine/ccsd.py: no amplitudes are kept when they did not converge
+            raise RuntimeError(f"factorized CCSD did not converge in {max_iter} iterations (max residual {res:.2e}, "
+                               f"needed {np.sqrt(conv):.1e}; last energy change {abs(ec - e_old):.2e})")
         self.t1, self.t2, self.iterations = t1, t2, it
+        self.residual, self.residual_criterion, self.converged = res, float(np.sqrt(conv)), True
         self.e_corr = float(np.real(ec)); self.e_corr_imag = float(np.imag(ec))
         self.e_tot = self.e_ref + self.e_corr
         self.log(f"factorized CCSD: E_corr = {self.e_corr:.12f} in {it} iterations ({time.perf_counter() - t0:.1f} s)")

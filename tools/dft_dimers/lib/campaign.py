@@ -70,6 +70,15 @@ TWO_C = ["x2c1e", "x2c1e-snso", "zora-so"]
 FOUR_C = ["coulomb", "gaunt", "breit"]
 
 
+def _dump(obj, path, indent=1):
+    """json.dump to a temporary file and os.replace: a job killed by its time limit never leaves a cut JSON
+    (the energies of a scan, the job list) behind."""
+    tmp = "%s.tmp%d" % (path, os.getpid())
+    with open(tmp, "w") as fh:
+        json.dump(obj, fh, indent=indent)
+    os.replace(tmp, path)
+
+
 def settings(root):
     s = json.loads(json.dumps(DEFAULTS))
     p = os.path.join(root, "settings.json")
@@ -392,8 +401,7 @@ def write_opt_job(root, cfg, sysd, mem_gb):
     os.makedirs(jdir, exist_ok=True)
     with open(os.path.join(jdir, "start.xyz"), "w") as fh:
         fh.write(SY.xyz_text(sysd, sysd["q0"], 0.0, "%s starting geometry (%s)" % (sysd["name"], sysd["source"])))
-    json.dump({"steps": ["opt"], "system": sysd["name"], "level": "optimization 4c DC-CCSD(T)", "max_tries": 40},
-              open(os.path.join(jdir, "job.json"), "w"), indent=1)
+    _dump({"steps": ["opt"], "system": sysd["name"], "level": "optimization 4c DC-CCSD(T)", "max_tries": 40}, os.path.join(jdir, "job.json"))
     render(cfg, jdir, "%s reference: 4c Dirac-Coulomb CCSD(T) optimization, QZ then TZ" % sysd["name"],
            "cdft_ref_%s" % sysd["name"], "step opt \"$PY\" %s opt %s\n" % (q(os.path.join(cfg["lib"], "campaign.py")),
                                                                         q(jdir)), mem_gb, max_tries=40)
@@ -448,7 +456,7 @@ def _energy(jdir, sysd, qv, basis, vc):
         e = float(m[-1])
     db = json.load(open(db_p)) if os.path.exists(db_p) else {}
     db[key] = e
-    json.dump(db, open(db_p, "w"), indent=1)
+    _dump(db, db_p)
     return e
 
 
@@ -496,19 +504,19 @@ def optimize(jdir):
                     qv[k] = round(qv[k] + dx, 6)
                     big = max(big, abs(dx) / (1.0 if k.startswith("r") or k == "R" else 50.0))
                 L["q"], L["iterations"] = qv, it
-                json.dump(lst, open(lst_p, "w"), indent=1)
+                _dump(lst, lst_p)
                 say("level %s iteration %d: E = %.10f q = %s (largest step %.2e)" % (lk, it, e0, qv, big))
                 if big < 5e-4:
                     L["energy"] = _energy(jdir, sysd, qv, basis, vcv)
                     L["state"] = "converged"
-                    json.dump(lst, open(lst_p, "w"), indent=1)
+                    _dump(lst, lst_p)
                     return finish_opt(jdir, sysd, L, basis, vcv)
             L["state"], L["why"] = "failed", "not converged in 15 iterations"
         except MemoryError as exc:
             if not top:
                 say("level %s: %s -> the job asks for more memory" % (lk, exc))
                 open(os.path.join(jdir, ".need_more_memory"), "w").write("opt\n")
-                json.dump(lst, open(lst_p, "w"), indent=1)
+                _dump(lst, lst_p)
                 return 75
             L["state"], L["why"] = "failed", "out of memory at the top of the memory ladder"
         except Exception as exc:
@@ -516,14 +524,14 @@ def optimize(jdir):
             L["why"] = str(exc)[:400]
             if L["failures"] >= 2:
                 L["state"] = "failed"
-        json.dump(lst, open(lst_p, "w"), indent=1)
+        _dump(lst, lst_p)
         say("level %s: %s (%s)" % (lk, L["state"], L.get("why")))
         if L["state"] != "failed":
             return 1                                   # try the same level again in the next submission
     res = {"system": sysd["name"], "q": sysd["q0"], "level": "none: every 4c CCSD(T) level failed", "basis": None,
            "energy": None, "fallback": True, "note": "reference = starting value from %s" % sysd["source"],
            "source": "nibi"}
-    json.dump(res, open(os.path.join(jdir, "reference.json"), "w"), indent=1)
+    _dump(res, os.path.join(jdir, "reference.json"))
     return 0
 
 
@@ -531,7 +539,7 @@ def finish_opt(jdir, sysd, L, basis, vc):
     res = {"system": sysd["name"], "q": L["q"], "level": "4c Dirac-Coulomb CCSD(T)", "basis": basis,
            "virtual_cutoff": vc, "energy": L.get("energy"), "iterations": L.get("iterations"), "fallback": False,
            "source": "nibi"}
-    json.dump(res, open(os.path.join(jdir, "reference.json"), "w"), indent=1)
+    _dump(res, os.path.join(jdir, "reference.json"))
     return 0
 
 
@@ -554,7 +562,7 @@ def import_references(root, src):
     for name, r in got.items():
         d = os.path.join(root, "references", name)
         os.makedirs(d, exist_ok=True)
-        json.dump(r, open(os.path.join(d, "reference.json"), "w"), indent=1)
+        _dump(r, os.path.join(d, "reference.json"))
     return got
 
 

@@ -1,0 +1,132 @@
+"""One declarative registry of what catrina-scf can compute on which state (audit F-16 / section 10.2).
+
+Each entry says, for one analysis or property: the methods and Hamiltonians it accepts, its status, the evidence
+behind it, the reason when it is refused, the tests that cover it and the manual section. The command-line checks
+of catrina-scf (``check``), the examples gallery (``tests/unit/test_audit_fixes.py`` runs every example through
+``check``) and the table of the manual (``catrina-capabilities --markdown``) are all read from here, so the
+three cannot disagree again.
+
+Evidence levels: E1 = runs and gives finite numbers; E2 = internal consistency (sum rules, limits, invariances,
+agreement between two internal routes); E3 = agreement with an independent program or published reference.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+
+NR = ("nr",)
+SCALAR_REL = ("sfx2c1e", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora")
+TWO_COMPONENT = ("x2c1e", "x2c1e-snso", "zora-so")
+ALL_HAMILTONIANS = NR + SCALAR_REL + TWO_COMPONENT
+FOUR_C_METHODS = ("dhf", "dks")
+SCALAR_METHODS = ("rhf", "uhf", "rks", "uks")
+CLOSED = ("rhf", "rks")
+
+# option attribute -> entry. 'methods' and 'hamiltonians' are what is accepted; dhf/dks are four-component
+# whatever --hamiltonian says, so an entry for them lists "dc" among its Hamiltonians.
+CAPABILITIES = {
+    "iqa": {
+        "option": "--iqa", "methods": SCALAR_METHODS, "hamiltonians": NR, "status": "partial", "evidence": "E2",
+        "picture_change": "n/a (nonrelativistic)",
+        "reason": "relativistic IQA is not implemented (ZORA self energies are gauge dependent; a 2c/4c "
+                  "formulation is a research problem)",
+        "tests": ["tests/unit/test_iqa*.py"], "manual": "theory: IQA"},
+    "nmr": {
+        "option": "--nmr", "methods": CLOSED, "hamiltonians": NR, "status": "available", "evidence": "E3",
+        "picture_change": "n/a (nonrelativistic)",
+        "reason": "GIAO response of nonrelativistic closed-shell rhf/rks states; relativistic NMR is not implemented",
+        "tests": ["tests/unit/test_nmr*.py"], "manual": "guide: magnetic properties"},
+    "nics": {
+        "option": "--nics", "methods": CLOSED, "hamiltonians": NR, "status": "available", "evidence": "E2",
+        "picture_change": "n/a", "reason": "GIAO response of nonrelativistic closed-shell rhf/rks states",
+        "tests": [], "manual": "guide: magnetic properties"},
+    "nics_plane": {
+        "option": "--nics-plane", "methods": CLOSED, "hamiltonians": NR, "status": "available", "evidence": "E2",
+        "picture_change": "n/a", "reason": "GIAO response of nonrelativistic closed-shell rhf/rks states",
+        "tests": [], "manual": "guide: magnetic properties"},
+    "magnetizability": {
+        "option": "--magnetizability", "methods": CLOSED, "hamiltonians": NR, "status": "available",
+        "evidence": "E3", "picture_change": "n/a",
+        "reason": "PySCF's GIAO magnetizability of nonrelativistic rhf/rks states",
+        "tests": [], "manual": "guide: magnetic properties"},
+    "ssc": {
+        "option": "--ssc", "methods": ("rhf", "uhf"), "hamiltonians": NR, "status": "available", "evidence": "E3",
+        "picture_change": "n/a", "reason": "relativistic spin-spin couplings are not implemented",
+        "tests": [], "manual": "guide: magnetic properties"},
+    "gtensor": {
+        "option": "--gtensor", "methods": FOUR_C_METHODS, "hamiltonians": ("dc",), "status": "available",
+        "evidence": "E2", "picture_change": "not needed (four-component operators)",
+        "reason": "four-component dhf/dks Kramers doublets (spin-orbit coupling to all orders)",
+        "tests": [], "manual": "guide: EPR"},
+    "hyperfine": {
+        "option": "--hyperfine", "methods": FOUR_C_METHODS + ("uhf", "uks"), "hamiltonians": ("dc", "nr"),
+        "status": "available", "evidence": "E2", "picture_change": "not needed (4c) / n/a (nr)",
+        "reason": "four-component dhf/dks or nonrelativistic uhf/uks states",
+        "tests": [], "manual": "guide: EPR"},
+    "current_density": {
+        "option": "--current-density", "methods": SCALAR_METHODS,
+        "hamiltonians": NR + ("sfx2c1e", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5"), "status": "available",
+        "evidence": "E2",
+        "picture_change": "not applied to the magnetic operators (scalar-relativistic route); no spin-orbit",
+        "reason": "the fully relativistic current (spin-orbit, London spinors, magnetic balance) is not implemented",
+        "tests": ["tests/unit/test_currents*.py"], "manual": "theory: induced currents"},
+    "fde": {
+        "option": "--fde", "methods": SCALAR_METHODS, "hamiltonians": ALL_HAMILTONIANS, "status": "available",
+        "evidence": "E2", "picture_change": "n/a", "reason": "rhf/uhf/rks/uks subsystems",
+        "tests": [], "manual": "guide: embedding"},
+}
+
+
+def _dc(method, hamiltonian):
+    return "dc" if method in FOUR_C_METHODS else hamiltonian
+
+
+def allowed(key, method, hamiltonian):
+    c = CAPABILITIES[key]
+    return method in c["methods"] and _dc(method, hamiltonian) in c["hamiltonians"]
+
+
+def check(args):
+    """The first refusal for these options and this state, as a message, or None."""
+    m, h = args.method, getattr(args, "hamiltonian", "nr")
+    for key, c in CAPABILITIES.items():
+        if not getattr(args, key, None):
+            continue
+        if not allowed(key, m, h):
+            state = m if m in FOUR_C_METHODS or h == "nr" else f"{m} with {h}"
+            return f"{c['option']}: {c['reason']} (this run: {state}; accepted: methods {', '.join(c['methods'])}" \
+                   f"; Hamiltonians {', '.join(c['hamiltonians'])})"
+    return None
+
+
+def markdown():
+    rows = ["| Option | Methods | Hamiltonians | Status | Evidence | Picture change | When refused |",
+            "|---|---|---|---|---|---|---|"]
+    for c in CAPABILITIES.values():
+        rows.append(f"| `{c['option']}` | {', '.join(c['methods'])} | {', '.join(c['hamiltonians'])} | {c['status']} "
+                    f"| {c['evidence']} | {c['picture_change']} | {c['reason']} |")
+    return "\n".join(rows) + "\n"
+
+
+def latex():
+    esc = lambda s: str(s).replace("_", r"\_").replace("%", r"\%").replace("&", r"\&")   # noqa: E731
+    out = [r"\begin{longtable}{p{2.6cm}p{2.6cm}p{3.0cm}p{1.4cm}p{1.0cm}p{4.4cm}}", r"\toprule",
+           r"Option & Methods & Hamiltonians & Status & Ev. & When refused \\", r"\midrule", r"\endhead"]
+    for c in CAPABILITIES.values():
+        out.append(rf"\texttt{{{esc(c['option'])}}} & {esc(', '.join(c['methods']))} & "
+                   rf"{esc(', '.join(c['hamiltonians']))} & {esc(c['status'])} & {c['evidence']} & {esc(c['reason'])} \\")
+    out += [r"\bottomrule", r"\end{longtable}"]
+    return "\n".join(out) + "\n"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="catrina-capabilities", description=__doc__.split("\n\n")[0])
+    ap.add_argument("--markdown", action="store_true")
+    ap.add_argument("--latex", action="store_true")
+    a = ap.parse_args(argv)
+    sys.stdout.write(latex() if a.latex else markdown())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

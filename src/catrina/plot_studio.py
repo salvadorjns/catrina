@@ -54,7 +54,26 @@ def _figure(style, ax=None):
     return fig, ax, st["font"]
 
 
+NORMALIZATIONS = ("peak", "area", "none")
+
+
+def _default_fwhm(kind):
+    return 0.3 if kind == "uvvis" else 20.0
+
+
+def _check_fwhm(fwhm, kind):
+    """None means the default width; zero or negative widths are refused (no silent replacement)."""
+    if fwhm is None:
+        return _default_fwhm(kind)
+    fwhm = float(fwhm)
+    if not np.isfinite(fwhm) or fwhm <= 0:
+        raise ValueError(f"FWHM must be a positive number (got {fwhm})")
+    return fwhm
+
+
 def broaden(x0, y0, grid, fwhm, shape="gaussian"):
+    """Sum of line profiles of height y0 (unit peak). Times the area of a unit-peak profile (s*sqrt(2 pi) for a
+    Gaussian, pi*FWHM/2 for a Lorentzian) it is the area-normalized density; see plot_spectrum(normalization)."""
     x0, y0 = np.asarray(x0, float), np.asarray(y0, float)
     if shape == "lorentzian":
         g = fwhm / 2
@@ -78,16 +97,40 @@ def spectrum_data(results, kind):
     raise ValueError(kind)
 
 
+def _profile_area(fwhm, shape):
+    return np.pi * fwhm / 2 if shape == "lorentzian" else fwhm / (2 * np.sqrt(2 * np.log(2))) * np.sqrt(2 * np.pi)
+
+
+def spectrum_curve(x, y, grid, fwhm, shape="gaussian", normalization="peak"):
+    """The broadened curve: 'peak' scales it so that its maximum is the largest stick (a picture: areas are not
+    comparable between spectra); 'area' makes each line a profile whose area is its intensity (y unit per x
+    unit: integrable, comparable); 'none' sums unit-peak profiles (heights add where lines overlap)."""
+    if normalization not in NORMALIZATIONS:
+        raise ValueError(f"normalization must be one of {NORMALIZATIONS}")
+    curve = broaden(x, y, grid, fwhm, shape)
+    if normalization == "area":
+        return curve / _profile_area(fwhm, shape)
+    if normalization == "peak":
+        return curve * ((y.max() / curve.max()) if curve.max() > 0 else 1.0)
+    return curve
+
+
 def plot_spectrum(results, kind="ir", style="journal-1col", fwhm=None, shape="gaussian", sticks=True, ax=None,
-                  color=None, label=None, xlim=None):
+                  color=None, label=None, xlim=None, normalization="peak"):
     x, y, xl, yl = spectrum_data(results, kind)
-    fwhm = fwhm or (0.3 if kind == "uvvis" else 20.0)
+    if x.size == 0:
+        raise ValueError(f"no {kind} lines in the result")
+    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(y))):
+        raise ValueError(f"{kind}: non-finite line positions or intensities")
+    fwhm = _check_fwhm(fwhm, kind)
     fig, ax, fs = _figure(style, ax)
     lo, hi = xlim or (max(0.0, x.min() - 4 * fwhm), x.max() + 4 * fwhm)
     grid = np.linspace(lo, hi, 2000)
-    curve = broaden(x, y, grid, fwhm, shape)
-    scale = (y.max() / curve.max()) if curve.max() > 0 else 1.0
-    ax.plot(grid, curve * scale, color=color or SERIES[0], linewidth=1.5, label=label or f"{shape}, FWHM {fwhm:g}")
+    curve = spectrum_curve(x, y, grid, fwhm, shape, normalization)
+    if normalization == "area":
+        yl = yl + " per " + (xl.split("(")[-1].rstrip(")") if "(" in xl else "x unit")
+    ax.plot(grid, curve, color=color or SERIES[0], linewidth=1.5,
+            label=label or f"{shape}, FWHM {fwhm:g}" + ("" if normalization == "peak" else f", {normalization}"))
     if sticks:
         ax.vlines(x, 0, y, color=color or TEXT2, linewidth=0.8, alpha=0.7 if color else 1.0,
                   label=None if label else "transitions")
@@ -100,12 +143,13 @@ def plot_spectrum(results, kind="ir", style="journal-1col", fwhm=None, shape="ga
 
 
 def _common_xlim(results_list, kind, fwhm):
+    fwhm = _check_fwhm(fwhm, kind)
     xs = [spectrum_data(r, kind)[0] for r in results_list]
-    fwhm = fwhm or (0.3 if kind == "uvvis" else 20.0)
     return max(0.0, min(x.min() for x in xs) - 4 * fwhm), max(x.max() for x in xs) + 4 * fwhm
 
 
-def plot_many(results_list, names, kind, style="journal-2col", mode="panels", fwhm=None, shape="gaussian"):
+def plot_many(results_list, names, kind, style="journal-2col", mode="panels", fwhm=None, shape="gaussian",
+              normalization="peak"):
     """Several result files: one panel each (shared x axis, letters (a), (b), ...) or overlaid series."""
     from matplotlib.figure import Figure
     if len(results_list) > len(SERIES):
@@ -119,7 +163,8 @@ def plot_many(results_list, names, kind, style="journal-2col", mode="panels", fw
         for k, (r, nm) in enumerate(zip(results_list, names)):
             if not spectral:
                 raise ValueError("--overlay: spectra only (uvvis, ir, raman)")
-            plot_spectrum(r, kind, style, fwhm, shape, sticks=True, ax=ax, color=SERIES[k], label=nm, xlim=xlim)
+            plot_spectrum(r, kind, style, fwhm, shape, sticks=True, ax=ax, color=SERIES[k], label=nm, xlim=xlim,
+                          normalization=normalization)
         return fig
     n = len(results_list)
     w, h = st["size"]
@@ -128,7 +173,8 @@ def plot_many(results_list, names, kind, style="journal-2col", mode="panels", fw
     for k, (ax, r, nm) in enumerate(zip(axes, results_list, names)):
         _style_axes(ax, fs)
         if spectral:
-            plot_spectrum(r, kind, style, fwhm, shape, ax=ax, color=SERIES[0], label=nm, xlim=xlim)
+            plot_spectrum(r, kind, style, fwhm, shape, ax=ax, color=SERIES[0], label=nm, xlim=xlim,
+                          normalization=normalization)
         elif kind == "convergence":
             plot_convergence(r, style, ax=ax)
         else:
@@ -146,9 +192,13 @@ def plot_convergence(results, style="journal-1col", ax=None):
     it = [r["iteration"] for r in h]
     ax.semilogy(it, [max(r["max_gradient"], 1e-16) for r in h], color=SERIES[0], linewidth=1.5, marker="o",
                 markersize=3, label="max |gradient|")
-    de = [abs(r["dE"]) for r in h if r.get("dE")]
-    ax.semilogy(it[1:len(de) + 1], [max(d, 1e-16) for d in de], color=SERIES[1], linewidth=1.5, marker="s",
-                markersize=3, label="|ΔE| (Eh)")
+    # (iteration, |dE|) pairs: an exact 0 is a valid change (drawn at the floor), only missing or non-finite
+    # values are left out, and each change stays at its own iteration
+    pairs = [(r["iteration"], abs(float(r["dE"]))) for r in h
+             if r.get("dE") is not None and np.isfinite(float(r["dE"]))]
+    if pairs:
+        ax.semilogy([p for p, _ in pairs], [max(d, 1e-16) for _, d in pairs], color=SERIES[1], linewidth=1.5,
+                    marker="s", markersize=3, label="|ΔE| (Eh)")
     ax.set_xlabel("SCF iteration", fontsize=fs, color=TEXT)
     ax.set_ylabel("Convergence measure", fontsize=fs, color=TEXT)
     ax.legend(fontsize=fs - 1, frameon=False, labelcolor=TEXT)
@@ -202,8 +252,10 @@ def provenance(inputs, kind, settings):
     treat = {}
     if kind in ("uvvis", "ir", "raman"):
         treat = {"broadening": settings.get("shape", "gaussian"),
-                 "fwhm": settings.get("fwhm") or (0.3 if kind == "uvvis" else 20.0),
-                 "fwhm_unit": "eV" if kind == "uvvis" else "cm^-1", "frequency_scale_factor": 1.0}
+                 "fwhm": settings.get("fwhm") if settings.get("fwhm") is not None else _default_fwhm(kind),
+                 "fwhm_unit": "eV" if kind == "uvvis" else "cm^-1", "frequency_scale_factor": 1.0,
+                 "normalization": settings.get("normalization", "peak"),
+                 "note": "harmonic, unscaled" if kind in ("ir", "raman") else "vertical excitations"}
     return {"generator": f"CATRINA Plot Studio {ver}", "kind": kind, "settings": settings,
             "axes": {"x": AXES[kind][0], "y": AXES[kind][1]} if kind in AXES else {},
             "spectrum_treatment": treat,
@@ -247,6 +299,9 @@ def main(argv=None):
     p.add_argument("--style", default="journal-1col", choices=list(STYLES))
     p.add_argument("--fwhm", type=float, default=None)
     p.add_argument("--shape", default="gaussian", choices=["gaussian", "lorentzian"])
+    p.add_argument("--normalization", default="peak", choices=list(NORMALIZATIONS),
+                   help="peak: curve maximum = largest stick (picture); area: each line's area = its intensity "
+                        "(integrable, comparable between spectra); none: sum of unit-peak profiles")
     p.add_argument("--out", default=None, help="output file (.png, .svg or .pdf)")
     a = p.parse_args(argv)
     from pathlib import Path
@@ -255,15 +310,16 @@ def main(argv=None):
     if len(names) != len(results):
         p.error("--labels: one name per file")
     if len(results) > 1:
-        fig = plot_many(results, names, a.kind, a.style, "overlay" if a.overlay else "panels", a.fwhm, a.shape)
+        fig = plot_many(results, names, a.kind, a.style, "overlay" if a.overlay else "panels", a.fwhm, a.shape,
+                        a.normalization)
     elif a.kind in ("uvvis", "ir", "raman"):
-        fig = plot_spectrum(results[0], a.kind, a.style, a.fwhm, a.shape)
+        fig = plot_spectrum(results[0], a.kind, a.style, a.fwhm, a.shape, normalization=a.normalization)
     elif a.kind == "convergence":
         fig = plot_convergence(results[0], a.style)
     else:
         fig = plot_md(results[0], a.style)
     meta = None if a.no_metadata else provenance(a.results, a.kind, {
-        "style": a.style, "fwhm": a.fwhm, "shape": a.shape, "mode": "overlay" if a.overlay else
+        "style": a.style, "fwhm": a.fwhm, "shape": a.shape, "normalization": a.normalization, "mode": "overlay" if a.overlay else
         ("panels" if len(results) > 1 else "single"), "labels": names})
     print(save(fig, a.out or f"catrina_{a.kind}.pdf", meta))
     return 0

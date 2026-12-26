@@ -68,6 +68,15 @@ TWO_C = ["x2c1e", "x2c1e-snso", "zora-so"]
 FOUR_C = ["coulomb", "gaunt", "breit"]
 
 
+def _dump(obj, path, indent=1):
+    """json.dump to a temporary file and os.replace: a job killed by its time limit never leaves a cut JSON
+    (the energies of a scan, the job list) behind."""
+    tmp = "%s.tmp%d" % (path, os.getpid())
+    with open(tmp, "w") as fh:
+        json.dump(obj, fh, indent=indent)
+    os.replace(tmp, path)
+
+
 def settings(root):
     s = json.loads(json.dumps(DEFAULTS))
     p = os.path.join(root, "settings.json")
@@ -506,7 +515,7 @@ def _energy(jdir, sysd, qv, basis, vc, st):
         e = float(m[-1])
     db = json.load(open(db_p)) if os.path.exists(db_p) else {}
     db[key] = e
-    json.dump(db, open(db_p, "w"), indent=1)
+    _dump(db, db_p)
     return e
 
 
@@ -543,7 +552,7 @@ def optimize(jdir):
         L["energies_at_start"] = have
         if L["stalled"] >= 3:
             L["state"] = "failed"; L["why"] = "interrupted three times without a new energy (memory or time limit?)"
-        json.dump(lst, open(lst_p, "w"), indent=1)
+        _dump(lst, lst_p)
         while L["state"] == "open":
             qv = dict(L.get("q") or sysd["q0"])
             say("level %s: start from %s" % (lk, qv))
@@ -564,12 +573,12 @@ def optimize(jdir):
                         qv[k] = round(qv[k] + dx, 6)
                         big = max(big, abs(dx) / (1.0 if k.startswith("r") or k == "R" else 50.0))
                     L["q"] = qv; L["iterations"] = it
-                    json.dump(lst, open(lst_p, "w"), indent=1)
+                    _dump(lst, lst_p)
                     say("level %s iteration %d: E = %.10f  q = %s  (largest step %.2e)" % (lk, it, e0, qv, big))
                     if big < 5e-4:
                         L["energy"] = _energy(jdir, sysd, qv, basis, vcv, st)
                         L["state"] = "converged"
-                        json.dump(lst, open(lst_p, "w"), indent=1)
+                        _dump(lst, lst_p)
                         return finish_opt(jdir, sysd, L, basis, vcv)
                 L["state"] = "failed"; L["why"] = "not converged in 15 iterations"
             except Exception as exc:              # an energy failed: once more at this level, then the next level
@@ -578,13 +587,13 @@ def optimize(jdir):
                 say("level %s: %s" % (lk, L["why"]))
                 if L["failures"] >= 2:
                     L["state"] = "failed"
-            json.dump(lst, open(lst_p, "w"), indent=1)
+            _dump(lst, lst_p)
         say("level %s abandoned: %s" % (lk, L.get("why")))
     # every level failed: the starting (literature or theoretical) geometry is the reference, with a note
     res = {"system": sysd["name"], "q": sysd["q0"], "level": "none: every 4c CCSD(T) level failed",
            "basis": None, "virtual_cutoff": None, "energy": None, "fallback": True,
            "note": "reference geometry = starting value from %s" % sysd["source"], "levels": lst}
-    json.dump(res, open(os.path.join(jdir, "reference.json"), "w"), indent=1)
+    _dump(res, os.path.join(jdir, "reference.json"))
     say("every level failed: the starting geometry is used as the reference")
     return 0
 
@@ -592,7 +601,7 @@ def optimize(jdir):
 def finish_opt(jdir, sysd, L, basis, vc):
     res = {"system": sysd["name"], "q": L["q"], "level": "4c Dirac-Coulomb CCSD(T)", "basis": basis,
            "virtual_cutoff": vc, "energy": L.get("energy"), "iterations": L.get("iterations"), "fallback": False}
-    json.dump(res, open(os.path.join(jdir, "reference.json"), "w"), indent=1)
+    _dump(res, os.path.join(jdir, "reference.json"))
     with open(os.path.join(jdir, "%s_opt.xyz" % sysd["name"]), "w") as fh:
         fh.write(SY.xyz_text(sysd, L["q"], 0.0, "%s optimized 4c DC-CCSD(T)/%s, E = %s Eh" % (sysd["name"], basis,
                                                                                         L.get("energy"))))
@@ -634,7 +643,7 @@ def make_points(root, name, ref=None):
         with open(os.path.join(pdir, "geometry.xyz"), "w") as fh:
             fh.write(SY.xyz_text(sysd, ref["q"], d, "%s %s: %s = %.6f A (+%.1f A from the reference; %s)"
                                  % (name, lab, "R" if key == "R" else "C-C", ref["q"][key] + d, d, ref["level"])))
-        json.dump({"stretch_A": d, "reference": ref}, open(os.path.join(pdir, "point.json"), "w"), indent=1)
+        _dump({"stretch_A": d, "reference": ref}, os.path.join(pdir, "point.json"))
         out.append(pdir)
     return out
 
@@ -666,8 +675,7 @@ def job_state(jdir, max_tries=2):
 
 def jobstatus(jdir, jid):
     s, st = job_state(jdir)
-    json.dump({"state": s, "steps": st, "jobid": jid, "time": time.strftime("%F %T")},
-              open(os.path.join(jdir, "status.json"), "w"), indent=1)
+    _dump({"state": s, "steps": st, "jobid": jid, "time": time.strftime("%F %T")}, os.path.join(jdir, "status.json"))
     return 0
 
 

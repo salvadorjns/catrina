@@ -12,6 +12,7 @@ OMP/MKL/OpenBLAS thread variables, PySCF's thread count and ``max_memory``, and 
 from __future__ import annotations
 
 import os
+import sys
 import re
 
 _UNITS = {"": 1.0, "B": 1.0 / 2**20, "K": 1.0 / 1024, "KB": 1.0 / 1024, "KIB": 1.0 / 1024, "M": 1.0, "MB": 1.0,
@@ -154,6 +155,8 @@ def apply(nprocs=None, memory=None, environ=None, pyscf=True):
         scratch_dir(env)                     # every temporary file of this run in one folder, removed at the end
     elif not env.get("PYSCF_TMPDIR"):
         env["PYSCF_TMPDIR"] = os.getcwd()
+    if environ is None:
+        _limit_loaded_pools(r["cores"])
     if pyscf:
         try:
             from pyscf import lib
@@ -168,6 +171,23 @@ def apply(nprocs=None, memory=None, environ=None, pyscf=True):
         except Exception:
             pass
     return r
+
+
+def _limit_loaded_pools(n):
+    """The thread variables above reach child processes and libraries loaded later; BLAS and OpenMP pools that
+    numpy/scipy already started read them at load time only. threadpoolctl resizes those (a job given 8 cores on a
+    shared 40-core node must not run 40 BLAS threads); numba, if loaded, gets set_num_threads."""
+    try:
+        from threadpoolctl import threadpool_limits
+        threadpool_limits(limits=int(n))
+    except Exception:                                  # noqa: BLE001 - optional at run time
+        pass
+    nb = sys.modules.get("numba")
+    if nb is not None:
+        try:
+            nb.set_num_threads(min(int(n), nb.config.NUMBA_NUM_THREADS))
+        except Exception:                              # noqa: BLE001
+            pass
 
 
 _SCRATCH = {}

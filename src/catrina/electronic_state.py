@@ -150,18 +150,57 @@ class ElectronicState:
         return "_".join(x for x in parts if x).replace(",", "-").lower()
 
     # ------------------------------------------------------------ certificates
-    def certify(self, mol):
-        """Electron number of D4 in the 4c metric, Hermiticity; returns a dict (also stored in provenance)."""
+    def certify(self, mol, tol_electrons=1e-6, tol_herm=1e-8, tol_occ=1e-6):
+        """Basic density checks of the state (not a certificate of the whole calculation): finiteness, electron
+        number of D4 in the 4c metric, Hermiticity, natural occupations inside [0, 1] (N-representability of a
+        one-particle density) and the SCF convergence flag. Every check is listed with its value and verdict;
+        what is not checked here (stationarity residuals, RDM sum rules, no-pair projection, integral and
+        response accuracy) is listed under not_checked, so that no reader takes these checks for more.
+        The dict goes to provenance['basic_density_checks'] (and, for old readers, provenance['certificate'])."""
         S4 = overlap4(mol)
-        ne = float(np.real(np.trace(self.dm4 @ S4)))
-        herm = float(np.abs(self.dm4 - self.dm4.conj().T).max())
-        cert = {"electrons_4c": ne, "electron_error_4c": abs(ne - self.nelectron), "hermiticity_error_4c": herm}
+        D = np.asarray(self.dm4)
+        checks = {}
+        fin = bool(np.all(np.isfinite(D)))
+        checks["finite"] = {"value": fin, "passed": fin}
+        ne = float(np.real(np.trace(D @ S4))) if fin else float("nan")
+        checks["electron_count"] = {"value": ne, "expected": int(self.nelectron), "error": abs(ne - self.nelectron),
+                                    "tolerance": tol_electrons, "passed": bool(abs(ne - self.nelectron) < tol_electrons)}
+        herm = float(np.abs(D - D.conj().T).max()) if fin else float("nan")
+        checks["hermiticity"] = {"value": herm, "tolerance": tol_herm, "passed": bool(herm < tol_herm)}
+        if fin:
+            w, U = np.linalg.eigh(0.5 * (S4 + S4.conj().T))
+            keep = w > 1e-10 * w.max()
+            Sh = (U[:, keep] * np.sqrt(w[keep])) @ U[:, keep].conj().T
+            occ = np.linalg.eigvalsh(0.5 * (Sh @ D @ Sh + (Sh @ D @ Sh).conj().T))
+            lo, hi = float(occ.min()), float(occ.max())
+            checks["occupations_in_0_1"] = {"min": lo, "max": hi, "tolerance": tol_occ,
+                                            "passed": bool(lo > -tol_occ and hi < 1 + tol_occ)}
+        checks["scf_converged"] = {"value": bool(self.converged),
+                                   "status": self.provenance.get("convergence_status",
+                                                                 "converged" if self.converged else "not_converged"),
+                                   "passed": bool(self.converged)}
+        cert = {"kind": "basic_density_checks", "passed": all(c["passed"] for c in checks.values()),
+                "checks": checks,
+                "not_checked": ["SCF stationarity residual (see the SCF log)", "RDM sum rules and symmetries",
+                                "positive-energy (no-pair) projection", "integral accuracy", "response equations"],
+                # the old flat keys, kept for readers of earlier files
+                "electrons_4c": ne, "electron_error_4c": abs(ne - self.nelectron), "hermiticity_error_4c": herm}
+        self.provenance["basic_density_checks"] = cert
         self.provenance["certificate"] = cert
         return cert
 
     # ------------------------------------------------------------ persistence
     def save(self, path):
+        """Write the state to HDF5 atomically: a temporary file next to it, then os.replace (an interrupted write
+        never leaves a half file under the final name)."""
+        import os
         import h5py
+        tmp = f"{path}.part{os.getpid()}"
+        self._save_to(tmp, h5py)
+        os.replace(tmp, path)
+        return path
+
+    def _save_to(self, path, h5py):
         with h5py.File(path, "w") as h:
             h.attrs["schema"] = SCHEMA
             h.attrs["meta"] = json.dumps({k: getattr(self, k) for k in ("method", "hamiltonian", "xc", "e_tot",

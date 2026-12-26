@@ -163,6 +163,12 @@ class HeatBathCI:
             g._sigma(dets, self.h, self.eri, self.norb, C, S)
             return S
         e, X, conv = g.davidson(apply, diag, nroots, guess=guess, tol=1e-9, max_iter=300)
+        if not conv:
+            import os
+            if os.environ.get("CATRINA_ALLOW_UNCONVERGED") != "1":
+                raise RuntimeError(f"selected CI: Davidson did not converge in the space of {len(dets)} "
+                                   f"determinants; CATRINA_ALLOW_UNCONVERGED=1 keeps the vectors")
+        self.davidson_converged = bool(conv)
         return np.asarray(e), X
 
     def kernel(self, eps1=1e-4, eps2=1e-8, max_cycles=30, nroots=1):

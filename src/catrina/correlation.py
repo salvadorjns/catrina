@@ -422,8 +422,9 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             out["D2_diagnostic"] = float(cc.ccsd.get_d2_diagnostic(s.t2))
         try:
             _rdm_occupations(out, s, unr)
-        except Exception:                                           # lambda equations may be expensive/fail
-            pass
+        except Exception as exc:                                    # noqa: BLE001 - lambda equations may fail
+            out["natural_occupations_error"] = f"{type(exc).__name__}: {exc}"
+            log(f"CCSD natural occupations not computed (Lambda/RDM step: {type(exc).__name__}: {exc})")
         if method == "ccsd(t)":
             et = float(s.ccsd_t())
             out["e_triples"] = et
@@ -455,8 +456,9 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             else:
                 try:
                     mc.fix_spin_(ss=spin_s * (spin_s + 1))
-                except Exception:
-                    pass
+                except Exception as exc:                            # noqa: BLE001
+                    out["spin_penalty"] = f"not applied ({type(exc).__name__}: {exc}); check <S^2> of the CI"
+                    log(f"CAS: the spin penalty was not applied ({exc}); the CI may drift to another spin state")
             if method != "casci":
                 mc.max_stepsize = 0.01                              # small orbital steps: no jumps between minima
                 mc.max_cycle_macro = 200
@@ -546,8 +548,9 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             ctx["correlated_natural_orbitals"] = {"coeff": np.asarray(no_coeff), "occ": np.asarray(no_occ, float),
                                                   "kind": "spatial", "method": method.upper(),
                                                   "unrestricted": bool(unr)}
-        except Exception:
-            pass
+        except Exception as exc:                                    # noqa: BLE001
+            out["natural_orbitals_error"] = f"{type(exc).__name__}: {exc}"
+            log(f"CAS natural orbitals not made ({exc}): a bond analysis of this run uses the SCF density")
     out["e_total"] = out["e_reference"] + out["e_corr"]
     return out
 

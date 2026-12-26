@@ -107,10 +107,50 @@ def first_order_density(scf_obj, result, gauge="giao", h_core10=None):
     return D1, dm0
 
 
-def solve_cphf(resp, D, b, uncoupled=False, tol=1e-9, max_iter=200):
+class CPHFNotConverged(RuntimeError):
+    """The magnetic CPHF equations were not solved to the tolerance: no magnetic property is computed from it."""
+
+
+# every solve of this process: {"iterations", "residual", "tolerance", "converged", "kind"}; the programs report
+# the worst one next to the property (current density, NMR, NICS, magnetizability through this solver)
+CPHF_HISTORY = []
+
+
+def cphf_summary(start=0):
+    """Worst residual and most iterations of the solves since index ``start`` of CPHF_HISTORY."""
+    h = CPHF_HISTORY[start:]
+    if not h:
+        return None
+    return {"solves": len(h), "max_relative_residual": max(x["residual"] for x in h),
+            "max_iterations": max(x["iterations"] for x in h), "tolerance": h[-1]["tolerance"],
+            "converged": all(x["converged"] for x in h), "kinds": sorted({x["kind"] for x in h})}
+
+
+def solve_cphf(resp, D, b, uncoupled=False, tol=1e-9, max_iter=200, allow_unconverged=None, atol=1e-12):
     """(D + R) x = b for the imaginary (magnetic) CPHF: R = exchange response, symmetric; preconditioned conjugate
-    gradients with one Fock-like build per iteration (instead of one per virtual-occupied pair)."""
+    gradients with one Fock-like build per iteration (instead of one per virtual-occupied pair).
+
+    ``uncoupled``: R = 0 exactly (no exact exchange: pure functionals and Hartree-free magnetic response), so
+    x = b / D is the solution, not an approximation. A solve that does not reach ``tol`` within ``max_iter``, or
+    breaks down (non-finite numbers, non-positive curvature), raises CPHFNotConverged; CATRINA_ALLOW_UNCONVERGED=1
+    (or allow_unconverged=True) keeps the result with converged = False in CPHF_HISTORY instead.
+    Converged means |r| <= tol |b| (relative) or |r| <= atol (absolute, au): a right-hand side that is zero by
+    symmetry (the parallel field component of a linear molecule, |b| ~ 1e-12) cannot be solved to a relative
+    1e-9 in floating point, and its solution is zero to the same accuracy."""
+    if allow_unconverged is None:
+        import os
+        allow_unconverged = os.environ.get("CATRINA_ALLOW_UNCONVERGED") == "1"
+    D = np.asarray(D)
+    b = np.asarray(b)
+    if not (np.all(np.isfinite(D)) and np.all(np.isfinite(b))):
+        raise CPHFNotConverged("CPHF: non-finite orbital-energy differences or right-hand side")
+    if np.any(D <= 0):
+        raise CPHFNotConverged("CPHF: an orbital-energy difference e_a - e_i <= 0 (the reference is not the aufbau "
+                               "ground state, or degenerate occupied and virtual orbitals): the magnetic Hessian is "
+                               "not positive definite")
     if uncoupled:
+        CPHF_HISTORY.append({"iterations": 0, "residual": 0.0, "tolerance": tol, "converged": True,
+                             "kind": "uncoupled (exact: no exchange response)"})
         return b / D
     shp = D.shape
     Dv = D.reshape(-1)
@@ -124,17 +164,42 @@ def solve_cphf(resp, D, b, uncoupled=False, tol=1e-9, max_iter=200):
     p = z.copy()
     rz = r @ z
     nb = np.linalg.norm(bv) or 1.0
-    for _ in range(max_iter):
-        if np.linalg.norm(r) / nb < tol:
+    rel = np.linalg.norm(r) / nb
+    it = 0
+    why = None
+    while rel >= tol and rel * nb > atol:
+        if it >= max_iter:
+            why = f"{max_iter} iterations"
             break
         Ap = A(p)
-        alpha = rz / (p @ Ap)
+        pAp = p @ Ap
+        if not np.isfinite(pAp) or pAp <= 0:
+            why = f"non-positive curvature p.Ap = {pAp:.3e} at iteration {it + 1}"
+            break
+        alpha = rz / pAp
         x += alpha * p
         r -= alpha * Ap
         z = r / Dv
         rz_new = r @ z
+        it += 1
+        rel = np.linalg.norm(r) / nb
+        if not np.isfinite(rel):
+            why = f"non-finite residual at iteration {it}"
+            break
+        if rz == 0:
+            break
         p = z + (rz_new / rz) * p
         rz = rz_new
+    ok = why is None
+    CPHF_HISTORY.append({"iterations": it, "residual": float(rel), "absolute_residual": float(rel * nb),
+                         "rhs_norm": float(np.linalg.norm(bv)), "tolerance": tol, "absolute_tolerance": atol,
+                         "converged": ok, "kind": "coupled (conjugate gradients)"})
+    if not ok:
+        msg = f"CPHF not converged: relative residual {rel:.3e} > {tol:.1e} ({why})"
+        if not allow_unconverged:
+            raise CPHFNotConverged(msg + "; CATRINA_ALLOW_UNCONVERGED=1 keeps it, flagged")
+        import warnings
+        warnings.warn(msg + " (kept: CATRINA_ALLOW_UNCONVERGED=1)")
     return x.reshape(shp)
 
 

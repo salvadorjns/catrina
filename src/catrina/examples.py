@@ -703,7 +703,9 @@ EXAMPLES = [
       "charges, L, K, K_Scaled, intra-atomic and bond dipoles, quadrupoles, radial and distortion moments, Feynman "
       "forces, basin- and surface-integrated Ehrenfest forces and virials; the interatomic-surface integrals and "
       "areas, the 0.0004/0.001/0.002 isodensity surfaces with every ESP statistic, volumes and populations; and "
-      "with --iqa the IQA energy tables. Works for every Hamiltonian (X2C, DKH, Dirac) through the 4c spinors.",
+      "with --iqa the IQA energy tables. The QTAIM property set works for every Hamiltonian (X2C, DKH, Dirac: it "
+      "is computed from the 4c spinors); IQA is nonrelativistic only (rhf/uhf/rks/uks with --hamiltonian nr) and "
+      "refuses any other Hamiltonian.",
       "The Checks block at the end gives the internal consistency: N(A)+N(B) against N, L(A), the basin and surface "
       "Ehrenfest forces (equal by Gauss's theorem), the two routes to the surface virial and the zero flux through "
       "the mid-plane.",

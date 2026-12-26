@@ -201,9 +201,13 @@ class CCSD:
         self.e_corr_imag = float(np.imag(ec))
         self.iterations = it
         self.residual = res
+        # the residual test actually applied (a floor of 1e-8 under the energy criterion), reported next to conv
+        self.residual_criterion = max(conv * 100, 1e-8)
+        self.converged = True
         self.e_tot = self.e_ref + self.e_corr
         self.log(f"CATRINA CCSD: E_corr = {self.e_corr:.12f}  E = {self.e_tot:.12f}  ({it} iterations, "
-                 f"max residual {res:.1e}, {time.perf_counter() - t0:.1f} s)")
+                 f"max residual {res:.1e} < {self.residual_criterion:.0e}, |dE| < {conv:.0e}, "
+                 f"{time.perf_counter() - t0:.1f} s)")
         return self.e_tot
 
     def diagnostics(self):

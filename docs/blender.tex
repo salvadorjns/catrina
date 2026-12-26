@@ -176,8 +176,10 @@ Foundation}.
 \begin{itemize}
 \item \textbf{CATRINA-cluster.} \cli{bash CATRINA\_v1.0\_cluster.sh} installs \cli{catrina-cluster/blender}:
 Python 3.13 and \cli{bpy}, about 1\,GB. This happens also when it updates an existing folder. \cli{-{}-no-blender}
-leaves it out. On systems with glibc older than 2.28 it says so and installs nothing; a Blender 3.3 LTS
-executable (it runs on glibc 2.17) can then be given with \cli{CATRINA\_BLENDER}. \cli{bpy} links to the X11 and
+leaves it out. On systems with glibc older than 2.28 (Miztli has 2.17) neither \cli{bpy} nor Blender 3.5 or
+newer runs, so it installs instead the official Blender 3.3.21 LTS executable, the last one built on CentOS 7
+(\cli{blender/bin/blender}, about 600\,MB); the scenes are the same. Any other executable can be given
+with \cli{CATRINA\_BLENDER}. \cli{bpy} links to the X11 and
 OpenGL libraries of the system (\cli{libGL}, \cli{libX11}, \cli{libXi}, \cli{libxkbcommon}, \ldots) even in
 background mode. If a node lacks them, the installer fetches them from conda-forge into
 \cli{blender/libs} (this fallback has not been tested on Miztli or Nibi).

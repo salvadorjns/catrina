@@ -189,6 +189,11 @@ ensure)
         crontab -l 2>/dev/null | grep -v "catrina-dimers:$ROOT" | crontab - 2>/dev/null; exit 0
     fi
     if [ "$(beat_age)" -lt $(( 2 * POLL + 300 )) ]; then exit 0; fi
+    inst=$("$PY" -c "from catrina._build import build; print(build().split()[0])" 2>/dev/null)
+    if [ -n "$inst" ] && [ "$inst" != "$(cat "$ROOT/BUILD" 2>/dev/null)" ] && [ "${ALLOW_OLD_BUILD:-0}" != 1 ]; then
+        echo "$(date '+%F %T') cron: not restarting the controller: CATRINA-cluster is build $inst, this campaign needs $(cat "$ROOT/BUILD") (update it, then ./catrina-dimers.sh upgrade)" >> "$ST/controller.log"
+        exit 0
+    fi
     echo "$(date '+%F %T') cron: the controller was not beating (last beat $(beat_age) s ago): starting it again on $(hostname)" >> "$ST/controller.log"
     nohup setsid "$PY" "$LIB/controller.py" run "$ROOT" > "$ST/controller.out" 2>&1 < /dev/null &
     ;;

@@ -39,6 +39,20 @@ import systems as SY  # noqa: E402
 ACTIVE = ("PEND", "RUN", "PSUSP", "USUSP", "SSUSP", "WAIT", "PROV")
 
 
+
+def build_mismatch(root):
+    """The installed CATRINA build when it is not the one this campaign was made for (BUILD), else None. The
+    controller then sends nothing: jobs written for a newer CATRINA would fail in an older one."""
+    if os.environ.get("ALLOW_OLD_BUILD") == "1":
+        return None
+    try:
+        want = open(os.path.join(root, "BUILD")).read().strip()
+        from catrina._build import build
+        inst = build().split()[0]
+    except Exception:
+        return None
+    return inst if want and inst and inst != "unknown" and inst != want else None
+
 class Ctl:
     def __init__(self, root):
         self.root = os.path.abspath(root)
@@ -164,6 +178,13 @@ class Ctl:
         rec["target"] = t
 
     def submit(self, jid, rec):
+        bad = build_mismatch(self.root)
+        if bad:
+            if not getattr(self, "_build_said", False):
+                self.say("nothing sent: CATRINA-cluster is build %s, this campaign needs %s (update CATRINA-cluster, "
+                         "then upgrade)" % (bad, open(os.path.join(self.root, "BUILD")).read().strip()))
+                self._build_said = True
+            return False
         d = self.jdir(jid)
         try:
             self.pick_target(jid, rec)

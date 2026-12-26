@@ -124,8 +124,48 @@ if [ "$BLENDER" = 1 ]; then
     GL=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')
     GLMAJ=${GL%%.*}; GLMIN=${GL#*.}; GLMIN=${GLMIN%%.*}
     if [ -n "$GL" ] && { [ "$GLMAJ" -lt 2 ] || { [ "$GLMAJ" -eq 2 ] && [ "$GLMIN" -lt 28 ]; }; }; then
-        echo "  this system has glibc $GL; the bpy module needs glibc >= 2.28: no Blender installed. A Blender 3.3 LTS"
-        echo "  executable (blender.org, runs on glibc 2.17) works too: export CATRINA_BLENDER=/path/to/blender"
+        # glibc 2.17 (CentOS 7, Miztli): bpy and Blender >= 3.5 need glibc 2.28; Blender 3.3 LTS is the last one
+        # built on CentOS 7, so its official executable is used (background mode, Cycles on the CPU)
+        B33="blender-3.3.21-linux-x64"
+        if [ -x "$BL/bin/blender" ] && "$BL/bin/blender" --background --factory-startup --version 2>/dev/null | grep -q "^Blender 3.3"; then
+            echo "  already installed: $("$BL/bin/blender" --background --factory-startup --version 2>/dev/null | grep -m1 '^Blender')"
+        else
+            echo "  glibc $GL: the bpy module needs 2.28, so the Blender 3.3 LTS executable (built for glibc 2.17) is used"
+            mkdir -p "$BL/bin"
+            if download "https://download.blender.org/release/Blender3.3/$B33.tar.xz" "$WORK/$B33.tar.xz" \
+               || download "https://mirror.clarkson.edu/blender/release/Blender3.3/$B33.tar.xz" "$WORK/$B33.tar.xz"; then
+                rm -rf "${BL:?}/$B33"
+                tar -xJf "$WORK/$B33.tar.xz" -C "$BL" && rm -f "$WORK/$B33.tar.xz"
+                cat > "$BL/bin/blender" <<BLW
+#!/bin/sh
+# Blender 3.3 LTS for CATRINA's renderer (glibc 2.17); libraries that the system lacks go in ../libs/lib
+HERE=\$(cd "\$(dirname "\$0")/.." && pwd)
+[ -d "\$HERE/libs/lib" ] && export LD_LIBRARY_PATH="\$HERE/libs/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+exec "\$HERE/$B33/blender" "\$@"
+BLW
+                chmod +x "$BL/bin/blender"
+                if ! "$BL/bin/blender" --background --factory-startup --version >/dev/null 2>"$WORK/bl.err"; then
+                    cp "$WORK/bl.err" "$BL/blender-start.err"
+                    echo "  Blender needs system libraries that this node lacks ($(grep -o 'lib[A-Za-z0-9_+-]*\.so[.0-9]*' "$WORK/bl.err" | head -3 | tr '\n' ' ')):"
+                    echo "  getting them from conda-forge (micromamba) into $BL/libs"
+                    if download "https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64" "$WORK/micromamba"; then
+                        chmod +x "$WORK/micromamba"
+                        MAMBA_ROOT_PREFIX="$WORK/mamba" "$WORK/micromamba" create -y -q -p "$BL/libs" -c conda-forge \
+                            libgl libglx xorg-libx11 xorg-libxi xorg-libxrender xorg-libxfixes xorg-libxext \
+                            xorg-libxxf86vm xorg-libsm xorg-libice libxkbcommon >/dev/null 2>&1 \
+                            || echo "  conda-forge was not reachable"
+                    fi
+                fi
+                if "$BL/bin/blender" --background --factory-startup --version 2>/dev/null | grep -q "^Blender 3.3"; then
+                    echo "  Blender 3.3.21 LTS ready (catrina-render check --test)"
+                else
+                    echo "  WARNING: Blender does not start on this node (see $BL/blender-start.err); the 3D images fall back"
+                    echo "  to matplotlib"
+                fi
+            else
+                echo "  could not download Blender 3.3 LTS (download.blender.org): the 3D images fall back to matplotlib"
+            fi
+        fi
     elif [ -x "$BL/bin/python" ] && "$BL/bin/python" -I -c "import bpy, sys; sys.exit(0 if bpy.app.version_string.startswith('${BPY_VERSION%.*}') else 1)" >/dev/null 2>&1; then
         echo "  already installed: $("$BL/bin/python" -I -c 'import bpy; print(bpy.app.version_string)')"
     else

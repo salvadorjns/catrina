@@ -20,7 +20,8 @@ Where Blender is looked for, in order:
     CATRINA_BLENDER          a blender executable, or a python whose `import bpy` works
     FUKUI_BLENDER            the variable of ALEBRIJE
     ALEBRIJE's choice        ~/.config/alebrije/config.json, %APPDATA%/ALEBRIJE/config.json ("blender")
-    $CATRINA_HOME/blender    the render environment of CATRINA-cluster (blender/bin/python: Python 3.13 + bpy)
+    $CATRINA_HOME/blender    the render environment of CATRINA-cluster (blender/bin/python: Python 3.13 + bpy;
+                             blender/bin/blender: Blender 3.3 LTS where glibc < 2.28, e.g. Miztli)
     this Python              if it can import bpy
     PATH, then the usual folders (/opt/blender*, ~/blender*, /snap/bin, /Applications, Program Files)
 """
@@ -97,7 +98,8 @@ def _candidates():
     homes = [env.get("CATRINA_HOME", "")] + [str(p) for p in Path(sys.prefix).parents][:2]
     for h in homes:
         if h:
-            for py in ("blender/bin/python", "blender/venv/bin/python", "blender/venv/Scripts/python.exe"):
+            for py in ("blender/bin/python", "blender/bin/blender", "blender/venv/bin/python",
+                       "blender/venv/Scripts/python.exe"):
                 if (Path(h) / py).exists():
                     yield str(Path(h) / py), "CATRINA render environment"
     yield sys.executable, "this Python"

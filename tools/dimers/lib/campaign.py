@@ -492,9 +492,10 @@ def kb_tag(sysd):
     """Prefix of the cached 4c energies and levels of systems with atoms beyond Zn: from build e50f813+1 the 4c SCF
     replaces the contracted shell sets that fail restricted kinetic balance by their primitives (contracted
     ANO-RCC put the 1s of Sb 65 Eh below the exact Dirac level), so energies made before are not reused."""
-    from pyscf.data.elements import charge
+    # the nuclear charges from systems.py (standard library): importing PySCF here took ~25 s of CPU on the
+    # login node, and Miztli's login node killed the upgrade that did it
     syms = [a[0] if isinstance(a, (list, tuple)) else str(a).split()[0] for a in sysd.get("atoms", [])]
-    return "kb1|" if any(charge(s) > 30 for s in syms) else ""
+    return "kb1|" if any(SY.Z.get(s, 0) > 30 for s in syms) else ""
 
 
 def _energy(jdir, sysd, qv, basis, vc, st):

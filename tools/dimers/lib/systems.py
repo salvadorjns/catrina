@@ -40,6 +40,10 @@ HYDROCARBONS = [
 ]
 
 
+Z = {"H": 1, "C": 6, "N": 7, "O": 8, "P": 15, "V": 23, "Cr": 24, "As": 33, "Nb": 41, "Mo": 42, "Tc": 43,
+     "Sb": 51, "Ce": 58, "W": 74, "Re": 75, "Bi": 83, "Th": 90, "Pa": 91, "U": 92}
+
+
 def systems():
     out = []
     for name, atoms, r, mult, cas, bo, src in DIATOMICS:

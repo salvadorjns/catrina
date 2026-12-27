@@ -91,7 +91,7 @@ def main():
                "mem_mb": 4000, "poll": 1, "limit_unit": "MB", "mem_limit": 4000, "wall_minutes": 0,
                "only": "^(N2|U2|ethane)$"}, open(os.path.join(st, "config.json"), "w"))
     env = dict(os.environ, PATH=bindir + os.pathsep + os.environ["PATH"], FAKE_LSF_DIR=fake,
-               CATRINA_DIMERS_FAKE="1", CATRINA_DIMERS_FAKE_FAIL="U2-0.4/dz_scalar-zora:mr")
+               CATRINA_DIMERS_FAKE="1", CATRINA_DIMERS_KB_EPOCH="9999999999", CATRINA_DIMERS_FAKE_FAIL="U2-0.4/dz_scalar-zora:mr")
     os.makedirs(fake)
     errs = []
     print("controller self-test in %s (simulated LSF)" % tmp)
@@ -129,9 +129,10 @@ def main():
           % events.get("upgrade_n"), errs)
     check(os.path.exists(os.path.join(st, "FINISHED")), "the campaign finished (%d jobs, %.0f s)" % (len(J), time.time() - t0), errs)
     check("probe OK" in log, "the probe job ran first", errs)
+    boosted = {j for j, r in J.items() if r.get("mem_boost")}       # killed for memory: big hosts on purpose
     big = [l for l in log.splitlines() if "large-memory hosts" in l]
     check(any("optimization" in l for l in big) and any("4c-breit" in l for l in big) and
-          not any("scalar-" in l for l in big),
+          not any("scalar-" in l and not any(" %s " % j in l for j in boosted) for l in big),
           "optimizations spread over opt_queue and the large-memory hosts; 4c-breit points on the large-memory hosts", errs)
     fake_scripts = [open(os.path.join(fake, f)).read() for f in os.listdir(fake) if f.endswith(".sh")]
     check(any('#BSUB -q q_fake_big' in t and 'select[maxmem>200000] rusage[mem=235000] span[ptile=8]' in t

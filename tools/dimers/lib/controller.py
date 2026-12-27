@@ -37,6 +37,7 @@ sys.path.insert(0, HERE)
 import campaign as CP  # noqa: E402
 import systems as SY  # noqa: E402
 
+KB_FIX_EPOCH = int(os.environ.get("CATRINA_DIMERS_KB_EPOCH", "1798045477"))        # 2026-12-23 11:04:37 -06:00: catrina-scf repairs the 4c kinetic balance (49d9f84)
 ACTIVE = ("PEND", "RUN", "PSUSP", "USUSP", "SSUSP", "WAIT", "PROV")
 
 
@@ -1236,12 +1237,20 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
         (energies tens of hartree too low) are made again, and their optimizations still in LSF start again (a
         running optimization would mix the two bases). The old folders go to superseded/kb1/."""
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        n_lev = n_opt = 0
+        n_lev = n_opt = n_kept = 0
         for jid, rec in self.db["jobs"].items():
             sysd = CP.sysdict(rec["system"])
             if not CP.kb_tag(sysd):
                 continue
             if rec["kind"] == "opt":
+                ep = os.path.join(self.jdir(jid), "energies.json")
+                try:
+                    safe = any(k.startswith("kb1|") for k in json.load(open(ep)))
+                except (OSError, ValueError):
+                    safe = False
+                if safe:
+                    n_kept += 1                        # its energies were already made with the repaired basis
+                    continue
                 if rec["state"] == "queued" and rec.get("lsf"):
                     subprocess.run(["bkill", str(rec["lsf"])], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                     rec.update(state="waiting", submits=0, refused=0)
@@ -1250,6 +1259,9 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                     n_opt += 1
                 continue
             if not str(rec.get("level", "")).startswith("4c-") or rec["state"] == "waiting":
+                continue
+            if int(rec.get("submitted") or 0) >= KB_FIX_EPOCH:
+                n_kept += 1                            # sent after the repair (catrina-scf of 23 Dec 2026)
                 continue
             if rec["state"] == "queued" and rec.get("lsf"):
                 subprocess.run(["bkill", str(rec["lsf"])], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -1265,6 +1277,8 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                                   "basis result is in superseded/kb1-%s" % (stamp, build, stamp))
             n_lev += 1
         self.db["kb1"] = stamp
+        if n_kept:
+            self.say("kinetic balance: %d jobs of systems beyond Zn kept (made with the repaired basis)" % n_kept)
         self.save()
         self.say("kinetic balance: %d four-component point jobs of systems beyond Zn made again and %d of their "
                  "optimizations started again (contracted 4c bases put the core tens of hartree too low)" % (n_lev, n_opt))

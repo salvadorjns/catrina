@@ -124,7 +124,7 @@ setup() {
         printf 'export PATH=%q\n' "$PATH"
         env | grep -E '^(LSF_|LSB_|LS_)[A-Z_]*=' | grep -vE '^LSB_(JOBID|JOBINDEX|JOBNAME)=' | \
             while IFS='=' read -r k v; do printf 'export %s=%q\n' "$k" "$v"; done
-        printf 'ROOT=%q\nPY=%q\nPOLL=%q\n' "$ROOT" "$PY" "$POLL"
+        printf 'ROOT=%q\nPY=%q\nPOLL=%q\nCH=%q\n' "$ROOT" "$PY" "$POLL" "$CH"
     } > "$ST/env.sh"
     "$PY" - "$ST/config.json" "$CH" "$PY" "$QUEUE" "$CORES" "$MAX_ACTIVE" "$MEM_MB" "$POLL" "$MEMSRC" "$LIMIT_UNIT" \
         "$MEM_LIMIT" "${WALL_MINUTES:-0}" "${ONLY:-}" <<'PYEOF'
@@ -283,7 +283,9 @@ doctor)
     "$PY" "$LIB/controller.py" report "$ROOT"
     "$PY" "$LIB/controller.py" products "$ROOT" > /dev/null
     "$PY" "$LIB/controller.py" geometry "$ROOT" > /dev/null
-    "$CH/bin/catrina-render" check > "$ROOT/BLENDER.txt" 2>&1 || true
+    CH=${CH:-$("$PY" -c "import json,sys; print(json.load(open(sys.argv[1]))['catrina_home'])" "$ST/config.json")}
+    { "$CH/bin/catrina-render" check; echo; echo "== Blender probe on a compute node:";
+      cat "$ST/blender_probe.result" 2>/dev/null || echo "(not run yet)"; } > "$ROOT/BLENDER.txt" 2>&1 || true
     "$PY" "$LIB/controller.py" failures "$ROOT"
     echo
     echo "download (on your PC):  scp -J ivan@132.248.11.145 cajr_a@132.247.177.99:$ROOT/failures-*.tar.gz ." ;;

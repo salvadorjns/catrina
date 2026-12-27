@@ -95,14 +95,22 @@ def _probe(cmd, kind, why=None):
             if p.returncode == 0 and p.stdout.strip():
                 return p.stdout.strip().splitlines()[-1]
         else:
-            p = subprocess.run([cmd, "--background", "--factory-startup", "--version"], capture_output=True,
-                               text=True, timeout=180, env=blender_env("executable"))
-            for line in p.stdout.splitlines():
-                if line.startswith("Blender "):
-                    return line.split()[1]
+            # one thread for the version check: login nodes limit the threads of a user (Miztli: Blender 3.3
+            # stopped with 'std::system_error: Resource temporarily unavailable' while starting its thread pool)
+            env = dict(blender_env("executable"), OMP_NUM_THREADS="1", TBB_NUM_THREADS="1")
+            for args in (["-t", "1", "--background", "--factory-startup", "--version"],
+                         ["--background", "--factory-startup", "--version"]):
+                p = subprocess.run([cmd] + args, capture_output=True, text=True, timeout=180, env=env)
+                for line in p.stdout.splitlines():
+                    if line.startswith("Blender "):
+                        return line.split()[1]
         if why is not None:
             tail = (p.stderr or p.stdout or "").strip().splitlines()[-3:]
-            why.append(f"exit {p.returncode}: " + " | ".join(tail)[:400])
+            hint = ""
+            if "Resource temporarily unavailable" in (p.stderr or ""):
+                hint = (" [this node does not let it start more threads (ulimit -u); on a cluster the compute "
+                        "nodes usually do: the campaigns check it there with a short job]")
+            why.append(f"exit {p.returncode}: " + " | ".join(tail)[:400] + hint)
     except subprocess.TimeoutExpired:
         if why is not None:
             why.append("no answer in 180 s (a slow file system on the first start? run it again)")

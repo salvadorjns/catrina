@@ -684,6 +684,10 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                           open(os.path.join(d, "reference.json"), "w"), indent=1)
                 self.make_points(rec["system"])
         self.archive_ready()
+        try:
+            self.blender_compute_probe()
+        except Exception as exc:                      # never block the campaign on the renderer
+            self.say("Blender probe: %s" % exc)
         if self.probe():
             todo = sorted((r["prio"], j) for j, r in self.db["jobs"].items() if r["state"] == "waiting")
             cap = int(self.settings.get("max_pending_per_target", 16) or 10 ** 6)
@@ -1312,29 +1316,110 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                   "(their results stay)" % cnt["done_render"])
 
     def check_blender(self):
-        """Is Blender usable by CATRINA-cluster? If not the jobs are written with matplotlib images until an
-        upgrade finds it (settings.json render.engine stays 'blender')."""
+        """Is Blender usable by CATRINA-cluster? Checked here (catrina-render check --test) and, when it does not
+        start on the login node, on a compute node by a short LSF job (login nodes limit the threads a user may
+        start: Blender 3.3 stopped with 'std::system_error: Resource temporarily unavailable' on Miztli's).
+        Until one of them says yes the jobs are written with matplotlib 3D images (settings.json render.engine
+        stays 'blender'); when the compute node says yes, the waiting jobs are written with Blender and the
+        finished ones get their Blender steps (see blender_compute_probe)."""
         r = dict(CP.settings(self.root).get("render") or {})        # what settings.json asks for
         if r.get("engine") != "blender":
             return True
         exe = os.path.join(self.cfg["catrina_home"], "bin", "catrina-render")
         ok = False
+        env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
+                   NUMBA_NUM_THREADS="1", CATRINA_RENDER_THREADS="1")
         try:
-            p = subprocess.run([exe, "check", "--test"], capture_output=True, text=True, timeout=900)
+            p = subprocess.run([exe, "check", "--test"], capture_output=True, text=True, timeout=900, env=env)
             ok = p.returncode == 0
             msg = (p.stdout + p.stderr).strip()
         except (OSError, subprocess.SubprocessError) as exc:
             msg = str(exc)
-        self.db["blender"] = {"ok": ok, "checked": time.strftime("%F %T"), "message": msg[-600:]}
+        for f in ("blender_probe.jid", "blender_probe.result"):          # a new check: a new compute-node probe
+            try:
+                os.remove(os.path.join(self.st_dir, f))
+            except OSError:
+                pass
         if ok:
+            self.db["blender"] = {"ok": True, "checked": time.strftime("%F %T"), "where": "login node",
+                                  "message": msg[-600:]}
             print("Blender: " + msg.splitlines()[0])
             self.settings["render"] = r
         else:
-            print("Blender NOT available (%s).\n  The jobs keep matplotlib 3D images until it is: install CATRINA-cluster "
-                  "again (bash CATRINA_v1.0_cluster.sh installs catrina-cluster/blender) and run upgrade again."
-                  % msg.splitlines()[-1] if msg else "no answer")
+            self.db["blender"] = {"ok": False, "checked": time.strftime("%F %T"), "where": "login node",
+                                  "message": msg[-600:], "compute_probe": "to send"}
+            print("Blender does not start on this login node (%s).\n  A short LSF job checks it on a compute node at "
+                  "the next check of the controller; meanwhile the jobs are written with matplotlib 3D images."
+                  % (msg.splitlines()[-1] if msg else "no answer"))
             self.settings["render"] = dict(r, engine="matplotlib")
         return ok
+
+    def blender_compute_probe(self):
+        """The Blender check on a compute node (see check_blender); called every cycle, does something only
+        while db['blender']['compute_probe'] is 'to send' or 'sent'."""
+        b = self.db.get("blender") or {}
+        stage = b.get("compute_probe")
+        if stage not in ("to send", "sent"):
+            return
+        pj = os.path.join(self.st_dir, "blender_probe.jid")
+        res = os.path.join(self.st_dir, "blender_probe.result")
+        if stage == "to send":
+            txt = """#!/bin/bash
+#BSUB -J cd_blender_probe
+#BSUB -q {q}
+#BSUB -n {n}
+#BSUB -R "span[ptile={n}]"
+#BSUB -M {m}
+#BSUB -W 30
+#BSUB -o {st}/blender_probe.%J.out
+. "{ch}/catrina-env.sh" 2>/dev/null
+export CATRINA_RENDER_THREADS={n}
+"{ch}/bin/catrina-render" check --test > "{res}.part" 2>&1
+echo "rc=$? host=$(hostname)" >> "{res}.part"
+mv "{res}.part" "{res}"
+""".format(q=self.cfg["queue"], n=self.cfg["cores"], m=self.cfg["mem_limit"], st=self.st_dir,
+                ch=self.cfg["catrina_home"], res=res)
+            open(os.path.join(self.st_dir, "blender_probe.sh"), "w").write(txt)
+            p = subprocess.run("bsub < blender_probe.sh", shell=True, cwd=self.st_dir, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, universal_newlines=True)
+            m = re.search(r"Job <(\d+)>", p.stdout)
+            if not m:
+                self.say("bsub did not accept the Blender probe: %s" % " ".join(p.stdout.split())[:300])
+                return
+            open(pj, "w").write(m.group(1))
+            b.update(compute_probe="sent", probe_job=m.group(1), probe_sent=int(time.time()))
+            self.say("sent the Blender probe %s: a compute node tries catrina-render check --test" % m.group(1))
+            return
+        if not os.path.exists(res):
+            if b.get("probe_job") not in self.bj and time.time() - b.get("probe_sent", 0) > 3600:
+                b.update(compute_probe="failed", compute_message="the probe job left no result")
+                self.say("Blender probe %s left no result: 3D images stay with matplotlib" % b.get("probe_job"))
+            return
+        out = open(res, errors="replace").read()
+        if "test render: OK" in out:
+            r = dict(CP.settings(self.root).get("render") or {})
+            self.db["blender"] = {"ok": True, "checked": time.strftime("%F %T"), "where": "compute node",
+                                  "message": out[-600:], "login_message": b.get("message", "")[-300:]}
+            self.settings["render"] = r
+            n_w = n_d = 0
+            for jid, rec in self.db["jobs"].items():
+                if rec.get("kind") != "level":
+                    continue
+                if rec["state"] == "waiting":
+                    rec["regen"] = "blender"
+                    n_w += 1
+                elif rec["state"] == "done" and self.needs_render(rec):
+                    rec.update(state="waiting", submits=0, refused=0, regen="blender", render_pass=True)
+                    rec["reasons"].append("%s: Blender works on the compute nodes: sent again for its Blender images, "
+                                          "magnetic properties and current film (finished steps kept)"
+                                          % time.strftime("%F %T"))
+                    n_d += 1
+            self.say("Blender works on the compute nodes (%s): %d waiting jobs will be written with Blender, %d "
+                     "finished jobs go again for their Blender steps only" % (out.strip().splitlines()[-1], n_w, n_d))
+        else:
+            b.update(compute_probe="failed", compute_message=out[-600:])
+            self.say("Blender does not work on the compute nodes either: %s; 3D images stay with matplotlib"
+                     % " | ".join(out.strip().splitlines()[-3:])[:400])
 
     def needs_render(self, rec):
         """A finished level job made before Blender (render_engine not blender) and Blender is on."""
@@ -1401,12 +1486,21 @@ def run(root, once=False):
         open(pidf, "w").write(me)
         c.say("controller started on %s: at most %s jobs in %s, %s cores and %s MB each, every %d s" % (
             me, c.cfg["max_active"], c.cfg["queue"], c.cfg["cores"], c.cfg["mem_mb"], poll))
-        signal.signal(signal.SIGTERM, lambda *a: (c.say("controller stopped (signal)"), sys.exit(0)))
+        def _term(*a):
+            c.say("controller stopped (signal)")
+            sys.exit(0)
+        signal.signal(signal.SIGTERM, _term)
         signal.signal(signal.SIGHUP, signal.SIG_IGN)
     while True:
         open(hb, "w").write(me)
         if os.path.exists(os.path.join(st, "STOPPED")):
             c.say("controller stopped (catrina-dimers.sh stop)")
+            for f in (pidf, hb):                     # a controller that left is not taken for a live one
+                try:
+                    if f == hb or open(f).read().strip() == me:
+                        os.remove(f)
+                except OSError:
+                    pass
             return 0
         try:
             go = c.cycle()

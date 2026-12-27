@@ -127,8 +127,15 @@ if [ "$BLENDER" = 1 ]; then
         # glibc 2.17 (CentOS 7, Miztli): bpy and Blender >= 3.5 need glibc 2.28; Blender 3.3 LTS is the last one
         # built on CentOS 7, so its official executable is used (background mode, Cycles on the CPU)
         B33="blender-3.3.21-linux-x64"
-        if [ -x "$BL/bin/blender" ] && "$BL/bin/blender" --background --factory-startup --version 2>/dev/null | grep -q "^Blender 3.3"; then
-            echo "  already installed: $("$BL/bin/blender" --background --factory-startup --version 2>/dev/null | grep -m1 '^Blender')"
+        BLV=""
+        [ -x "$BL/bin/blender" ] && BLV=$(env -u PYTHONPATH -u PYTHONHOME -u LD_LIBRARY_PATH OMP_NUM_THREADS=1 \
+            "$BL/bin/blender" -t 1 --background --factory-startup --version 2>"$WORK/blv.err" | grep -m1 '^Blender 3.3')
+        if [ -n "$BLV" ]; then
+            echo "  already installed: $BLV"
+        elif [ -x "$BL/bin/blender" ] && [ -x "$BL/$B33/blender" ] && grep -q "Resource temporarily unavailable" "$WORK/blv.err" 2>/dev/null; then
+            # login nodes limit the threads of a user: Blender is there, it just cannot start here
+            echo "  installed ($BL/$B33), but this login node does not let it start its threads (ulimit -u); the"
+            echo "  compute nodes are checked by the campaigns with a short job (catrina-render check --test there)"
         else
             echo "  glibc $GL: the bpy module needs 2.28, so the Blender 3.3 LTS executable (built for glibc 2.17) is used"
             mkdir -p "$BL/bin"

@@ -263,6 +263,9 @@ def main():
     nb = [r for r in db["jobs"].values() if r["kind"] == "level" and r.get("render_engine") == "blender"]
     check(not nb and (db.get("blender") or {}).get("ok") is False,
           "no Blender: the jobs are written with matplotlib images (%d with blender)" % len(nb), errs)
+    log = open(os.path.join(st, "controller.log")).read()
+    check("sent the Blender probe" in log and "does not work on the compute nodes either" in log,
+          "Blender missing on the login node: a compute node is asked too (short LSF job)", errs)
     os.makedirs(os.path.join(ch, "bin"), exist_ok=True)
     fr = os.path.join(ch, "bin", "catrina-render")
     open(fr, "w").write("#!/bin/bash\necho 'Blender 5.3.1: fake (module; found by: test)'\necho 'test render: OK'\n")

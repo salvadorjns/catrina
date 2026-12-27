@@ -177,19 +177,33 @@ start_daemon() {
     echo "controller      : running in the background ($(cat "$ST/controller.pid" 2>/dev/null)); log: state/controller.log"
 }
 
+take_controller() {
+    # stop the controller if it runs on this login node; a pid file of a controller that already left (stop, a
+    # crash, a reboot) is cleared. Only a controller that beats on ANOTHER login node stops the command (returns 1)
+    TOOK=0
+    [ -f "$ST/controller.pid" ] || return 0
+    read -r h p < "$ST/controller.pid"
+    if [ "${h%%.*}" = "$(hostname -s 2>/dev/null || hostname)" ] || [ "$h" = "$(hostname)" ]; then
+        if kill -0 "$p" 2>/dev/null; then
+            kill "$p" 2>/dev/null
+            for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || break; sleep 1; done
+            TOOK=1
+        fi
+        rm -f "$ST/controller.pid" "$ST/heartbeat"
+        return 0
+    fi
+    if [ "$(beat_age)" -lt 1500 ]; then
+        echo "the controller runs on $h (pid $p): log in to $h to run this (ssh $h)"; return 1
+    fi
+    rm -f "$ST/controller.pid" "$ST/heartbeat"          # it left long ago
+    return 0
+}
+
 pause_daemon() {
     # commands that change state/jobs.json stop the controller first (it keeps the jobs in memory and would write
     # its copy over theirs), then start it again: nothing in LSF is touched
-    PAUSED=0
-    if [ -f "$ST/controller.pid" ]; then
-        read -r h p < "$ST/controller.pid"
-        if [ "$h" = "$(hostname)" ] && kill -0 "$p" 2>/dev/null; then
-            kill "$p" 2>/dev/null; sleep 2; PAUSED=1
-            rm -f "$ST/controller.pid" "$ST/heartbeat"
-        elif [ "$(beat_age)" -lt 1500 ]; then
-            echo "the controller runs on $h (pid $p): log in there to run this"; exit 1
-        fi
-    fi
+    take_controller || exit 1
+    PAUSED=$TOOK
 }
 
 resume_daemon() {
@@ -280,16 +294,8 @@ upgrade)
     # first the build check (setup stops when CATRINA-cluster is older than this package): the running
     # controller is left alone until the new one can really start
     setup
-    if [ -f "$ST/controller.pid" ]; then
-        read -r h p < "$ST/controller.pid"
-        if [ "$h" = "$(hostname)" ] && kill -0 "$p" 2>/dev/null; then
-            kill "$p" 2>/dev/null; sleep 2; echo "controller of the old version stopped ($h $p)"
-            rm -f "$ST/controller.pid" "$ST/heartbeat"      # so the new controller does not take it for a live one
-        elif [ "$(beat_age)" -lt 1500 ]; then
-            echo "the controller runs on $h (pid $p): log in there and run ./catrina-dimers.sh stop, then upgrade here"
-            exit 1
-        fi
-    fi
+    take_controller || exit 1
+    [ "$TOOK" = 1 ] && echo "controller of the old version stopped"
     . "$ST/env.sh"
     # Blender in its own process, with a time limit (a test render on the login node)
     timeout 900 "$PY" "$LIB/controller.py" check-blender "$ROOT" || echo "Blender check: see ./catrina-dimers.sh blender"
@@ -306,11 +312,7 @@ redo-references)
     # make their points again from the new reference (old point folders -> superseded/, kept)
     [ -f "$ST/jobs.json" ] || { echo "no campaign here yet"; exit 1; }
     setup
-    if [ -f "$ST/controller.pid" ]; then
-        read -r h p < "$ST/controller.pid"
-        [ "$h" = "$(hostname)" ] && kill "$p" 2>/dev/null && sleep 2
-        rm -f "$ST/controller.pid" "$ST/heartbeat"
-    fi
+    take_controller || exit 1
     "$PY" "$LIB/controller.py" redo-references "$ROOT" "${2:-}"
     rm -f "$ST/STOPPED"
     install_clock
@@ -352,17 +354,14 @@ results-pack)
 rebalance)
     [ -f "$ST/jobs.json" ] || { echo "no campaign here yet"; exit 1; }
     setup
-    if [ -f "$ST/controller.pid" ]; then
-        read -r h p < "$ST/controller.pid"
-        [ "$h" = "$(hostname)" ] && kill "$p" 2>/dev/null && sleep 2
-        rm -f "$ST/controller.pid" "$ST/heartbeat"
-    fi
+    take_controller || exit 1
     "$PY" "$LIB/controller.py" rebalance "$ROOT"
     rm -f "$ST/STOPPED"
     install_clock
     start_daemon ;;
 stop)
     touch "$ST/STOPPED"
+    take_controller || echo "(it leaves at its next check)"
     crontab -l 2>/dev/null | grep -v "catrina-dimers:$ROOT" | crontab - 2>/dev/null
     if [ "${2:-}" = "--kill" ]; then
         . "$ST/env.sh"
@@ -371,7 +370,7 @@ import json,sys
 d=json.load(open(sys.argv[1]))
 print(' '.join(r['lsf'] for r in d['jobs'].values() if r['state']=='queued' and r['lsf']))" "$ST/jobs.json" | xargs -r bkill
     fi
-    echo "controller stopped (it leaves at its next check); ./catrina-dimers.sh start continues later" ;;
+    echo "controller stopped; ./catrina-dimers.sh start (or upgrade) continues later" ;;
 plan)
     "${PY:-python3}" "$LIB/plan.py" ;;
 selftest)

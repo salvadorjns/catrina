@@ -66,20 +66,49 @@ _FOUND = {}
 
 
 # ------------------------------------------------------------------------------------------------ Blender
-def _probe(cmd, kind):
-    """Version string of a candidate, or None."""
+def blender_env(kind="executable", base=None):
+    """The environment Blender runs in. CATRINA's wrappers (and a cluster's modules) put their own Python and
+    libraries on PYTHONPATH/PYTHONHOME/LD_LIBRARY_PATH (MKL of block2, gcc/python modules on Miztli); Blender's
+    own Python 3.10/3.13 and its bundled libraries must not see them, or it does not start. The Blender
+    wrappers of CATRINA-cluster add the libraries they need (blender/libs/lib) themselves."""
+    env = dict(os.environ if base is None else base)
+    for k in list(env):
+        if k.startswith("PYTHON") or k in ("LD_PRELOAD", "VIRTUAL_ENV", "CONDA_PREFIX"):
+            env.pop(k, None)
+    if kind == "executable":
+        env.pop("LD_LIBRARY_PATH", None)
+    else:
+        keep = [d for d in env.get("LD_LIBRARY_PATH", "").split(":") if d and not d.rstrip("/").endswith("/venv/lib")]
+        if keep:
+            env["LD_LIBRARY_PATH"] = ":".join(keep)
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
+def _probe(cmd, kind, why=None):
+    """Version string of a candidate, or None (the reason goes to why, a list, when given)."""
     try:
         if kind == "module":
             p = subprocess.run([cmd, "-I", "-c", "import bpy, sys; sys.stdout.write(bpy.app.version_string)"],
-                               capture_output=True, text=True, timeout=120)
-            return p.stdout.strip().splitlines()[-1] if p.returncode == 0 and p.stdout.strip() else None
-        p = subprocess.run([cmd, "--background", "--factory-startup", "--version"], capture_output=True, text=True,
-                           timeout=120)
-        for line in p.stdout.splitlines():
-            if line.startswith("Blender "):
-                return line.split()[1]
-    except (OSError, subprocess.SubprocessError, IndexError):
-        return None
+                               capture_output=True, text=True, timeout=180, env=blender_env("module"))
+            if p.returncode == 0 and p.stdout.strip():
+                return p.stdout.strip().splitlines()[-1]
+        else:
+            p = subprocess.run([cmd, "--background", "--factory-startup", "--version"], capture_output=True,
+                               text=True, timeout=180, env=blender_env("executable"))
+            for line in p.stdout.splitlines():
+                if line.startswith("Blender "):
+                    return line.split()[1]
+        if why is not None:
+            tail = (p.stderr or p.stdout or "").strip().splitlines()[-3:]
+            why.append(f"exit {p.returncode}: " + " | ".join(tail)[:400])
+    except subprocess.TimeoutExpired:
+        if why is not None:
+            why.append("no answer in 180 s (a slow file system on the first start? run it again)")
+    except (OSError, subprocess.SubprocessError, IndexError) as exc:
+        if why is not None:
+            why.append(f"{type(exc).__name__}: {exc}")
     return None
 
 
@@ -121,22 +150,32 @@ def find_blender(refresh=False):
         return _FOUND["hit"]
     hit = None
     seen = set()
+    tried = []
     for cmd, src in _candidates():
         if not cmd or cmd in seen or not (os.path.exists(cmd) or shutil.which(cmd)):
             continue
         seen.add(cmd)
         name = os.path.basename(cmd).lower()
         kind = "module" if name.startswith("python") else "executable"
-        v = _probe(cmd, kind)
-        if v is None and kind == "executable":
+        why = []
+        v = _probe(cmd, kind, why)
+        if v is None and kind == "executable" and src != "PATH":
             v2 = _probe(cmd, "module")
             if v2:
                 kind, v = "module", v2
         if v:
             hit = {"cmd": cmd, "kind": kind, "version": v, "source": src}
             break
+        if src != "this Python":
+            tried.append({"cmd": cmd, "source": src, "kind": kind, "why": "; ".join(why) or "no Blender version"})
     _FOUND["hit"] = hit
+    _FOUND["tried"] = tried
     return hit
+
+
+def tried_candidates():
+    """The candidates find_blender tried and why each did not work (for catrina-render check)."""
+    return list(_FOUND.get("tried", []))
 
 
 def require_blender():
@@ -477,8 +516,7 @@ class Job:
         t0 = time.time()
         log(f"Blender {b['version']} ({b['kind']}, {b['source']}): {len(self.scenes)} scene(s), "
             f"{self.res[0]}x{self.res[1]}, {self.samples} samples, {self.threads} threads")
-        env = dict(os.environ)
-        env.pop("PYTHONPATH", None)
+        env = blender_env(b["kind"])
         # Blender's user folders next to the images, not in $HOME (a full home quota, e.g. Miztli, must not matter)
         ub = self.folder / ".blender_user"
         for k in ("BLENDER_USER_RESOURCES", "BLENDER_USER_CONFIG", "BLENDER_USER_SCRIPTS", "BLENDER_USER_DATAFILES",

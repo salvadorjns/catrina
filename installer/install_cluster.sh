@@ -119,7 +119,7 @@ echo "[4/5] libraries: those of the cluster's modules first, the missing ones in
     --python-home "$PYHOME" --build "$BUILD" --mode "$MODE" $PACK $FORCE $UPDATE ${WHEELS:+--wheels "$WHEELS"} \
     || die "the build failed (see the messages above)"
 if [ "$BLENDER" = 1 ]; then
-    echo "[5/5] Blender for the 3D images (bpy $BPY_VERSION, Python 3.13; the renderer of ALEBRIJE)"
+    echo "[5/5] Blender for the 3D images (the renderer of ALEBRIJE; bpy $BPY_VERSION on glibc >= 2.28, Blender 3.3 LTS below)"
     BL="$DEST/blender"
     GL=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')
     GLMAJ=${GL%%.*}; GLMIN=${GL#*.}; GLMIN=${GLMIN%%.*}

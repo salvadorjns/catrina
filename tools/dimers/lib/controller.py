@@ -22,6 +22,7 @@ What a cycle does (every POLL seconds, 600 by default):
 Python >= 3.6, standard library only."""
 import csv
 import json
+import math
 import os
 import re
 import shutil
@@ -60,6 +61,70 @@ def build_mismatch(root):
     except Exception:
         return None
     return inst if want and inst and inst != "unknown" and inst != want else None
+
+def lsf_usage(path):
+    """Max Memory (MB), run time (s), host and end of one LSF output file (job.<id>.out), as far as it says."""
+    out = {}
+    try:
+        txt = open(path, errors="replace").read()
+    except OSError:
+        return out
+    m = re.findall(r"Max Memory\s*:\s*([\d.]+)\s*([KMGT]?B)", txt)
+    if m:
+        v, u = m[-1]
+        out["max_mb"] = float(v) * {"KB": 1 / 1024.0, "MB": 1.0, "GB": 1024.0, "TB": 1024.0 ** 2}.get(u, 1.0)
+    m = re.findall(r"Run time\s*:\s*([\d.]+)\s*sec", txt)
+    if m:
+        out["run_s"] = float(m[-1])
+    m = re.findall(r"Job was executed on host\(s\) <(?:\d+\*)?([^>]+)>", txt)
+    if m:
+        out["host"] = m[-1]
+    if "Successfully completed" in txt:
+        out["end"] = "completed"
+    else:
+        t = re.findall(r"TERM_[A-Z_]+", txt)
+        e = re.findall(r"Exited with exit code (\d+)", txt)
+        out["end"] = t[-1] if t else ("exit %s" % e[-1] if e else "")
+    return out
+
+
+# what a failed step says, from the most to the least specific; the third field: does sending it again with the
+# same input help (infrastructure) or not (the method did not converge or the input is wrong)
+CAUSES = [
+    ("LSF memory limit", r"TERM_MEMLIMIT", True),
+    ("LSF time limit", r"TERM_RUNLIMIT|TERM_CPULIMIT|TERM_DEADLINE", True),
+    ("killed (memory of the node or signal)", r"\bKilled\b|signal 9|Out of memory|oom-kill|TERM_OWNER|TERM_ADMIN", True),
+    ("not enough memory (allocation)", r"MemoryError|Cannot allocate memory|std::bad_alloc|Unable to allocate|"
+                                       r"numpy\.core\._exceptions\._ArrayMemoryError|exceeds the memory", True),
+    ("disk / quota", r"No space left on device|Disk quota exceeded|errno 28|Errno 122", True),
+    ("file missing (an earlier step did not write it)", r"No such file or directory|FileNotFoundError", False),
+    ("CPHF did not converge", r"CPHFNotConverged|CPHF did not converge", False),
+    ("coupled cluster did not converge", r"(CCSD|CC2|CC3|coupled[- ]cluster|amplitude)[^\n]{0,80}(did not converge|"
+                                         r"not converged|diverg)", False),
+    ("CASSCF / MCSCF did not converge", r"(CASSCF|MCSCF|mcscf|CASCI|macro)[^\n]{0,80}(did not converge|not converged|"
+                                        r"diverg)", False),
+    ("CI / Davidson did not converge", r"Davidson[^\n]{0,60}(did not converge|not converged)|GAS-CI[^\n]{0,60}converge",
+     False),
+    ("DMRG failed", r"block2|DMRG[^\n]{0,60}(error|fail)", False),
+    ("SCF did not converge", r"SCF[^\n]{0,80}(did not converge|not converged|diverg)|not_converged", False),
+    ("linear dependence / not positive definite", r"linear(ly)? dependen|LinAlgError|not positive definite|"
+                                                  r"singular matrix", False),
+    ("non-finite numbers (NaN/inf)", r"\bnan\b|non-finite|\bNaN\b|overflow encountered", False),
+    ("Python error", r"Traceback \(most recent call last\)|^\w*Error: ", False),
+]
+
+
+def classify(text):
+    """(cause, retry helps, the line that shows it) of the output of a failed step."""
+    for name, rx, retry in CAUSES:
+        m = re.search(rx, text, re.M | re.I if "Error" not in name else re.M)
+        if m:
+            line = text[text.rfind("\n", 0, m.start()) + 1:text.find("\n", m.end()) if text.find("\n", m.end()) > 0
+                        else len(text)].strip()
+            exc = re.findall(r"^(\w+(?:Error|Exception|NotConverged)\b.*)$", text, re.M)
+            return name, retry, (exc[-1] if exc else line)[:300]
+    return "unknown (see the log)", True, (text.strip().splitlines() or [""])[-1][:300]
+
 
 class Ctl:
     def __init__(self, root):
@@ -155,14 +220,58 @@ class Ctl:
                 self.bj[f[0]] = f[2]
         self.bj_ok = p.returncode == 0 or re.search(r"no (unfinished )?job found", p.stderr, re.I) is not None
 
+    def measured_mb(self, rec):
+        """Peak memory (MB) that finished jobs of the same system, basis and level used (LSF Max Memory), or of
+        the same level family (4c-*, 2c-*, scalar-*) when fewer than two of the exact level have finished."""
+        idx = getattr(self, "_peaks", None)
+        if idx is None:
+            idx = {}
+            for r in self.db["jobs"].values():
+                if r.get("kind") != "level" or r.get("state") != "done" or not r.get("peak_mb"):
+                    continue
+                lev = r.get("level", "")
+                idx.setdefault((r["system"], r.get("basis"), lev), []).append(r["peak_mb"])
+                idx.setdefault((r["system"], r.get("basis"), lev.split("-")[0] + "-*"), []).append(r["peak_mb"])
+            self._peaks = idx
+        lev = rec.get("level", "")
+        same = idx.get((rec["system"], rec.get("basis"), lev), [])
+        family = idx.get((rec["system"], rec.get("basis"), lev.split("-")[0] + "-*"), [])
+        use = same if len(same) >= 2 else family if len(family) >= 3 else []
+        return max(use) if use else None
+
+    def route(self, rec):
+        """(target, mem_mb or None) of a level job. The ordinary jobs keep the configured limit (no reservation)
+        and go to the large-memory hosts only after a memory kill. The large-memory jobs (bigmem_levels/bases)
+        reserve, with auto_memory, what jobs of their kind used (1.5 x peak + 4 GB, doubled per memory kill), and
+        leave the large-memory hosts when that fits an ordinary node."""
+        st = self.settings
+        t = CP.level_target(st, rec.get("basis"), rec.get("level", ""))
+        boost = 2 ** int(rec.get("mem_boost", 0))
+        big = bool((st.get("bigmem") or {}).get("queue"))
+        if t != "bigmem":
+            return ("bigmem", None) if boost > 1 and big else (t, None)
+        if not st.get("auto_memory", True):
+            return t, None
+        peak = self.measured_mb(rec)
+        if peak is None:
+            return t, None
+        cap = int(CP.target_cfg(self.cfg, st, t)["mem_mb"])
+        mem = max(int(st.get("auto_memory_min_mb", 16000)), int(1.5 * peak + 4096)) * boost
+        if mem >= cap:
+            return t, None
+        if mem <= 0.8 * float(self.cfg["mem_mb"]):
+            return "points", mem                       # fits an ordinary node: any host of the queue
+        return t, mem
+
     def pick_target(self, jid, rec):
         """Optimizations: opt_queue or the large-memory hosts, whichever has fewer of ours waiting. Points: the
-        high-level ones on the large-memory hosts. The job script is written again for the target chosen."""
+        routing of route() (large-memory hosts for the high-level ones, measured memory once known). The job
+        script is written again for the target chosen."""
         st = self.settings
-        if not (st.get("bigmem") or {}).get("queue"):
-            return
         sysd = CP.sysdict(rec["system"])
         if rec["kind"] == "opt":
+            if not (st.get("bigmem") or {}).get("queue"):
+                return
             pend = {"opt": 0, "bigmem": 0}
             for r in self.db["jobs"].values():
                 if r["state"] == "queued" and self.bj.get(r.get("lsf"), "PEND") == "PEND" and \
@@ -170,18 +279,23 @@ class Ctl:
                     pend[r.get("target", "opt")] += 1
             # opt_queue (q_16p_256g: two jobs at a time on Miztli) gets one waiting optimization at most; the rest
             # wait for the large-memory hosts of q_residual, which are many more
-            t = "opt" if st.get("opt_queue") and pend["opt"] == 0 else "bigmem"
+            t = "opt" if st.get("opt_queue") and pend["opt"] == 0 and not rec.get("rerouted") else "bigmem"
             CP.write_opt_job(self.root, self.cfg, sysd, target=t)
-        else:
-            lev = [l for l in CP.levels() if l[0] == rec["level"]]
-            if not lev or rec.get("basis") not in st["bases"]:
-                return
-            t = CP.level_target(st, rec["basis"], rec["level"])
-            if t == rec.get("target", "points"):
-                return
-            CP.write_level_job(self.root, self.cfg, st, sysd, rec["point"], rec["basis"], lev[0], target=t)
-            rec["render_engine"] = (st.get("render") or {}).get("engine", "matplotlib")
+            rec["target"] = t
+            return
+        lev = [l for l in CP.levels() if l[0] == rec["level"]]
+        if not lev or rec.get("basis") not in st["bases"]:
+            return
+        t, mem = self.route(rec)
+        if t == rec.get("target", "points") and mem == rec.get("mem_mb") and not rec.get("regen"):
+            return
+        CP.write_level_job(self.root, self.cfg, st, sysd, rec["point"], rec["basis"], lev[0], target=t, mem_mb=mem)
+        rec["render_engine"] = (st.get("render") or {}).get("engine", "matplotlib")
         rec["target"] = t
+        if mem:
+            rec["mem_mb"] = mem
+        else:
+            rec.pop("mem_mb", None)
 
     def submit(self, jid, rec):
         bad = build_mismatch(self.root)
@@ -192,6 +306,19 @@ class Ctl:
                 self._build_said = True
             return False
         d = self.jdir(jid)
+        if rec.get("regen"):
+            # marked by an upgrade: run.sh written now, with this version (an upgrade does not rewrite thousands
+            # of folders at once on the login node)
+            self.unarchive(rec)
+            if rec.get("render_pass") or rec.get("regen_reset"):
+                self.reset_failed_steps(jid, rec)
+            self.regenerate(jid, rec)
+            if rec.pop("render_pass", None) and CP.job_state(d, self.cfg["max_tries_step"])[0] == "done":
+                rec["state"] = "done"                  # nothing left for the new build to add
+                rec.pop("regen", None)
+                return True
+            rec.pop("regen", None)
+            rec.pop("regen_reset", None)
         try:
             self.pick_target(jid, rec)
         except Exception as exc:                      # never block a submission on the routing
@@ -240,18 +367,30 @@ class Ctl:
         d = self.jdir(jid)
         why = self.term_reason(d, rec["lsf"])
         running = os.path.join(d, ".running")
-        if why == "TERM_PREEMPT":
-            rec["preempts"] += 1
+        u = lsf_usage(os.path.join(d, "job.%s.out" % rec["lsf"]))
+        if u.get("max_mb"):
+            rec["peak_mb"] = max(int(rec.get("peak_mb") or 0), int(u["max_mb"]))
+        if u.get("run_s"):
+            rec["run_s"] = int(rec.get("run_s") or 0) + int(u["run_s"])
+        if u.get("host"):
+            rec["host"] = u["host"]
+        if why == "TERM_MEMLIMIT":
+            rec["mem_boost"] = int(rec.get("mem_boost", 0)) + 1
+            self.say("%s: killed by LSF for memory (used %s MB): sent again with %dx the memory" %
+                     (jid, u.get("max_mb", "?"), 2 ** rec["mem_boost"]))
+        if why == "TERM_PREEMPT" or (why == "TERM_MEMLIMIT" and rec["mem_boost"] <= 3):
+            rec["preempts"] += 1 if why == "TERM_PREEMPT" else 0
             if os.path.exists(running):            # the step that was preempted does not lose an attempt
                 n = open(running).read().strip()
                 tp = os.path.join(d, ".tries_" + n)
                 if os.path.exists(tp):
                     t = int(open(tp).read().strip() or 1)
                     open(tp, "w").write("%d\n" % max(0, t - 1))
-            rec["submits"] -= 1
+            if why == "TERM_PREEMPT":
+                rec["submits"] -= 1
         if os.path.exists(running):
             n = open(running).read().strip()
-            if why and why != "TERM_PREEMPT":
+            if why and why not in ("TERM_PREEMPT", "TERM_MEMLIMIT"):
                 rec["reasons"].append("%s: step %s killed by LSF (%s)" % (time.strftime("%F %T"), n, why))
             os.remove(running)
         state, steps = CP.job_state(d, self.cfg["max_tries_step"])
@@ -421,10 +560,26 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
         cnt = {}
         for r in self.db["jobs"].values():
             cnt[r["state"]] = cnt.get(r["state"], 0) + 1
+        if not self.bj:
+            self.bjobs()
+        run_c = pend_n = run_n = 0
+        for r in self.db["jobs"].values():
+            if r["state"] == "queued":
+                stt = self.bj.get(r.get("lsf"))
+                cores = int(self.settings.get("opt_cores") or self.cfg["cores"]) if r.get("target") == "opt" else \
+                    int(self.cfg["cores"])
+                if stt == "RUN":
+                    run_n += 1
+                    run_c += cores
+                elif stt == "PEND":
+                    pend_n += 1
         lines = ["CATRINA bond formation/breaking campaign - %s" % time.strftime("%F %T"),
                  "folder %s, queue %s, %s cores and %s MB per job, at most %s jobs at a time" % (
                      self.root, self.cfg["queue"], self.cfg["cores"], self.cfg["mem_mb"], self.cfg["max_active"]), "",
                  "jobs: %d known  " % len(self.db["jobs"]) + "  ".join("%s %d" % kv for kv in sorted(cnt.items())),
+                 "in LSF now: %d running (%d cores), %d pending; limit %s point jobs (%d cores; "
+                 "./catrina-dimers.sh cores N changes it)" % (run_n, run_c, pend_n, self.cfg["max_active"],
+                                                              int(self.cfg["max_active"]) * int(self.cfg["cores"])),
                  "points compressed: %d of %d" % (sum(1 for g in self.db["groups"].values() if g["state"] == "archived"),
                                                    len(self.db["groups"])), "",
                  "%-8s %-28s %-14s %s" % ("system", "reference", "jobs done/all", "failed")]
@@ -435,7 +590,9 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             ref = (self.db["points"].get(s["name"]) or {}).get("reference")
             if ref:
                 k = "R" if "R" in ref["q"] else "rCC"
-                if ref.get("provisional"):
+                if ref.get("provisional") and str(ref.get("note", "")).startswith("the optimization failed"):
+                    tag = "(start value: its optimization FAILED; see failures)"
+                elif ref.get("provisional"):
                     opt = [r for r in js if r["kind"] == "opt"]
                     tag = "(provisional; opt %s)" % (opt[0]["state"] if opt else "?")
                 elif ref.get("fallback"):
@@ -459,9 +616,15 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
     # ------------------------------------------------------------------ one cycle
     def cycle(self):
         self.init()
+        self._peaks = None                            # the memory measured so far, indexed once per cycle
+        try:                                          # `catrina-dimers.sh cores N` changes it while running
+            self.cfg["max_active"] = json.load(open(os.path.join(self.st_dir, "config.json")))["max_active"]
+        except (OSError, ValueError, KeyError):
+            pass
         self.bjobs()
         now = time.time()
         active = 0
+        pend = {}
         for jid, rec in self.db["jobs"].items():
             if rec["state"] != "queued":
                 continue
@@ -477,6 +640,21 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                     active += 0 if rec["kind"] == "opt" else 1
             else:
                 active += 0 if rec["kind"] == "opt" else 1
+                if s == "PEND" and rec["kind"] != "opt":
+                    pend[rec.get("target", "points")] = pend.get(rec.get("target", "points"), 0) + 1
+                hours = float(self.settings.get("reroute_pending_opt_hours", 6) or 0)
+                if s == "PEND" and rec["kind"] == "opt" and hours > 0 and now - rec["submitted"] > hours * 3600 \
+                        and rec.get("target", "opt") == "opt" and not rec.get("rerouted") \
+                        and (self.settings.get("bigmem") or {}).get("queue"):
+                    subprocess.run(["bkill", str(rec["lsf"])], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    rec.update(state="waiting", rerouted=True)
+                    rec["submits"] = max(0, rec.get("submits", 1) - 1)
+                    rec["reasons"].append("%s: pending %.0f h in %s: taken back and sent to the large-memory hosts"
+                                          % (time.strftime("%F %T"), (now - rec["submitted"]) / 3600,
+                                             self.settings.get("opt_queue")))
+                    self.say("%s (job %s) pending %.0f h: sent again to the large-memory hosts" %
+                             (jid, rec["lsf"], (now - rec["submitted"]) / 3600))
+                    continue
                 if s == "PEND" and now - rec["submitted"] > 6 * 3600 and not rec.get("pendwarn"):
                     rec["pendwarn"] = True
                     self.say("WARNING %s (job %s) pending for more than 6 h" % (jid, rec["lsf"]))
@@ -508,13 +686,28 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
         self.archive_ready()
         if self.probe():
             todo = sorted((r["prio"], j) for j, r in self.db["jobs"].items() if r["state"] == "waiting")
-            for _, jid in todo:
-                opt = self.db["jobs"][jid]["kind"] == "opt"
+            cap = int(self.settings.get("max_pending_per_target", 16) or 10 ** 6)
+            full = set()
+            for n_done, (_, jid) in enumerate(todo):
+                rec = self.db["jobs"][jid]
+                opt = rec["kind"] == "opt"
                 if active >= int(self.cfg["max_active"]) and not opt:
                     continue                          # optimizations go to their own queue and do not count
-                if self.submit(jid, self.db["jobs"][jid]):
-                    active += 0 if opt else 1
-                elif self.db["jobs"][jid]["state"] == "waiting":
+                if not opt:
+                    t = self.route(rec)[0]
+                    if t in full:
+                        continue                      # that target has enough of ours waiting: the next kind
+                    if pend.get(t, 0) >= cap:
+                        full.add(t)
+                        continue
+                if self.submit(jid, rec):
+                    if not opt and rec["state"] == "queued":
+                        active += 1
+                        t = rec.get("target", "points")
+                        pend[t] = pend.get(t, 0) + 1   # it starts as PEND
+                    if n_done % 50 == 49:
+                        self.save()
+                elif rec["state"] == "waiting":
                     break
         self.save()
         self.report()
@@ -527,44 +720,321 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             return False
         return True
 
-    def failures(self, out=None, lines=60):
-        """FAILURES.txt: for every failed job, the reason and the last lines of the output (.log/.err) of each
-        failed step, read from the job folder or, if it is compressed, from its archive."""
+    def _failed_texts(self, jid, rec, lines=400):
+        """{file name: last lines} of the failed steps of one job (.log, .err), its LSF output and job.json,
+        from the job folder or, when its point is compressed, from the archive."""
+        import tarfile
+        d = self.jdir(jid)
+        files = {}
+        want = lambda n: n.endswith((".log", ".err"))                  # noqa: E731
+        if os.path.isdir(d):
+            bad = [f[len(".fail_"):] for f in os.listdir(d) if f.startswith(".fail_")]
+            bad += [k for k, v in (rec.get("steps") or {}).items() if v == "failed" and k not in bad]
+            for n in bad:
+                for ext in (".err", ".log"):
+                    p = os.path.join(d, n + ext)
+                    if os.path.exists(p):
+                        files[n + ext] = open(p, errors="replace").read().splitlines()[-lines:]
+            outs = sorted((f for f in os.listdir(d) if f.startswith("job.") and f.endswith(".out")),
+                          key=lambda f: os.path.getmtime(os.path.join(d, f)))
+            if outs:
+                files[outs[-1]] = open(os.path.join(d, outs[-1]), errors="replace").read().splitlines()[-80:]
+            for f in ("job.json", ".running"):
+                if os.path.exists(os.path.join(d, f)):
+                    files[f] = open(os.path.join(d, f), errors="replace").read().splitlines()[:60]
+        elif rec.get("archived") and os.path.exists(os.path.join(self.root, rec["archived"])):
+            try:
+                with tarfile.open(os.path.join(self.root, rec["archived"])) as tf:
+                    pre = os.path.relpath(d, os.path.dirname(os.path.join(self.root, rec["group"])))
+                    names = tf.getnames()
+                    bad = [os.path.basename(x)[len(".fail_"):] for x in names if x.startswith(pre + "/.fail_")]
+                    for n in bad:
+                        for ext in (".err", ".log"):
+                            m = pre + "/" + n + ext
+                            if m in names:
+                                files[n + ext] = tf.extractfile(m).read().decode(errors="replace").splitlines()[-lines:]
+            except Exception as exc:
+                files["(archive)"] = ["not readable: %s" % exc]
+        return files
+
+    def failures(self, out=None, lines=400, pack=True):
+        """FAILURES_SUMMARY.txt (the failures grouped by cause, with what to do), FAILURES.txt (every failed job:
+        its history, LSF end, memory and run time, and the last lines of each failed step) and
+        failures-<date>.tar.gz with both and the logs, small enough to download and look at elsewhere."""
+        import tarfile
+        stamp = time.strftime("%Y%m%d-%H%M")
         out = out or os.path.join(self.root, "FAILURES.txt")
         L = ["failed jobs of the campaign, %s" % time.strftime("%F %T"), ""]
-        import tarfile
+        groups = {}
+        work = os.path.join(self.st_dir, "failures-" + stamp)
+        os.makedirs(work, exist_ok=True)
+        n = 0
+        # optimizations that ended with every level failed (the job is 'done', its reference is the start value)
+        for jid, rec in sorted(self.db["jobs"].items()):
+            if rec["kind"] != "opt" or rec["state"] != "done":
+                continue
+            d = self.jdir(jid)
+            try:
+                ref = json.load(open(os.path.join(d, "reference.json")))
+            except (OSError, ValueError):
+                continue
+            if not ref.get("fallback"):
+                continue
+            n += 1
+            files = {}
+            for f in ("optimization.log", "levels.json"):
+                if os.path.exists(os.path.join(d, f)):
+                    files[f] = open(os.path.join(d, f), errors="replace").read().splitlines()[-200:]
+            pts = os.path.join(d, "points")
+            if os.path.isdir(pts):
+                recent = sorted((os.path.join(pts, x) for x in os.listdir(pts)), key=os.path.getmtime)[-3:]
+                for e in recent:
+                    for f in ("run.err", "run.log"):
+                        if os.path.exists(os.path.join(e, f)):
+                            files["points_%s_%s" % (os.path.basename(e), f)] = \
+                                open(os.path.join(e, f), errors="replace").read().splitlines()[-150:]
+            whys = ["%s: %s" % (k, v.get("why", "")) for k, v in (ref.get("levels") or {}).items()]
+            text = "\n".join(whys) + "\n" + "\n".join("\n".join(v) for k, v in files.items() if k.startswith("points_"))
+            cause, retry, line = classify(text)
+            L += ["=" * 110, jid, "  the optimization failed at every level: the points use the starting geometry "
+                                  "(%s)" % ref.get("note", "")] + ["  level " + w for w in whys]
+            L.append("  cause: %s; says: %s" % (cause, line))
+            for name, txt in sorted(files.items()):
+                L += ["  --- %s (last %d lines)" % (name, len(txt))] + ["    " + x for x in txt[-60:]]
+            L.append("")
+            g = groups.setdefault(("optimization", cause), {"jobs": [], "retry": retry, "example": line})
+            g["jobs"].append(jid)
+            jd = os.path.join(work, jid.replace("/", "__"))
+            os.makedirs(jd, exist_ok=True)
+            for name, txt in files.items():
+                with open(os.path.join(jd, name), "w") as fh:
+                    fh.write("\n".join(txt) + "\n")
         for jid, rec in sorted(self.db["jobs"].items()):
             if rec["state"] != "failed":
                 continue
-            L += ["=" * 100, jid, "  " + (rec["reasons"][-1] if rec.get("reasons") else "")]
-            d = self.jdir(jid)
-            files = {}
-            if os.path.isdir(d):
-                bad = [f[len(".fail_"):] for f in os.listdir(d) if f.startswith(".fail_")]
-                for n in bad:
-                    for ext in (".err", ".log"):
-                        p = os.path.join(d, n + ext)
-                        if os.path.exists(p):
-                            files[n + ext] = open(p, errors="replace").read().splitlines()[-lines:]
-            elif rec.get("archived") and os.path.exists(os.path.join(self.root, rec["archived"])):
-                try:
-                    with tarfile.open(os.path.join(self.root, rec["archived"])) as tf:
-                        pre = os.path.relpath(d, os.path.dirname(os.path.join(self.root, rec["group"])))
-                        names = tf.getnames()
-                        bad = [os.path.basename(x)[len(".fail_"):] for x in names
-                               if x.startswith(pre + "/.fail_")]
-                        for n in bad:
-                            for ext in (".err", ".log"):
-                                m = pre + "/" + n + ext
-                                if m in names:
-                                    files[n + ext] = tf.extractfile(m).read().decode(errors="replace").splitlines()[-lines:]
-                except Exception as exc:
-                    L.append("  (archive not readable: %s)" % exc)
+            n += 1
+            files = self._failed_texts(jid, rec, lines)
+            steps_failed = [k for k, v in (rec.get("steps") or {}).items() if v == "failed"] or ["?"]
+            per_step = {}
+            for st_name in steps_failed:
+                txt = "\n".join(files.get(st_name + ".err", []) + files.get(st_name + ".log", []))
+                lsf = "\n".join(v for k, v in ((k, "\n".join(v)) for k, v in files.items()) if k.startswith("job."))
+                per_step[st_name] = classify(txt + "\n" + lsf)
+            u = {"peak_mb": rec.get("peak_mb"), "run_h": round((rec.get("run_s") or 0) / 3600.0, 2),
+                 "host": rec.get("host")}
+            L += ["=" * 110, jid,
+                  "  system %s, point %s, basis %s, level %s, LSF job %s, submissions %s, host %s, peak %s MB, run %s h"
+                  % (rec["system"], rec.get("point"), rec.get("basis"), rec.get("level"), rec.get("lsf"),
+                     rec.get("submits"), u["host"], u["peak_mb"], u["run_h"])]
+            L += ["  history:"] + ["    " + x for x in rec.get("reasons", [])[-8:]]
+            for st_name, (cause, retry, line) in per_step.items():
+                L.append("  step %-10s cause: %s%s" % (st_name, cause, "" if retry else "  (sending it again unchanged "
+                                                                                       "will fail the same way)"))
+                L.append("             says : %s" % line)
+                key = (st_name, cause)
+                g = groups.setdefault(key, {"jobs": [], "retry": retry, "example": line})
+                g["jobs"].append(jid)
             for name, txt in sorted(files.items()):
-                L += ["  --- %s (last %d lines)" % (name, lines)] + ["    " + x for x in txt]
+                L += ["  --- %s (last %d lines)" % (name, len(txt))] + ["    " + x for x in txt[-60:]]
             L.append("")
+            jd = os.path.join(work, jid.replace("/", "__"))
+            os.makedirs(jd, exist_ok=True)
+            for name, txt in files.items():
+                with open(os.path.join(jd, name.replace("/", "_").lstrip(".") or "file"), "w") as fh:
+                    fh.write("\n".join(txt) + "\n")
+        S = ["FAILURES BY CAUSE - %s - %d failed jobs" % (time.strftime("%F %T"), n), "",
+             "%-11s %-45s %5s  %-6s %s" % ("step", "cause", "jobs", "retry?", "systems / points / levels")]
+        for (st_name, cause), g in sorted(groups.items(), key=lambda kv: -len(kv[1]["jobs"])):
+            recs = [self.db["jobs"][j] for j in g["jobs"]]
+            sy = sorted({r["system"] for r in recs})
+            pt = sorted({str(r.get("point")) for r in recs})
+            lv = sorted({"%s %s" % (r.get("basis"), r.get("level")) for r in recs})
+            S.append("%-11s %-45s %5d  %-6s %s | %s | %s" % (st_name, cause[:45], len(g["jobs"]),
+                                                            "yes" if g["retry"] else "NO", ",".join(sy),
+                                                            ",".join(pt), ",".join(lv)))
+            S.append("%-11s   e.g. %s: %s" % ("", g["jobs"][0], g["example"][:160]))
+        S += ["", "retry? yes: infrastructure (memory, time, a killed node): ./catrina-dimers.sh retry sends them",
+              "again (memory doubled after a memory kill). NO: the method did not converge or an input is missing:",
+              "the same input fails again; send these logs (failures-%s.tar.gz) to have them looked at." % stamp,
+              "Only some: ./catrina-dimers.sh retry 'REGEX' (matched against the job name, e.g. 'C2-0.4/dz')."]
+        open(os.path.join(self.root, "FAILURES_SUMMARY.txt"), "w").write("\n".join(S) + "\n")
         open(out, "w").write("\n".join(L) + "\n")
-        print("%s written" % out)
+        shutil.copy(out, os.path.join(work, "FAILURES.txt"))
+        shutil.copy(os.path.join(self.root, "FAILURES_SUMMARY.txt"), os.path.join(work, "FAILURES_SUMMARY.txt"))
+        for f in ("REPORT.txt", "INVENTORY.csv", "USAGE.txt", "PRODUCTS.txt"):
+            if os.path.exists(os.path.join(self.root, f)):
+                shutil.copy(os.path.join(self.root, f), os.path.join(work, f))
+        tail = os.path.join(self.st_dir, "controller.log")
+        if os.path.exists(tail):
+            open(os.path.join(work, "controller.log.tail"), "w").write(
+                "\n".join(open(tail, errors="replace").read().splitlines()[-3000:]) + "\n")
+        tgz = os.path.join(self.root, "failures-%s.tar.gz" % stamp)
+        if pack:
+            with tarfile.open(tgz, "w:gz") as tf:
+                tf.add(work, arcname="failures-" + stamp)
+        shutil.rmtree(work, ignore_errors=True)
+        print("\n".join(S))
+        print("\n%s, %s%s written" % (os.path.join(self.root, "FAILURES_SUMMARY.txt"), out,
+                                      ", " + tgz if pack else ""))
+        return tgz
+
+    def usage(self):
+        """USAGE.txt: memory and time that the jobs used (LSF Max Memory and Run time of every job.<id>.out),
+        by system, basis and level, with what auto_memory would ask for next."""
+        n = 0
+        for jid, rec in self.db["jobs"].items():
+            d = self.jdir(jid)
+            if not os.path.isdir(d):
+                continue
+            peaks, run = [], 0.0
+            for f in os.listdir(d):
+                if f.startswith("job.") and f.endswith(".out"):
+                    u = lsf_usage(os.path.join(d, f))
+                    if u.get("max_mb"):
+                        peaks.append(u["max_mb"])
+                    run += u.get("run_s", 0.0)
+                    if u.get("host"):
+                        rec["host"] = u["host"]
+            if peaks:
+                rec["peak_mb"] = int(max(peaks))
+                rec["run_s"] = int(run)
+                n += 1
+        self.save()
+        self._peaks = None
+        rows = {}
+        for jid, rec in self.db["jobs"].items():
+            if rec.get("peak_mb"):
+                k = (rec["system"], rec.get("basis", ""), rec.get("level", "optimization"))
+                rows.setdefault(k, []).append((rec["peak_mb"], rec.get("run_s", 0), rec["state"]))
+        L = ["memory and time used, %s (%d jobs with an LSF record)" % (time.strftime("%F %T"), n), "",
+             "%-7s %-4s %-20s %4s %10s %10s %9s %9s %s" % ("system", "bas", "level", "n", "max MB", "median MB",
+                                                         "max h", "mean h", "next request")]
+        for k in sorted(rows):
+            v = rows[k]
+            mm = sorted(x[0] for x in v)
+            hh = [x[1] / 3600.0 for x in v]
+            nxt = ""
+            if k[2] != "optimization":
+                t, mem = self.route({"system": k[0], "basis": k[1], "level": k[2], "kind": "level"})
+                nxt = "%s, %s" % (t, ("%d MB" % mem) if mem else "configured memory")
+            L.append("%-7s %-4s %-20s %4d %10d %10d %9.1f %9.1f %s" % (k[0], k[1], k[2], len(v), mm[-1],
+                                                                     mm[len(mm) // 2], max(hh), sum(hh) / len(hh), nxt))
+        open(os.path.join(self.root, "USAGE.txt"), "w").write("\n".join(L) + "\n")
+        print("\n".join(L[:80]))
+        print("\nUSAGE.txt written")
+
+    def products(self):
+        """PRODUCTS.txt: what the finished level jobs wrote: plane images, Blender (or matplotlib) 3D images,
+        orbital images, current films, wave-function files; and which finished jobs lack them."""
+        kinds = ("planes", "blender3d", "mpl3d", "orbitals", "film", "wfx", "blender_log", "no_blender_msg")
+        tot = dict.fromkeys(kinds, 0)
+        per = {}
+        lacking = []
+        archived = 0
+        for jid, rec in sorted(self.db["jobs"].items()):
+            if rec["kind"] != "level" or rec["state"] != "done":
+                continue
+            d = self.jdir(jid)
+            if not os.path.isdir(d):
+                archived += 1
+                continue
+            c = dict.fromkeys(kinds, 0)
+            for dp, _dn, fn in os.walk(d):
+                for f in fn:
+                    if f.endswith("_blender.png"):
+                        c["blender3d"] += 1
+                    elif f.endswith("_3d.png"):
+                        c["mpl3d"] += 1
+                    elif f.endswith("_plane.png"):
+                        c["orbitals"] += 1
+                    elif f.endswith(".png") and os.path.basename(dp) == "fields" and "_xz" in f:
+                        c["planes"] += 1
+                    elif f.endswith("_current_film.mp4"):
+                        c["film"] += 1
+                    elif f.endswith((".wfx", ".wfx.gz")):
+                        c["wfx"] += 1
+                    elif f == "blender_render.log":
+                        c["blender_log"] += 1
+                    elif f.endswith(".log") and dp == d:
+                        try:
+                            t = open(os.path.join(dp, f), errors="replace").read()
+                        except OSError:
+                            t = ""
+                        if re.search(r"Blender (was )?not found|falls? back to matplotlib|Blender NOT available", t):
+                            c["no_blender_msg"] += 1
+            for k in kinds:
+                tot[k] += c[k]
+            p = per.setdefault(rec["system"], dict.fromkeys(kinds + ("jobs",), 0))
+            p["jobs"] += 1
+            for k in kinds:
+                p[k] += 1 if c[k] else 0
+            want_film = False
+            try:
+                want_film = bool(json.load(open(os.path.join(d, "job.json"))).get("film")) and \
+                    rec.get("level") in ("scalar-nr", "scalar-sfx2c1e", "scalar-dkh2", "scalar-dkh4")
+            except (OSError, ValueError):
+                pass
+            miss = [k for k, ok in (("planes", c["planes"]), ("3D", c["blender3d"] + c["mpl3d"]),
+                                    ("Blender 3D", c["blender3d"] or rec.get("render_engine") != "blender"),
+                                    ("film", c["film"] or not want_film)) if not ok]
+            if miss:
+                lacking.append("  %-45s lacks: %s%s" % (jid, ", ".join(miss),
+                                                        " (the job log says Blender was not found)"
+                                                        if c["no_blender_msg"] else ""))
+        L = ["products of the finished level jobs, %s (%d more are compressed in archive/)" %
+             (time.strftime("%F %T"), archived), "",
+             "%-7s %5s %7s %9s %7s %8s %5s %5s" % ("system", "jobs", "planes", "Blender3D", "mpl3D", "orbitals",
+                                                   "film", "wfx")]
+        for sname, p in per.items():
+            L.append("%-7s %5d %7d %9d %7d %8d %5d %5d" % (sname, p["jobs"], p["planes"], p["blender3d"], p["mpl3d"],
+                                                          p["orbitals"], p["film"], p["wfx"]))
+        L += ["", "(columns: number of finished jobs that have at least one file of that kind)",
+              "files: %d plane images, %d Blender 3D images, %d matplotlib 3D images, %d orbital images, %d films, "
+              "%d .wfx" % (tot["planes"], tot["blender3d"], tot["mpl3d"], tot["orbitals"], tot["film"], tot["wfx"]),
+              "Blender: %s" % json.dumps(self.db.get("blender") or {})[:400], ""]
+        L += ["finished jobs that lack something (%d):" % len(lacking)] + lacking[:400]
+        open(os.path.join(self.root, "PRODUCTS.txt"), "w").write("\n".join(L) + "\n")
+        print("\n".join(L[:60]))
+        print("\nPRODUCTS.txt written")
+
+    def geometry(self):
+        """GEOMETRY.txt: the bond length in every point's geometry.xyz against reference + stretch, and the rigid
+        C-H fragments of the hydrocarbons (each H stays at r_CH from its carbon)."""
+        L = ["geometry of every point, %s" % time.strftime("%F %T"), "",
+             "%-8s %-6s %10s %10s %10s %10s  %s" % ("system", "point", "R ref", "stretch", "R file", "expected",
+                                                    "check")]
+        bad = 0
+        for name, pinfo in sorted(self.db.get("points", {}).items()):
+            ref = pinfo.get("reference") or {}
+            for d in self.settings["stretches"]:
+                lab = CP.point_label(d)
+                gp = os.path.join(self.root, name, "%s-%s" % (name, lab), "geometry.xyz")
+                if not os.path.exists(gp):
+                    L.append("%-8s %-6s (no geometry.xyz)" % (name, lab))
+                    continue
+                at = []
+                for line in open(gp).read().splitlines()[2:]:
+                    f = line.split()
+                    if len(f) >= 4:
+                        at.append((f[0], [float(x) for x in f[1:4]]))
+                dist = lambda a, b: math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))   # noqa: E731
+                R = dist(at[0][1], at[1][1])
+                k = "R" if "R" in (ref.get("q") or {}) else "rCC"
+                R0 = float((ref.get("q") or {}).get(k, float("nan")))
+                ok = abs(R - (R0 + d)) < 1e-5
+                note = "ok" if ok else "MISMATCH"
+                if len(at) > 2 and "rCH" in (ref.get("q") or {}):
+                    ch = [min(dist(a[1], at[0][1]), dist(a[1], at[1][1])) for a in at[2:]]
+                    okh = all(abs(x - ref["q"]["rCH"]) < 1e-5 for x in ch)
+                    note += ", C-H %.4f A %s" % (ch[0], "ok" if okh else "MISMATCH")
+                    ok = ok and okh
+                bad += 0 if ok else 1
+                L.append("%-8s %-6s %10.4f %10.1f %10.4f %10.4f  %s%s" % (name, lab, R0, d, R, R0 + d, note,
+                                                                       " (provisional reference)"
+                                                                       if ref.get("provisional") else ""))
+        L += ["", "%d mismatches" % bad]
+        open(os.path.join(self.root, "GEOMETRY.txt"), "w").write("\n".join(L) + "\n")
+        print("\n".join(L))
 
     def rebalance(self):
         """Jobs still waiting in LSF (PEND) that the routing would now send elsewhere: the optimizations (spread
@@ -806,7 +1276,9 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
         - finished jobs stay as they are."""
         if not self.db.get("kb1"):
             self.kinetic_balance_migration(build)
-        self.check_blender()
+        # Blender is checked by catrina-dimers.sh before this (check-blender, its own process with a time limit).
+        # Nothing heavy here: the job folders are rewritten when each job is sent (regen), so an upgrade of
+        # thousands of jobs takes seconds on the login node and can be run again safely if it is interrupted
         cnt = {"in_lsf": 0, "failed_resent": 0, "waiting_rewritten": 0, "done_kept": 0, "done_render": 0}
         for jid, rec in self.db["jobs"].items():
             st = rec["state"]
@@ -814,18 +1286,16 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                 rec["upgrade_pending"] = build
                 cnt["in_lsf"] += 1
             elif st == "failed":
-                self.unarchive(rec)
-                self.reset_failed_steps(jid, rec)
-                self.regenerate(jid, rec)
-                rec.update(state="waiting", submits=0, refused=0)
+                rec.update(state="waiting", submits=0, refused=0, regen=build, regen_reset=True)
                 rec["reasons"].append("%s: sent again with CATRINA build %s (upgrade)" % (time.strftime("%F %T"), build))
                 cnt["failed_resent"] += 1
             elif st == "waiting":
-                if os.path.isdir(self.jdir(jid)):
-                    self.regenerate(jid, rec)
+                rec["regen"] = build
                 cnt["waiting_rewritten"] += 1
             elif self.needs_render(rec):
-                self.send_for_render(jid, rec, build)
+                rec.update(state="waiting", submits=0, refused=0, regen=build, render_pass=True)
+                rec["reasons"].append("%s: sent again with build %s for the Blender images, magnetic properties "
+                                      "and current film (finished steps kept)" % (time.strftime("%F %T"), build))
                 cnt["done_render"] += 1
             else:
                 cnt["done_kept"] += 1
@@ -883,10 +1353,13 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             rec["reasons"].append("%s: sent again with build %s for the Blender images, magnetic properties and "
                                   "current film (finished steps kept)" % (time.strftime("%F %T"), build))
 
-    def retry(self):
+    def retry(self, regex=""):
+        """Failed jobs sent again (only those whose name or last reason matches REGEX, when given)."""
         n = 0
         for jid, rec in self.db["jobs"].items():
             if rec["state"] != "failed":
+                continue
+            if regex and not (re.search(regex, jid) or re.search(regex, (rec.get("reasons") or [""])[-1])):
                 continue
             g = rec.get("group") or ("%s/%s-opt" % (rec["system"], rec["system"]))
             gr = self.db["groups"].get(g)
@@ -960,7 +1433,21 @@ def main(argv):
         Ctl(argv[2]).report()
         return 0
     if argv[1] == "retry":
-        Ctl(argv[2]).retry()
+        Ctl(argv[2]).retry(argv[3] if len(argv) > 3 else "")
+        return 0
+    if argv[1] in ("usage", "products", "geometry"):
+        getattr(Ctl(argv[2]), argv[1])()
+        return 0
+    if argv[1] == "cores":
+        c = Ctl(argv[2])
+        n = max(1, int(argv[3]) // int(c.cfg["cores"]))
+        p = os.path.join(c.st_dir, "config.json")
+        cfg = json.load(open(p))
+        old = cfg.get("max_active")
+        cfg["max_active"] = n
+        _dump(cfg, p)
+        print("at most %d jobs of %s cores at a time (%d cores; before: %s jobs); the running controller takes it "
+              "at its next check" % (n, c.cfg["cores"], n * int(c.cfg["cores"]), old))
         return 0
     if argv[1] == "upgrade":
         Ctl(argv[2]).upgrade(argv[3] if len(argv) > 3 else "?")

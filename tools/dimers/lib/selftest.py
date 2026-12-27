@@ -40,7 +40,8 @@ echo RUN > "$D/$n.stat"
       echo EXIT > "$D/$n.stat"
   else
       wait $pid
-      { echo "Successfully completed."; } > "$out"
+      mem=1500; grep -q '^#BSUB -J cd_.*_4c-' "$D/$n.sh" && mem=20000
+      { echo "Successfully completed."; echo "Job was executed on host(s) <8*fakenode>"; echo "    Max Memory :     $mem MB"; echo "    Run time :     3 sec."; } > "$out"
       echo DONE > "$D/$n.stat"
   fi
 ) > /dev/null 2>&1 &
@@ -110,6 +111,8 @@ def main():
             events["memkill"] = True
         if not events.get("upgrade") and db.get("points") and q >= 3:
             before = {j: r["lsf"] for j, r in db["jobs"].items() if r["state"] == "queued"}
+            subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "check-blender", root], env=env,
+                            stdout=subprocess.DEVNULL)  # catrina-dimers.sh upgrade does this first
             subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "upgrade", root, "test-build"],
                             env=env, stdout=subprocess.DEVNULL)
             db2 = json.load(open(os.path.join(st, "jobs.json")))
@@ -133,6 +136,9 @@ def main():
     fake_scripts = [open(os.path.join(fake, f)).read() for f in os.listdir(fake) if f.endswith(".sh")]
     check(any('#BSUB -q q_fake_big' in t and 'select[maxmem>200000] rusage[mem=235000] span[ptile=8]' in t
               for t in fake_scripts), "large-memory jobs ask LSF for select[maxmem] and reserve their memory", errs)
+    small = [t for t in fake_scripts if '#BSUB -q q_fake_big' in t and 'rusage[mem=34096]' in t]
+    check(bool(small), "auto memory: once 4c jobs of a system have finished (20 GB each), its next large-memory jobs "
+          "reserve 1.5 x 20 GB + 4 GB instead of the whole 235 GB node (%d jobs)" % len(small), errs)
     check(seen_max <= 5, "never more than MAX_ACTIVE (5) point jobs in LSF; optimizations apart (most seen: %d)" % seen_max, errs)
     check("points made now from the provisional" in log, "points start before the optimizations finish (provisional geometry)", errs)
     check("its points are made again" in log, "a reference that moved more than the tolerance remakes the provisional points", errs)
@@ -142,6 +148,8 @@ def main():
     check(any(r["preempts"] >= 1 for r in J.values()), "a preempted job was sent again", errs)
     # the killed job may have been remade since (provisional points superseded), so its own record can be gone:
     # the kill is seen in the controller's diary or in any job, and the marker file was used
+    check(any(r.get("mem_boost") for r in J.values()) or "with 2x the memory" in log,
+          "the job killed for memory goes again with twice the memory and keeps its tries", errs)
     check(not os.path.exists(os.path.join(fake, "memkill_next")) and
           ("TERM_MEMLIMIT" in log or "MEMLIMIT" in log or "memory" in log.lower() or
            any("MEMLIMIT" in " ".join(r["reasons"]) for r in J.values())),
@@ -163,9 +171,32 @@ def main():
     opt = json.load(open(os.path.join(root, "results", "N2", "N2-opt", "optimization", "reference.json")))
     check(abs(opt["q"]["R"] - 1.0977 * 0.98) < 2e-3, "the optimization found the minimum of the model surface "
           "(R = %.5f, expected %.5f)" % (opt["q"]["R"], 1.0977 * 0.98), errs)
+    for cmd in ("usage", "products", "geometry"):
+        p_ = subprocess.run([sys.executable, os.path.join(lib, "controller.py"), cmd, root], env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        check(p_.returncode == 0, "%s runs (%s)" % (cmd, p_.stdout.strip().splitlines()[-1][:80]), errs)
+    g = open(os.path.join(root, "GEOMETRY.txt")).read()
+    check("0 mismatches" in g and "ethane" in g, "every point geometry is the reference + its stretch, rigid C-H", errs)
+    p_ = subprocess.run([sys.executable, os.path.join(lib, "controller.py"), "failures", root], env=env,
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    packs = [f for f in os.listdir(root) if f.startswith("failures-") and f.endswith(".tar.gz")]
+    summ = open(os.path.join(root, "FAILURES_SUMMARY.txt")).read()
+    names = tarfile.open(os.path.join(root, packs[0])).getnames() if packs else []
+    check(packs and "mr" in summ and any(n.endswith("mr.log") for n in names),
+          "failures: summary by cause and a .tar.gz with the logs of the failed step", errs)
+    u = open(os.path.join(root, "USAGE.txt")).read()
+    check("20000" in u and "1500" in u, "USAGE.txt has the memory of every kind of job", errs)
+    p_ = subprocess.run([sys.executable, os.path.join(lib, "controller.py"), "cores", root, "880"], env=env,
+                        stdout=subprocess.PIPE, universal_newlines=True)
+    check(json.load(open(os.path.join(st, "config.json")))["max_active"] == 110, "cores 880 -> 110 jobs of 8", errs)
+    cfg_ = json.load(open(os.path.join(st, "config.json")))
+    cfg_["max_active"] = 5
+    json.dump(cfg_, open(os.path.join(st, "config.json"), "w"))
     # a new build fixes the failing step: upgrade opens its archive and sends it again
     env["CATRINA_DIMERS_FAKE_FAIL"] = ""
     os.remove(os.path.join(st, "FINISHED"))
+    subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "check-blender", root], env=env,
+                    stdout=subprocess.DEVNULL)  # catrina-dimers.sh upgrade does this first
     subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "upgrade", root, "test-build-2"], env=env,
                     stdout=subprocess.DEVNULL)
     t1 = time.time()
@@ -206,6 +237,8 @@ def main():
     json.dump(dbx, open(os.path.join(st, "jobs.json"), "w"))
     if os.path.exists(os.path.join(st, "FINISHED")):
         os.remove(os.path.join(st, "FINISHED"))
+    subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "check-blender", root], env=env,
+                    stdout=subprocess.DEVNULL)  # catrina-dimers.sh upgrade does this first
     subprocess.call([sys.executable, os.path.join(lib, "controller.py"), "upgrade", root, "test-build-3"], env=env,
                     stdout=subprocess.DEVNULL)
     db = json.load(open(os.path.join(st, "jobs.json")))

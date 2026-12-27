@@ -61,6 +61,16 @@ DEFAULTS = {
     # magnetic properties of the nonrelativistic SCF states: NMR shieldings, magnetizability, NICS at the bond
     # midpoint and spin-spin couplings (closed shell), spin-spin couplings and hyperfine tensors (open shell)
     "magnetic": True,
+    # memory: once two jobs of the same system, basis and level (or level family) have finished, the next ones
+    # ask LSF for 1.5 x the most they used + 4 GB (reserved with rusage) instead of the whole large-memory node;
+    # a job that needs less than 80 % of the ordinary limit leaves the large-memory hosts. A job killed for memory
+    # (TERM_MEMLIMIT) goes again with twice as much (up to the configured value), without losing a try
+    "auto_memory": True, "auto_memory_min_mb": 16000,
+    # at most this many of our jobs waiting (PEND) per target (points / bigmem): the others are sent to the
+    # targets that have room instead of waiting behind them
+    "max_pending_per_target": 16,
+    # an optimization pending this many hours in opt_queue is taken back and sent where there is room
+    "reroute_pending_opt_hours": 6,
 }
 
 SCALAR = ["nr", "sfx2c1e", "dkh2", "dkh4", "zora"]
@@ -317,7 +327,7 @@ def render(cfg, jobdir, title, jobname, body, max_tries=None):
     if int(cfg.get("wall_minutes", 0) or 0) > 0:
         wall = "#BSUB -W %d\n#BSUB -wa USR1\n#BSUB -wt 10" % int(cfg["wall_minutes"])
     rreq = " ".join(x for x in (cfg.get("select", ""), ("rusage[mem=%d]" % int(cfg["mem_mb"]))
-                                                           if cfg.get("select") else "",
+                                                           if cfg.get("select") or cfg.get("reserve") else "",
                                 "span[ptile=%d]" % int(cfg["cores"])) if x)
     txt = HEADER.format(title=title, jobname=jobname, queue=cfg["queue"], cores=cfg["cores"], rreq=rreq,
                         mem_limit=cfg["mem_limit"], wall=wall, dir=q(jobdir), catrina_home=q(cfg["catrina_home"]),
@@ -329,10 +339,18 @@ def render(cfg, jobdir, title, jobname, body, max_tries=None):
     os.chmod(os.path.join(jobdir, "run.sh"), 0o755)
 
 
-def target_cfg(cfg, st, target):
+def target_cfg(cfg, st, target, mem_mb=None):
     """Queue, cores and memory of a job: 'points' (the campaign's queue), 'opt' (settings opt_queue) or 'bigmem'
-    (large-memory hosts of settings bigmem)."""
+    (large-memory hosts of settings bigmem). mem_mb: the memory measured for this kind of job (auto_memory), which
+    is then also reserved (rusage), so that LSF puts as many jobs on a node as fit."""
     unit = float(cfg["mem_limit"]) / float(cfg["mem_mb"]) if float(cfg.get("mem_mb", 0) or 0) else 1024.0
+    if mem_mb:
+        out = target_cfg(cfg, st, target)
+        out.update(mem_mb=int(mem_mb), reserve=True)
+        if target != "bigmem":
+            out["select"] = ""
+        out["mem_limit"] = int(out["mem_mb"] * unit)
+        return out
     if target == "opt" and st.get("opt_queue"):
         out = dict(cfg, queue=st["opt_queue"], cores=int(st.get("opt_cores") or cfg["cores"]),
                    mem_mb=int(st.get("opt_mem_mb") or cfg["mem_mb"]), select="")
@@ -355,7 +373,7 @@ def level_target(st, bkey, lid):
     return "points"
 
 
-def write_level_job(root, cfg, st, sysd, label, bkey, lev, target=None):
+def write_level_job(root, cfg, st, sysd, label, bkey, lev, target=None, mem_mb=None):
     lid, fam, par = lev
     pdir = os.path.join(root, sysd["name"], "%s-%s" % (sysd["name"], label))
     jdir = os.path.join(pdir, "%s_%s" % (bkey, lid))
@@ -386,7 +404,7 @@ def write_level_job(root, cfg, st, sysd, label, bkey, lev, target=None):
                "basis_key": bkey, "level": lid, "render_engine": engine, "film": film,
                "extras": [list(x) for x in extras]},
               open(os.path.join(jdir, "job.json"), "w"), indent=1)
-    cfg = target_cfg(cfg, st, target or level_target(st, bkey, lid))
+    cfg = target_cfg(cfg, st, target or level_target(st, bkey, lid), mem_mb=mem_mb)
     render(cfg, jdir, "%s %s %s %s" % (sysd["name"], label, st["bases"][bkey], lid),
            "cd_%s_%s_%s_%s" % (sysd["name"], label, bkey, lid), body)
     return jdir

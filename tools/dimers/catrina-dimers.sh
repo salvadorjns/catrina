@@ -9,7 +9,13 @@
 #
 #   ./catrina-dimers.sh redo-references [REGEX]   optimize again the systems left with the starting geometry
 #   ./catrina-dimers.sh analyze                   ANALYSIS/: curves, bond data, checks of everything in results/
-#   ./catrina-dimers.sh failures                  FAILURES.txt: reason and last output lines of every failed job
+#   ./catrina-dimers.sh failures                  FAILURES_SUMMARY.txt (by cause, retry or not), FAILURES.txt and
+#                                                 failures-<date>.tar.gz with the logs of every failed step
+#   ./catrina-dimers.sh doctor                    all of it in one file to download: failures, USAGE.txt (memory and
+#                                                 time per level), PRODUCTS.txt (images, films, wave functions),
+#                                                 GEOMETRY.txt (bond lengths of every point), BLENDER.txt
+#   ./catrina-dimers.sh cores N                   at most N cores of jobs at a time (e.g. cores 880)
+#   ./catrina-dimers.sh retry [REGEX]             send again the failed jobs (only those matching REGEX)
 #   ./catrina-dimers.sh images                    PNG previews (matplotlib) of planes and cubes of finished jobs
 #   ./catrina-dimers.sh renders                   finished jobs made before Blender: sent again for their Blender
 #                                                 images (4K), magnetic properties and current film only
@@ -171,6 +177,27 @@ start_daemon() {
     echo "controller      : running in the background ($(cat "$ST/controller.pid" 2>/dev/null)); log: state/controller.log"
 }
 
+pause_daemon() {
+    # commands that change state/jobs.json stop the controller first (it keeps the jobs in memory and would write
+    # its copy over theirs), then start it again: nothing in LSF is touched
+    PAUSED=0
+    if [ -f "$ST/controller.pid" ]; then
+        read -r h p < "$ST/controller.pid"
+        if [ "$h" = "$(hostname)" ] && kill -0 "$p" 2>/dev/null; then
+            kill "$p" 2>/dev/null; sleep 2; PAUSED=1
+            rm -f "$ST/controller.pid" "$ST/heartbeat"
+        elif [ "$(beat_age)" -lt 1500 ]; then
+            echo "the controller runs on $h (pid $p): log in there to run this"; exit 1
+        fi
+    fi
+}
+
+resume_daemon() {
+    [ -f "$ST/STOPPED" ] && [ "$PAUSED" != 1 ] && return 0
+    install_clock >/dev/null
+    start_daemon
+}
+
 beat_age() { [ -f "$ST/heartbeat" ] && echo $(( $(date +%s) - $(stat -c %Y "$ST/heartbeat") )) || echo 999999; }
 
 case "$CMD" in
@@ -217,7 +244,35 @@ for j,r in sorted(d['jobs'].items()):
         sleep 30
     done ;;
 retry)
-    . "$ST/env.sh"; "$PY" "$LIB/controller.py" retry "$ROOT"; install_clock; [ "$(beat_age)" -lt $(( 2 * POLL + 300 )) ] || start_daemon ;;
+    . "$ST/env.sh"; pause_daemon
+    "$PY" "$LIB/controller.py" retry "$ROOT" "${2:-}"
+    rm -f "$ST/STOPPED"; resume_daemon ;;
+cores)
+    # ./catrina-dimers.sh cores 880: at most 880 cores of jobs at a time (880 / cores per job); taken at the next check
+    . "$ST/env.sh"
+    [ -n "${2:-}" ] || { echo "usage: ./catrina-dimers.sh cores N"; exit 1; }
+    "$PY" "$LIB/controller.py" cores "$ROOT" "$2" ;;
+usage)
+    . "$ST/env.sh"; pause_daemon
+    "$PY" "$LIB/controller.py" usage "$ROOT"
+    resume_daemon ;;
+products)
+    . "$ST/env.sh"; "$PY" "$LIB/controller.py" products "$ROOT" ;;
+geometry)
+    . "$ST/env.sh"; "$PY" "$LIB/controller.py" geometry "$ROOT" ;;
+doctor)
+    # everything to look at, in one file to download: failures by cause and their logs, memory/time, products,
+    # geometries, the report and the controller log
+    . "$ST/env.sh"; pause_daemon
+    "$PY" "$LIB/controller.py" usage "$ROOT" > /dev/null
+    resume_daemon >/dev/null
+    "$PY" "$LIB/controller.py" report "$ROOT"
+    "$PY" "$LIB/controller.py" products "$ROOT" > /dev/null
+    "$PY" "$LIB/controller.py" geometry "$ROOT" > /dev/null
+    "$CH/bin/catrina-render" check > "$ROOT/BLENDER.txt" 2>&1 || true
+    "$PY" "$LIB/controller.py" failures "$ROOT"
+    echo
+    echo "download (on your PC):  scp -J ivan@132.248.11.145 cajr_a@132.247.177.99:$ROOT/failures-*.tar.gz ." ;;
 upgrade)
     # after: CATRINA_v1.0_cluster.sh of the new build installed, and this package unzipped over the campaign
     # folder (unzip -o: lib/, catrina-dimers.sh, BUILD change; state/, settings.json and every job stay)
@@ -236,7 +291,14 @@ upgrade)
         fi
     fi
     . "$ST/env.sh"
+    # Blender in its own process, with a time limit (a test render on the login node)
+    timeout 900 "$PY" "$LIB/controller.py" check-blender "$ROOT" || echo "Blender check: see ./catrina-dimers.sh blender"
     "$PY" "$LIB/controller.py" upgrade "$ROOT" "$(cat "$ROOT/BUILD")"
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        echo "the upgrade step stopped (exit $rc$([ "$rc" = 137 ] && echo ': killed, by the login node limits?')): it is"
+        echo "safe to run ./catrina-dimers.sh upgrade again, it continues"
+    fi
     install_clock
     start_daemon ;;
 redo-references)
@@ -263,8 +325,9 @@ images)
     nohup "$PY" "$LIB/controller.py" images "$ROOT" > "$ST/images.log" 2>&1 &
     echo "drawing in the background (nice 19): tail -f $ST/images.log" ;;
 renders)
-    setup; . "$ST/env.sh"
-    "$PY" "$LIB/controller.py" renders "$ROOT" ;;
+    setup; . "$ST/env.sh"; pause_daemon
+    "$PY" "$LIB/controller.py" renders "$ROOT"
+    resume_daemon ;;
 blender)
     setup; . "$ST/env.sh"
     "$CH/bin/catrina-render" check --test ;;
@@ -282,8 +345,9 @@ results-pack)
     "$PY" "$LIB/controller.py" harvest-all "$ROOT"
     "$PY" "$LIB/analyze.py" "$ROOT/results" "$ROOT/ANALYSIS" >/dev/null
     "$PY" "$LIB/controller.py" failures "$ROOT" >/dev/null
+    "$PY" "$LIB/controller.py" products "$ROOT" >/dev/null
     out="$ROOT/../catrina-dimers-results-$(date +%Y%m%d-%H%M).tar.gz"
-    (cd "$ROOT" && tar -czf "$out" --exclude="*/wavefunctions" --exclude="*.mp4" results ANALYSIS FAILURES.txt REPORT.txt INVENTORY.csv state/jobs.json state/controller.log)
+    (cd "$ROOT" && tar -czf "$out" --exclude="*/wavefunctions" --exclude="*.mp4" results ANALYSIS FAILURES.txt FAILURES_SUMMARY.txt REPORT.txt INVENTORY.csv PRODUCTS.txt state/jobs.json state/controller.log $(ls USAGE.txt GEOMETRY.txt 2>/dev/null))
     ls -lh "$out" ;;
 rebalance)
     [ -f "$ST/jobs.json" ] || { echo "no campaign here yet"; exit 1; }
@@ -313,5 +377,5 @@ plan)
 selftest)
     "${PY:-python3}" "$LIB/selftest.py" ;;
 *)
-    sed -n '2,24p' "$0" ;;
+    sed -n '2,44p' "$0" ;;
 esac

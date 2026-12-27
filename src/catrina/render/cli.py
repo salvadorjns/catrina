@@ -41,6 +41,8 @@ def check(test=False, log=print):
     b = R.find_blender(refresh=True)
     if b is None:
         log("Blender: not found")
+        for t in R.tried_candidates():
+            log(f"  tried {t['cmd']} ({t['source']}, {t['kind']}): {t['why']}")
         log("  install: catrina-render install   (or blender.org; then CATRINA_BLENDER=/path/to/blender)")
         return 1
     log(f"Blender {b['version']}: {b['cmd']}  ({b['kind']}; found by: {b['source']})")

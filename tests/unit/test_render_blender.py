@@ -135,3 +135,28 @@ def test_blender_nci_of_the_water_dimer(tmp_path):
     (p).unlink()
     _run("catrina-render", "cubes", "f", "--resolution", "320x180", "--samples", "4", cwd=tmp_path)
     assert p.exists()
+
+
+def test_blender_env_hides_catrina_python_and_libraries():
+    """Blender 3.3 on Miztli was 'not found' from catrina-render: the wrapper's PYTHON* and LD_LIBRARY_PATH
+    (cluster modules, block2's MKL) reached Blender's own Python and libraries. They are removed for it."""
+    from catrina import render as R
+    base = {"PATH": "/usr/bin", "PYTHONPATH": "/x", "PYTHONHOME": "/y", "PYTHONNOUSERSITE": "1",
+            "LD_LIBRARY_PATH": "/opt/mod/lib:/c/venv/lib", "LD_PRELOAD": "z.so", "HOME": "/h"}
+    e = R.blender_env("executable", base)
+    assert not any(k.startswith("PYTHON") for k in e) and "LD_LIBRARY_PATH" not in e and "LD_PRELOAD" not in e
+    assert e["PATH"] == "/usr/bin" and e["HOME"] == "/h"
+    m = R.blender_env("module", base)
+    assert m["LD_LIBRARY_PATH"] == "/opt/mod/lib"
+
+
+def test_find_blender_reports_why_a_candidate_failed(tmp_path, monkeypatch):
+    from catrina import render as R
+    fake = tmp_path / "blender" / "bin" / "blender"
+    fake.parent.mkdir(parents=True)
+    fake.write_text("#!/bin/sh\necho 'error while loading shared libraries: libXi.so.6' >&2\nexit 127\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("CATRINA_BLENDER", str(fake))
+    R.find_blender(refresh=True)
+    t = [x for x in R.tried_candidates() if x["cmd"] == str(fake)]
+    assert t and "libXi" in t[0]["why"]

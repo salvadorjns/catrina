@@ -847,6 +847,7 @@ def _run_pyscf_sr(method, Hs, eps, e_ref, *, conv_tol, max_cycle, log):
         out.update(e_corr=cc.e_corr, e_ccsd=cc.e_corr, e_triples=0.0, cc_engine="catrina", cc_iterations=cc.iterations,
                    lambda_iterations=cc.lambda_iterations, lambda_residual=cc.lambda_residual,
                    lambda_converged=getattr(cc, "lambda_converged", "strict"), cc_density_certificate=cert,
+                   ccsd_convergence=getattr(cc, "convergence", "strict"),
                    e_corr_imaginary=cc.e_corr_imag,
                    T1_diagnostic=float(np.linalg.norm(t1) / np.sqrt(N)),
                    D1_diagnostic=float(np.sqrt(np.max(np.linalg.eigvalsh((t1 @ t1.conj().T))))) if t1.size else 0.0,

@@ -69,6 +69,8 @@ DEFAULTS = {
     # at most this many of our jobs waiting (PEND) per target (points / bigmem): the others are sent to the
     # targets that have room instead of waiting behind them
     "max_pending_per_target": 16,
+    # optimizations whose dense spinor CCSD(T) does not fit in memory run with frozen natural spinors (threshold)
+    "opt_fno": 1e-4,
     # an optimization pending this many hours in opt_queue is taken back and sent where there is room
     "reroute_pending_opt_hours": 6,
 }
@@ -525,12 +527,42 @@ def _energy(jdir, sysd, qv, basis, vc, st):
             argv += ["--fno", str(st["fno"])]
         if mem:
             argv += ["--memory", mem]
+        pref = kb_tag(sysd) + "%s|%g|" % (basis, vc)
+        known = sorted(k for k in db if k.startswith(pref) and "|fno=" in k)
+        if known and "--fno" not in argv:
+            # earlier points of this level needed frozen natural spinors: the same threshold from the start
+            fno0 = known[-1].split("|fno=")[1]
+            if key + "|fno=" + fno0 in db:
+                return db[key + "|fno=" + fno0]
+            argv += ["--fno", fno0]
+            key = key + "|fno=" + fno0
         with open(os.path.join(edir, "run.log"), "w") as lo, open(os.path.join(edir, "run.err"), "w") as le:
             rc = subprocess.call(argv, cwd=edir, stdout=lo, stderr=le)
         txt = open(os.path.join(edir, "run.log")).read()
         m = E_RE.findall(txt)
+        for fno in (float(st.get("opt_fno", 1e-4)), 10 * float(st.get("opt_fno", 1e-4))):
+            if not ((rc != 0 or not m) and "correlation needs about" in txt.split("=== the correlation")[-1]):
+                break
+            # the dense spinor CCSD(T) does not fit (Sb2 TZ: 1.9 TB, ethane QZ: 6.9 TB for 200 GB): frozen natural
+            # spinors (occupation threshold opt_fno = 1e-4, then 1e-3) shrink the virtual space; the energy is
+            # cached under its own key, and every point of a level gets the same threshold (each fails alike)
+            db = json.load(open(db_p)) if os.path.exists(db_p) else {}
+            kf = key.split("|fno=")[0] + "|fno=%g" % fno
+            if kf in db:
+                return db[kf]
+            argv = [a for i, a in enumerate(argv) if a != "--fno" and (i == 0 or argv[i - 1] != "--fno")]
+            argv += ["--fno", str(fno)]
+            with open(os.path.join(edir, "run.log"), "a") as lo, open(os.path.join(edir, "run.err"), "a") as le:
+                lo.write("\n=== the correlation did not fit in memory: again with frozen natural spinors (--fno %g)\n"
+                         % fno)
+                lo.flush()
+                rc = subprocess.call(argv, cwd=edir, stdout=lo, stderr=le)
+            txt = open(os.path.join(edir, "run.log")).read()
+            m = E_RE.findall(txt)
+            key = kf
         if rc != 0 or not m:
-            raise RuntimeError("CCSD(T) energy not obtained (rc %s) in %s" % (rc, edir))
+            tail = [x for x in txt.splitlines() if x.strip()][-1:] or [""]
+            raise RuntimeError("CCSD(T) energy not obtained (rc %s) in %s: %s" % (rc, edir, tail[0][:200]))
         e = float(m[-1])
     db = json.load(open(db_p)) if os.path.exists(db_p) else {}
     db[key] = e

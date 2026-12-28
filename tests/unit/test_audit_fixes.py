@@ -410,3 +410,28 @@ def test_f01_cphf_indefinite_hessian_solved_by_minres():
     assert np.linalg.norm(x.reshape(-1) - ref) / np.linalg.norm(ref) < 1e-8
     s = CU.cphf_summary(h0)
     assert s["converged"] and s.get("indefinite_hessian") and "MINRES" in s["kinds"][0]
+
+
+def test_magnetizability_krylov_keeps_zero_right_hand_sides():
+    """PySCF's krylov drops a zero right-hand side (the axis field of a linear molecule) and returns 2 of 3 rows:
+    'cannot reshape array of size 336 into shape (3,28,6)' on Miztli. Inside _KrylovPerVector each is solved alone."""
+    from pyscf import lib
+    from catrina.scf_cli import _KrylovPerVector
+    A = np.diag(np.linspace(0.5, 2.0, 6))
+    b = np.zeros((3, 6)); b[0] = 1.0; b[1] = np.arange(6.0)
+    with _KrylovPerVector():
+        x = lib.krylov(lambda v: np.asarray(v) @ A.T, b)
+    assert x.shape == (3, 6) and np.allclose((np.eye(6) + A) @ x[1], b[1]) and np.allclose(x[2], 0)
+    assert lib.krylov.__name__ == "krylov" and lib.krylov.__module__ == "pyscf.lib.linalg_helper"
+
+
+def test_4c_scf_rescue_and_correlation_tolerances_are_in_place():
+    import inspect
+    from catrina import scf_dirac
+    from catrina.engine import ccsd, gasci, mcscf4c
+    assert "the SCF oscillates" in inspect.getsource(scf_dirac)
+    assert "approximate" in inspect.getsource(ccsd.CCSD.solve_lambda)
+    assert "relaxed" in inspect.getsource(ccsd.CCSD.kernel)
+    assert "residual below 1e-6" in inspect.getsource(gasci)
+    src = inspect.getsource(mcscf4c)
+    assert "variational collapse" in src and "electron-positron gradient grows" in src

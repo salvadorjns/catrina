@@ -70657,6 +70657,8 @@ def _correlated_method_states(method, H, nfrz, cas, nroots_req, args, mol, dhf, 
                         "dm1":rt["dm1"],"dm2":rt["dm2"],"largest_ci_weight":rt["largest_ci_weight"],
                         "C_state":mc.Cp_final[:,:nocc]})
         meta.update({"casscf_iterations":mc.iterations,"casscf_final_gradient":mc.final_gradient,
+                     "casscf_convergence":getattr(mc,"convergence","strict"),
+                     "electron_positron_frozen_at":getattr(mc,"ep_frozen_at",None),
                      "casscf_energy_first_iteration":mc.e_first,"state_average_roots":nr,
                      "state_average_weights":mc.w.tolist(),"electron_positron_rotations":bool(mc.ep),
                      "_Cp_final":mc.Cp_final,"_Cn_final":mc.Cn_final})
@@ -70808,7 +70810,22 @@ def _run_nopair_correlated_states(mol, dhf, rep, args, artifacts, run_qtaim_stat
                 mmeta["reference_spinors"]="DHF"; mmeta["active_space"]=act_sel
                 rep_m=rep
             else:
-                sts,mmeta=_correlated_method_states(method,H,nfrz,cas,nroots,args,mol,dhf,C_pos,e_pos,C_neg,e_neg,c)
+                try:
+                    sts,mmeta=_correlated_method_states(method,H,nfrz,cas,nroots,args,mol,dhf,C_pos,e_pos,C_neg,e_neg,c)
+                except RuntimeError as exc:
+                    # one method of several that does not converge (CCSD of a stretched bond: the single-reference
+                    # amplitudes diverge) does not take the others with it: recorded, and the next method runs
+                    if len(methods)<2 or "converge" not in str(exc):
+                        raise
+                    log(f"{label}: FAILED ({exc}); the other methods of this run go on","WARN")
+                    failed={"schema":"catrina-correlated-state-v2","state":f"x2c_{method}","method":label,
+                            "route":route,"failed":str(exc),"e_dhf":e_dhf,"e_total":None}
+                    _atomic_write_json(Path(artifacts)/f"x2c_{method}_correlation_summary.json",failed)
+                    results.append(failed)
+                    index.append({"state":f"x2c_{method}","method":label,"route":route,"failed":str(exc)})
+                    _atomic_write_json(Path(artifacts)/"correlated_states_index.json",
+                                       {"schema":"catrina-states-index-v1","e_dhf":e_dhf,"states":index})
+                    continue
                 mmeta["reference_spinors"]="DHF"
                 rep_m=rep
             energies=[s_["e_total"] for s_ in sts]
@@ -70919,14 +70936,25 @@ def _run_nopair_correlated_states(mol, dhf, rep, args, artifacts, run_qtaim_stat
                             "(relative) under rotations about the molecular axis","CORRELATION")
                 except Exception:
                     pass
-                prov=_qtaim_x2c_density_provenance_audit(field,rep_c,mol,args,None)
-                _atomic_write_json(Path(artifacts)/f"{state}_decoupled_density_contract.json",prov)
-                summary["density_contract_status"]=prov.get("status")
-                summary["positive_energy_retention_defect"]=prov.get("positive_energy_retention_defect_metric")
+                try:
+                    prov=_qtaim_x2c_density_provenance_audit(field,rep_c,mol,args,None)
+                except FloatingPointError as exc:
+                    # an unrelaxed MP2 (or CC response) density with natural occupations far outside [0, 1]
+                    # (C2 at R_e + 2.8 A: -0.24 and 1.23) is negative somewhere: its energy is kept, its density is
+                    # not analysed (QTAIM needs rho >= 0), and the run goes on to the next method
+                    prov=None
+                    summary["density_analysis"]=f"skipped: {exc} (natural occupations {float(np.min(occ_n)):.3f} .. {float(np.max(occ_n)):.3f})"
+                    log(f"{label}: state {state}: the density is negative somewhere ({exc}); its energy is kept and its "
+                        "QTAIM analysis skipped","WARN")
+                if prov is not None:
+                    _atomic_write_json(Path(artifacts)/f"{state}_decoupled_density_contract.json",prov)
+                    summary["density_contract_status"]=prov.get("status")
+                    summary["positive_energy_retention_defect"]=prov.get("positive_energy_retention_defect_metric")
                 _atomic_write_json(Path(artifacts)/f"{state}_correlation_summary.json",summary)
                 log(f"{label}: state {state} ready in {time.perf_counter()-tm:.1f}s (|M| = {np.linalg.norm(M_mol):.6f})","CORRELATION")
-                run_qtaim_state(state,field,rep_c.dm4,rep_c)
-                _wavefunction_folder_for_state(mol,dhf,rep_c,field,args,state)
+                if prov is not None:
+                    run_qtaim_state(state,field,rep_c.dm4,rep_c)
+                    _wavefunction_folder_for_state(mol,dhf,rep_c,field,args,state)
                 results.append(summary)
                 index.append({k:summary[k] for k in ("state","method","route","two_electron_interaction","e_total",
                                                      "excitation_energy_eV","degeneracy","molecular_magnetization_norm")})
@@ -72376,6 +72404,13 @@ def main_workflow(args):
             _write_qtaim_checkpoint(state_dir,state_fp,stages,{"fingerprint_config":fp_cfg})
 
         # Stage 1: topology/CP -- reusable independently after interruption.
+        if stages.get("topology",False) and not all((state_dir/f).exists() for f in ("critical_points.json","topology.json")):
+            # a checkpoint that says 'topology done' while its files are gone (removed by a cleanup after an earlier
+            # failure: N2 + 0.4 A, Miztli) is redone from the topology on, instead of failing on the missing file
+            log(f"QTAIM[{state_name}] checkpoint lists the topology but critical_points.json/topology.json are missing: "
+                "topology and the stages after it are computed again","CHECKPOINT")
+            for k in ("topology","ias_mesh","basin","flux","properties","qc","convergence","complete"):
+                stages[k]=False
         if not stages.get("topology",False):
             t_stage=time.perf_counter()
             cps=find_cps(field_obj,mol,args)
@@ -74854,7 +74889,7 @@ def main_workflow(args):
                  "post_hf_correlation":str(getattr(args,"post_hf","none")) != "none",
                  "post_hf_reference":str(getattr(args,"post_hf_reference","nopair4c")),
                  "correlated_states":[{k:v for k,v in d.items() if k in {"state","method","route","e_dhf","e_corr","e_total",
-                                       "density_kind","sharing_index_mode","density_contract_status"}}
+                                       "density_kind","sharing_index_mode","density_contract_status","failed","density_analysis"}}
                                       for d in (getattr(args,"_correlated_state_summaries",None) or [])],
                  "qtaim_cp_first":True,
                  "qtaim_problem_atom_refinement":bool(getattr(args,"qtaim_problem_atom_refinement",True)),

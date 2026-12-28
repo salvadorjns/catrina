@@ -166,6 +166,11 @@ class CASSCF4c:
         guess = None
         conv = False
         it = 0
+        ehist, gp_hist = [], []
+        ep_on = True
+        Cp_ep, Cn_ep = Cp, Cn
+        self.convergence = "strict"
+        self.ep_frozen_at = None
         for it in range(1, max_iter + 1):
             occ = np.zeros(nall)
             occ[: self.nocc] = np.real(np.diag(res["dm1"]))
@@ -177,6 +182,34 @@ class CASSCF4c:
             if gmax < gtol and (it > 1 and abs(res["E"] - E_old) < max(etol, 1e-3 * gtol)):
                 conv = True
                 break
+            ehist.append(res["E"])
+            # slow first-order tail (stretched bonds: |g| 5e-6 after 100 iterations, E fixed to 1e-9): accepted
+            # below 100 gtol when the energy has not moved by 1e-9 in 8 iterations; flagged relaxed
+            if (it > 20 and gmax < 100 * gtol and len(ehist) > 8
+                    and max(ehist[-8:]) - min(ehist[-8:]) < 1e-9):
+                conv = True
+                self.convergence = "relaxed"
+                self.log(f"CASSCF: energy fixed to 1e-9 Eh for 8 iterations with max|g| {gmax:.1e} (< {100 * gtol:.0e}):"
+                         f" accepted (relaxed)")
+                break
+            gpm = float(np.max(np.abs(gp))) if gp.size else 0.0
+            if ep_on and gp.size:
+                gp_hist.append(gpm)
+                # the electron-positron rotations must make that gradient shrink; growing three times in a row
+                # by 30 % each (C2, CO, N2 at stretched geometries: x2.2 per iteration up to 1e4, the energy
+                # falling into the negative-energy continuum) means they diverge: frozen at the DHF projector
+                if len(gp_hist) >= 4 and all(gp_hist[-k] > 1.3 * gp_hist[-k - 1] for k in (1, 2, 3)) and gpm > 1e-4:
+                    ep_on = False
+                    self.ep_frozen_at = it - 1
+                    self.log(f"CASSCF: the electron-positron gradient grows ({gp_hist[-4]:.1e} -> {gpm:.1e}): those "
+                             f"rotations are frozen (no-pair projector of the reference) from iteration {it - 1}")
+                    Cp, Cn = Cp_ep, Cn_ep                  # back to the orbitals before the divergence started
+                    res = self.evaluate(Cp, Cn, guess=res["ci_vectors"])
+                    hist_s, hist_y = [], []
+                    E_old = res["E"]
+                    continue
+                if len(gp_hist) == 1 or gpm <= min(gp_hist[:-1]):
+                    Cp_ep, Cn_ep = Cp, Cn
             hd = self._hdiag(pairs, occ)
             hde = np.where(hd[: 2 * nel] > 0.05, hd[: 2 * nel], 0.05)
             # BFGS (two-loop recursion) on the electronic parameters, diagonal initial Hessian
@@ -198,7 +231,10 @@ class CASSCF4c:
             # electron-positron rotations: Newton with the diagonal Hessian (negative: maximization)
             hdp = hd[2 * nel:]
             hdp = np.where(hdp < -1.0, hdp, -1.0) if hdp.size else hdp
-            step_p = -gp / hdp if gp.size else gp
+            step_p = -gp / hdp if (gp.size and ep_on) else np.zeros_like(gp)
+            npn = float(np.linalg.norm(step_p)) if step_p.size else 0.0
+            if npn > 1e-2:
+                step_p *= 1e-2 / npn
             step = np.concatenate([step_e, step_p])
             lam = 1.0
             while True:
@@ -207,10 +243,25 @@ class CASSCF4c:
                 Call = self._all(Cp, Cn) @ U
                 Cp2, Cn2 = Call[:, :npos], Call[:, npos:]
                 res2 = self.evaluate(Cp2, Cn2, guess=res["ci_vectors"])
-                # electronic step must lower the energy (the e-p part changes E only at fourth order)
-                if res2["E"] <= res["E"] + 1e-12 or lam < 1.0 / 64:
+                # electronic step must lower the energy (the e-p part changes E only at fourth order), but not by
+                # more than 1 Eh below the first CASSCF energy: a fall that deep is a variational collapse
+                collapse = res2["E"] < self.e_first - 1.0
+                if (res2["E"] <= res["E"] + 1e-12 and not collapse) or lam < 1.0 / 64:
                     break
                 lam *= 0.5
+            if collapse:
+                if not ep_on:
+                    self.log("CASSCF: every step falls more than 1 Eh below the first energy (variational collapse): "
+                             "stopped")
+                    break
+                ep_on = False
+                self.ep_frozen_at = it - 1
+                self.log("CASSCF: a step fell more than 1 Eh below the first energy: the electron-positron rotations "
+                         "are frozen (no-pair projector of the reference) and the step is not taken")
+                Cp, Cn = Cp_ep, Cn_ep
+                res = self.evaluate(Cp, Cn, guess=res["ci_vectors"])
+                hist_s, hist_y = [], []
+                continue
             g2 = self._grad_vec(res2["G"], pairs)
             s_vec = lam * step_e
             y_vec = g2[: 2 * nel] - ge

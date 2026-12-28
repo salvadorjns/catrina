@@ -203,6 +203,8 @@ class DiracSCF:
         JK_prev = dm_prev = None
         JKb = dm_b = None
         n_inc = 0
+        n_resets, e_best, rescue, shift_prev, rescue_shift = 0, float("inf"), False, None, False
+        self.rescue = None
         self.stage_log = []
         self.n_gaunt_breit_builds = 0
         for it in range(1, self.max_iter + 1):
@@ -256,18 +258,19 @@ class DiracSCF:
                 occ = slice(n_neg, n_neg + nelec)
                 dm = C[:, occ] @ C[:, occ].conj().T
                 continue
-            # stalled gradient: an open-shell Kramers-unrestricted state (e.g. the 5s1 of Ag) can sit at a fixed
-            # point where the energy no longer changes (|dE| < conv for 10 iterations) and the gradient stays put
+            # stalled gradient: an open-shell Kramers-unrestricted state (e.g. the 5s1 of Ag) or a stretched bond
+            # (CO + 2.8 A: |g| ~ 7e-6, E moving by < 1e-8 per iteration from DIIS noise) can sit at a point where
+            # the energy no longer changes (|dE| < max(conv, 1e-8) for 10 iterations) and the gradient stays put
             # just above conv_grad (DIIS noise floor). It is accepted when the gradient is below 100 conv_grad
             # (1e-5 by default, PySCF's own sqrt(conv_tol) criterion) and has not dropped by 10 % in 10 iterations;
             # the run records it. CATRINA_SCF_STRICT=1 keeps iterating to max_iter instead.
             stalled = False
             if (de is not None and len(hist) > 11 and g < 100 * self.conv_grad
                     and _os.environ.get("CATRINA_SCF_STRICT", "0") != "1"
-                    and all(h_["dE"] is not None and abs(h_["dE"]) < self.conv for h_ in hist[-10:])
+                    and all(h_["dE"] is not None and abs(h_["dE"]) < max(self.conv, 1e-8) for h_ in hist[-10:])
                     and min(h_["max_gradient"] for h_ in hist[-10:]) > 0.9 * hist[-11]["max_gradient"]):
                 stalled = True
-            if de is not None and abs(de) < self.conv and (g < self.conv_grad or stalled):
+            if de is not None and (abs(de) < self.conv or stalled) and (g < self.conv_grad or stalled):
                 if not full or not fresh_b:
                     JK_prev = None                  # confirm with full builds at this density before accepting
                     JKb = None if not fresh_b else JKb
@@ -278,19 +281,42 @@ class DiracSCF:
                 if g >= self.conv_grad:
                     self.gradient_stalled = g
                     hist[-1]["gradient_stalled"] = True
-                    self.log(f"native 4c: energy converged (|dE| < {self.conv:.0e} for 10 iterations); the gradient "
+                    self.log(f"native 4c: energy converged (|dE| < {max(self.conv, 1e-8):.0e} for 10 iterations); the gradient "
                              f"stalled at {g:.2e} (> {self.conv_grad:.0e}, < {100 * self.conv_grad:.0e}): accepted")
                 break
             if e_old is not None and etot > e_old + 1.0:
                 diis = _DIIS()                               # extrapolation went astray: restart the subspace
+                n_resets += 1
+            e_best = min(e_best, etot)
+            # oscillating SCF (stretched bonds: CO and N2 at R_e + 0.8 ... 2.8 A cycled with period 5 between
+            # -92 and -109 Eh for 200 iterations): level shift and density damping without extrapolation until the
+            # gradient is below 5e-2, then DIIS with the shift until 1e-3, then plain DIIS (ORCA's SlowConv idea)
+            if (not rescue and _os.environ.get("CATRINA_SCF_RESCUE", "1") != "0" and it >= 6 and g > 1e-2
+                    and (n_resets >= 1 or etot > e_best + 0.5)):
+                rescue = rescue_shift = True
+                self.rescue = {"from_iteration": it}
+                self.log(f"native 4c: the SCF oscillates (|g| = {g:.1e}, E {etot - e_best:+.2f} Eh above the lowest "
+                         f"so far): level shift and density damping until |g| < 5e-2, DIIS with the shift until "
+                         f"1e-3, then DIIS alone")
+                diis = _DIIS()
             e_old = etot
-            Fd = diis(F, err) if it > 1 else F
-            if self.level_shift and g > 1e-4:
-                Fd = Fd + self.level_shift * (S - S @ dm @ S)      # raises the unoccupied levels only
+            slow = rescue and g > 5e-2
+            if rescue_shift and g < 1e-3:
+                rescue_shift = False         # off for good: switching it on and off again restarts the oscillation
+            shift = self.level_shift if g > 1e-4 else 0.0
+            if rescue_shift:
+                shift = max(shift, 1.0 if n_resets >= 4 else 0.5)
+            if shift != shift_prev:
+                diis = _DIIS()      # Fock matrices with another shift do not belong in the same DIIS subspace
+                shift_prev = shift
+            Fd = F if (it == 1 or slow) else diis(F, err)
+            if shift:
+                Fd = Fd + shift * (S - S @ dm @ S)          # raises the unoccupied levels only
             e, c = np.linalg.eigh(X.conj().T @ Fd @ X)
             C = X @ c
             occ = slice(n_neg, n_neg + nelec)                # electronic (positive-energy) solutions
-            dm = C[:, occ] @ C[:, occ].conj().T
+            dm_new = C[:, occ] @ C[:, occ].conj().T
+            dm = 0.6 * dm_new + 0.4 * dm if slow else dm_new
         e, c = np.linalg.eigh(X.conj().T @ F @ X)
         C = X @ c
         self.e_tot, self.converged, self.iterations, self.history = etot, conv, len(hist), hist

@@ -519,12 +519,24 @@ class GASCI:
         self.e = np.asarray(e) + self.ecore
         self.ci = X
         self.converged = bool(conv)
+        self.residual = None
         if not conv:
             import os
-            msg = (f"GAS-CI Davidson did not converge ({nroots} root(s), tol {tol:.0e}, {max_iter} iterations)")
-            if os.environ.get("CATRINA_ALLOW_UNCONVERGED") != "1":
+            # the residual actually reached: a nearly degenerate lowest pair (C2 at R_e + 1.6 A, 4c with QED
+            # potentials) makes Davidson creep between the two vectors at 1e-8 .. 1e-7 for hundreds of iterations.
+            # Energies are then exact to |r|^2 ~ 1e-14 Eh; below 1e-6 the vectors are kept and flagged
+            HX = self.apply(X)
+            r = HX - X * (np.asarray(e)[None, :])
+            self.residual = float(np.max(np.linalg.norm(r, axis=0)))
+            msg = (f"GAS-CI Davidson did not converge ({nroots} root(s), tol {tol:.0e}, {max_iter} iterations, "
+                   f"residual {self.residual:.1e})")
+            if self.residual < 1e-6:
+                self.converged = "relaxed"
+                self.log(msg + ": kept (residual below 1e-6; the energies are exact to its square), flagged relaxed")
+            elif os.environ.get("CATRINA_ALLOW_UNCONVERGED") != "1":
                 raise RuntimeError(msg + "; CATRINA_ALLOW_UNCONVERGED=1 keeps the vectors, flagged")
-            self.log(msg + " (kept: CATRINA_ALLOW_UNCONVERGED=1)")
+            else:
+                self.log(msg + " (kept: CATRINA_ALLOW_UNCONVERGED=1)")
         return self.e, X
 
     def make_rdm12(self, k=0):

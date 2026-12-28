@@ -429,9 +429,49 @@ def _pyscf_mf(args, mol, s, r):
     return mf
 
 
+class _KrylovPerVector:
+    """PySCF's lib.krylov with several right-hand sides drops one that is zero or linearly dependent on the others
+    and returns fewer rows: for a linear molecule the paramagnetic right-hand side along the axis is zero by
+    symmetry, and whether round-off leaves it just above or below PySCF's threshold depends on the thread count
+    (Miztli: 'cannot reshape array of size 336 into shape (3,28,6)' in the GIAO magnetizability of C2, CO, N2, P2).
+    Inside this context each right-hand side is solved on its own, and a zero one gives a zero solution."""
+
+    def __enter__(self):
+        from pyscf import lib
+        import pyscf.scf.cphf as cphf
+        self._lib, self._cphf = lib, cphf
+        self._orig = lib.krylov
+
+        def krylov(aop, b, x0=None, **kw):
+            b = np.asarray(b)
+            if b.ndim == 1:
+                return self._orig(aop, b, x0=x0, **kw)
+            out = np.zeros_like(b)
+            for i in range(b.shape[0]):
+                if np.linalg.norm(b[i]) < 1e-14:
+                    continue
+                xi = self._orig(lambda v: aop(np.asarray(v).reshape(1, -1)).reshape(-1), b[i],
+                                x0=None if x0 is None else np.asarray(x0)[i], **kw)
+                out[i] = np.asarray(xi).reshape(-1)
+            return out
+        lib.krylov = krylov
+        cphf.lib.krylov = krylov
+        return self
+
+    def __exit__(self, *a):
+        self._lib.krylov = self._orig
+        self._cphf.lib.krylov = self._orig
+        return False
+
+
 def _magnetic(args, mol, ctx, log):
     """NICS at points and on planes (induced magnetic field), magnetizability, spin-spin couplings and
     nonrelativistic hyperfine tensors."""
+    with _KrylovPerVector():
+        return _magnetic_body(args, mol, ctx, log)
+
+
+def _magnetic_body(args, mol, ctx, log):
     import warnings
     warnings.filterwarnings("ignore", message=r"Module .* (under testing|not fully tested)")
     from catrina import nmr
@@ -1604,6 +1644,8 @@ def _run(args, p, ctx):
                "history": d.history}
         if getattr(d, "gradient_stalled", None):
             out["gradient_stalled"] = d.gradient_stalled
+        if getattr(d, "rescue", None):
+            out["scf_rescue"] = dict(d.rescue, method="level shift 0.5-1.0 Eh + density damping 0.4 until |g| < 5e-2")
         out["convergence"] = convergence_record(out, d.conv, d.conv_grad,
                                                 "stalled_accepted" if getattr(d, "gradient_stalled", None) else None)
         if out["convergence"]["state"] != "converged_strict":

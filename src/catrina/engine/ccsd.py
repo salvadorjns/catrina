@@ -182,7 +182,8 @@ class CCSD:
         t1 = self.f[v, o].T / self.D1
         t2 = np.transpose(self.V[v, v, o, o], (2, 3, 0, 1)) / self.D2
         diis = _DIIS()
-        e_old = 0.0
+        e_old = e_last = 0.0
+        self.convergence = "strict"
         t0 = time.perf_counter()
         for it in range(1, max_iter + 1):
             R1, R2 = residuals(t1, t2, self.f, self.V, no)
@@ -193,9 +194,17 @@ class CCSD:
             res = float(max(np.max(np.abs(R1)), np.max(np.abs(R2))))
             if abs(ec - e_old) < conv and res < max(conv * 100, 1e-8):
                 break
+            e_last = e_old
             e_old = ec
         else:
-            raise RuntimeError(f"CCSD did not converge in {max_iter} iterations (residual {res:.2e})")
+            # stretched bonds (4c C2/CO/N2): DIIS creeps at residuals 1e-7 .. 1e-5 for hundreds of iterations. The
+            # CCSD energy is stationary in the amplitudes (error ~ residual^2 / gap, < 1e-9 Eh here), so below
+            # 1e-5 with the energy fixed to 1e-8 it is kept and flagged converged = relaxed; otherwise the run stops
+            if not (np.isfinite(res) and res < 1e-5 and abs(ec - e_last) < 1e-8):
+                raise RuntimeError(f"CCSD did not converge in {max_iter} iterations (residual {res:.2e})")
+            self.log(f"CATRINA CCSD: stopped at {max_iter} iterations with residual {res:.1e} (criterion "
+                     f"{max(conv * 100, 1e-8):.0e}), energy fixed to {abs(ec - e_last):.0e}: kept, flagged relaxed")
+            self.convergence = "relaxed"
         self.t1, self.t2 = t1, t2
         self.e_corr = float(np.real(ec))
         self.e_corr_imag = float(np.imag(ec))
@@ -262,11 +271,16 @@ class CCSD:
             # stagnating below 100 x conv (DIIS at its round-off floor; 1.4e-9 seen for stretched C2) changes that
             # density by about as much, so it is kept and flagged; anything larger stops the run
             relaxed = max(100.0 * conv, 1e-8)
-            if not res < relaxed:
+            # the CC energy does not depend on Lambda (CCSD itself converged); a Lambda stuck below 1e-4 (31
+            # stretched C2/CO/N2 4c jobs: 1e-9 .. 5e-5) gives a density with errors of that order, which is kept and
+            # flagged 'approximate'; above 1e-4 the density is not trusted and the run stops
+            if not res < 1e-4:
                 raise RuntimeError(f"Lambda equations did not converge in {max_iter} iterations (residual {res:.2e})")
             self.log(f"CATRINA CCSD Lambda: stopped at {max_iter} iterations with max |dL/dt| {res:.1e} (criterion "
-                     f"{conv:.0e}; accepted below {relaxed:.0e}, flagged lambda_converged = relaxed)")
-        self.lambda_converged = "strict" if res < conv else "relaxed"
+                     f"{conv:.0e}): kept, flagged lambda_converged = "
+                     f"{'relaxed' if res < relaxed else 'approximate (density errors of about this size)'}")
+        self.lambda_converged = "strict" if res < conv else ("relaxed" if res < max(100.0 * conv, 1e-8)
+                                                             else "approximate")
         self.l1, self.l2 = np.asarray(l1), np.asarray(l2)
         self.lambda_iterations, self.lambda_residual = it, res
         self.log(f"CATRINA CCSD Lambda: {it} iterations, max |dL/dt| {res:.1e} ({time.perf_counter() - t0:.1f} s)")

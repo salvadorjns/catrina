@@ -29,6 +29,10 @@ FILES = {
     "h2o.wfx": '<Title>\nwater RHF/6-31G* (an AIMAll WFX file, as written by Gaussian, ORCA or CATRINA)\n</Title>\n<Keywords>\nGTO\n</Keywords>\n<Number of Nuclei>\n3\n</Number of Nuclei>\n<Number of Occupied Molecular Orbitals>\n5\n</Number of Occupied Molecular Orbitals>\n<Number of Perturbations>\n0\n</Number of Perturbations>\n<Nuclear Names>\nO1\nH2\nH3\n</Nuclear Names>\n<Atomic Numbers>\n8\n1\n1\n</Atomic Numbers>\n<Nuclear Charges>\n 8.00000000000000E+00\n 1.00000000000000E+00\n 1.00000000000000E+00\n</Nuclear Charges>\n<Nuclear Cartesian Coordinates>\n 0.00000000000000E+00  0.00000000000000E+00  2.21664874411482E-01\n 0.00000000000000E+00  1.43090062152066E+00 -8.86659497645927E-01\n 0.00000000000000E+00 -1.43090062152066E+00 -8.86659497645927E-01\n</Nuclear Cartesian Coordinates>\n<Net Charge>\n0\n</Net Charge>\n<Number of Electrons>\n10\n</Number of Electrons>\n<Number of Alpha Electrons>\n5\n</Number of Alpha Electrons>\n<Number of Beta Electrons>\n5\n</Number of Beta Electrons>\n<Electronic Spin Multiplicity>\n1\n</Electronic Spin Multiplicity>\n<Number of Core Electrons>\n0\n</Number of Core Electrons>\n<Number of Primitives>\n36\n</Number of Primitives>\n<Primitive Centers>\n1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 1 1\n1 1 1 1 1 1 1 1 2 2\n2 2 3 3 3 3\n</Primitive Centers>\n<Primitive Types>\n1 1 1 1 1 1 1 1 1 1\n2 2 2 3 3 3 4 4 4 2\n3 4 5 8 9 6 10 7 1 1\n1 1 1 1 1 1\n</Primitive Types>\n<Primitive Exponents>\n 5.48467170000000E+03  8.25234950000000E+02  1.88046960000000E+02  5.29645000000000E+01  1.68975700000000E+01\n 5.79963530000000E+00  1.55396160000000E+01  3.59993360000000E+00  1.01376180000000E+00  2.70005800000000E-01\n 1.55396160000000E+01  3.59993360000000E+00  1.01376180000000E+00  1.55396160000000E+01  3.59993360000000E+00\n 1.01376180000000E+00  1.55396160000000E+01  3.59993360000000E+00  1.01376180000000E+00  2.70005800000000E-01\n 2.70005800000000E-01  2.70005800000000E-01  8.00000000000000E-01  8.00000000000000E-01  8.00000000000000E-01\n 8.00000000000000E-01  8.00000000000000E-01  8.00000000000000E-01  1.87311370000000E+01  2.82539370000000E+00\n 6.40121700000000E-01  1.61277800000000E-01  1.87311370000000E+01  2.82539370000000E+00  6.40121700000000E-01\n 1.61277800000000E-01\n</Primitive Exponents>\n<Molecular Orbital Occupation Numbers>\n 2.00000000000000E+00\n 2.00000000000000E+00\n 2.00000000000000E+00\n 2.00000000000000E+00\n 2.00000000000000E+00\n</Molecular Orbital Occupation Numbers>\n<Molecular Orbital Energies>\n-2.05549548095244E+01\n-1.34109074880200E+00\n-7.06363821645859E-01\n-5.70944235755352E-01\n-4.97563634084694E-01\n</Molecular Orbital Energies>\n<Molecular Orbital Spin Types>\nAlpha and Beta\nAlpha and Beta\nAlpha and Beta\nAlpha and Beta\nAlpha and Beta\n</Molecular Orbital Spin Types>\n<Molecular Orbital Primitive Coefficients>\n<MO Number>\n1\n</MO Number>\n 8.28233200933521E-01  1.52436204227227E+00  2.46671909457363E+00  3.24256972982551E+00  2.78113419917723E+00\n 9.50916946222606E-01 -1.35788635148829E-02 -6.05886677054326E-03  1.78919105654508E-02 -2.16729232144017E-03\n 4.56966169784330E-17  3.52067609154647E-17  1.54576675018424E-17 -2.49657768388809E-17 -1.92347747897872E-17\n-8.44510387897540E-18 -5.09825332344681E-03 -3.92792722336052E-03 -1.72457196888771E-03 -2.43408147482384E-18\n 8.86511010054518E-17  5.04633689929972E-04  2.88990631444158E-04  6.90609899072393E-19 -4.08649152008759E-19\n-2.60185026435772E-04 -5.16594743126559E-16 -2.88056050083861E-05  5.75112366149314E-05  9.75499362700852E-05\n 1.11057177310137E-04  3.50154383990339E-04  5.75112366150939E-05  9.75499362703609E-05  1.11057177310451E-04\n 3.50154383990306E-04\n<MO Number>\n2\n</MO Number>\n-1.77989501611621E-01 -3.27589427559657E-01 -5.30104446144113E-01 -6.96836796088418E-01 -5.97673082253463E-01\n-2.04354562388270E-01 -2.89553219161939E-01 -1.29198174498275E-01  3.81523851057608E-01  1.31654573230582E-01\n 1.31380330857838E-16  1.01221407696101E-16  4.44416590322424E-17 -1.45779060745364E-15 -1.12314846864163E-15\n-4.93122773354585E-16 -2.86860322262435E-01 -2.21010294630634E-01 -9.70354431947739E-02  1.61971674791528E-17\n-1.06002141197989E-18 -1.57644572139305E-02 -1.89805918293262E-02  1.02346185363814E-18 -9.95031589508564E-18\n 1.23020358974179E-02 -4.28806729178563E-18  6.67855593190829E-03  2.81123904927714E-02  4.76839320867187E-02\n 5.42864824220622E-02 -1.49199548460300E-03  2.81123904927716E-02  4.76839320867190E-02  5.42864824220625E-02\n-1.49199548460297E-03\n<MO Number>\n3\n</MO Number>\n 3.35506147324982E-17  6.17498592612280E-17  9.99234779553104E-17  1.31352145296779E-16  1.12660011613637E-16\n 3.85203685017201E-17 -1.03586965580856E-15 -4.62203352240311E-16  1.36489237253746E-15 -1.23063397967383E-15\n 2.64913038293816E-15  2.04101104617911E-15  8.96113965018744E-16  1.58086485306592E+00  1.21797048888370E+00\n 5.34754756037519E-01 -2.08692676897106E-15 -1.60786370330049E-15 -7.05938912516738E-16  1.53597183102297E-16\n 8.52142890988101E-02  4.73420852214197E-16  4.21219627727119E-16  1.77802735344601E-17  1.24650253177801E-16\n-1.95222839251285E-16 -9.87622830744735E-02 -2.25996788475833E-16  4.96321697900560E-02  8.41855485108627E-02\n 9.58422910911645E-02  2.00841128071878E-02 -4.96321697900553E-02 -8.41855485108614E-02 -9.58422910911630E-02\n-2.00841128071873E-02\n<MO Number>\n4\n</MO Number>\n-5.83490899081665E-02 -1.07391417968863E-01 -1.73780541597753E-01 -2.28439275901805E-01 -1.95931108836935E-01\n-6.69921687850758E-02 -1.05827324445279E-01 -4.72199796981704E-02  1.39441200088695E-01  7.55023184630457E-02\n-2.76529574692481E-15 -2.13051014845326E-15 -9.35408899533997E-16  2.58348230030255E-15  1.99043276483715E-15\n 8.73907370732043E-16  1.72932183287265E+00  1.33234852690682E+00  5.84972885604160E-01 -7.16588978693091E-17\n-4.75094485165821E-17  1.13284841390871E-01  2.60973647466965E-02 -1.67691905591600E-18  7.10870485583173E-17\n 1.28833506093371E-02 -7.33185952719419E-16 -3.89807153560336E-02 -3.03916419247787E-02 -5.15499736643759E-02\n-5.86878350153587E-02 -1.39484874161483E-02 -3.03916419247782E-02 -5.15499736643752E-02 -5.86878350153578E-02\n-1.39484874161492E-02\n<MO Number>\n5\n</MO Number>\n-6.21616380511881E-17 -1.14408407467723E-16 -1.85135417607037E-16 -2.43365571042027E-16 -2.08733309973784E-16\n-7.13694584583254E-17 -9.64213311196225E-17 -4.30230408054342E-17  1.27047586206545E-16  1.34344504474187E-16\n 1.99227938621774E+00  1.53494303660337E+00  6.73922805652395E-01  3.04433874937470E-16  2.34549762284384E-16\n 1.02979999970279E-16  1.69502242016287E-15  1.30592269272781E-15  5.73370518684386E-16  1.42029140865794E-01\n-4.81124726309801E-16  6.75740010407271E-17 -6.77820726252365E-18  3.67916879464400E-16 -6.54582115194215E-02\n 3.75182240946080E-17 -2.55837200487164E-16 -3.07400168320844E-17  1.04116347300726E-17  1.76601019933955E-17\n 2.01054060452225E-17 -1.39503050778111E-17 -1.08752309370910E-16 -1.84464488555312E-16 -2.10006343378755E-16\n-7.52648018497819E-17\n</Molecular Orbital Primitive Coefficients>\n<Energy>\n-7.60091080323765E+01\n</Energy>\n<Virial Ratio (-V/T)>\n 2.00000000000000E+00\n</Virial Ratio (-V/T)>\n',
     "h2o.xyz": "3\nwater, experimental gas-phase geometry\nO 0.000000 0.000000 0.117300\n"
                "H 0.000000 0.757200 -0.469200\nH 0.000000 -0.757200 -0.469200\n",
+    "hcn_ts_guess.xyz": "3\nHCN <-> HNC: a rough guess of the transition state (H bridging C and N)\n"
+                        "H 1.10 0.0 0.60\nC 0.0 0.0 0.0\nN 0.0 0.0 1.17\n",
+    "hcn.xyz": "3\nhydrogen cyanide\nH 0.0 0.0 -1.07\nC 0.0 0.0 0.0\nN 0.0 0.0 1.15\n",
+    "hnc.xyz": "3\nhydrogen isocyanide (same atom order as hcn.xyz)\nH 0.0 0.0 2.17\nC 0.0 0.0 0.0\nN 0.0 0.0 1.17\n",
     "n2.xyz": "2\ndinitrogen, r = 1.0977 A (experimental re)\nN 0.000000 0.000000 0.000000\n"
               "N 0.000000 0.000000 1.097700\n",
     "oh.xyz": "2\nhydroxyl radical (doublet)\nO 0.000000 0.000000 0.000000\nH 0.000000 0.000000 0.969700\n",
@@ -101,6 +105,7 @@ CATEGORIES = [
     ("md", "Molecular dynamics"),
     ("corr", "Electron correlation: static and dynamic, benchmark matrices"),
     ("qtaim", "Relativistic QTAIM: the analysis engine"),
+    ("react", "Reaction paths, global optimization and docking"),
     ("tools", "Figures, viewer and campaigns"),
 ]
 
@@ -843,6 +848,32 @@ EXAMPLES = [
       "Hamiltonians, where it enters the small-component coupling).",
       "Compare with qed-auh: the difference is the magnetic self-energy term.",
       (("auh_rhf_scf.json", "energy with the chosen QED terms"),)),
+    E("ts-hcn", "react", "Transition state of HCN <-> HNC from a guess (P-RFO), frequencies and IRC", "catrina-ts",
+      ("hcn_ts_guess.xyz", "--method", "rhf", "--basis", "sto-3g", "--irc", "25"), ("hcn_ts_guess.xyz",),
+      "The analogue of ORCA's OptTS and Gaussian's Opt=(TS,CalcFC) followed by IRC: the exact Hessian at the guess, "
+      "then partitioned rational-function steps uphill along the lowest mode and downhill along the others, with a "
+      "trust radius and Bofill updates, until Gaussian's four criteria hold; then the harmonic frequencies (a "
+      "transition state has exactly one imaginary) and the intrinsic reaction coordinate in both directions in "
+      "mass-weighted coordinates. With --hamiltonian sfx2c1e the gradients stay analytic (scalar relativity); with "
+      "dhf/dks, 2c Hamiltonians, correlation (--correlation ccsd(t), ...), QED or solvent every gradient is a "
+      "central difference of the complete catrina-scf energy, so the transition state is the one of that level.",
+      "The log ends with the saddle-point energy and one imaginary frequency near 1249i cm-1; the IRC stops on "
+      "both sides when the energy rises again: the forward branch is HCN (H-C 1.07 A), the backward one HNC "
+      "(H-N 1.01 A). Exit code 0 means a verified transition state, 2 a stationary point of another index.",
+      (("hcn_ts_guess_ts.xyz", "the transition state"), ("hcn_ts_guess_ts_mode.xyz", "the imaginary mode, 20 frames"),
+       ("hcn_ts_guess_irc.xyz", "the IRC as a trajectory"), ("hcn_ts_guess_ts.json", "energies, frequencies, history"),
+       ("hcn_ts_guess_profile.png", "energy along the IRC"))),
+    E("ts-qst2-x2c", "react", "QST2-style search with scalar relativity: NEB-CI from HCN and HNC, then P-RFO",
+      "catrina-ts", ("--reactant", "hcn.xyz", "--product", "hnc.xyz", "--method", "rhf", "--hamiltonian", "sfx2c1e",
+                     "--basis", "sto-3g", "--images", "6"), ("hcn.xyz", "hnc.xyz"),
+      "Reactant and product only (Gaussian's QST2, ORCA's NEB-TS): the product is aligned on the reactant (Kabsch), "
+      "the band of 6 interior images relaxes with FIRE under the improved-tangent NEB forces, the highest image "
+      "climbs, and P-RFO starts from it along the band tangent. --product with a guess structure as the first "
+      "argument makes it QST3 (the guess becomes the middle image).",
+      "The barrier printed every 10 NEB iterations converges to about 69 kcal/mol; the saddle point has one "
+      "imaginary frequency (1248i cm-1, X2C changes it by about 1 cm-1 for these light atoms).",
+      (("hcn_neb.xyz", "the band"), ("hcn_ts.xyz", "the transition state"), ("hcn_profile.png", "NEB energies")),
+      slow=True),
 ]
 del E
 
@@ -850,7 +881,7 @@ BY_ID = {e.id: e for e in EXAMPLES}
 MODULE = {"catrina-scf": "catrina.scf_cli", "catrina-engine": "catrina.engine.core", "catrina-plot":
           "catrina.plot_studio", "catrina-view": "catrina.viewer_vtk", "catrina-campaign": "catrina.campaign",
           "catrina-geom": "catrina.geom_cli", "catrina-convert": "catrina.convert_cli",
-          "catrina-benchmark": "catrina.benchmark", "catrina-field": "catrina.fieldops"}
+          "catrina-benchmark": "catrina.benchmark", "catrina-field": "catrina.fieldops", "catrina-ts": "catrina.ts"}
 
 
 def by_category():

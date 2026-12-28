@@ -90,6 +90,7 @@ CATEGORIES = [
     ("md", "Dynamics", "Born–Oppenheimer molecular dynamics", "#F4511E"),
     ("corr", "Electron correlation", "Static and dynamic correlation, benchmark matrices", "#C62828"),
     ("qtaim", "Relativistic QTAIM", "The topological analysis engine", "#2FB344"),
+    ("react", "Reactions and search", "Transition states, NEB, IRC, genetic algorithms, docking", "#B8860B"),
     ("tools", "Figures and tools", "Plots, 3D rendering, campaigns, checks", "#546E7A"),
 ]
 CATEGORY = {c[0]: c for c in CATEGORIES}
@@ -586,6 +587,32 @@ CALCS: list[Calc] = [
     Calc("tool-selftest", "tools", "Self-test of the engine",
          "Quick check that the analysis engine and its numerical libraries work on this computer.",
          "catrina-engine", fixed=("--self-test",), outputs="PASS/FAIL report in the console"),
+    # ------------------------------------------------------------------ reactions and search
+    Calc("react-ts", "react", "Transition state from a guess (P-RFO, like OptTS / Opt=TS)",
+         "Saddle-point search by partitioned rational-function steps with Bofill Hessian updates, then the "
+         "frequencies (exactly one imaginary) and, optionally, the IRC down to both minima. Any Hamiltonian: "
+         "analytic gradients for rhf/uhf/rks/uks with nr or sfx2c1e, finite differences of the complete energy "
+         "otherwise (dhf, dks, 2c, correlation, QED, solvent).",
+         "catrina-ts", (STRUCT, method("rhf"), XC, Field("--hamiltonian", "choice", "Hamiltonian", "nr",
+                                                         choices=HAMILTONIANS),
+                        Field("--basis", "text", "Basis set", "def2-SVP", required=True, help=BASIS.help), CHARGE,
+                        MULT, Field("--irc", "int", "IRC steps per direction (0 = none)", 20, omit_if=0),
+                        Field("--ts-mode", "int", "Hessian mode to follow (0 = lowest)", 0, omit_if=0),
+                        Field("--recalc-hessian", "int", "Exact Hessian every N steps (0 = only at the start)", 0,
+                              omit_if=0)),
+         example="ts-hcn", start="a guess of the transition-state structure",
+         outputs="<name>_ts.xyz, _ts_mode.xyz (imaginary mode), _irc.xyz, _ts.json, _profile.png"),
+    Calc("react-qst", "react", "Transition state from reactant and product (NEB-CI + P-RFO, like QST2 / NEB-TS)",
+         "The nudged elastic band with climbing image between two minima (same atom order), then P-RFO from the "
+         "climbing image along the band, the frequencies and the IRC.",
+         "catrina-ts", (Field("--reactant", "file", "Reactant", required=True, filter=STRUCTURES),
+                        Field("--product", "file", "Product", required=True, filter=STRUCTURES), method("rhf"), XC,
+                        Field("--hamiltonian", "choice", "Hamiltonian", "nr", choices=HAMILTONIANS),
+                        Field("--basis", "text", "Basis set", "def2-SVP", required=True, help=BASIS.help), CHARGE,
+                        MULT, Field("--images", "int", "Interior NEB images", 8),
+                        Field("--irc", "int", "IRC steps per direction (0 = none)", 0, omit_if=0)),
+         example="ts-qst2-x2c", start="reactant and product structures", slow=True,
+         outputs="<name>_neb.xyz (band), _ts.xyz, _ts.json, _profile.png"),
     # ------------------------------------------------------------------ windows of the interface
     Calc("win-generate", "tools", "Build or draw a molecule",
          "Draw a molecule, paste XYZ or SMILES, and write CATRINA or ORCA inputs.", "", action="generate"),
@@ -711,7 +738,7 @@ def build_argv(calc: Calc, values: dict, extra: str = "", folder=None) -> list[s
         else:
             opt += [f.key] + vals
     args = pos + list(calc.fixed) + opt
-    if calc.program == "catrina-scf" and folder is not None:
+    if calc.program in ("catrina-scf", "catrina-ts", "catrina-ga", "catrina-dock") and folder is not None:
         args += ["--outdir", "."]
     if extra.strip():
         args += shlex.split(extra)

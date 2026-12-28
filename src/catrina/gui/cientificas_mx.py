@@ -530,6 +530,13 @@ José Hernández Moreno|ingeniería|astronauta, mamografía digital|C
 Katya Echazarreta|ingeniería eléctrica|primera mujer nacida en México en el espacio|C
 Pablo Kuri Morales|epidemiología|vigilancia epidemiológica|C
 Liliana Quintanar Vera|química bioinorgánica|metales en enfermedades neurodegenerativas|C
+Fausto de Elhuyar|química y metalurgia|codescubridor del wolframio (1783); director del Real Seminario de Minería de la Nueva España|C
+Luis Rivera Terrazas|física y astronomía|fundador de la Escuela de Ciencias Físico-Matemáticas y rector de la Universidad Autónoma de Puebla|C
+Paris Pişmiş|astronomía|cúmulos estelares y nebulosas (catálogo Pişmiş); pionera de la astronomía en Tonantzintla y la UNAM|C
+Efrén C. del Pozo|fisiología y farmacología|investigación fisiológica y organización universitaria en la UNAM|C
+Eli de Gortari|filosofía de la ciencia|lógica y metodología de la ciencia en México|C
+Enriqueta García Amaro|climatología|adaptación de la clasificación climática de Köppen a la República Mexicana|C
+Matilde Montoya|medicina|primera mujer titulada como médica en México (1887)|C
 """
 
 def scientists():

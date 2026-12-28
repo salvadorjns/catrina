@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QUrl
-from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication, QKeySequence, QPixmap
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QGuiApplication, QKeySequence, QPixmap
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog,
                                QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton,
                                QSizePolicy, QSystemTrayIcon, QTabWidget, QToolBar, QWidget)
@@ -713,8 +713,21 @@ class MainWindow(QMainWindow):
 
     def about(self):
         c = theme.colors()
+        badge = ""
+        try:
+            from catrina.gui import hecho_en_mexico
+            import base64
+            from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+            ba = QByteArray()
+            buf = QBuffer(ba)
+            buf.open(QIODevice.WriteOnly)
+            bg = QColor(c.get("bg0", c.get("bg", "#14121C")))
+            hecho_en_mexico.image(480, dark=bg.lightness() < 128).save(buf, "PNG")
+            badge = (f"<p><img width='240' src='data:image/png;base64,{base64.b64encode(bytes(ba)).decode()}'/></p>")
+        except Exception:
+            pass
         QMessageBox.about(self, f"About {catrina.NAME}",
-                          f"<h2>{catrina.NAME} {catrina.__version__}</h2><p>build {__import__('catrina._build', fromlist=['build']).build()}</p>"
+                          f"<h2>{catrina.NAME} {catrina.__version__}</h2>{badge}<p>build {__import__('catrina._build', fromlist=['build']).build()}</p>"
                           f"<p style='color:{c['accent']}'><b>{catrina.MEANING}</b></p>"
                           f"<p><i>{catrina.TAGLINE}</i></p><p>{catrina.DESCRIPTION}</p>"
                           f"<p style='color:{c['muted']}'>{catrina.NAME_STORY}</p>"

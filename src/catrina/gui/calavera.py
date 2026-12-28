@@ -238,6 +238,52 @@ class Parade:
         return v
 
 
+class Rotation:
+    """One scientist per start of the interface: a shuffled order of the whole list, walked one step per launch
+    and kept in ~/.config/catrina/splash.json, so that every person appears once before anyone appears again."""
+
+    def __init__(self, path=None):
+        import os
+        from pathlib import Path
+        base = os.environ.get("CATRINA_CONFIG_DIR") or str(Path.home() / ".config" / "catrina")
+        self.path = Path(path) if path else Path(base) / "splash.json"
+
+    def _load(self):
+        import json
+        try:
+            return json.loads(self.path.read_text())
+        except Exception:
+            return {}
+
+    def next(self):
+        import json
+        people = scientists()
+        st = self._load()
+        names = [p["name"] for p in people]
+        order = st.get("order") or []
+        if sorted(order) != sorted(names):                # first launch, or the list changed: a new order
+            order = names[:]
+            random.Random().shuffle(order)
+            st = {"order": order, "index": 0}
+        i = int(st.get("index", 0)) % len(order)
+        st["index"] = i + 1
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps(st, ensure_ascii=False))
+        except OSError:
+            pass
+        by = {p["name"]: p for p in people}
+        return by[order[i]]
+
+
+def single(person=None, seed=None) -> Variant:
+    """The calaverita of one launch: the next person of the rotation, with a random design."""
+    r = random.Random(seed)
+    person = person or Rotation().next()
+    return Variant(r.randrange(len(FLAVORS)), r.randrange(len(EYES)), r.randrange(len(CROWNS)),
+                   r.choice(FLOWERS), r.choice(ICING), r.randrange(1 << 30), person)
+
+
 SOURCES = {"P": "Premio Nacional de Ciencias", "E": "emeritus researcher (SNII / institutional page)",
            "W": "biography on Wikipedia", "C": "curated by the CATRINA authors"}
 
@@ -267,14 +313,23 @@ def _widgets():
         """Paints the current calaverita, cross-fading to the next one, with the scientist's name below."""
         changed = Signal(object)
 
-        def __init__(self, parent=None, interval=1700, seed=None, colors=None, title=None, subtitle=None):
+        def __init__(self, parent=None, interval=1700, seed=None, colors=None, title=None, subtitle=None,
+                     fixed=None, badge=False):
             super().__init__(parent)
             self.parade = Parade(seed)
+            self.fixed = fixed                     # a Variant: show only this one (the splash: one per launch)
+            self.badge = None
+            if badge:
+                try:
+                    from catrina.gui import hecho_en_mexico
+                    self.badge = hecho_en_mexico.image(300, dark=True)
+                except Exception:
+                    self.badge = None
             self.c = colors or {"bg0": "#14121C", "bg1": "#1E1B2A", "text": "#F4F0FF", "muted": "#A9A3BF",
                                 "accent": "#FF4FA8"}
             self.title, self.subtitle = title, subtitle
             self.message = ""
-            self.cur = self.parade.next()
+            self.cur = fixed if fixed is not None else self.parade.next()
             self.prev = None
             self.cache = {}
             self.t = 1.0
@@ -288,7 +343,8 @@ def _widgets():
             self.setAccessibleName("Calaverita")
 
         def start(self):
-            self.timer.start()
+            if self.fixed is None:
+                self.timer.start()
 
         def stop(self):
             self.timer.stop()
@@ -350,6 +406,9 @@ def _widgets():
             p.drawImage(target, self._img(self.cur))
             self._caption(p, self.cur, top + side, self.t if self.prev is not None else 1.0)
             p.setOpacity(1.0)
+            if self.badge is not None:
+                bw = min(150, int(w * 0.24))
+                p.drawImage(QRectF(w - bw - 10, self.height() - bw / 3 - 26, bw, bw / 3), self.badge)
             if self.message:
                 f = QFont(); f.setPointSize(8)
                 p.setFont(f); p.setPen(QColor(self.c["muted"]))
@@ -360,6 +419,10 @@ def _widgets():
             w = self.width()
             s = v.scientist
             p.setOpacity(alpha)
+            if self.fixed is not None:
+                f = QFont(); f.setPointSize(8); f.setLetterSpacing(QFont.AbsoluteSpacing, 3)
+                p.setFont(f); p.setPen(QColor(self.c["muted"]))
+                p.drawText(QRectF(10, y - 14, w - 20, 14), Qt.AlignCenter, "IN HONOUR OF")
             f = QFont(); f.setPointSize(17); f.setBold(True)
             p.setFont(f); p.setPen(QColor(self.c["text"]))
             p.drawText(QRectF(10, y + 2, w - 20, 30), Qt.AlignCenter, s["name"])
@@ -378,8 +441,13 @@ def _widgets():
 
         def __init__(self, colors, title, subtitle, min_ms=4200, seed=None):
             super().__init__(None, Qt.SplashScreen | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+            # one scientist per launch (the next one of the rotation); Help > Calaveritas shows the parade
+            try:
+                fixed = single(seed=seed)
+            except Exception:
+                fixed = None
             self.stage = CalaveraStage(self, interval=1400, seed=seed, colors=colors, title=title,
-                                       subtitle=subtitle)
+                                       subtitle=subtitle, fixed=fixed, badge=True)
             self.resize(640, 580)
             self.stage.setGeometry(self.rect())
             self.min_ms = min_ms

@@ -121,9 +121,18 @@ def cphf_summary(start=0):
     h = CPHF_HISTORY[start:]
     if not h:
         return None
-    return {"solves": len(h), "max_relative_residual": max(x["residual"] for x in h),
-            "max_iterations": max(x["iterations"] for x in h), "tolerance": h[-1]["tolerance"],
-            "converged": all(x["converged"] for x in h), "kinds": sorted({x["kind"] for x in h})}
+    # a solve converged by its absolute criterion (right-hand side zero by symmetry) is not 'the worst residual'
+    rel = [x["residual"] for x in h if x.get("absolute_residual", 1.0) > x.get("absolute_tolerance", 0.0)]
+    out = {"solves": len(h), "max_relative_residual": max(rel) if rel else 0.0,
+           "max_iterations": max(x["iterations"] for x in h), "tolerance": h[-1]["tolerance"],
+           "converged": all(x["converged"] for x in h), "kinds": sorted({x["kind"] for x in h})}
+    if any(x.get("indefinite") for x in h):
+        out["indefinite_hessian"] = True
+        out["note"] = ("the magnetic (imaginary) orbital Hessian has a negative eigenvalue: the SCF state is not a "
+                       "minimum for complex orbital rotations (an instability, common for UHF open shells and for "
+                       "RHF at stretched bonds); the response was solved with MINRES and is the linear response "
+                       "of that state")
+    return out
 
 
 def solve_cphf(resp, D, b, uncoupled=False, tol=1e-9, max_iter=200, allow_unconverged=None, atol=1e-12):
@@ -191,9 +200,33 @@ def solve_cphf(resp, D, b, uncoupled=False, tol=1e-9, max_iter=200, allow_unconv
         p = z + (rz_new / rz) * p
         rz = rz_new
     ok = why is None
-    CPHF_HISTORY.append({"iterations": it, "residual": float(rel), "absolute_residual": float(rel * nb),
-                         "rhs_norm": float(np.linalg.norm(bv)), "tolerance": tol, "absolute_tolerance": atol,
-                         "converged": ok, "kind": "coupled (conjugate gradients)"})
+    kind = "coupled (conjugate gradients)"
+    extra = {}
+    if not ok and not why.startswith("non-finite"):
+        # an indefinite magnetic Hessian (non-positive curvature: the SCF state is a saddle point for complex
+        # orbital rotations, e.g. UHF O2 or RHF of a stretched bond) or slow CG: MINRES solves symmetric
+        # indefinite systems with the same products A p, from where CG stopped
+        from scipy.sparse.linalg import LinearOperator, minres
+        n = bv.size
+        Aop = LinearOperator((n, n), matvec=A, dtype=float)
+        Mop = LinearOperator((n, n), matvec=lambda v: v / Dv, dtype=float)
+        nmax = int(max(2 * max_iter, 400))
+        xm = x
+        for _restart in range(4):                      # restarts: MINRES' recurrences lose accuracy past ~1e-9
+            xm, _info = minres(Aop, bv, x0=xm, rtol=max(0.1 * tol, 1e-14), maxiter=nmax, M=Mop)
+            rm = np.linalg.norm(bv - A(xm)) / nb
+            if not np.isfinite(rm) or rm < tol or rm * nb <= atol:
+                break
+        nmax *= _restart + 1
+        if np.isfinite(rm) and (rm < tol or rm * nb <= atol):
+            extra = {"cg_stopped": why, "indefinite": why.startswith("non-positive")}
+            x, rel, ok = xm, rm, True
+            kind = "coupled (MINRES after CG: %s)" % ("indefinite Hessian" if extra["indefinite"] else "slow CG")
+        else:
+            why += f"; MINRES then reached {rm:.2e} in {nmax} iterations"
+    CPHF_HISTORY.append(dict({"iterations": it, "residual": float(rel), "absolute_residual": float(rel * nb),
+                              "rhs_norm": float(np.linalg.norm(bv)), "tolerance": tol, "absolute_tolerance": atol,
+                              "converged": ok, "kind": kind}, **extra))
     if not ok:
         msg = f"CPHF not converged: relative residual {rel:.3e} > {tol:.1e} ({why})"
         if not allow_unconverged:

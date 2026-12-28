@@ -92,39 +92,47 @@ def lsf_usage(path):
 # what a failed step says, from the most to the least specific; the third field: does sending it again with the
 # same input help (infrastructure) or not (the method did not converge or the input is wrong)
 CAUSES = [
-    ("LSF memory limit", r"TERM_MEMLIMIT", True),
-    ("LSF time limit", r"TERM_RUNLIMIT|TERM_CPULIMIT|TERM_DEADLINE", True),
-    ("killed (memory of the node or signal)", r"\bKilled\b|signal 9|Out of memory|oom-kill|TERM_OWNER|TERM_ADMIN", True),
+    # (cause, regular expression, retry helps, case-insensitive)
+    ("LSF memory limit", r"TERM_MEMLIMIT", True, False),
+    ("LSF time limit", r"TERM_RUNLIMIT|TERM_CPULIMIT|TERM_DEADLINE", True, False),
+    ("killed (memory of the node or a signal)", r"\bKilled\b|Out of memory|oom-kill|TERM_OWNER|TERM_ADMIN|"
+                                              r"Segmentation fault|Bus error", True, False),
     ("not enough memory (allocation)", r"MemoryError|Cannot allocate memory|std::bad_alloc|Unable to allocate|"
-                                       r"numpy\.core\._exceptions\._ArrayMemoryError|exceeds the memory", True),
-    ("disk / quota", r"No space left on device|Disk quota exceeded|errno 28|Errno 122", True),
-    ("file missing (an earlier step did not write it)", r"No such file or directory|FileNotFoundError", False),
-    ("CPHF did not converge", r"CPHFNotConverged|CPHF did not converge", False),
+                                       r"_ArrayMemoryError|exceeds the memory", True, False),
+    ("disk / quota", r"No space left on device|Disk quota exceeded|Errno 28|Errno 122", True, False),
+    ("CPHF did not converge", r"CPHFNotConverged|CPHF not converged", False, False),
+    ("CC Lambda equations did not converge", r"Lambda equations did not converge", False, False),
     ("coupled cluster did not converge", r"(CCSD|CC2|CC3|coupled[- ]cluster|amplitude)[^\n]{0,80}(did not converge|"
-                                         r"not converged|diverg)", False),
+                                         r"not converged|diverg)", False, True),
     ("CASSCF / MCSCF did not converge", r"(CASSCF|MCSCF|mcscf|CASCI|macro)[^\n]{0,80}(did not converge|not converged|"
-                                        r"diverg)", False),
-    ("CI / Davidson did not converge", r"Davidson[^\n]{0,60}(did not converge|not converged)|GAS-CI[^\n]{0,60}converge",
-     False),
-    ("DMRG failed", r"block2|DMRG[^\n]{0,60}(error|fail)", False),
-    ("SCF did not converge", r"SCF[^\n]{0,80}(did not converge|not converged|diverg)|not_converged", False),
+                                        r"diverg)", False, True),
+    ("CI / Davidson did not converge", r"Davidson[^\n]{0,60}(did not converge|not converged)", False, True),
+    ("SCF did not converge", r"SCF[^\n]{0,80}(did not converge|not converged|diverg)", False, True),
+    ("file missing (an earlier step did not write it)", r"No such file or directory|FileNotFoundError", False, False),
     ("linear dependence / not positive definite", r"linear(ly)? dependen|LinAlgError|not positive definite|"
-                                                  r"singular matrix", False),
-    ("non-finite numbers (NaN/inf)", r"\bnan\b|non-finite|\bNaN\b|overflow encountered", False),
-    ("Python error", r"Traceback \(most recent call last\)|^\w*Error: ", False),
+                                                  r"singular matrix", False, True),
+    ("non-finite numbers (NaN/inf)", r"non-finite|\bNaN\b|overflow encountered", False, False),
+    ("CATRINA error", r"^CATRINA failed: .*$|Traceback \(most recent call last\)", False, False),
 ]
 
 
-def classify(text):
-    """(cause, retry helps, the line that shows it) of the output of a failed step."""
-    for name, rx, retry in CAUSES:
-        m = re.search(rx, text, re.M | re.I if "Error" not in name else re.M)
-        if m:
-            line = text[text.rfind("\n", 0, m.start()) + 1:text.find("\n", m.end()) if text.find("\n", m.end()) > 0
-                        else len(text)].strip()
-            exc = re.findall(r"^(\w+(?:Error|Exception|NotConverged)\b.*)$", text, re.M)
-            return name, retry, (exc[-1] if exc else line)[:300]
-    return "unknown (see the log)", True, (text.strip().splitlines() or [""])[-1][:300]
+def _strip_script(text):
+    """The LSF output repeats the job script (# LSBATCH: User input ... -----): its comments are not errors."""
+    return re.sub(r"# LSBATCH: User input.*?\n-{20,}\n", "\n", text, flags=re.S)
+
+
+def classify(text, lsf=""):
+    """(cause, retry helps, the line that shows it) of the output of a failed step (and of its LSF output)."""
+    for src in (text, _strip_script(lsf)):
+        for name, rx, retry, ci in CAUSES:
+            m = re.search(rx, src, re.M | (re.I if ci else 0))
+            if m:
+                exc = re.findall(r"^(?:CATRINA failed: )?(\w+(?:Error|Exception|NotConverged)\b:.*)$", src, re.M)
+                end = src.find("\n", m.end())
+                line = src[src.rfind("\n", 0, m.start()) + 1:end if end > 0 else len(src)].strip()
+                return name, retry, (exc[-1] if exc else line)[:300]
+    last = [x for x in text.strip().splitlines() if x.strip()]
+    return "unknown (see the log)", True, (last[-1] if last else "(the step wrote nothing)")[:300]
 
 
 class Ctl:
@@ -824,7 +832,7 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
             for st_name in steps_failed:
                 txt = "\n".join(files.get(st_name + ".err", []) + files.get(st_name + ".log", []))
                 lsf = "\n".join(v for k, v in ((k, "\n".join(v)) for k, v in files.items()) if k.startswith("job."))
-                per_step[st_name] = classify(txt + "\n" + lsf)
+                per_step[st_name] = classify(txt, lsf)
             u = {"peak_mb": rec.get("peak_mb"), "run_h": round((rec.get("run_s") or 0) / 3600.0, 2),
                  "host": rec.get("host")}
             L += ["=" * 110, jid,

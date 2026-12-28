@@ -36,10 +36,11 @@ def test_f01_cphf_max_iter_raises_and_flagged_when_allowed():
     R = _spd(24, scale=2.0)
     b = np.ones((4, 6))
     resp = lambda v: (R @ v.reshape(-1)).reshape(v.shape)       # noqa: E731
-    with pytest.raises(CU.CPHFNotConverged):
-        CU.solve_cphf(resp, D, b, tol=1e-14, max_iter=1)
+    # a criterion that floating point cannot reach: CG stops at max_iter, MINRES cannot rescue it either
+    with pytest.raises(CU.CPHFNotConverged, match="MINRES"):
+        CU.solve_cphf(resp, D, b, tol=1e-30, atol=0.0, max_iter=1)
     with pytest.warns(UserWarning):
-        CU.solve_cphf(resp, D, b, tol=1e-14, max_iter=1, allow_unconverged=True)
+        CU.solve_cphf(resp, D, b, tol=1e-30, atol=0.0, max_iter=1, allow_unconverged=True)
     assert CU.CPHF_HISTORY[-1]["converged"] is False
 
 
@@ -388,3 +389,24 @@ def test_f17_versions_in_sync():
     assert catrina.__version__ == v
     assert f'version: "{v}"' in (ROOT / "CITATION.cff").read_text()
     assert json.loads((ROOT / ".zenodo.json").read_text())["version"] == v
+
+
+def test_f01_cphf_indefinite_hessian_solved_by_minres():
+    """UHF O2 and RHF of stretched bonds: the magnetic Hessian has a negative eigenvalue (instability toward complex
+    orbitals). CG breaks down; MINRES gives the exact solution and the summary flags the instability."""
+    from catrina import currents as CU
+    rng = np.random.default_rng(5)
+    n = 60
+    Q, _ = np.linalg.qr(rng.normal(size=(n, n)))
+    w = np.linspace(0.3, 3.0, n)
+    w[0] = -0.09
+    Afull = (Q * w) @ Q.T
+    D = np.full((6, 10), 1.5)
+    R = Afull - np.diag(D.reshape(-1))
+    b = rng.normal(size=(6, 10))
+    h0 = len(CU.CPHF_HISTORY)
+    x = CU.solve_cphf(lambda v: (R @ v.reshape(-1)).reshape(v.shape), D, b)
+    ref = np.linalg.solve(Afull, b.reshape(-1))
+    assert np.linalg.norm(x.reshape(-1) - ref) / np.linalg.norm(ref) < 1e-8
+    s = CU.cphf_summary(h0)
+    assert s["converged"] and s.get("indefinite_hessian") and "MINRES" in s["kinds"][0]

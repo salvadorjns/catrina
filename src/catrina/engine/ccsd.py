@@ -258,7 +258,15 @@ class CCSD:
             if res < conv:
                 break
         else:
-            raise RuntimeError(f"Lambda equations did not converge in {max_iter} iterations (residual {res:.2e})")
+            # Lambda only enters the relaxed CC density (natural occupations, QTAIM of the CC density): a gradient
+            # stagnating below 100 x conv (DIIS at its round-off floor; 1.4e-9 seen for stretched C2) changes that
+            # density by about as much, so it is kept and flagged; anything larger stops the run
+            relaxed = max(100.0 * conv, 1e-8)
+            if not res < relaxed:
+                raise RuntimeError(f"Lambda equations did not converge in {max_iter} iterations (residual {res:.2e})")
+            self.log(f"CATRINA CCSD Lambda: stopped at {max_iter} iterations with max |dL/dt| {res:.1e} (criterion "
+                     f"{conv:.0e}; accepted below {relaxed:.0e}, flagged lambda_converged = relaxed)")
+        self.lambda_converged = "strict" if res < conv else "relaxed"
         self.l1, self.l2 = np.asarray(l1), np.asarray(l2)
         self.lambda_iterations, self.lambda_residual = it, res
         self.log(f"CATRINA CCSD Lambda: {it} iterations, max |dL/dt| {res:.1e} ({time.perf_counter() - t0:.1f} s)")

@@ -1933,6 +1933,8 @@ def _run(args, p, ctx):
             log(f"current density CPHF: {cs['solves']} solves, largest relative residual "
                 f"{cs['max_relative_residual']:.1e} (tolerance {cs['tolerance']:.0e})"
                 + ("" if cs["converged"] else "  ** NOT CONVERGED (kept by CATRINA_ALLOW_UNCONVERGED) **"))
+            if cs.get("indefinite_hessian"):
+                log("WARNING: " + cs["note"])
     if any(getattr(args, f"aim_{k}", False) for k in ("ehrenfest", "feynman", "ias", "ids", "all")):
         args.aim_properties = True
     if getattr(args, "aim_properties", False) and not getattr(args, "bond_analysis", None):

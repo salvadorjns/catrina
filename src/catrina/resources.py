@@ -74,6 +74,24 @@ def scheduler_grant(environ=None):
     elif env.get("JOB_ID") and env.get("NSLOTS"):
         g["scheduler"] = "sge"
         g["cores"] = _int("NSLOTS")
+    elif env.get("OAR_JOB_ID"):
+        g["scheduler"] = "oar"
+        try:                                          # one line per core given to the job
+            g["cores"] = len([l for l in open(env.get("OAR_NODEFILE", "")).read().split() if l]) or None
+        except OSError:
+            pass
+    elif env.get("_CONDOR_JOB_AD"):
+        g["scheduler"] = "htcondor"
+        try:
+            ad = open(env["_CONDOR_JOB_AD"]).read()
+            m = re.search(r"^RequestCpus\s*=\s*(\d+)", ad, re.M)
+            g["cores"] = int(m.group(1)) if m else None
+            m = re.search(r"^RequestMemory\s*=\s*(\d+)", ad, re.M)
+            g["memory_mb"] = float(m.group(1)) if m else None
+        except OSError:
+            pass
+    elif env.get("FLUX_JOB_ID"):
+        g["scheduler"] = "flux"                       # cores: the CPU affinity Flux gives the job
     return g
 
 

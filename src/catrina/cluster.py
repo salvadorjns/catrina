@@ -4,7 +4,7 @@ A *job card* (``*.cjob``) says what CATRINA must compute and with which resource
 
     %job
       name      al3_dcb
-      cluster   nibi            # nibi | miztli | slurm | lsf | pbs | local
+      cluster   nibi            # nibi | miztli | auto | slurm | lsf | pbspro | torque | sge | oar | htcondor | flux | local | <your profile>
       account   def-myprof      # Slurm account (Alliance: def-<PI>, rrg-..., ...)
       queue     q_hpc           # LSF queue / Slurm partition / PBS queue (optional on Slurm)
       cores     32
@@ -45,20 +45,26 @@ from pathlib import Path
 
 from catrina import programs, resources
 
-PROFILES = {
-    # Digital Research Alliance of Canada, Nibi: Slurm, an account is mandatory, $SCRATCH for jobs; the default
-    # memory is only 256 MB per core, so the card's memory is always requested explicitly.
-    "nibi": {"scheduler": "slurm", "need_account": True, "scratch": "$SCRATCH", "host": "nibi.alliancecan.ca",
-             "default_queue": "", "notes": "Alliance Canada (Nibi): Slurm; --account def-<PI> required"},
-    # UNAM, Miztli: LSF (bsub), queues q_htc / q_hpc / q_residual / q_gpu / q_16p_256g / q_32p_256g;
-    # jobs may only use $TMPU (Lustre, purged periodically); one node for shared-memory programs.
-    "miztli": {"scheduler": "lsf", "need_account": False, "scratch": "$TMPU", "host": "",
-               "default_queue": "q_htc", "notes": "UNAM (Miztli): LSF; run from $TMPU, results copied back"},
-    "slurm": {"scheduler": "slurm", "need_account": False, "scratch": "", "host": "", "default_queue": ""},
-    "lsf": {"scheduler": "lsf", "need_account": False, "scratch": "", "host": "", "default_queue": ""},
-    "pbs": {"scheduler": "pbs", "need_account": False, "scratch": "", "host": "", "default_queue": ""},
-    "local": {"scheduler": "local", "need_account": False, "scratch": "", "host": "", "default_queue": ""},
-}
+from catrina import schedulers as SCH
+
+
+def _profiles():
+    """Every cluster name a card may give: site profiles (shipped and the user's JSON files), the schedulers and
+    their aliases, and 'auto' (the scheduler of this machine)."""
+    out = {}
+    for name in list(SCH.BACKENDS) + list(SCH.ALIASES) + ["auto"]:
+        out[name] = {"scheduler": SCH.canonical(name) if name != "auto" else "auto"}
+    for name, prof in SCH.site_profiles().items():
+        out[name] = prof
+    for k, v in out.items():
+        v.setdefault("need_account", False)
+        v.setdefault("scratch", "")
+        v.setdefault("host", "")
+        v.setdefault("default_queue", "")
+    return out
+
+
+PROFILES = _profiles()
 
 JOB_KEYS = {"name", "cluster", "account", "queue", "partition", "cores", "memory", "memory_per_core", "walltime",
             "scratch", "email", "catrina", "modules", "stop_on_error", "nodes", "gpus", "exclusive", "extra"}
@@ -134,13 +140,19 @@ def resolved_job(card):
     """Defaults and derived values of the %job block (cores, memory in MB, minutes, scheduler, scratch)."""
     j = dict(card["job"])
     cl = (j.get("cluster") or "local").lower()
-    if cl not in PROFILES:
-        raise CardError(f"cluster '{cl}' unknown ({', '.join(PROFILES)})")
-    prof = PROFILES[cl]
+    profs = _profiles()
+    if cl not in profs:
+        raise CardError(f"cluster '{cl}' unknown ({', '.join(sorted(profs))}; a site of your own: "
+                        f"catrina-submit --new-cluster NAME)")
+    prof = profs[cl]
+    sched = SCH.canonical(prof["scheduler"])
+    if sched == "auto":
+        sched = SCH.detect()
     out = {"name": re.sub(r"[^A-Za-z0-9_.-]", "_", j.get("name") or "catrina_job"), "cluster": cl,
-           "scheduler": prof["scheduler"], "account": j.get("account", ""),
+           "scheduler": sched, "profile": prof, "account": j.get("account", ""),
            "queue": j.get("queue") or j.get("partition") or prof.get("default_queue", ""),
-           "email": j.get("email", ""), "modules": j.get("modules", ""), "extra": j.get("extra", ""),
+           "email": j.get("email", ""), "modules": j.get("modules", "") or prof.get("modules", ""),
+           "extra": j.get("extra", ""),
            "stop_on_error": str(j.get("stop_on_error", "yes")).lower() not in ("no", "false", "0"),
            "catrina": j.get("catrina", ""), "gpus": int(j.get("gpus", 0) or 0),
            "exclusive": str(j.get("exclusive", "no")).lower() in ("yes", "true", "1")}
@@ -167,8 +179,8 @@ def resolved_job(card):
     out["scratch"] = prof["scratch"] if sc.lower() == "auto" else ("" if sc.lower() in ("none", "no") else sc)
     if prof["need_account"] and not out["account"]:
         raise CardError(f"cluster {cl}: 'account' is required (e.g. account def-yourPI)")
-    if prof["scheduler"] == "lsf" and not out["queue"]:
-        raise CardError("LSF clusters need a queue (e.g. queue q_hpc)")
+    if prof.get("lsf_style") == "ptile" and not out["queue"]:
+        raise CardError(f"cluster {cl}: a queue is needed (e.g. queue q_hpc)")
     # CATRINA itself keeps 10 % of the memory free so that the scheduler never kills the job at the limit
     out["catrina_memory_mb"] = int(0.90 * out["memory_mb"])
     return out
@@ -312,65 +324,33 @@ def _lsf_memory_limit(mb):
     return max(1, int(mb * factor)), unit
 
 
+def _out_name(be, name, ext):
+    """Standard output/error file names with the job id where the scheduler expands one."""
+    pat = {"slurm": "-%j", "sge": ".$JOB_ID", "oar": ".%jobid%", "htcondor": ".$(Cluster)"}.get(be.name, "")
+    if be.name == "lsf" and be.p.get("lsf_style") == "ptile":
+        pat = ".%J"
+    return f"{name}{pat}.{ext}"
+
+
 def render_script(card, card_name, catrina_home, job=None):
     """The batch script (bash) for the card's scheduler."""
     j = job or resolved_job(card)
     name, cores, mem = j["name"], j["cores"], int(round(j["memory_mb"]))
-    L = ["#!/bin/bash"]
-    if j["scheduler"] == "slurm":
-        L += [f"#SBATCH --job-name={name}", "#SBATCH --nodes=1", "#SBATCH --ntasks=1",
-              f"#SBATCH --cpus-per-task={cores}", f"#SBATCH --mem={mem}M", f"#SBATCH --time={_hhmmss(j['minutes'])}",
-              f"#SBATCH --output={name}-%j.out", f"#SBATCH --error={name}-%j.err",
-              "#SBATCH --signal=B:USR1@300"]          # 5 min before the time limit: save and copy the results back
-        if j["account"]:
-            L.append(f"#SBATCH --account={j['account']}")
-        if j["queue"]:
-            L.append(f"#SBATCH --partition={j['queue']}")
-        if j["gpus"]:
-            L.append(f"#SBATCH --gpus-per-node={j['gpus']}")
-        if j["exclusive"]:
-            L.append("#SBATCH --exclusive")
-        if j["email"]:
-            L += [f"#SBATCH --mail-user={j['email']}", "#SBATCH --mail-type=END,FAIL"]
-    elif j["scheduler"] == "lsf":
-        per_core = max(1, int(mem / cores))
-        if j["cluster"] == "miztli":
-            # as in the ORCA scripts that run on Miztli: all cores on one node (ptile) and -M = memory of the node
-            L += [f"#BSUB -J {name}", f"#BSUB -q {j['queue']}", f"#BSUB -n {cores}",
-                  f'#BSUB -R "span[ptile={cores}]"',
-                  "#BSUB -M {}        # {} MB for the whole job, in the unit of lsf.conf ({})".format(
-                      _lsf_memory_limit(mem)[0], mem, _lsf_memory_limit(mem)[1]),
-                  f"#BSUB -W {j['minutes'] // 60:d}:{j['minutes'] % 60:02d}",
-                  f"#BSUB -o {name}.%J.out", f"#BSUB -e {name}.%J.err", "#BSUB -wa USR1", "#BSUB -wt 5"]
-        else:
-            L += [f"#BSUB -J {name}", f"#BSUB -q {j['queue']}", f"#BSUB -n {cores}", '#BSUB -R "span[hosts=1]"',
-                  f'#BSUB -R "rusage[mem={per_core}]"', f"#BSUB -W {j['minutes'] // 60:d}:{j['minutes'] % 60:02d}",
-                  f"#BSUB -oo {name}.out", f"#BSUB -eo {name}.err", "#BSUB -wa USR1", "#BSUB -wt 5"]
-        if j["email"]:
-            L += [f"#BSUB -u {j['email']}", "#BSUB -N"]
-        if j["exclusive"]:
-            L.append("#BSUB -x")
-    elif j["scheduler"] == "pbs":
-        L += [f"#PBS -N {name}", f"#PBS -l nodes=1:ppn={cores}", f"#PBS -l mem={mem}mb",
-              f"#PBS -l walltime={_hhmmss(j['minutes'])}", f"#PBS -o {name}.out", f"#PBS -e {name}.err"]
-        if j["queue"]:
-            L.append(f"#PBS -q {j['queue']}")
-        if j["account"]:
-            L.append(f"#PBS -A {j['account']}")
-        if j["email"]:
-            L += [f"#PBS -M {j['email']}", "#PBS -m ae"]
+    be = SCH.get(j.get("profile") or {"scheduler": j["scheduler"]})
+    jj = dict(j, memory_mb=mem, out=_out_name(be, name, "out"), err=_out_name(be, name, "err"))
+    L = ["#!/bin/bash"] + be.directives(jj) + list((j.get("profile") or {}).get("extra", []))
     if j["extra"]:
         L.append(j["extra"])
     L += ["", f"# written by catrina-submit {_dt.datetime.now():%Y-%m-%d %H:%M} from {card_name}",
           "set -u",
-          'cd "${SLURM_SUBMIT_DIR:-${LS_SUBCWD:-${PBS_O_WORKDIR:-$PWD}}}"',
+          SCH.cd_line(),
           f'export CATRINA_HOME="{catrina_home}"',
           f"export CATRINA_NPROCS={cores}",
           f"export CATRINA_MEMORY={j['catrina_memory_mb']}MB",
           "export CATRINA_NO_GUI=1 MPLBACKEND=Agg QT_QPA_PLATFORM=offscreen"]
     if j["modules"]:
         L.append(f"module load {j['modules']} 2>/dev/null || true")
-    for s in card.get("setup", []):
+    for s in list((j.get("profile") or {}).get("setup", [])) + list(card.get("setup", [])):
         L.append(s)
     if os.environ.get("PYTHONPATH") and not (Path(catrina_home) / "bin" / "catrina-run").exists():
         L.append(f'export PYTHONPATH="{os.environ["PYTHONPATH"]}"')
@@ -399,22 +379,20 @@ def runner_command(home: Path):
 
 
 # ----------------------------------------------------------------------------------------------- submit
-def _submit_command(sched, script, after=""):
+def _submit_command(sched, script, after="", profile=None):
     """The submission command; after = job id(s) (comma list) that must end first (any exit state), so jobs
-    run one after the other: Slurm --dependency=afterany, LSF -w ended(), PBS -W depend=afterany."""
+    run one after the other (Slurm --dependency=afterany, LSF -w ended(), PBS -W depend=afterany, Grid Engine
+    -hold_jid, OAR -a, Flux --dependency)."""
     ids = [x.strip() for x in str(after or "").replace(":", ",").split(",") if x.strip()]
-    if sched == "slurm":
-        return ["sbatch"] + (["--dependency=afterany:" + ":".join(ids)] if ids else []) + [script]
-    if sched == "lsf":
-        w = (" -w " + shlex.quote(" && ".join(f"ended({i})" for i in ids))) if ids else ""
-        return ["sh", "-c", f"bsub{w} < {shlex.quote(script)}"]
-    return ["qsub"] + (["-W", "depend=afterany:" + ":".join(ids)] if ids else []) + [script]
+    be = SCH.get(profile or {"scheduler": sched})
+    argv = be.submit_argv(script, ids)
+    if sched == "slurm" and "--parsable" in argv:
+        argv.remove("--parsable")                     # the reply 'Submitted batch job N' is logged as it is
+    return argv
 
 
-def _job_id(sched, out):
-    pats = {"slurm": r"Submitted batch job (\d+)", "lsf": r"Job <(\d+)>", "pbs": r"^(\S+)"}
-    m = re.search(pats[sched], out.strip(), re.M)
-    return m.group(1) if m else None
+def _job_id(sched, out, profile=None):
+    return SCH.get(profile or {"scheduler": sched}).job_id(out)
 
 
 def submit(card_path, dry_run=False, local=False, log=print, after=""):
@@ -436,20 +414,29 @@ def submit(card_path, dry_run=False, local=False, log=print, after=""):
     script = base / f"{j['name']}.job.sh"
     script.write_text(render_script(card, card_path.name, home, j))
     script.chmod(0o755)
+    be = SCH.get(j.get("profile") or {"scheduler": j["scheduler"]})
+    for extra_file in be.wrap(script, dict(j, out=_out_name(be, j["name"], "out"),
+                                           err=_out_name(be, j["name"], "err"))):
+        log(f"[catrina-submit] {be.title}: {extra_file}")
     log(f"[catrina-submit] {j['scheduler']} script: {script}")
     if dry_run:
         return {"job_id": None, "status": "dry run", "script": str(script)}
     if str(after).strip().lower() == "last":
         after = _last_job_id(base)
-    sub = _submit_command(j["scheduler"], script.name, after)
-    if shutil.which(sub[0] if sub[0] != "sh" else "bsub") is None:
-        raise CardError(f"{sub[0] if sub[0] != 'sh' else 'bsub'} not found: run catrina-submit on a login node of "
-                        f"the cluster, or use --remote user@host from your computer")
+    try:
+        sub = _submit_command(j["scheduler"], script.name, after, j.get("profile"))
+    except ValueError as exc:
+        raise CardError(str(exc))
+    tool = be.submit_tool or sub[0]
+    if shutil.which(tool) is None:
+        raise CardError(f"{tool} not found: run catrina-submit on a login node of the cluster, or use --remote "
+                        f"user@host from your computer")
     p = subprocess.run(sub, cwd=base, capture_output=True, text=True)
     if p.returncode != 0:
         raise CardError(f"the scheduler refused the job: {(p.stderr or p.stdout).strip()}")
-    jid = _job_id(j["scheduler"], p.stdout)
+    jid = _job_id(j["scheduler"], p.stdout, j.get("profile"))
     rec = {"job_id": jid, "scheduler": j["scheduler"], "cluster": j["cluster"], "card": card_path.name,
+           "profile": j.get("profile"),
            "script": script.name, "submitted": _dt.datetime.now().isoformat(timespec="seconds"),
            "cores": j["cores"], "memory_mb": j["memory_mb"], "minutes": j["minutes"]}
     (base / f"{j['name']}.submitted.json").write_text(json.dumps(rec, indent=1))
@@ -481,16 +468,10 @@ def status(card_or_id, cancel=False):
         f = p.parent / f"{j['name']}.submitted.json"
         rec = json.loads(f.read_text()) if f.exists() else None
     if rec is None:
-        sched = "slurm" if shutil.which("squeue") else "lsf" if shutil.which("bjobs") else "pbs"
-        rec = {"job_id": str(card_or_id), "scheduler": sched}
-    jid, s = rec["job_id"], rec["scheduler"]
-    if cancel:
-        cmd = {"slurm": ["scancel", jid], "lsf": ["bkill", jid], "pbs": ["qdel", jid]}[s]
-    else:
-        cmd = {"slurm": ["squeue", "-j", jid, "-o", "%i %T %M %l %C %m %R"], "lsf": ["bjobs", jid],
-               "pbs": ["qstat", jid]}[s]
-        if s == "slurm" and shutil.which("sacct"):
-            cmd = ["sacct", "-j", jid, "--format=JobID,State,Elapsed,Timelimit,AllocCPUS,ReqMem,MaxRSS", "-X"]
+        rec = {"job_id": str(card_or_id), "scheduler": SCH.detect()}
+    jid = rec["job_id"]
+    be = SCH.get(rec.get("profile") or {"scheduler": rec["scheduler"]})
+    cmd = be.cancel_argv(jid) if cancel else be.status_argv(jid)
     p = subprocess.run(cmd, capture_output=True, text=True)
     return (p.stdout + p.stderr).strip()
 
@@ -710,7 +691,7 @@ def pack_main(argv=None):
 # ----------------------------------------------------------------------------------------------- CLIs
 EXAMPLE = """%job
   name      h2_test
-  cluster   nibi            # nibi | miztli | slurm | lsf | pbs | local
+  cluster   nibi            # nibi | miztli | auto | slurm | lsf | pbspro | torque | sge | oar | htcondor | flux | local | <your profile>
   account   def-yourpi
   cores     8
   memory    16GB
@@ -767,7 +748,16 @@ def submit_main(argv=None):
     ap = argparse.ArgumentParser(prog="catrina-submit", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("card", nargs="?", help="job card (.cjob); optional - usually the command goes after --")
-    ap.add_argument("--cluster", default=None, choices=list(PROFILES), help="nibi, miztli, slurm, lsf, pbs or local")
+    ap.add_argument("--cluster", default=None, metavar="NAME",
+                    help="a site (nibi, miztli, or a profile of yours), a scheduler (slurm, lsf, pbspro, torque, "
+                         "sge, oar, htcondor, flux, local) or auto (the scheduler of this machine); "
+                         "--clusters lists them")
+    ap.add_argument("--clusters", action="store_true", help="list schedulers, site profiles and this machine's one")
+    ap.add_argument("--detect", action="store_true", help="print the scheduler of this machine")
+    ap.add_argument("--new-cluster", default="", metavar="NAME",
+                    help="write a site profile NAME.json to fill in (with --scheduler; 'generic' for a scheduler "
+                         "CATRINA does not know)")
+    ap.add_argument("--scheduler", default="auto", help="for --new-cluster (default: this machine's)")
     ap.add_argument("--account", default="", help="Slurm/PBS account (Alliance: def-<PI>)")
     ap.add_argument("--queue", "--partition", dest="queue", default="", help="queue (LSF/PBS) or partition (Slurm)")
     ap.add_argument("--cores", "--nprocs", dest="cores", type=int, default=None, help="CPU cores of the job")
@@ -797,6 +787,16 @@ def submit_main(argv=None):
     a = ap.parse_args(argv)
     if a.example:
         print(EXAMPLE, end="")
+        return 0
+    if a.clusters:
+        print("\n".join(SCH.describe()))
+        return 0
+    if a.detect:
+        print(SCH.detect())
+        return 0
+    if a.new_cluster:
+        f = SCH.new_profile(a.new_cluster, a.scheduler)
+        print(f"[catrina-submit] profile written: {f}  (edit it; then --cluster {a.new_cluster})")
         return 0
     if a.card and not command and _is_input_file(a.card):
         command, a.card = ["catrina-job", a.card], None          # catrina-submit h2.cin --cluster nibi ...

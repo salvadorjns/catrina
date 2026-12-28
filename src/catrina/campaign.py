@@ -20,7 +20,7 @@ run is skipped. Failed jobs mark their dependents as skipped. Independent jobs r
 launching processes; ``--workers``), or across MPI ranks with mpi4py (``--mpi``; optional dependency). MPI here
 distributes whole jobs over ranks (task-level parallelism); a single calculation is never split across ranks.
 
-Batch systems (``--scheduler slurm|pbs|lsf``): instead of running the jobs, CATRINA writes one batch script per job
+Batch systems (``--scheduler slurm|lsf|pbs|pbspro|torque|sge|oar|flux|auto|<site profile>``): instead of running the jobs, CATRINA writes one batch script per job
 (workdir/<id>/job.sh with #SBATCH or #PBS directives) and workdir/submit.sh, which submits them in topological
 order with the dependencies expressed to the scheduler (sbatch --dependency=afterok:..., qsub -W
 depend=afterok:...). ``--submit`` runs submit.sh. Each job script records its exit code in workdir/<id>/exitcode;
@@ -189,7 +189,21 @@ def run(spec, workers=2, force=False, log=print, use_mpi=False):
     return status, manifest
 
 
+def _backend_job(name, res, wd):
+    """The job description of catrina.schedulers from a campaign's resources."""
+    from catrina import cluster, resources
+    mem = res.get("mem")
+    mb = resources.parse_memory(str(mem), "MB") if mem else 2048.0 * int(res.get("cpus", 1))
+    return {"name": name, "cores": int(res.get("cpus", 1)), "memory_mb": mb,
+            "minutes": cluster.walltime_minutes(res.get("time", "")) or 24 * 60,
+            "queue": res.get("partition") or res.get("queue"), "account": res.get("account"),
+            "out": f"{wd}/stdout.log", "err": f"{wd}/stderr.log", "gpus": res.get("gpus", 0)}
+
+
 def _directives(kind, name, res, wd):
+    if kind not in ("slurm", "pbs", "lsf"):
+        from catrina import schedulers
+        return schedulers.get(kind).directives(_backend_job(name, res, wd))
     cpus, mem, tim = res.get("cpus", 1), res.get("mem"), res.get("time")
     part, acct = res.get("partition") or res.get("queue"), res.get("account")
     if kind == "slurm":
@@ -224,8 +238,12 @@ def _directives(kind, name, res, wd):
 def write_batch(spec, kind, force=False, log=print):
     """Write job scripts and submit.sh for a batch scheduler (slurm or pbs); returns the path of submit.sh and the
     list of job ids that will be submitted (jobs cached in the manifest are left out)."""
+    from catrina import schedulers
     if kind not in ("slurm", "pbs", "lsf"):
-        raise ValueError(f"scheduler {kind!r}: slurm, pbs or lsf")
+        be = schedulers.get(kind)                         # raises for an unknown name
+        if not be.supports_dependencies and any(j.get("after") for j in spec["jobs"]):
+            raise ValueError(f"{be.title} has no job dependencies; run this campaign without --scheduler or "
+                             f"with another scheduler")
     jobs = {j["id"]: j for j in spec["jobs"]}
     order = topological_order(spec["jobs"])
     cdir = spec.get("_dir", os.getcwd())
@@ -254,10 +272,16 @@ def write_batch(spec, kind, force=False, log=print):
         body += [env.rstrip("\n")] if env else []
         body += ["rm -f exitcode", f"{cmd}", "rc=$?", "echo $rc > exitcode", f"echo {keys[k]} > cachekey", "exit $rc"]
         (wd / "job.sh").write_text("\n".join(body) + "\n")
+        os.chmod(wd / "job.sh", 0o755)                      # OAR and HTCondor execute the script itself
+        if kind not in ("slurm", "pbs", "lsf"):
+            schedulers.get(kind).wrap(wd / "job.sh", _backend_job(f"{spec.get('name', 'catrina')}-{k}", res, wd))
         deps = [d for d in jobs[k].get("after", []) if d in todo]
         var = "J_" + "".join(ch if ch.isalnum() else "_" for ch in k)
         dvars = ":".join("${J_" + "".join(ch if ch.isalnum() else "_" for ch in d) + "}" for d in deps)
-        if kind == "slurm":
+        if kind not in ("slurm", "pbs", "lsf"):
+            dnames = ["J_" + "".join(ch if ch.isalnum() else "_" for ch in d) for d in deps]
+            sub.append(schedulers.get(kind).submit_line(var, str(wd / "job.sh"), dnames, ok_only=True))
+        elif kind == "slurm":
             dep = f" --dependency=afterok:{dvars}" if deps else ""
             sub.append(f"{var}=$(sbatch --parsable{dep} {shlex.quote(str(wd / 'job.sh'))} | cut -d';' -f1)")
         elif kind == "lsf":
@@ -309,7 +333,10 @@ def main(argv=None):
     p.add_argument("--force", action="store_true", help="ignore the cache")
     p.add_argument("--mpi", action="store_true", help="distribute jobs over MPI ranks (mpi4py.futures)")
     p.add_argument("--dry-run", action="store_true", help="print the execution order and cache keys")
-    p.add_argument("--scheduler", choices=["slurm", "pbs", "lsf"], help="write batch scripts with dependencies instead of running")
+    p.add_argument("--scheduler", metavar="NAME",
+                   help="write batch scripts with dependencies instead of running: slurm, lsf, pbs, pbspro, torque, "
+                        "sge, oar, flux, htcondor (no dependencies), auto, or a site profile (catrina-submit "
+                        "--clusters)")
     p.add_argument("--submit", action="store_true", help="with --scheduler: also run the generated submit.sh")
     p.add_argument("--collect", action="store_true", help="read the exit codes of batch jobs into the manifest")
     a = p.parse_args(argv)

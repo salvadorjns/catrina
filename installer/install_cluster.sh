@@ -236,6 +236,12 @@ Done. Keep the folder where the compute nodes can read it (Miztli: /tmpu; Nibi: 
     sbatch h2_nibi.sh                                 # Nibi (Slurm; edit --account first)
 
 The job script runs:   catrina h2.cin > h2.log
+
+Any other cluster (Slurm, LSF, PBS Pro, Torque, Grid Engine, OAR, HTCondor, Flux): CATRINA finds the scheduler
+itself and writes the job script for it:
+    catrina-submit --detect                                         # which scheduler this machine has
+    catrina-submit --cluster auto --cores 16 --memory 64GB --time 24:00:00 -- catrina h2.cin
+    catrina-submit --new-cluster mysite --scheduler slurm           # a site profile: account, scratch, modules
 Blender renderer (3D images, engine of ALEBRIJE: please cite it):   catrina-render check --test
 EOF
 exit 0

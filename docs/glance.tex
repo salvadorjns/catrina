@@ -1,0 +1,22 @@
+% CATRINA at a glance: a mind map of everything the program does
+\chapter*{CATRINA at a glance}\addcontentsline{toc}{chapter}{CATRINA at a glance}
+\begin{center}
+\begin{tikzpicture}[mindmap,grow cyclic,every node/.style={concept,font=\sffamily\bfseries},
+  concept color=ink,text=white,
+  level 1/.append style={level distance=4.3cm,sibling angle=60,font=\sffamily\bfseries\footnotesize},
+  level 2/.append style={level distance=2.55cm,sibling angle=36,font=\sffamily\scriptsize},scale=0.84,transform shape]
+\node[minimum size=3.2cm,font=\sffamily\bfseries\Large] {CATRINA}
+  child[concept color=papel1] {node {Relativity}
+    child {node {4c DHF DKS}} child {node {X2C DKH ZORA}} child {node {Breit Gaunt QED}}}
+  child[concept color=papel4] {node {Correlation}
+    child {node {CC CI MP}} child {node {CASSCF NEVPT2}} child {node {DMRG HCI}}}
+  child[concept color=papel5] {node {QTAIM}
+    child {node {critical points}} child {node {basins IQA}} child {node {Laplacian maps}}}
+  child[concept color=papel3] {node {Properties}
+    child {node {NMR EPR}} child {node {currents}} child {node {spectra}}}
+  child[concept color=marigold] {node {Reactions}
+    child {node {TS P-RFO}} child {node {NEB IRC}} child {node {GA docking}}}
+  child[concept color=papel6] {node {Anywhere}
+    child {node {desktop GUI}} child {node {10 schedulers}} child {node {Blender films}}};
+\end{tikzpicture}
+\end{center}

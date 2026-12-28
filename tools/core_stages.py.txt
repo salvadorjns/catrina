@@ -1,0 +1,159 @@
+
+# =============================================================================================================
+# THE STAGES OF THE SCIENTIFIC PIPELINE (master of ceremonies)
+# =============================================================================================================
+# Each stage names the functions that carry it out. At start-up every listed function that exists is wrapped
+# by a timer (functools.wraps: inspect.getsource, inspect.signature and pickling see the original function);
+# the functions whose source text is part of the 4c SCF cache identity are never wrapped. At the end of a run
+# the engine prints which stages ran, how often, for how long and in which part they live, and writes the
+# record into <base>_engine_stages.json next to the input when a run directory is known. A failing stage is
+# named in the record with its exception, so a crash report says *where* in the pipeline it happened. The
+# pinned SCF functions are timed where main_workflow calls them (_stage_clock), never wrapped.
+ENGINE_STAGES = (
+    ("source", "ORCA/Molden/WFX source: orbitals, basis, integrals",
+     ("parse_source_orbitals", "source_integral_audit", "audit_input_basis_provenance",
+      "validate_orca_and_pyscf_overlap", "_orca_reference_eri_audit")),
+    ("guess", "initial guess: source orbitals onto the 4c RKB basis", ("transfer_source_orbitals",
+                                                                      "_dhf_kinetic_balance_plan")),
+    ("scf", "four-component DHF/DKS SCF (timed at its call site: its source is the cache identity)",
+     ("build_dhf",)),
+    ("x2c", "X2C decoupling of the converged 4c state and the physical 4c density",
+     ("project_dhf_density_to_x2c", "build_x2c_ghf_from_dhf", "reconstruct_x2c_density",
+      "_qtaim_x2c_density_provenance_audit", "_qtaim_x2c_property_representation_audit",
+      "_relativistic_density_completeness_gate")),
+    ("correlation", "no-pair correlated states (CASSCF/CC/CI on the DCB reference)",
+     ("_run_nopair_correlated_states",)),
+    ("topology", "critical points, bond paths and the molecular graph", ("find_cps", "_qtaim_export_molecular_graph")),
+    ("basins", "atomic basins: IAS surfaces, ray basins, cubature",
+     ("_run_adaptive_ias_refinement", "grid_attractor_cubature", "_qtaim_production_ias_surface_flux_certificate",
+      "_qtaim_independent_ias_flux_audit")),
+    ("properties", "atomic properties, delocalization indices, tables",
+     ("compute_properties", "_atomic_property_tables", "_qtaim_requested_property_summary")),
+    ("validation", "quadrature convergence, zero-flux and QTAIM invariants",
+     ("quadrature_convergence", "zero_flux_validation", "validate_qtaim", "_qtaim_authoritative_domain_contract")),
+    ("export", "wave function, maps and results", ("_qtaim_export_wavefunction", "_qtaim_finalize_state_results")),
+)
+STAGE_RECORD = []          # [{"stage", "function", "seconds", "calls", "status", "error"}]
+
+
+def _stage_part_of(name):
+    for p in ENGINE_PARTS:
+        if name in p["defines"]:
+            return p["name"]
+    return "core.py"
+
+
+_STAGE_INDEX = {}
+
+
+def _stage_rec(stage, fname):
+    rec = _STAGE_INDEX.get(fname)
+    if rec is None:
+        rec = _STAGE_INDEX[fname] = {"stage": stage, "function": fname, "part": _stage_part_of(fname),
+                                     "seconds": 0.0, "calls": 0, "raised": 0, "error": None}
+        STAGE_RECORD.append(rec)
+    return rec
+
+
+@contextlib.contextmanager
+def _stage_clock(stage, fname):
+    """Times a call made at its call site (used for the pinned SCF functions, which are never wrapped)."""
+    rec = _stage_rec(stage, fname)
+    t0 = time.perf_counter()
+    try:
+        yield rec
+    except BaseException as exc:
+        if not isinstance(exc, (SystemExit, KeyboardInterrupt)):
+            rec["raised"] += 1
+            rec["error"] = f"{type(exc).__name__}: {exc}"[:400]
+        raise
+    finally:
+        rec["seconds"] += time.perf_counter() - t0
+        rec["calls"] += 1
+
+
+def _instrument_stages():
+    import functools as _ft
+    pinned = set(_qtaim_scf_critical_functions()) | {"_run_dhf_stage_open_shell", "_dhf_no_pair_stability",
+                                                       "_dhf_open_shell_orientation_check", "_dhf_spin_rotated_guess"}
+    for stage, _desc, fns in ENGINE_STAGES:
+        for fname in fns:
+            fn = globals().get(fname)
+            if fname in pinned or not callable(fn) or getattr(fn, "__catrina_stage__", None):
+                continue
+
+            def make(fn=fn, stage=stage, fname=fname):
+                @_ft.wraps(fn)
+                def timed(*a, **k):
+                    with _stage_clock(stage, fname):
+                        return fn(*a, **k)
+                timed.__catrina_stage__ = stage
+                return timed
+            globals()[fname] = make()
+
+
+def stage_report_lines():
+    if not STAGE_RECORD:
+        return []
+    L = ["ENGINE STAGES (master of ceremonies): stage / function / part / calls / wall time"]
+    order = {s: i for i, (s, _d, _f) in enumerate(ENGINE_STAGES)}
+    for r in sorted(STAGE_RECORD, key=lambda r: (order.get(r["stage"], 99), r["function"])):
+        L.append(f"  {r['stage']:11s} {r['function']:52s} {r['part']:48s} {r['calls']:5d} {r['seconds']:10.2f} s"
+                 + (f"  raised {r['raised']}x (handled by its caller unless the run stopped there): "
+                    f"{r['error']}" if r["raised"] else ""))
+    return L
+
+
+def parts_report_lines():
+    L = [f"catrina.engine.core: {len(ENGINE_PARTS)} parts in {_ENGINE_PARTS_DIR}",
+         f"{'part':66s} {'load (s)':>9s} {'names':>6s}"]
+    for p in ENGINE_PARTS:
+        L.append(f"{p['name']:66s} {p['seconds']:9.3f} {len(p['defines']):6d}")
+    L.append("stages: " + ", ".join(f"{s} ({d})" for s, d, _f in ENGINE_STAGES))
+    return L
+
+
+def where(name):
+    """Part file (or core.py) and line where a name of the engine is defined."""
+    obj = globals().get(name)
+    code = getattr(inspect.unwrap(obj), "__code__", None) if callable(obj) else None
+    if code is not None:
+        return f"{name}: {code.co_filename}:{code.co_firstlineno}"
+    part = _stage_part_of(name)
+    return f"{name}: {part}" if name in globals() else f"{name}: not defined in the engine"
+
+
+_instrument_stages()
+_engine_main = main
+
+
+def main():
+    """catrina-engine: the engine's own entry point, plus --parts, --stages and --where NAME (diagnosis)."""
+    argv = sys.argv[1:]
+    if argv[:1] in (["--parts"], ["--stages"]):
+        print("\n".join(parts_report_lines()))
+        return 0
+    if argv[:1] == ["--where"] and len(argv) > 1:
+        for n in argv[1:]:
+            print(where(n))
+        return 0
+    try:
+        return _engine_main()
+    finally:
+        lines = stage_report_lines() if "--self-test" not in argv else []   # self-tests probe failures on purpose
+        if lines:
+            try:
+                for ln in lines:
+                    log(ln)
+                base = None
+                for a in argv:
+                    if not a.startswith("-") and Path(a).exists():
+                        base = Path(a).resolve()
+                        break
+                if base is not None:
+                    out = base.with_name(base.stem + "_engine_stages.json")
+                    out.write_text(json.dumps({"stages": STAGE_RECORD,
+                                               "parts": [{k: p[k] for k in ("name", "seconds")} for p in ENGINE_PARTS]},
+                                              indent=1))
+            except Exception:
+                pass

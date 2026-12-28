@@ -441,6 +441,62 @@ four-component basis (Section~\ref{sec:sbh3}) also makes again every four-compon
 Zn and restarts their optimizations: those made with contracted ANO-RCC put the core tens of hartree too low.
 The old results go to \cli{superseded/kb1-*/}. The cached energies of those optimizations are not reused.
 
+\section{Running a campaign at full scale (Miztli, December 2026)}\label{sec:fullscale}
+The controller of \cli{catrina-dimers.sh} was rebuilt for a campaign that fills a cluster: up to 1200 cores of
+Miztli while nobody else uses them.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily\raggedright}p{5.2cm}X@{}}\toprule
+\normalfont\bfseries command & \bfseries what it does\\\midrule
+./catrina-dimers.sh cores 1200 & the limit of cores in use at once (point, plane, render and optimization jobs);
+the controller reads it again every cycle, no restart needed\\
+./catrina-dimers.sh status & jobs per state and the line \code{in LSF now: N running (C cores), P pending}\\
+./catrina-dimers.sh doctor & one report: controller alive, Blender on the compute nodes, failures by cause,
+memory used, products, geometry checks (\cli{DOCTOR.txt})\\
+./catrina-dimers.sh usage & cores, memory and time used per target and per level (\cli{USAGE.txt})\\
+./catrina-dimers.sh products & which images, cubes, planes, films and wave functions exist for each system
+(\cli{PRODUCTS.txt})\\
+./catrina-dimers.sh geometry & the distances of every point against the reference: the molecules are separated
+as intended (\cli{GEOMETRY.txt})\\
+./catrina-dimers.sh failures & the failure dossier (\cli{FAILURES\_SUMMARY.txt}, \cli{FAILURES.txt},
+\cli{failures-<stamp>.tar.gz}), failed optimizations included\\
+./catrina-dimers.sh retry 'REGEX' & sends again the failed steps whose cause or system matches\\
+./catrina-dimers.sh redo-references 'Sb2|ethane' & optimizes again the references of these systems\\
+./catrina-dimers.sh upgrade & installs a new build into the running campaign (Section~\ref{sec:campaigns})\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Memory from experience.} With \cli{"auto\_memory": true} (settings.json) every job asks for the memory
+that jobs of the same level and size used, read from the \code{Max Memory} line LSF writes (at least
+\cli{auto\_memory\_min\_mb}, 16~GB): a 4c job that peaked at 20~GB asks for 34~GB, a scalar one for the minimum.
+A job killed at its memory limit (\code{TERM\_MEMLIMIT}) is sent again with twice the memory, up to three times,
+and the work it had done is not counted as a failure.
+
+\paragraph{The queue stays fluid.} At most \cli{max\_pending\_per\_target} jobs (16 by default; 40 to fill 1200
+cores) wait in each target (\cli{points}, \cli{bigmem}, \cli{opt}) so that the scheduler is never flooded, and an
+optimization that has waited more than \cli{reroute\_pending\_opt\_hours} (6) for a large-memory host is taken back
+and sent to the other route.
+\begin{terminal}[raising Miztli to 1200 cores]
+./catrina-dimers.sh cores 1200
+# optional, to keep enough jobs waiting for 1200 cores: in settings.json
+#   "max_pending_per_target": 40
+./catrina-dimers.sh start          # only if the controller was stopped
+./catrina-dimers.sh status
+\end{terminal}
+
+\paragraph{Blender on the compute nodes.} The login node of Miztli limits the threads of a user, and Blender cannot
+start there (\code{std::system\_error: Resource temporarily unavailable}). The controller therefore checks Blender
+with a short LSF job (\cli{cd\_blender\_probe}) on a compute node, with a clean environment (no
+\cli{PYTHONPATH}, \cli{PYTHONHOME}, \cli{LD\_LIBRARY\_PATH} of the CATRINA virtual environment), and sends the render
+steps only when that probe passed. \cli{doctor} and \cli{BLENDER.txt} show its answer, e.g.
+\code{Blender works on the compute nodes (rc=0 host=mn302)}.
+
+\paragraph{One controller.} \cli{start}, \cli{upgrade} and \cli{doctor} take over a stopped controller (a stale pid
+file is removed) and pause a running one while they change its files; it resumes by itself afterwards.
+
+\paragraph{Kinetic balance.} The kinetic-balance repair of the four-component basis (Section~\ref{sec:sbh3})
+remakes only what was computed before it (\cli{CATRINA\_DIMERS\_KB\_EPOCH}); optimizations whose energies were already
+made with the repaired basis, and jobs submitted after the repair, are kept.
+
 \section{The SbH$_3$ validation on Nibi (December 2026)}\label{sec:sbh3}
 \cli{test-catrina-sbh3-nibi.zip} (\cli{python tools/selftest\_sets/make\_sbh3\_set.py}) holds every calculation
 CATRINA offers as an input card on stibine: SbH$_3$ (Sb--H 1.707~\AA, H--Sb--H 91.7$^\circ$), its cation for open

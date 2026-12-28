@@ -1,0 +1,392 @@
+% =========================================================================================================
+% Reaction paths: transition states (P-RFO), NEB-CI, QST2/QST3, IRC; global optimization (GA) and docking
+% =========================================================================================================
+\chapter{Transition states, reaction paths and the IRC}\label{ch:ts}
+
+\begin{whatsnew}
+\cli{catrina-ts} finds transition states, minimum-energy paths and intrinsic reaction coordinates, the way
+ORCA's \code{OptTS}, \code{NEB-TS} and \code{IRC}, and Gaussian's \code{Opt=(TS,CalcFC)}, \code{QST2},
+\code{QST3} and \code{IRC}, do. It works at every level of theory of CATRINA, the four-component Dirac
+Hamiltonians and correlated methods included, because the energy it climbs is the energy of a complete
+\cli{catrina-scf} step.
+\end{whatsnew}
+
+A transition state is a first-order saddle point of the potential-energy surface $E(\ve{x})$: the gradient
+vanishes, and the Hessian has exactly one negative eigenvalue, whose eigenvector is the \emph{transition
+vector}. Following the transition vector downhill on both sides, in mass-weighted coordinates, gives the
+intrinsic reaction coordinate (IRC), which joins the transition state to the two minima it connects.
+
+\section{What \cli{catrina-ts} does}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.3cm}>{\raggedright}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\bfseries task & \bfseries ORCA / Gaussian & \bfseries CATRINA\\\midrule
+transition state from a guess & \code{OptTS} / \code{Opt=(TS,CalcFC)} & \cli{catrina-ts guess.xyz [options]}\\
+from reactant and product & \code{NEB-TS} / \code{Opt=QST2} & \cli{catrina-ts --reactant R.xyz --product P.xyz}\\
+\ldots\ and a guess & \code{Opt=QST3} & \cli{catrina-ts guess.xyz --reactant R.xyz --product P.xyz}\\
+reaction path & \code{IRC} / \code{IRC} & \cli{--irc N} (N steps in each direction)\\
+check of the saddle & \code{Freq} & always done: exactly one imaginary frequency\\
+exact Hessian again & \code{Recalc\_Hess} / \code{RecalcFC=N} & \cli{--recalc-hessian N}\\
+mode to follow & \code{TS\_Mode} / \code{Opt=(TS,ModRedundant)} & \cli{--ts-mode k} (Hessian eigenvector $k$)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Every other option is a \cli{catrina-scf} option: method, Hamiltonian, basis set, functional, charge,
+multiplicity, correlation, QED, solvent, frozen atoms (\cli{--freeze}). The exit code is 0 when the point found
+is a verified transition state (converged, one imaginary frequency) and 2 otherwise, so scripts and campaigns can
+test it.
+
+\subsection*{Where the gradients come from}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{5.4cm}>{\raggedright}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\bfseries level & \bfseries gradient & \bfseries cost of one gradient\\\midrule
+\cli{rhf}, \cli{uhf}, \cli{rks}, \cli{uks} with \cli{--hamiltonian nr} or \cli{sfx2c1e} & analytic (PySCF) & about one SCF\\
+\cli{dhf}, \cli{dks}, \cli{x2c1e}, DKH, ZORA, any \cli{--correlation}, QED potentials, solvent, fields &
+central finite differences of the complete energy & $2n$ energies, $n$ = free Cartesian coordinates\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The exact Hessian that starts P-RFO costs $2n$ gradients (analytic surfaces) or $2n^2$ energies (finite
+differences). For a four-component transition state of a triatomic molecule ($n=9$) that is 162 Dirac--Hartree--Fock
+energies for the Hessian and 18 per step; it fits in a working day for light molecules in double-zeta bases and
+is a cluster job beyond that (Chapter~\ref{ch:anycluster}). A cheap route is to locate the saddle point with the
+scalar X2C Hamiltonian first (analytic gradients) and refine it at the four-component level from there.
+
+\section{Partitioned rational-function optimization (P-RFO)}
+
+In the basis of the Hessian eigenvectors $\ve{v}_i$ (eigenvalues $b_i$, gradient components $F_i=\ve{v}_i\cdot\ve{g}$),
+the step maximizes the energy along the transition vector $k$ and minimizes it along all the others
+\cite{baker1986,banerjee1985}:
+\begin{equation}
+  h_k = -\frac{F_k}{b_k-\lambda_p},\quad \lambda_p=\tfrac12 b_k+\tfrac12\sqrt{b_k^2+4F_k^2};\qquad
+  h_{i\neq k} = -\frac{F_i}{b_i-\lambda_n},\quad
+  \lambda_n = \min\operatorname{eig}\begin{pmatrix}\mathrm{diag}(b_{i\ne k}) & \ve{F}\\ \ve{F}^{\mathsf T} & 0\end{pmatrix}.
+\end{equation}
+$\lambda_p>b_k$ makes the step uphill along $\ve{v}_k$ whatever the sign of $b_k$, and $\lambda_n<b_i$ makes it
+downhill along every other mode. The step is taken in the space without rigid translations and rotations, scaled
+to the trust radius (0.15~bohr at the start, adapted between 0.02 and 0.5~bohr from the ratio of the actual and
+the predicted energy change). The transition vector of a step is the eigenvector with the largest overlap with the
+one of the previous step (mode following), or with the NEB tangent at the first step.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\begin{axis}[view={-35}{32},width=11cm,height=8.4cm,xlabel={$q_1$ (transition vector)},ylabel={$q_2$},
+  zlabel={$E$},colormap/viridis,domain=-1.6:1.6,y domain=-1.6:1.6,samples=34,samples y=34,
+  axis lines=box,ticks=none,z buffer=sort,clip=false]
+  \addplot3[surf,opacity=0.88,faceted color=white!30,line width=0.1pt] {0.9*y^2-0.9*x^2+0.15*x^3};
+  % the P-RFO path: uphill along q1, downhill along q2
+  \addplot3[very thick,rosa,mark=*,mark size=1.6pt,mark options={fill=white}] coordinates
+    {(-1.2,1.1,{0.9*1.1^2-0.9*1.44+0.15*(-1.728)}) (-0.75,0.55,{0.9*0.3025-0.9*0.5625+0.15*(-0.421875)})
+     (-0.35,0.18,{0.9*0.0324-0.9*0.1225+0.15*(-0.042875)}) (-0.08,0.03,{0.9*0.0009-0.9*0.0064+0.15*(-0.000512)})
+     (0,0,0)};
+  \node[circle,fill=white,draw=ink,inner sep=2pt,label={[font=\sffamily\scriptsize,fill=white,inner sep=1pt]above:saddle}]
+    at (axis cs:0,0,0) {};
+  \draw[-{Latex[length=3mm]},marigold,ultra thick] (axis cs:0,0,0.05) -- (axis cs:0.85,0,{-0.9*0.7225+0.15*0.614125+0.05})
+    node[pos=1,right,font=\sffamily\scriptsize,text=marigold!70!black]{down to the product};
+  \draw[-{Latex[length=3mm]},marigold,ultra thick] (axis cs:0,0,0.05) -- (axis cs:-0.85,0,{-0.9*0.7225-0.15*0.614125+0.05})
+    node[pos=1,left,font=\sffamily\scriptsize,text=marigold!70!black]{down to the reactant};
+\end{axis}
+\end{tikzpicture}
+\caption{A first-order saddle point $E=0.9q_2^2-0.9q_1^2+0.15q_1^3$. P-RFO (rose) climbs along $q_1$ and descends
+along $q_2$ at the same time; the IRC (marigold) leaves the saddle along the transition vector, on both sides.}
+\label{fig:saddle3d}
+\end{figure}
+
+\paragraph{Hessian update.} Between exact Hessians the Hessian is updated with Bofill's formula
+\cite{bofill1994}, a mixture of the symmetric rank-one (Murtagh--Sargent) and the Powell (PSB) updates,
+weighted by $\phi = (\ve{r}^{\mathsf T}\Delta\ve{x})^2/(|\ve{r}|^2|\Delta\ve{x}|^2)$ with
+$\ve{r}=\Delta\ve{g}-\mathbf{H}\Delta\ve{x}$:
+\begin{equation}
+\mathbf H \leftarrow \mathbf H + \phi\,\frac{\ve r\ve r^{\mathsf T}}{\ve r^{\mathsf T}\Delta\ve x}
+ + (1-\phi)\left[\frac{\ve r\Delta\ve x^{\mathsf T}+\Delta\ve x\ve r^{\mathsf T}}{\Delta\ve x^{\mathsf T}\Delta\ve x}
+ - \frac{(\ve r^{\mathsf T}\Delta\ve x)\,\Delta\ve x\Delta\ve x^{\mathsf T}}{(\Delta\ve x^{\mathsf T}\Delta\ve x)^2}\right].
+\end{equation}
+Unlike BFGS it keeps the negative curvature along the transition vector. The unit test
+\cli{test\_bofill\_keeps\_negative\_curvature} recovers a Hessian with one negative eigenvalue from twenty random
+steps.
+
+\paragraph{Convergence.} Gaussian's four criteria, on the internal (rigid-motion-free) components:
+\begin{center}\small
+\begin{tabular}{@{}lr@{}}\toprule
+max force & $4.5\times10^{-4}$ $E_\mathrm h$/bohr\\ rms force & $3.0\times10^{-4}$ $E_\mathrm h$/bohr\\
+max step & $1.8\times10^{-3}$ bohr\\ rms step & $1.2\times10^{-3}$ bohr\\\bottomrule\end{tabular}
+\end{center}
+
+\section{Nudged elastic band with climbing image (NEB-CI)}
+Between a reactant and a product (same atom order; the product is first rotated onto the reactant by the Kabsch
+algorithm \cite{kabsch1976}) a band of images $\ve x_1\ldots\ve x_N$ is relaxed under the force \cite{henkelman2000a,henkelman2000b}
+\begin{equation}
+\ve F_i = -\nabla E(\ve x_i) + (\nabla E(\ve x_i)\cdot\hat{\ve\tau}_i)\hat{\ve\tau}_i
+          + k\left(|\ve x_{i+1}-\ve x_i|-|\ve x_i-\ve x_{i-1}|\right)\hat{\ve\tau}_i ,
+\end{equation}
+the true force perpendicular to the band plus a spring force along it. The tangent $\hat{\ve\tau}_i$ is the
+improved tangent of Henkelman and J\'onsson (towards the higher neighbour, energy-weighted at extrema). After 15
+iterations the highest image climbs: its force is $-\nabla E + 2(\nabla E\cdot\hat{\ve\tau})\hat{\ve\tau}$, uphill
+along the band, downhill across it, without springs. The band moves with the FIRE algorithm \cite{bitzek2006}.
+The band only has to bring the climbing image into the quadratic region of the saddle: P-RFO starts from it, with
+the band tangent as the first transition vector, and converges it to the criteria above.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.86\linewidth]{figures/ts_mueller_brown.pdf}
+\caption{The Müller--Brown surface \cite{muller1979}, computed by \cli{catrina.ts} itself
+(\cli{tools/make\_reaction\_figures.py}): a 12-image NEB-CI band from the minimum A to the minimum C (its
+climbing image, ringed, lands on the first saddle point), P-RFO from a poor guess (white squares: 8 steps to the
+saddle at $(-0.8220,\,0.6243)$), and the two IRC branches from the saddle to the minima A and B.}
+\label{fig:mueller}
+\end{figure}
+
+\section{The intrinsic reaction coordinate}
+In mass-weighted Cartesian coordinates $\ve q=\mathbf M^{1/2}\ve x$ the IRC is the steepest-descent path
+$\dd\ve q/\dd s = -\ve g_q/|\ve g_q|$ \cite{fukui1981}. CATRINA starts it at $\pm s_0$ along the imaginary normal
+mode and integrates it with second-order Runge--Kutta steps of fixed arc length (0.1~amu$^{1/2}$\,bohr), each
+direction until the energy rises again or the mass-weighted gradient falls below $3\times10^{-4}$. The points are
+written as a trajectory (\cli{<name>\_irc.xyz}, both branches joined through the saddle point) that any viewer
+plays, and as the energy profile \cli{<name>\_profile.png}.
+
+\section{Example: HCN $\rightleftharpoons$ HNC}
+\begin{example}[the transition state of an isomerization, from a guess]
+\begin{terminal}
+catrina-ts hcn_ts_guess.xyz --method rhf --basis sto-3g --irc 25
+\end{terminal}
+The guess has the hydrogen bridging C and N. The exact Hessian at the guess has one negative eigenvalue; P-RFO
+converges in a few steps; the saddle point has one imaginary frequency, 1248.8\,i~cm$^{-1}$, at
+$E=-91.5648510$~$E_\mathrm h$. The IRC goes down to HCN (H--C 1.07~\AA) on one side and HNC (H--N 1.01~\AA) on
+the other (Figure~\ref{fig:hcnirc}). The whole run takes about one minute.
+\end{example}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.9cm},width=7.4cm,height=5.6cm,catrina,
+  xlabel={$s$ (amu$^{1/2}$ bohr)}]
+\nextgroupplot[ylabel={$E-E_\mathrm{min}$ (kcal/mol)},title={\sffamily\small energy along the IRC}]
+  \addplot[very thick,papel3!80!black] table[x=s,y=E_kcal] {data/ts_hcn_irc.dat};
+  \node[circle,fill=rosa,inner sep=2pt,pin={[font=\sffamily\scriptsize]80:transition state}] at (axis cs:0,{60.0}) {};
+\nextgroupplot[ylabel={distance (\AA)},title={\sffamily\small the hydrogen changes partner},legend pos=north east,
+  legend style={font=\sffamily\scriptsize,draw=none,fill=white,fill opacity=0.85}]
+  \addplot[very thick,marigold] table[x=s,y=rHC] {data/ts_hcn_irc.dat}; \addlegendentry{H--C}
+  \addplot[very thick,rosa] table[x=s,y=rHN] {data/ts_hcn_irc.dat}; \addlegendentry{H--N}
+\end{groupplot}
+\end{tikzpicture}
+\caption{The IRC of HCN $\rightleftharpoons$ HNC (RHF/STO-3G), from the recorded example \cli{ts-hcn}. Negative
+$s$ towards HNC, positive towards HCN; 25 steps per side.}\label{fig:hcnirc}
+\end{figure}
+
+\begin{example}[QST2 with scalar relativity: only reactant and product]
+\begin{terminal}
+catrina-ts --reactant hcn.xyz --product hnc.xyz --method rhf --hamiltonian sfx2c1e \
+           --basis sto-3g --images 6
+\end{terminal}
+The six-image band climbs to a barrier of about 69~kcal/mol; P-RFO from the climbing image finds the same saddle
+point (1247.7\,i~cm$^{-1}$ with X2C). The band is written as \cli{hcn\_neb.xyz}.
+\end{example}
+
+\begin{example}[four-component and correlated transition states (commands)]
+\begin{terminal}[terminal]
+# Dirac-Coulomb Hartree-Fock (finite differences of the 4c energy)
+catrina-ts guess.xyz --method dhf --basis dyall-v2z --irc 15
+# QST2 at the CCSD(T) level on an X2C reference, with the oxygen frozen
+catrina-ts --reactant R.xyz --product P.xyz --method rhf --hamiltonian sfx2c1e \
+           --correlation ccsd(t) --basis cc-pvdz-dk --freeze 1
+# refine an X2C saddle at the 4c level, recomputing the exact Hessian every 5 steps
+catrina-ts x2c_ts.xyz --method dks --xc pbe0 --basis dyall-v2z --recalc-hessian 5
+\end{terminal}
+\end{example}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily\raggedright}p{4.4cm}X@{}}\toprule
+\normalfont\bfseries file & \bfseries content\\\midrule
+<name>\_ts.xyz & the transition state\\
+<name>\_ts\_mode.xyz & 20 frames of the imaginary mode (any viewer animates it)\\
+<name>\_irc.xyz & the IRC, backward branch, saddle, forward branch\\
+<name>\_neb.xyz & the relaxed band (with \cli{--reactant}/\cli{--product})\\
+<name>\_ts.json & energy, frequencies, number of imaginary ones, history of every step, NEB and IRC\\
+<name>\_profile.png & energy along the IRC and of the band\\
+<name>\_ts.log & everything printed\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{gwarn}{When the search goes wrong}
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{Zero or two imaginary frequencies at the end} (exit code 2): the guess was in the wrong region.
+Give a reactant and a product (NEB first), or choose another mode with \cli{--ts-mode 1}.
+\item \textbf{The steps keep shrinking}: the Hessian update has drifted; use \cli{--recalc-hessian 5}.
+\item \textbf{The SCF fails at a stretched geometry}: start from the X2C saddle point, or use a level shift via
+the \cli{catrina-scf} options.
+\end{itemize}
+\end{gwarn}
+
+\paragraph{What has been tested.} The algorithms are checked on the Müller--Brown surface (P-RFO, NEB-CI with
+IRC to both minima) and on HCN/HNC (RHF and X2C, analytic gradients) by the unit tests
+\cli{tests/unit/test\_ts.py}. The finite-difference route uses the same \cli{FullSurface} as the geometry
+optimizations and frequencies of every level, tested there; four-component transition states of real reactions
+have not yet been run.
+
+% =========================================================================================================
+\chapter{Global optimization: genetic algorithms and docking}\label{ch:ga}
+
+\section{The cluster genetic algorithm (\cli{catrina-ga})}
+Which arrangement of $N$ atoms has the lowest energy? The number of local minima grows exponentially with $N$
+(more than $10^{5}$ for a 13-atom Lennard-Jones cluster), so CATRINA searches the landscape of
+\emph{relaxed} structures with the genetic algorithm of Deaven and Ho \cite{deaven1995}, in the form used for
+metal and bimetallic clusters \cite{johnston2003}.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize,
+  stage/.style={circle,draw=#1,fill=#1!10,line width=1.2pt,minimum size=2.3cm,align=center,blur shadow},
+  flow/.style={-{Latex[length=3mm]},line width=1.6pt,draw=#1!80!black}]
+  \def\R{4.0}
+  \node[stage=papel4] (P) at (90:\R) {population\\of relaxed\\clusters};
+  \node[stage=papel1] (S) at (18:\R) {roulette\\selection\\\scriptsize tanh fitness};
+  \node[stage=marigold] (C) at (-54:\R) {cut and\\splice};
+  \node[stage=papel2] (M) at (-126:\R) {mutation\\\scriptsize rattle, twist,\\\scriptsize move, exchange};
+  \node[stage=papel3] (L) at (162:\R) {local\\relaxation\\\scriptsize L-BFGS};
+  \draw[flow=papel4] (P) to[bend left=22] (S);
+  \draw[flow=papel1] (S) to[bend left=22] (C);
+  \draw[flow=marigold] (C) to[bend left=22] (M);
+  \draw[flow=papel2] (M) to[bend left=22] (L);
+  \draw[flow=papel3] (L) to[bend left=22] node[midway,left=3pt,align=right,text=ink]{unique and better\\than the worst?} (P);
+  % the crossover in the middle: two parents cut by a plane
+  \begin{scope}[shift={(0,0.1)},scale=0.62]
+    \pgfmathsetseed{7}
+    \foreach \i in {1,...,11}{\pgfmathsetmacro{\a}{rand*1.2}\pgfmathsetmacro{\b}{rand*1.2}
+      \shade[ball color=papel1!70] (-1.7+\a,\b) circle (0.17);
+      \shade[ball color=papel3!70] (1.7+\b,\a) circle (0.17);}
+    \draw[dashed,ink,thick] (-3.1,0.05) -- (-0.3,0.05) (0.3,0.05) -- (3.1,0.05);
+    \node[font=\sffamily\scriptsize,text=ink] at (0,-1.75) {upper half of one + lower half of the other};
+  \end{scope}
+\end{tikzpicture}
+\caption{One generation of the cluster genetic algorithm. Every child is relaxed before it can enter the
+population (a Lamarckian GA: the search runs on the landscape of local minima).}
+\label{fig:gacycle}
+\end{figure}
+
+\begin{description}[leftmargin=0.6cm,style=nextline,font=\sffamily\bfseries\color{ink}]
+\item[Cut and splice] both parents are rotated at random about their centres and cut by the plane $z=0$ at a
+random height; the upper $k$ atoms of one are joined to the lower atoms of the other, taken by element so that
+the composition of a bimetallic cluster is kept. Atoms that come closer than 0.6 of the nearest-neighbour
+distance are pushed apart before the relaxation.
+\item[Mutations] (probability 0.1 per child) \emph{rattle} (every atom displaced by up to $0.4\,r_0$),
+\emph{twist} (the upper half rotated about $z$), \emph{move} (one atom put on the surface), \emph{exchange} (two
+atoms of different elements swapped).
+\item[Selection] roulette over $f_i = \tfrac12[1-\tanh(2\rho_i-1)]$ with
+$\rho_i=(E_i-E_\mathrm{min})/(E_\mathrm{max}-E_\mathrm{min})$.
+\item[Uniqueness] a child is a duplicate when its energy and its sorted list of interatomic distances agree with
+a member of the population; duplicates are thrown away, so the population keeps its diversity.
+\item[Stop] after \cli{--generations} or when the best energy has not changed for \cli{--stall} generations.
+\end{description}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\begin{axis}[catrina,width=8.4cm,height=6cm,xlabel={generation},ylabel={$E$ ($\varepsilon$)},
+  legend style={font=\sffamily\scriptsize,draw=none,fill=white,fill opacity=0.85,at={(0.97,0.55)},anchor=east},
+  ymin=-45,ymax=-38]
+  \addplot[very thick,rosa] table[x=gen,y=best] {data/ga_lj13_history.dat}; \addlegendentry{best}
+  \addplot[thick,papel3!80!black] table[x=gen,y=worst] {data/ga_lj13_history.dat}; \addlegendentry{worst of 20}
+  \draw[dashed,ink!60] (axis cs:0,-44.326801) -- (axis cs:40,-44.326801) node[pos=0.7,above,font=\sffamily\scriptsize]{$-44.326801$ (CCD)};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=2.1]
+  \input{data/ga_lj13_tikz.tex}
+  \node[font=\sffamily\scriptsize,text=ink] at (0,-1.35) {the global minimum: an icosahedron};
+\end{tikzpicture}
+\caption{The 13-atom Lennard-Jones cluster: \cli{catrina-ga LJ13 --seed 1} reaches the icosahedral global
+minimum of the Cambridge Cluster Database \cite{wales1997}, $-44.326801\,\varepsilon$, within 333 local relaxations (about 1.5 s).
+Right: the structure found, drawn by TikZ from its coordinates (balls shaded and bonds faded with depth).}
+\label{fig:lj13}
+\end{figure}
+
+\subsection*{Energies}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}lX@{}}\toprule
+\normalfont\bfseries --potential & \bfseries energy\\\midrule
+lj & Lennard-Jones, reduced units ($\varepsilon=\sigma=1$) for \cli{LJ$N$}; for real elements, minima at the sums of
+the covalent radii (the prescreen landscape)\\
+morse & Morse, $\rho$ = \cli{--rho} (6 by default), reduced units\\
+qm & any \cli{catrina-scf} level given after \cli{--}: analytic gradients for scalar SCF, finite differences
+otherwise; \cli{--prescreen K} runs the GA on the model and relaxes the $K$ best distinct minima at the quantum
+level\\\bottomrule
+\end{tabularx}
+\end{center}
+The model energies reproduce the Cambridge Cluster Database: LJ13 $-44.326801$, LJ19 $-72.659782$ and the Morse
+($\rho=6$) M13 $-42.439863$ are reached in about two seconds each (unit tests).
+
+\begin{example}[a relativistic cluster search]
+\begin{terminal}
+catrina-ga LJ13 --seed 1                                   # the classic test
+catrina-ga Li4 --potential qm --prescreen 3 --seed 1 -- --method rhf --basis sto-3g
+catrina-ga Au8 --potential qm --prescreen 6 -- --method rks --xc pbe0 \
+           --hamiltonian sfx2c1e --basis x2c-svpall           # gold: scalar relativity
+catrina-ga Au4Ag4 --potential qm --prescreen 8 -- --method gks --xc pbe0 \
+           --hamiltonian x2c1e --basis x2c-svpall             # spin-orbit, two-component
+\end{terminal}
+The second command relaxes the three best model minima of Li$_4$ at the RHF level and keeps the lowest (the
+rhombus). The last two are the intended use: the model landscape proposes, relativistic quantum chemistry decides.
+\end{example}
+
+\section{Docking (\cli{catrina-dock})}
+Docking finds where and how a ligand binds to a host or a receptor. CATRINA uses a Lamarckian genetic algorithm in
+the spirit of AutoDock \cite{morris1998} over the pose of the ligand, a force-field score to search, and quantum
+chemistry to judge the best poses.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  \draw[ink!40,dashed,fill=papel3!4] (-3.3,-2.3) rectangle (3.3,2.3);
+  \node[anchor=north west,text=ink!70] at (-3.3,2.3) {search box (centre, half-size \cli{--box})};
+  % host: a ring
+  \foreach \a in {0,60,...,300}{\shade[ball color=ink!45] (\a:1.25) circle (0.24); \draw[ink!50,line width=2pt] (\a:1.25) -- (\a+60:1.25);}
+  \foreach \a in {0,60,...,300}{\shade[ball color=white] (\a:1.9) circle (0.13); \draw[ink!30] (\a:1.48) -- (\a:1.78);}
+  % ligand above, with a torsion
+  \begin{scope}[shift={(1.2,1.15)},rotate=20]
+    \shade[ball color=rosa] (0,0) circle (0.2); \shade[ball color=rosa!70] (0.75,0.15) circle (0.18);
+    \shade[ball color=marigold] (1.35,-0.35) circle (0.16); \draw[ink,line width=1.5pt] (0.2,0.05)--(0.57,0.12) (0.9,0.05)--(1.2,-0.25);
+    \draw[-{Latex},papel4,thick] (1.25,0.25) arc[start angle=60,end angle=330,radius=0.32];
+    \node[papel4,right] at (1.6,0.1) {torsions $\theta_j$};
+  \end{scope}
+  \draw[-{Latex[length=3mm]},thick,marigold] (0,0) -- (1.15,1.1) node[midway,left]{$\ve t$};
+  \draw[-{Latex},thick,papel3] (2.7,1.6) arc[start angle=0,end angle=250,radius=0.35] node[pos=0,right]{rotation $\ve\omega$};
+  \node[align=left,anchor=west,text width=6.2cm] at (3.8,0) {%
+    \textbf{pose} $=(\ve t,\ve\omega,\theta_1\ldots\theta_m)$\\[3pt]
+    $S=\sum_{ij}D_{ij}\!\left[\left(\tfrac{x_{ij}}{r_{ij}}\right)^{12}-2\left(\tfrac{x_{ij}}{r_{ij}}\right)^{6}\right]
+    +\sum_{ij}\dfrac{332.06\,q_iq_j}{4r_{ij}\,r_{ij}} + S_\mathrm{intra}$\\[3pt]
+    UFF $x_{ij}=\sqrt{x_ix_j}$, $D_{ij}=\sqrt{D_iD_j}$; Gasteiger charges; dielectric $4r$; bare ions sized
+    $x=1.6\,r_\mathrm{ion}$ (Shannon)};
+\end{tikzpicture}
+\caption{The variables of a pose and the score (kcal/mol) that the search minimizes.}\label{fig:dock}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Torsions.} The rotatable bonds are RDKit's (single, acyclic, between non-terminal heavy atoms);
+methyl rotors are left out because they only spin hydrogens. A torsion rotates the smaller side of its bond.
+\item \textbf{Score.} UFF Lennard-Jones \cite{rappe1992} between host and ligand atoms, capped below 0.6 of the
+LJ minimum so that the first generations have no infinities; Coulomb between Gasteiger charges \cite{gasteiger1980} with the
+distance-dependent dielectric $4r$; a repulsion between ligand atoms more than three bonds apart (below 2.0~\AA\
+with a hydrogen, 2.8~\AA\ between heavy atoms, never above 95\% of the input conformer), and a wall at the box.
+Bare ions are given $x=1.6\,r_\mathrm{ion}$ (Shannon radii \cite{shannon1976}) instead of the UFF size of the neutral atom, which reproduces M--O
+contact distances of Li$^+$, Na$^+$, K$^+$, Mg$^{2+}$ and Ca$^{2+}$ within 0.1~\AA.
+\item \textbf{Search.} Tournament selection, blend crossover (BLX-0.5), Gaussian mutation and an L-BFGS-B local
+optimization of every child on the pose variables, whose result replaces it; elitism; \cli{--runs} independent
+runs. The poses are clustered by heavy-atom RMSD (\cli{--cluster-rmsd}, 2~\AA).
+\item \textbf{Quantum rescoring.} \cli{--rescore K} computes $\Delta E = E(\text{complex})-E(\text{host})-E(\text{ligand})$
+of the $K$ best poses at the level given after \cli{--} and ranks them by it. There is no counterpoise
+correction: compare poses with one another, or use basis sets with diffuse functions for binding energies.
+\end{itemize}
+
+\begin{example}[cation--$\pi$: Na$^+$ on benzene, rescored with RHF]
+\begin{terminal}
+catrina-dock smiles:c1ccccc1 na_ion.xyz --seed 1 --runs 2 --generations 15 \
+             --population 16 --box 4 --rescore 1 -- --method rhf --basis sto-3g
+\end{terminal}
+The comment line of \cli{na\_ion.xyz} is \cli{charge=1}. Na$^+$ ends on the six-fold axis of benzene (score
+$-2.90$~kcal/mol); the RHF/STO-3G interaction energy of that pose is $-9.5$~kcal/mol. The force field puts the ion
+1.7~\AA\ above the ring, closer than the 2.4~\AA\ of accurate calculations: it finds the site, quantum chemistry
+gives the energy. \cli{smiles\_na\_ion\_dock\_poses.xyz} holds host and ligand, one frame per pose.
+\end{example}
+
+\paragraph{What has been tested.} The cation--$\pi$ site and the torsion kinematics (bond lengths kept to
+$10^{-10}$~\AA) by \cli{tests/unit/test\_ga\_dock.py}; a flexible ligand (butanol on benzene, 3 torsions) runs in
+about 30~s. Protein receptors (PDB files) are read, but large receptors have not been timed: the score is a
+dense host$\times$ligand matrix.

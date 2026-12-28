@@ -1,0 +1,155 @@
+% =========================================================================================================
+% Any batch system: catrina.schedulers
+% =========================================================================================================
+\chapter{CATRINA on any cluster: one job, every batch system}\label{ch:anycluster}
+
+\begin{whatsnew}
+The job of a calculation is now described once and written in the dialect of the cluster's scheduler: Slurm, IBM
+Spectrum LSF, PBS Professional/OpenPBS, Torque, Grid Engine (SGE, UGE, Altair, OGS), OAR, HTCondor and Flux, or
+any other system described in a small JSON file. \cli{catrina-submit} and \cli{catrina-campaign} find the scheduler
+of the machine by themselves.
+\end{whatsnew}
+
+Chapter~\ref{ch:cluster} explains how CATRINA runs on Miztli (LSF) and Nibi (Slurm). Nothing in it is specific to
+those machines any more: the profiles \cli{miztli} and \cli{nibi} are two \emph{site profiles} on top of the
+backends of this chapter.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize,node distance=6mm and 9mm,
+  box/.style={draw=#1,fill=#1!8,rounded corners=3pt,align=center,minimum height=1.05cm,line width=0.9pt,blur shadow},
+  arr/.style={-{Latex[length=2.6mm]},thick,ink!70}]
+  \node[box=marigold,text width=3.0cm] (card) {job card \cli{.cjob}\\or a command after \cli{--}};
+  \node[box=ink,right=of card,text width=2.6cm] (sub) {\cli{catrina-submit}\\checks every option\\and input file};
+  \node[box=papel3,right=of sub,text width=3.1cm] (prof) {site profile or\\\cli{--cluster auto}\\(\cli{schedulers.detect})};
+  \node[box=papel4,below=1.5cm of sub,text width=11.2cm] (be) {%
+    \tikz\node[chip=papel6]{slurm};\ \tikz\node[chip=papel1]{lsf};\ \tikz\node[chip=papel5]{pbspro};\
+    \tikz\node[chip=papel2]{torque};\ \tikz\node[chip=papel3]{sge};\ \tikz\node[chip=papel4]{oar};\
+    \tikz\node[chip=marigold]{htcondor};\ \tikz\node[chip=ink]{flux};\ \tikz\node[chip=black!50]{local};\
+    \tikz\node[chip=rosa!60!black]{generic};\\[3pt]
+    directives \textbullet\ submission command \textbullet\ job id \textbullet\ dependencies \textbullet\ status \textbullet\ cancel};
+  \node[box=okgreen,below=1.3cm of be,text width=3.4cm] (job) {\cli{<name>.job.sh}\\(+ \cli{.sub} for HTCondor)};
+  \node[box=okgreen,right=of job,text width=3.4cm] (run) {inside the job:\\\cli{catrina-run} reads the cores\\and memory granted};
+  \node[box=okgreen,left=of job,text width=3.0cm] (q) {the scheduler's queue};
+  \draw[arr] (card) -- (sub); \draw[arr] (prof) -- (sub);
+  \draw[arr] (sub) -- (be); \draw[arr] (be) -- (job); \draw[arr] (job) -- (q); \draw[arr] (q.south) to[bend right=25] (run.south);
+\end{tikzpicture}
+\caption{One job description, ten dialects. The backends live in \cli{catrina/schedulers.py}.}\label{fig:schedflow}
+\end{figure}
+
+\section{The backends}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l>{\raggedright}p{3.4cm}>{\raggedright}p{4.3cm}>{\raggedright\arraybackslash}X@{}}\toprule
+\normalfont\bfseries name & \bfseries scheduler & \bfseries resources & \bfseries submission, dependency\\\midrule
+slurm & Slurm & \code{--cpus-per-task}, \code{--mem}, \code{--time} & \code{sbatch --dependency=afterany:ID}\\
+lsf & IBM Spectrum LSF, OpenLava & \code{-n}, \code{rusage[mem]} per core (or \code{ptile} and \code{-M} in the
+unit of \code{lsf.conf}) & \code{bsub < script}, \code{-w "ended(ID)"}\\
+pbspro & PBS Professional, OpenPBS & \code{select=1:ncpus=N:mem=Mmb} & \code{qsub -W depend=afterany:ID}\\
+torque & Torque/PBS, Moab & \code{nodes=1:ppn=N}, \code{mem} & \code{qsub -W depend=afterany:ID}\\
+sge & Grid Engine (SGE, UGE, Altair, OGS) & \code{-pe smp N}, \code{h\_vmem} per slot, \code{h\_rt} & \code{qsub -hold\_jid ID}\\
+oar & OAR & \code{/nodes=1/core=N,walltime} & \code{oarsub -S}, \code{-a ID}\\
+htcondor & HTCondor & \code{request\_cpus}, \code{request\_memory} in a \code{.sub} file & \code{condor\_submit} (no dependencies)\\
+flux & Flux & \code{-c N}, \code{-t minutes} & \code{flux batch --dependency=afterany:ID}\\
+local & none & runs here & \code{bash script}\\
+generic & any & templates of a JSON profile & the profile's commands\\\bottomrule
+\end{tabularx}
+\end{center}
+Aliases are accepted: \cli{pbs} (= torque), \cli{openpbs}, \cli{uge}, \cli{oge}, \cli{ogs}, \cli{gridengine},
+\cli{condor}, \cli{openlava}, \cli{moab}, \cli{none}. Every script asks the scheduler for a warning signal five
+minutes before the time limit (Slurm \code{--signal=B:USR1@300}, LSF \code{-wa USR1 -wt 5}, Grid Engine
+\code{-notify}, OAR \code{--checkpoint 300 --signal 10}); \cli{catrina-run} receives it, saves and copies the
+results back. Inside the job, CATRINA reads the cores and memory it was given from the scheduler's variables
+(\code{SLURM\_CPUS\_PER\_TASK}, \code{LSB\_DJOB\_NUMPROC}, \code{PBS\_NP}/\code{NCPUS}, \code{NSLOTS}, the
+\code{OAR\_NODEFILE}, the HTCondor job ad) and sizes every step to them.
+
+\section{Finding the scheduler of a machine}
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\scriptsize,grow=right,level distance=3.0cm,
+  level 1/.style={sibling distance=1.05cm},level 2/.style={sibling distance=0.9cm},
+  q/.style={draw=ink,fill=hueso,rounded corners=2pt,align=center},
+  a/.style={chip=#1,font=\sffamily\bfseries\scriptsize},
+  edge from parent/.style={draw,ink!60,thick,-{Latex[length=2mm]}}]
+  \node[q] {PATH has \ldots}
+    child {node[a=papel6] {slurm} edge from parent node[above,sloped]{sbatch}}
+    child {node[a=papel1] {lsf} edge from parent node[above,sloped]{bsub}}
+    child {node[q] {which qsub?}
+      child {node[a=papel3] {sge} edge from parent node[above,sloped]{qconf, SGE\_ROOT}}
+      child {node[a=papel5] {pbspro} edge from parent node[above,sloped]{pbs\_version}}
+      child {node[a=papel2] {torque} edge from parent node[above,sloped]{Version: \ldots}}
+      edge from parent node[above,sloped]{qsub}}
+    child {node[a=papel4] {oar} edge from parent node[above,sloped]{oarsub}}
+    child {node[a=marigold] {htcondor} edge from parent node[above,sloped]{condor\_submit}}
+    child {node[a=ink] {flux} edge from parent node[above,sloped]{flux + FLUX\_URI}}
+    child {node[a=black!50] {local} edge from parent node[above,sloped]{nothing}};
+\end{tikzpicture}
+\end{center}
+
+\begin{example}[the same calculation on four clusters]
+\begin{terminal}
+catrina-submit --detect                       # what this machine has
+catrina-submit --clusters                     # backends, site profiles, profile folders
+catrina-submit --cluster auto --cores 16 --memory 64GB --time 24:00:00 -- catrina h2o.cin
+catrina-submit --cluster sge  --cores 8 --memory 32GB --queue all.q -- catrina-scf h2o.xyz --method dhf
+catrina-submit --cluster oar  --cores 32 --time 12:00:00 -- catrina-ts guess.xyz --method dks
+catrina-submit --cluster pbspro --account proj42 --cores 24 --memory 96GB -- catrina-engine h2o.gbw
+\end{terminal}
+\cli{--dry-run} writes the script without submitting it. With \cli{--cluster sge} and 8 cores, 32~GB and two hours
+the head of the script is
+\begin{lstlisting}
+#$ -N h2o_scf
+#$ -S /bin/bash
+#$ -cwd
+#$ -pe smp 8
+#$ -l h_vmem=4096M
+#$ -l h_rt=2:00:00
+#$ -o h2o_scf.$JOB_ID.out
+#$ -e h2o_scf.$JOB_ID.err
+#$ -notify
+#$ -q all.q
+\end{lstlisting}
+\end{example}
+
+\section{Site profiles}
+A site profile gives a backend the habits of one cluster. It is a JSON file in \cli{\$CATRINA\_CLUSTERS} (folders
+separated by \cli{:}) or \cli{\textasciitilde/.config/catrina/clusters}; \cli{catrina-submit --new-cluster mysite
+--scheduler slurm} writes one to fill in.
+\begin{lstlisting}
+{"name": "mysite", "scheduler": "slurm", "need_account": true, "scratch": "$SCRATCH",
+ "default_queue": "compute", "modules": "gcc/12 openblas", "setup": ["ulimit -s unlimited"],
+ "extra": ["#SBATCH --constraint=cascadelake"], "notes": "my university"}
+\end{lstlisting}
+\cli{need\_account} makes cards without \cli{account} fail before anything is queued (as on Nibi); \cli{scratch} is
+where \cli{catrina-run} works (\cli{auto} in a card); \cli{modules} and \cli{setup} go into every script; \cli{extra}
+lines go after the directives; \cli{lsf\_style: "ptile"} gives the Miztli form of LSF (all cores on one host,
+\cli{-M} for the whole job); \cli{sge\_pe} and \cli{sge\_memory} name the parallel environment and the memory
+resource of a Grid Engine site.
+
+\paragraph{A scheduler CATRINA does not know.} The \cli{generic} backend takes everything from the profile:
+\begin{lstlisting}
+{"name": "oddq", "scheduler": "generic",
+ "directives": ["#ODD name={name}", "#ODD cpus={cores} mem={memory_mb}M time={walltime}",
+                "#ODD queue={queue}", "#ODD mail={email}"],
+ "submit": "oddsub {script}", "job_id": "job (\\d+) queued", "after": "--after {ids}",
+ "status": "oddstat {id}", "cancel": "oddkill {id}", "workdir_var": "ODD_SUBMIT_DIR"}
+\end{lstlisting}
+The fields of a template are \cli{\{name\}}, \cli{\{cores\}}, \cli{\{memory\_mb\}}, \cli{\{memory\_gb\}},
+\cli{\{memory\_per\_core\_mb\}}, \cli{\{minutes\}}, \cli{\{walltime\}}, \cli{\{queue\}}, \cli{\{account\}},
+\cli{\{email\}}, \cli{\{gpus\}}, \cli{\{out\}}, \cli{\{err\}}; a directive whose optional field (queue, account,
+e-mail, GPUs) is empty is left out.
+
+\section{Campaigns on any scheduler}
+\cli{catrina-campaign campaign.json --scheduler NAME} writes one script per job and a \cli{submit.sh} that submits
+them in order with their dependencies, for every backend that has dependencies:
+\begin{terminal}
+catrina-campaign ladder.json --scheduler sge     # J_b=$(qsub -hold_jid ${J_a} b/job.sh | ...)
+catrina-campaign ladder.json --scheduler oar     # J_b=$(oarsub -a ${J_a} -S b/job.sh | ...)
+catrina-campaign ladder.json --scheduler auto
+\end{terminal}
+HTCondor has no dependencies in \cli{condor\_submit}: a campaign with dependencies is refused with that reason
+(DAGMan would be the HTCondor way). The two bond-breaking campaign controllers
+(\cli{tools/dimers}, \cli{tools/dft\_dimers}) are still written for LSF and Slurm.
+
+\paragraph{What has been tested.} Every backend writes its scripts and parses its job ids, dependencies and
+status commands in \cli{tests/unit/test\_schedulers.py}, and the detection with fake commands on the
+\cli{PATH}; the whole route (submission, job, \cli{catrina-run}, results) runs with a fake Slurm in
+\cli{tests/test\_cluster.py}. On real machines only Miztli (LSF) and Nibi (Slurm) have run CATRINA; the other
+backends follow the documentation of their schedulers and have not met a real queue yet.

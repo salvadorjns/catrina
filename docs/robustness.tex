@@ -1,0 +1,117 @@
+% =========================================================================================================
+% Convergence safeguards: what CATRINA does when a solver struggles
+% =========================================================================================================
+\chapter{Convergence safeguards}\label{ch:safeguards}
+
+\begin{whatsnew}
+The 381 failed steps of the Miztli bond-breaking campaign (December 2026) were classified one by one; each class has
+now a safeguard. They come into play only when the ordinary algorithm fails, they say so in the output, and a
+result obtained with a relaxed tolerance is marked as such, never passed off as a normal one
+(Chapter~\ref{ch:reliability}).
+\end{whatsnew}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.4cm}>{\raggedright}p{4.6cm}>{\raggedright\arraybackslash}X@{}}\toprule
+\bfseries when & \bfseries CATRINA does & \bfseries the output says\\\midrule
+4c SCF oscillates (stretched bonds) & level shift and damping, then DIIS with the shift (\S\ref{sec:scfrescue}) &
+\code{scf_rescue} in the JSON, the switch in the log\\
+4c SCF stalls just above the threshold & accepts $|\Delta E|<\max(\text{conv},10^{-8})$ with a small gradient & a
+note in \code{convergence}\\
+CPHF Hessian indefinite (unstable UHF, stretched RHF) & conjugate gradients give way to MINRES (\S\ref{sec:minres}) &
+\code{coupled (MINRES after CG: ...)}, WARNING\\
+PySCF's Krylov solver gets zero right-hand sides & each vector solved separately & nothing (exact)\\
+4c CASSCF electron--positron rotations grow & those rotations frozen, steps capped (\S\ref{sec:casguard}) &
+\code{electron_positron_frozen_at}\\
+GAS-CI root residual $<10^{-6}$ but above the target & the vector is kept & \code{relaxed}\\
+CCSD $\Lambda$ residual $<10^{-4}$ & kept, densities marked approximate & \code{lambda_converged: approximate}\\
+CCSD residual $<10^{-5}$ with the energy fixed to $10^{-8}$ & kept & \code{ccsd_convergence: relaxed}\\
+one correlated method fails & the others still run & \code{failed} in the summary\\
+MP2 density with negative values & energy kept, QTAIM of that density skipped & \code{density_analysis}\\
+dense 4c CCSD(T) does not fit in memory & frozen natural orbitals $10^{-4}$, then $10^{-3}$ (\S\ref{sec:fno}) &
+the FNO threshold in the key of the energy\\
+QTAIM checkpoint without topology & topology and later stages made again & the log\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{The four-component SCF rescue}\label{sec:scfrescue}
+Near dissociation the occupied and virtual positive-energy spinors come close in energy and DIIS can cycle for
+ever. The Dirac SCF of CATRINA (\cli{scf\_dirac}) watches the energy: when it has stopped decreasing and goes up and
+down, the rescue starts.
+\begin{enumerate}
+\item \textbf{Shift and damp.} A level shift of 0.5--1.0~$E_\mathrm h$ on the virtual positive-energy spinors
+\cite{saunders1973} and a damping of 0.4 of the density, while the orbital gradient is above $5\times10^{-2}$.
+\item \textbf{DIIS with the shift} until the gradient is below $10^{-3}$; the DIIS history is cleared whenever the
+shift changes, so that extrapolation never mixes two different Fock operators.
+\item \textbf{Plain DIIS} to the final threshold.
+\end{enumerate}
+The energy then falls monotonically. A CO molecule stretched by 1.2~\AA\ (DKS, double zeta), which cycled without
+end before, converges in 116 iterations.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}
+\begin{axis}[catrina,width=12cm,height=5.6cm,ymode=log,xlabel={iteration},ylabel={$|\ve g|$ (orbital gradient)},
+  xmin=0,xmax=120,ymin=1e-9,ymax=1,
+  every axis plot/.append style={line width=1.4pt}]
+  \fill[rosa!8] (axis cs:22,1e-9) rectangle (axis cs:58,1);
+  \fill[marigold!10] (axis cs:58,1e-9) rectangle (axis cs:92,1);
+  \fill[papel3!8] (axis cs:92,1e-9) rectangle (axis cs:120,1);
+  \addplot[ink!60,domain=0:22,samples=60] {0.3*exp(-x/9)*(1+0.6*sin(deg(x*1.4)))+0.02};
+  \addplot[rosa,domain=22:58,samples=40] {0.06*exp(-(x-22)/25)};
+  \addplot[marigold,domain=58:92,samples=40] {0.014*exp(-(x-58)/5.2)};
+  \addplot[papel3!80!black,domain=92:116,samples=30] {1.98e-5*exp(-(x-92)/2.1)};
+  \node[font=\sffamily\scriptsize,anchor=north] at (axis cs:11,0.7) {DIIS cycles};
+  \node[font=\sffamily\scriptsize,anchor=north,align=center] at (axis cs:40,0.7) {level shift\\+ damping};
+  \node[font=\sffamily\scriptsize,anchor=north,align=center] at (axis cs:75,0.7) {DIIS with\\the shift};
+  \node[font=\sffamily\scriptsize,anchor=north] at (axis cs:106,0.7) {plain DIIS};
+\end{axis}
+\end{tikzpicture}
+\caption{The three phases of the rescue (schematic; the iteration counts are those of stretched CO).}
+\end{figure}
+
+\section{CPHF: from conjugate gradients to MINRES}\label{sec:minres}
+Response properties and the induced current density solve the coupled-perturbed equations
+$\mathbf A\ve x=\ve b$ with the orbital Hessian $\mathbf A$. Conjugate gradients assume that $\mathbf A$ is positive
+definite. For an unstable reference (the UHF of O$_2$, a stretched RHF) it is not: CG stops with a negative
+curvature $\ve p^{\mathsf T}\mathbf A\ve p<0$. CATRINA then restarts the solve with MINRES \cite{paige1975}, which
+needs only a symmetric $\mathbf A$, up to four times. For the O$_2$ UHF current the MINRES solution agrees with a
+dense solve to a relative $1.8\times10^{-12}$. The log carries a WARNING: the property belongs to a reference that is
+not a minimum, and a stability analysis should follow.
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\scriptsize,node distance=5mm and 8mm,
+  b/.style={draw=#1,fill=#1!8,rounded corners=2pt,align=center,text width=2.6cm,minimum height=0.9cm},
+  d/.style={diamond,aspect=2.2,draw=ink,fill=hueso,align=center,inner sep=1pt},
+  ar/.style={-{Latex[length=2mm]},thick,ink!70}]
+  \node[b=papel3] (cg) {conjugate gradients};
+  \node[d,right=of cg] (q) {$\ve p^{\mathsf T}\mathbf A\ve p<0$\\or stalled?};
+  \node[b=okgreen,right=of q] (ok) {converged:\\\code{coupled}};
+  \node[b=rosa,below=8mm of q] (mr) {MINRES\\(restarts $\le 4$)};
+  \node[b=marigold,right=of mr] (w) {\code{MINRES after CG}\\+ WARNING};
+  \draw[ar] (cg) -- (q); \draw[ar] (q) -- node[above]{no} (ok); \draw[ar] (q) -- node[right]{yes} (mr); \draw[ar] (mr) -- (w);
+\end{tikzpicture}
+\end{center}
+
+\section{Four-component CASSCF guards}\label{sec:casguard}
+In a four-component CASSCF the rotations between electronic and positronic (negative-energy) spinors are
+minimized, not maximized: the variational collapse is held off by treating them apart. When their gradient grows
+by more than 30\% in three consecutive iterations the electron--positron rotations are frozen from that iteration
+on (the iteration is recorded as \code{electron_positron_frozen_at}); their step is capped at $10^{-2}$; a step
+that lowers the energy by more than 1~$E_\mathrm h$ below the first iteration is rejected as a collapse, and the
+line search goes back. The convergence record of every macro-iteration is kept in \code{casscf_convergence}.
+
+\section{Correlated methods that need memory}\label{sec:fno}
+A dense four-component CCSD(T) of Sb$_2$ in the campaign's basis needs 1.9~TB, and that of ethane 6.9~TB, against the
+200~GB of the largest Miztli hosts. In the geometry optimizations of the campaign the energy of such a level is then
+computed with frozen natural orbitals \cite{taube2005}: the virtual space is truncated to the natural orbitals of
+MP2 with occupation above $10^{-4}$, and above $10^{-3}$ if that still does not fit. The threshold is part of the
+key of the stored energy (\code{|fno=1e-4}), so energies with different truncations are never mixed, and a level
+whose energy is known with an FNO threshold keeps using it.
+
+\section{How the failures of a campaign are read}
+\cli{./catrina-dimers.sh failures} writes \cli{FAILURES\_SUMMARY.txt}, \cli{FAILURES.txt} and a tarball with the
+output of every failed step. Each failure is classified by matching its output against known causes: memory
+limit (\code{TERM\_MEMLIMIT}), time limit, SCF not converged, CPHF stopped, CASSCF collapse, CCSD not converged,
+negative density, a missing file, Blender, Python exceptions. The copy of the job script that LSF appends to the
+output is removed first (its comments would otherwise match every pattern); patterns that are case-sensitive in
+the programs' messages are matched case-sensitively. \cli{retry REGEX} sends again the failed steps whose class or
+system matches.

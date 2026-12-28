@@ -1,0 +1,98 @@
+% =========================================================================================================
+% The engine as master of ceremonies: core.py, its parts, the stages
+% =========================================================================================================
+\chapter{The engine as master of ceremonies}\label{ch:engine}
+
+\begin{whatsnew}
+The analysis engine \cli{catrina.engine.core} was a single file of 80\,055 lines. It is now a master of ceremonies,
+\cli{core.py}, that calls 51 parts in order and keeps the record of the stages of every run. Nothing the engine
+computes has changed, and the persistent caches of four-component SCF solutions and X2C densities stay valid.
+\end{whatsnew}
+
+\begin{figure}[ht]\centering
+\input{generated/engine_parts.tex}
+\caption{\cli{core.py} and its 51 parts, in load order clockwise from the top. The length of each bar grows with
+the square root of the part's size; the colour is its family.}\label{fig:engineparts}
+\end{figure}
+
+\section{What \cli{core.py} keeps, and why}
+\begin{description}[leftmargin=0.6cm,style=nextline,font=\sffamily\bfseries\color{ink}]
+\item[The imports] of the whole engine, at the top, so that every part sees the same names.
+\item[The cache identity] The persistent cache of a converged four-component SCF (\cli{<base>\_calc/SCF}) is reused
+only when its identity matches. Part of that identity is the SHA-256 of the source text of the SCF engine,
+\begin{equation*}
+\sigma = \operatorname{SHA256}\Bigl(\,\mathop{\Vert}_{f\in\mathcal F}\ \texttt{FUNCTION:}f\,\Vert\,\operatorname{source}(f)\Bigr),\qquad
+\mathcal F=\{\code{_configure_4c_solver},\ \code{_run_dhf_stage},\ \code{build_dhf}\}
+\end{equation*}
+(plus the four open-shell functions for open shells), and the X2C density cache uses the same construction over
+five functions and the class \code{PhysicalDensity4C}. These eight definitions stay in \cli{core.py} verbatim:
+editing them invalidates every cached solution of every user on purpose. The unit test
+\cli{tests/unit/test\_engine\_parts.py} checks that the three signatures are exactly those of the single-file
+engine; a change makes it fail.
+\item[The part loader] \cli{\_load\_part(name)} executes \cli{core\_parts/<name>.py} into the namespace of
+\cli{catrina.engine.core}, with its bytecode cached in \cli{core\_parts/\_\_pycache\_\_} like any import.
+\item[The stages] of the pipeline (next section) and the entry point \cli{main}.
+\end{description}
+Executing the parts into one namespace, rather than turning them into modules, keeps every behaviour of the single
+file: one module object, the same globals for every function, pickling and \cli{multiprocessing} by name,
+\cli{inspect.getsource} of every function (the cache signatures depend on it), and the original order of
+definition. What changes is what you see when something goes wrong: a traceback names the part and its line.
+The split was made by \cli{tools/split\_core.py}, kept for the record; the index of the parts, with the original
+lines and the functions each defines, is \cli{core\_parts/INDEX.md}.
+
+\section{The stages of a run}
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\scriptsize,start chain=going right,node distance=2.5mm,
+  st/.style={on chain,draw=#1,fill=#1!12,rounded corners=2pt,minimum height=1.2cm,text width=1.25cm,align=center,
+    line width=0.8pt,blur shadow},
+  ar/.style={-{Stealth[length=2mm]},thick,ink!60}]
+  \node[st=papel6] (a) {source};
+  \node[st=papel6] (b) {guess};
+  \node[st=papel1] (c) {4c SCF};
+  \node[st=papel1] (d) {X2C\\density};
+  \node[st=papel4] (e) {correl-\\ation};
+  \node[st=papel5] (f) {topology};
+  \node[st=papel5] (g) {basins};
+  \node[st=marigold] (h) {proper-\\ties};
+  \node[st=papel3] (i) {valid-\\ation};
+  \node[st=papel2] (j) {export};
+  \foreach \u/\v in {a/b,b/c,c/d,d/e,e/f,f/g,g/h,h/i,i/j}{\draw[ar] (\u) -- (\v);}
+\end{tikzpicture}
+\end{center}
+\cli{ENGINE\_STAGES} names the functions that carry out each stage. At start-up every one of them is wrapped by a
+timer (\cli{functools.wraps}: \cli{inspect} and pickling see the original); the SCF functions of the cache identity
+are never wrapped and are timed where \cli{main\_workflow} calls them. At the end of a run the engine prints which
+stages ran, how often, for how long and in which part they live, and writes \cli{<base>\_engine\_stages.json}. A
+stage that raised an exception is marked with it, so the record of a crashed run says \emph{where} in the
+pipeline it stopped. The record of the example \cli{qtaim-water} (abridged):
+\begin{logfile}{h2o\_qtaim.log}
+ENGINE STAGES (master of ceremonies): stage / function / part / calls / wall time
+  source      parse_source_orbitals               p04_orca_extraction                    1     0.03 s
+  guess       transfer_source_orbitals            p06_orca_pyscf_ao_identity_contract    1     0.01 s
+  x2c         project_dhf_density_to_x2c          p12_4c_full_space_native_pyscf         1     0.03 s
+  topology    find_cps                            p20_critical_points_and_topology       1     0.88 s
+  topology    _qtaim_export_molecular_graph       p39_catrina_analysis_services_1        2    12.41 s
+  basins      _run_adaptive_ias_refinement        p44_catrina_analysis_services_6        1     0.96 s
+  properties  compute_properties                  p33_basin_properties_and_1             1    28.62 s
+  export      _qtaim_finalize_state_results       p44_catrina_analysis_services_6        1     0.09 s
+\end{logfile}
+
+\section{Diagnosis}
+\begin{terminal}
+catrina-engine --parts            # the parts, their load times and how many names each defines
+catrina-engine --where find_cps   # find_cps: .../core_parts/p20_critical_points_and_topology.py:1475
+catrina-engine --where build_dhf  # build_dhf: .../engine/core.py:759
+\end{terminal}
+\begin{gnote}{Reading a traceback}
+A traceback line \cli{File ".../core\_parts/p33\_basin\_properties\_and\_1.py", line 812} says the problem is in
+the basin-property part; \cli{core\_parts/INDEX.md} lists what else lives there, and \cli{\_engine\_stages.json}
+says which stage was running. Send both with the log when you report a problem.
+\end{gnote}
+
+\paragraph{Editing the engine.} A part is edited like any Python file; it is not imported on its own (it starts
+with \cli{from \_\_future\_\_ import annotations} and has no docstring, so that executing it does not change the
+module's). A new part is a new file in \cli{core\_parts} and one \cli{\_load\_part("...")} line in \cli{core.py}
+at the place where its definitions must exist.
+
+\subsection*{The parts}
+\input{generated/engine_parts_table.tex}

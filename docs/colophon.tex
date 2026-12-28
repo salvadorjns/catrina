@@ -1,0 +1,43 @@
+% Colophon: Hecho en Mexico, and how this manual is drawn
+\chapter*{Hecho en México}\addcontentsline{toc}{chapter}{Hecho en México}
+\begin{center}
+\hechoenmexico[1.15]
+\end{center}
+\vspace{4mm}
+CATRINA was written in Mexico. Its interface opens with one calaverita, a sugar skull, in honour of one Mexican
+scientist, a different one each time: the whole list (Appendix~\ref{app:scientists}) is walked through in a shuffled
+order kept in \cli{\textasciitilde/.config/catrina/splash.json}, so that everybody appears once before anybody appears
+twice. It holds the winners of the Premio Nacional de Ciencias, emeritus researchers, and the scientists who are no
+longer with us and built Mexican science: Andrés Manuel del Río, Leopoldo Río de la Loza, José Antonio Alzate,
+Fausto de Elhuyar, Alfonso L.~Herrera, Helia Bravo, Matilde Montoya, Paris Pişmiş, Luis Rivera Terrazas, Guillermo
+Haro, Manuel Sandoval Vallarta, Marcos Moshinsky, Luis E.~Miramontes, Guillermo González Camarena and Mario Molina,
+among many others.
+
+\begin{gnote}{About the badge}
+The badge above, in the splash screen and in the \ui{About} window is an original design drawn for CATRINA: a
+papel-picado banner, a cempasúchil and the words \emph{Hecho en México}. It is \emph{not} the official distinctive
+``Hecho en México'' of the Secretaría de Economía, a registered mark whose use needs an authorization; the
+official mark can replace it only once that authorization has been granted.
+\end{gnote}
+
+\section*{How this manual is drawn}
+Every ornament of these pages is TikZ: the papel-picado flags are paths with even-odd cut-outs and blurred shadows
+(\cli{shadows.blur}); the cempasúchiles and dahlias are \emph{pics} of rotated ellipses; the title page writes the
+meaning of the name along a circle (\cli{decorations.text}) around the program's picture, over a molecular graph
+whose bond paths and critical points are random but reproducible (\cli{\textbackslash pgfmathsetseed}); the night
+sky is a radial shading; the rule under the subtitle fades out (\cli{fadings}); the part pages are shadings under a
+diagonal hatching (\cli{patterns.meta}); the chapter openers are bands of shading with a garland and the number in a
+flower; the thumb tabs on the outer edge of every page are \cli{remember picture} overlays placed by \cli{eso-pic};
+the map of the program is a \cli{mindmap}; the saddle point is a \cli{pgfplots} surface; the icosahedron of LJ$_{13}$
+is drawn from the coordinates CATRINA found, with ball shadings and depth-faded bonds.
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+\foreach \c/\n [count=\i] in {ink/ink,noche/noche,marigold/marigold,rosa/rosa,papel1/papel 1,papel2/papel 2,
+  papel3/papel 3,papel4/papel 4,papel5/papel 5,papel6/papel 6,cdcyan/cdcyan,bcpgreen/BCP green}{
+  \pgfmathsetmacro{\x}{mod(\i-1,6)*2.5}\pgfmathsetmacro{\y}{-int((\i-1)/6)*1.6}
+  \fill[\c,rounded corners=3pt,blur shadow] (\x,\y) rectangle ++(2.1,0.9);
+  \node[below] at (\x+1.05,\y) {\n};}
+\end{tikzpicture}
+\end{center}
+The text is set in Palatino (\cli{mathpazo}) with Helvetica for headings, the colours are those of the interface.

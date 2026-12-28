@@ -33,6 +33,7 @@ FILES = {
                         "H 1.10 0.0 0.60\nC 0.0 0.0 0.0\nN 0.0 0.0 1.17\n",
     "hcn.xyz": "3\nhydrogen cyanide\nH 0.0 0.0 -1.07\nC 0.0 0.0 0.0\nN 0.0 0.0 1.15\n",
     "hnc.xyz": "3\nhydrogen isocyanide (same atom order as hcn.xyz)\nH 0.0 0.0 2.17\nC 0.0 0.0 0.0\nN 0.0 0.0 1.17\n",
+    "na_ion.xyz": "1\ncharge=1 sodium cation (the comment line gives the charge)\nNa 0.0 0.0 0.0\n",
     "n2.xyz": "2\ndinitrogen, r = 1.0977 A (experimental re)\nN 0.000000 0.000000 0.000000\n"
               "N 0.000000 0.000000 1.097700\n",
     "oh.xyz": "2\nhydroxyl radical (doublet)\nO 0.000000 0.000000 0.000000\nH 0.000000 0.000000 0.969700\n",
@@ -874,6 +875,38 @@ EXAMPLES = [
       "imaginary frequency (1248i cm-1, X2C changes it by about 1 cm-1 for these light atoms).",
       (("hcn_neb.xyz", "the band"), ("hcn_ts.xyz", "the transition state"), ("hcn_profile.png", "NEB energies")),
       slow=True),
+    E("ga-lj13", "react", "Global minimum of a cluster by a genetic algorithm: LJ13", "catrina-ga",
+      ("LJ13", "--seed", "1"), (),
+      "Deaven-Ho genetic algorithm: a population of 20 locally relaxed clusters, cut-and-splice mating (both parents "
+      "rotated at random, cut by a plane, the halves joined with the composition kept), rattle/twist/move/exchange "
+      "mutations, tanh-fitness roulette selection and fingerprint uniqueness; it stops when the best has not "
+      "changed for 30 generations. Model potentials (lj, morse) are in reduced units.",
+      "The best energy reaches -44.326801 eps, the icosahedral global minimum of the Cambridge Cluster Database, "
+      "within a few hundred relaxations.",
+      (("LJ13_ga_best.xyz", "global minimum"), ("LJ13_ga_minima.xyz", "the 5 lowest distinct minima"),
+       ("LJ13_ga_history.png", "best and worst energy per generation"), ("LJ13_ga.json", "energies, history"))),
+    E("ga-li4-qm", "react", "Relativistic-ready cluster search: Li4, GA prescreen then quantum relaxation",
+      "catrina-ga", ("Li4", "--potential", "qm", "--prescreen", "3", "--seed", "1", "--", "--method", "rhf",
+                     "--basis", "sto-3g"), (),
+      "With --potential qm the energies are those of any catrina-scf level given after '--' (here RHF/STO-3G; "
+      "use --hamiltonian sfx2c1e, dhf/dks, x2c1e or correlation for heavy-element clusters). --prescreen K runs "
+      "the GA on a Lennard-Jones model whose minima sit at the sums of covalent radii, then relaxes the K best "
+      "distinct model minima at the quantum level: the affordable route for Au, Pt or Pb clusters.",
+      "The three candidates are relaxed with the quantum gradients and ranked again by their quantum energies; "
+      "the lowest one is the predicted global minimum (the rhombus for Li4).",
+      (("Li4_ga_best.xyz", "lowest structure at the quantum level"), ("Li4_ga.json", "model and quantum energies"))),
+    E("dock-na-benzene", "react", "Docking with quantum rescoring: Na+ on benzene (cation-pi)", "catrina-dock",
+      ("smiles:c1ccccc1", "na_ion.xyz", "--seed", "1", "--runs", "2", "--generations", "15", "--population",
+       "16", "--box", "4", "--rescore", "1", "--", "--method", "rhf", "--basis", "sto-3g"), ("na_ion.xyz",),
+      "Lamarckian genetic algorithm over position, orientation and torsions of the ligand in a box around the host; "
+      "score = UFF Lennard-Jones (bare ions sized by their Shannon radii) + Coulomb between Gasteiger charges with "
+      "the dielectric 4r; every child is locally optimized. The best distinct poses (clustered by RMSD) are "
+      "rescored by the quantum interaction energy E(complex) - E(host) - E(ligand) at the level given after '--'.",
+      "Na+ ends on the C6 axis of benzene (the cation-pi site). The force-field score ranks the poses; the "
+      "quantum interaction energy is the number to report (no counterpoise correction: compare poses, or use "
+      "larger basis sets for absolute binding energies).",
+      (("smiles_na_ion_dock_poses.xyz", "host + ligand, one frame per pose"),
+       ("smiles_na_ion_dock.json", "scores, terms, quantum interaction energies"))),
 ]
 del E
 
@@ -881,7 +914,8 @@ BY_ID = {e.id: e for e in EXAMPLES}
 MODULE = {"catrina-scf": "catrina.scf_cli", "catrina-engine": "catrina.engine.core", "catrina-plot":
           "catrina.plot_studio", "catrina-view": "catrina.viewer_vtk", "catrina-campaign": "catrina.campaign",
           "catrina-geom": "catrina.geom_cli", "catrina-convert": "catrina.convert_cli",
-          "catrina-benchmark": "catrina.benchmark", "catrina-field": "catrina.fieldops", "catrina-ts": "catrina.ts"}
+          "catrina-benchmark": "catrina.benchmark", "catrina-field": "catrina.fieldops", "catrina-ts": "catrina.ts",
+          "catrina-ga": "catrina.ga", "catrina-dock": "catrina.dock"}
 
 
 def by_category():

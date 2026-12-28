@@ -22,6 +22,8 @@ ENTRY = {
     "catrina-examples": ("catrina.examples", "main"),
     "catrina-capabilities": ("catrina.capabilities", "main"),
     "catrina-ts": ("catrina.ts", "main"),
+    "catrina-ga": ("catrina.ga", "main"),
+    "catrina-dock": ("catrina.dock", "main"),
     "catrina-gbw": ("catrina.orca_gbw", "main"),
     "catrina-convert": ("catrina.convert_cli", "main"),
     "catrina-qb": ("catrina.launchers", "qb"),

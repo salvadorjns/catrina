@@ -1,0 +1,25 @@
+{
+ "id": "dock-na-benzene",
+ "command": "catrina-dock smiles:c1ccccc1 na_ion.xyz --seed 1 --runs 2 --generations 15 --population 16 --box 4 --rescore 1 -- --method rhf --basis sto-3g",
+ "returncode": 0,
+ "seconds": 14.1,
+ "date": "2026-12-28",
+ "excerpt": [
+  "catrina-dock: host 12 atoms, ligand 1 atoms, 0 rotatable bonds; box half-size 4.00 A around (0.00, -0.00, -0.00)",
+  "docking run 1/2: best score -2.904 kcal/mol after 15 generations",
+  "docking run 2/2: best score -2.904 kcal/mol after 15 generations",
+  "distinct poses (score in kcal/mol: UFF van der Waals + Coulomb/4r):",
+  "  pose 1:    -2.904  (vdW    0.002, Coulomb   -2.907, intra 0.00)",
+  "quantum rescoring of the 1 best poses: --method rhf --basis sto-3g",
+  "  pose 1: score   -2.904 kcal/mol   quantum interaction energy    -9.495 kcal/mol",
+  "best pose by the quantum interaction energy: pose 1 (-9.495 kcal/mol; no counterpoise correction)",
+  "written smiles_na_ion_dock_poses.xyz (host + ligand, one frame per pose), smiles_na_ion_dock.json"
+ ],
+ "shown": {},
+ "produced": [
+  "smiles_na_ion_dock.json",
+  "smiles_na_ion_dock.log",
+  "smiles_na_ion_dock_poses.xyz",
+  "smiles_na_ion_rescore"
+ ]
+}

@@ -611,7 +611,7 @@ CALCS: list[Calc] = [
                         Field("--basis", "text", "Basis set", "def2-SVP", required=True, help=BASIS.help), CHARGE,
                         MULT, Field("--images", "int", "Interior NEB images", 8),
                         Field("--irc", "int", "IRC steps per direction (0 = none)", 0, omit_if=0)),
-         example="ts-qst2-x2c", start="reactant and product structures", slow=True,
+         example="ts-qst3", start="reactant and product structures", slow=True,
          outputs="<name>_neb.xyz (band), _ts.xyz, _ts.json, _profile.png"),
     Calc("react-ga", "react", "Global minimum of a cluster (genetic algorithm)",
          "Cut-and-splice genetic algorithm with local relaxation (Deaven-Ho) for clusters of one or more elements, "

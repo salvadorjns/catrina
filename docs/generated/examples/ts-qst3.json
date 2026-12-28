@@ -1,0 +1,36 @@
+{
+ "id": "ts-qst3",
+ "command": "catrina-ts hcn_ts_guess.xyz --reactant hcn.xyz --product hnc.xyz --method rhf --basis sto-3g --images 6",
+ "returncode": 0,
+ "seconds": 25.1,
+ "date": "2026-12-28",
+ "excerpt": [
+  "catrina-ts: 9 active Cartesian coordinates; energies and gradients from analytic PySCF gradients (rhf, nr)",
+  "TS route: NEB with climbing image (6 images), then P-RFO from the climbing image (the guess is the middle image: QST3)",
+  "NEB iteration   1: max |F| = 6.29e+00  highest image 5 E = -89.67369648  barrier 1255.95 kcal/mol",
+  "NEB iteration  10: max |F| = 2.58e-01  highest image 3 E = -91.56632582  barrier 68.31 kcal/mol",
+  "NEB iteration  20: max |F| = 2.54e-01  highest image 3 E = -91.56745511  barrier 67.60 kcal/mol",
+  "NEB iteration  30: max |F| = 8.17e-02  highest image 3 E = -91.56840898  barrier 67.00 kcal/mol",
+  "NEB iteration  40: max |F| = 4.54e-02  highest image 3 E = -91.56815512  barrier 67.16 kcal/mol",
+  "NEB iteration  50: max |F| = 3.10e-02  highest image 3 E = -91.56560679  barrier 68.76 kcal/mol",
+  "NEB iteration  60: max |F| = 3.61e-02  highest image 3 E = -91.56541522  barrier 68.88 kcal/mol",
+  "NEB iteration  70: max |F| = 2.89e-02  highest image 3 E = -91.56484883  barrier 69.23 kcal/mol",
+  "NEB iteration  80: max |F| = 7.49e-03  highest image 3 E = -91.56485242  barrier 69.23 kcal/mol",
+  "NEB converged at iteration 87: max |F| = 2.87e-03; climbing image 3",
+  "TS search: Hessian at the starting point",
+  "TS step   1: E = -91.5648510307  max|F| = 5.98e-06  rms|F| = 3.95e-06  step 2.21e-03  b(TS mode) = -0.1579  negative eigenvalues 1",
+  "TS step   2: E = -91.5648510307  max|F| = 9.23e-07  rms|F| = 7.08e-07  step 1.05e-05  b(TS mode) = -0.1584  negative eigenvalues 1",
+  "TS search: Hessian at the saddle point (frequencies)",
+  "saddle point: E = -91.5648510307 Eh, converged = True, imaginary frequencies: 1 (1248.8i cm-1)",
+  "written: hcn_ts_guess_ts.json, hcn_ts_guess_ts.xyz, the band and the profile"
+ ],
+ "shown": {},
+ "produced": [
+  "hcn_ts_guess_neb.xyz",
+  "hcn_ts_guess_profile.png",
+  "hcn_ts_guess_ts.json",
+  "hcn_ts_guess_ts.log",
+  "hcn_ts_guess_ts.xyz",
+  "hcn_ts_guess_ts_mode.xyz"
+ ]
+}

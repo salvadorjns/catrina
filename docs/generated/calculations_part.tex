@@ -6,7 +6,7 @@ Everything CATRINA computes is one click away from the button \ui{Calculate} ---
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/20_calculate_form.png}\caption{The form of a calculation (IQA of a Hartree--Fock density), filled with the worked example.}\label{fig:hubform}\end{figure}
 \paragraph{QTAIM calculations} (group \emph{Relativistic QTAIM}) ask for the structures or \cli{.gbw} files and continue in the \ui{Run QTAIM} dialog (Chapter~\ref{ch:native}) with the right options already set (other SCF states, post-HF densities, Laplacian and cube files); there every engine option can be changed, and the runs join the queue of the progress window.
 \section{All the calculations}
-Table~\ref{tab:hub} lists the 56 entries of the hub, the program that runs each one and what its form asks for.
+Table~\ref{tab:hub} lists the 60 entries of the hub, the program that runs each one and what its form asks for.
 {\small\begin{longtable}{@{}p{0.27\linewidth}p{0.17\linewidth}p{0.50\linewidth}@{}}
 \caption{The calculations of the hub (menu \ui{Calculate}).}\label{tab:hub}\\\toprule
 Calculation & Program & The form asks for\\\midrule\endfirsthead
@@ -79,6 +79,12 @@ Correlated QTAIM (post-HF) & \cli{catrina-engine} & structures or \cli{.gbw} fil
 Laplacian, maps and cube files & \cli{catrina-engine} & structures or \cli{.gbw} files, basis; then the Run QTAIM dialog\\
 QTAIM of an ORCA calculation & \cli{catrina-engine} & structures or \cli{.gbw} files, basis; then the Run QTAIM dialog\\
 \addlinespace
+\multicolumn{3}{@{}l}{\textbf{Reactions and search} --- \emph{Transition states, NEB, IRC, genetic algorithms, docking}}\\
+Transition state from a guess (P-RFO, like OptTS / Opt=TS) & \cli{catrina-ts} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Transition state from reactant and product (NEB-CI + P-RFO, like QST2 / NEB-TS) & \cli{catrina-ts} & Reactant (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Product (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
+Global minimum of a cluster (genetic algorithm) & \cli{catrina-ga} & Composition (Au8, Au4Ag4, LJ13)\\
+Docking of a ligand to a host, with quantum rescoring & \cli{catrina-dock} & Host / receptor (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Ligand (structure, or file of another program, Chapter~\ref{ch:otherprograms})\\
+\addlinespace
 \multicolumn{3}{@{}l}{\textbf{Figures and tools} --- \emph{Plots, 3D rendering, campaigns, checks}}\\
 Publication figure of a spectrum & \cli{catrina-plot} & Result files (*\_scf.json *.json); Figure file (*.pdf *.png *.svg)\\
 Plane maps from a wave-function file & \cli{catrina-field} & Wave-function file (*.wfx *.wfn *.molden *.molden.input *.fchk *.fch *.gbw *.dat *.log *.out *.json *.cchk)\\
@@ -95,7 +101,7 @@ Examples gallery & interface & opens a window\\
 \addlinespace
 \bottomrule\end{longtable}}
 \section{The calaveritas}\label{sec:calaveritas}
-While CATRINA starts, the window shows a parade of \emph{calaveritas}, the decorated skulls of the Mexican Día de Muertos (Fig.~\ref{fig:splash}). Each one is drawn from the CATRINA logo with a different flavour (18: sugar, dark, milk and white chocolate, amaranth, tamarind with chile, pepita, strawberry, marzipan, cajeta, coconut, mango with chile, hibiscus, horchata, lime, mint, blackberry, café de olla), eye colour (12), crown (8: cempasúchil, roses, golden crown, dahlias, mixed flowers, monarch butterflies, papel picado, bougainvillea), forehead flower and icing (Fig.~\ref{fig:sheet}). As the names written on the sugar skulls, each calaverita carries below it the name of a Mexican scientist with an important contribution to science, with the field and the contribution or recognition. Click the window, or press a key, to go to the program as soon as it is ready. \ui{Help \textrightarrow{} Calaveritas: Mexican scientists} shows the parade at any time, with the searchable list of all the names; selecting a name dresses a new calaverita for that person. The splash can be turned off with the environment variable \cli{CATRINA\_NO\_SPLASH=1}.
+While CATRINA starts, the window shows one \emph{calaverita}, a decorated skull of the Mexican Día de Muertos (Fig.~\ref{fig:splash}), in honour of one scientist: a different one at every start, in a shuffled order that goes through the whole list before anybody appears twice (kept in \cli{\textasciitilde/.config/catrina/splash.json}), next to the badge \emph{Hecho en México}. Each calaverita is drawn from the CATRINA logo with a different flavour (18: sugar, dark, milk and white chocolate, amaranth, tamarind with chile, pepita, strawberry, marzipan, cajeta, coconut, mango with chile, hibiscus, horchata, lime, mint, blackberry, café de olla), eye colour (12), crown (8: cempasúchil, roses, golden crown, dahlias, mixed flowers, monarch butterflies, papel picado, bougainvillea), forehead flower and icing (Fig.~\ref{fig:sheet}). As the names written on the sugar skulls, each calaverita carries below it the name of a Mexican scientist with an important contribution to science, with the field and the contribution or recognition. Click the window, or press a key, to go to the program as soon as it is ready. \ui{Help \textrightarrow{} Calaveritas: Mexican scientists} shows the whole parade at any time, with the searchable list of all the names; selecting a name dresses a new calaverita for that person. The splash can be turned off with the environment variable \cli{CATRINA\_NO\_SPLASH=1}.
 \begin{figure}[h]\centering\includegraphics[width=0.55\linewidth]{figures/21_calaveritas_splash.png}\caption{The start-up window.}\label{fig:splash}\end{figure}
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/22_calaveritas_sheet.png}\caption{One calaverita of each flavour.}\label{fig:sheet}\end{figure}
-The list has 516 names (Appendix~\ref{app:scientists}).
+The list has 520 names (Appendix~\ref{app:scientists}).

@@ -1,0 +1,24 @@
+{
+ "id": "ga-lj13",
+ "command": "catrina-ga LJ13 --seed 1",
+ "returncode": 0,
+ "seconds": 2.0,
+ "date": "2026-12-28",
+ "excerpt": [
+  "GA: 13 atoms, population 20, best initial E = -44.32680139 eps",
+  "GA generation    1: best E = -44.32680139  worst -39.05564385  new 5  relaxations 43",
+  "GA generation   10: best E = -44.32680139  worst -39.75663120  new 1  relaxations 133",
+  "GA generation   20: best E = -44.32680139  worst -39.81596773  new 1  relaxations 233",
+  "GA generation   30: best E = -44.32680139  worst -39.81596773  new 0  relaxations 333",
+  "GA: best energy unchanged for 30 generations; stop at generation 30",
+  "global minimum found: E = -44.3268013922 eps; written LJ13_ga_best.xyz, _ga_minima.xyz, _ga.json, _ga_history.png"
+ ],
+ "shown": {},
+ "produced": [
+  "LJ13_ga.json",
+  "LJ13_ga.log",
+  "LJ13_ga_best.xyz",
+  "LJ13_ga_history.png",
+  "LJ13_ga_minima.xyz"
+ ]
+}

@@ -864,17 +864,29 @@ EXAMPLES = [
       (("hcn_ts_guess_ts.xyz", "the transition state"), ("hcn_ts_guess_ts_mode.xyz", "the imaginary mode, 20 frames"),
        ("hcn_ts_guess_irc.xyz", "the IRC as a trajectory"), ("hcn_ts_guess_ts.json", "energies, frequencies, history"),
        ("hcn_ts_guess_profile.png", "energy along the IRC"))),
-    E("ts-qst2-x2c", "react", "QST2-style search with scalar relativity: NEB-CI from HCN and HNC, then P-RFO",
-      "catrina-ts", ("--reactant", "hcn.xyz", "--product", "hnc.xyz", "--method", "rhf", "--hamiltonian", "sfx2c1e",
-                     "--basis", "sto-3g", "--images", "6"), ("hcn.xyz", "hnc.xyz"),
-      "Reactant and product only (Gaussian's QST2, ORCA's NEB-TS): the product is aligned on the reactant (Kabsch), "
-      "the band of 6 interior images relaxes with FIRE under the improved-tangent NEB forces, the highest image "
-      "climbs, and P-RFO starts from it along the band tangent. --product with a guess structure as the first "
-      "argument makes it QST3 (the guess becomes the middle image).",
-      "The barrier printed every 10 NEB iterations converges to about 69 kcal/mol; the saddle point has one "
-      "imaginary frequency (1248i cm-1, X2C changes it by about 1 cm-1 for these light atoms).",
-      (("hcn_neb.xyz", "the band"), ("hcn_ts.xyz", "the transition state"), ("hcn_profile.png", "NEB energies")),
-      slow=True),
+    E("ts-qst3", "react", "QST3-style search: NEB-CI from HCN to HNC through a guess, then P-RFO",
+      "catrina-ts", ("hcn_ts_guess.xyz", "--reactant", "hcn.xyz", "--product", "hnc.xyz", "--method", "rhf",
+                     "--basis", "sto-3g", "--images", "6"),
+      ("hcn_ts_guess.xyz", "hcn.xyz", "hnc.xyz"),
+      "Reactant, product and a guess (Gaussian's QST3, ORCA's NEB-TS with a TS guess): the product is aligned on "
+      "the reactant (Kabsch), the band of 6 interior images goes through the guess, relaxes with FIRE under the "
+      "improved-tangent NEB forces, the highest image climbs, and P-RFO starts from it along the band tangent. "
+      "Without the guess (QST2) the straight line from HCN to HNC would drive the hydrogen through both nuclei; "
+      "catrina-ts warns when a starting band does that.",
+      "The barrier printed every 10 NEB iterations settles near 68 kcal/mol; the saddle point has one imaginary "
+      "frequency near 1249i cm-1, the same as from the guess alone (ts-hcn).",
+      (("hcn_ts_guess_neb.xyz", "the band"), ("hcn_ts_guess_ts.xyz", "the transition state"),
+       ("hcn_ts_guess_profile.png", "NEB energies"))),
+    E("ts-x2c", "react", "Transition state with scalar relativity (X2C), analytic gradients", "catrina-ts",
+      ("hcn_ts_guess.xyz", "--method", "rhf", "--hamiltonian", "sfx2c1e", "--basis", "sto-3g"),
+      ("hcn_ts_guess.xyz",),
+      "The same search as ts-hcn with the spin-free exact two-component Hamiltonian: PySCF's analytic X2C "
+      "gradients keep the cost at one SCF and one gradient per step (the whole search takes a few seconds "
+      "here). Run the band (NEB) at a cheaper level and refine the saddle point with X2C or four-component "
+      "Hamiltonians from it.",
+      "One imaginary frequency near 1248i cm-1; for H, C and N scalar relativity moves it by about 1 cm-1 and the "
+      "energy by a few mEh. For heavy elements the same command gives the relativistic saddle point.",
+      (("hcn_ts_guess_ts.xyz", "the transition state"), ("hcn_ts_guess_ts.json", "energy and frequencies"))),
     E("ga-lj13", "react", "Global minimum of a cluster by a genetic algorithm: LJ13", "catrina-ga",
       ("LJ13", "--seed", "1"), (),
       "Deaven-Ho genetic algorithm: a population of 20 locally relaxed clusters, cut-and-splice mating (both parents "

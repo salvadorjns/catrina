@@ -52,6 +52,9 @@ INTRO = {
     "corr": "Static and dynamic correlation on every reference: several methods on one SCF, selected CI, double "
             "hybrids, and benchmark matrices of Hamiltonians, methods and basis sets along a bond "
             "(Chapter~\\ref{ch:benchmark}).",
+    "react": "Transition states, reaction paths and their verification (catrina-ts, Chapter~\\ref{ch:ts}), and the "
+             "global searches of catrina-ga and catrina-dock (Chapter~\\ref{ch:ga}): a guess, two minima or a "
+             "composition in, a verified structure out.",
     "tools": "Figures for papers, renderings and animations, and sets of jobs.",
 }
 

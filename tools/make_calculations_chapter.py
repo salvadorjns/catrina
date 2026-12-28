@@ -83,8 +83,11 @@ for key, title, desc, colour, calcs in K.by_category():
 L += [r"\bottomrule\end{longtable}}"]
 
 L += [r"\section{The calaveritas}\label{sec:calaveritas}",
-      r"While CATRINA starts, the window shows a parade of \emph{calaveritas}, the decorated skulls of the "
-      r"Mexican Día de Muertos (Fig.~\ref{fig:splash}). Each one is drawn from the CATRINA logo with a "
+      r"While CATRINA starts, the window shows one \emph{calaverita}, a decorated skull of the "
+      r"Mexican Día de Muertos (Fig.~\ref{fig:splash}), in honour of one scientist: a different one at every "
+      r"start, in a shuffled order that goes through the whole list before anybody appears twice (kept in "
+      r"\cli{\textasciitilde/.config/catrina/splash.json}), next to the badge \emph{Hecho en México}. Each "
+      r"calaverita is drawn from the CATRINA logo with a "
       f"different flavour ({len(FLAVORS)}: sugar, dark, milk and white chocolate, amaranth, tamarind with chile, "
       r"pepita, strawberry, marzipan, cajeta, coconut, mango with chile, hibiscus, horchata, lime, mint, "
       f"blackberry, café de olla), eye colour ({len(EYES)}), crown ({len(CROWNS)}: "
@@ -93,7 +96,7 @@ L += [r"\section{The calaveritas}\label{sec:calaveritas}",
       r"calaverita carries below it the name of a Mexican scientist with an important contribution to science, "
       r"with the field and the contribution or recognition. Click the window, or press a key, to go to the "
       r"program as soon as it is ready. \ui{Help \textrightarrow{} Calaveritas: Mexican scientists} shows "
-      r"the parade at any time, with the searchable list of all the names; selecting a name dresses a new "
+      r"the whole parade at any time, with the searchable list of all the names; selecting a name dresses a new "
       r"calaverita for that person. The splash can be turned off with the environment variable "
       r"\cli{CATRINA\_NO\_SPLASH=1}.",
       r"\begin{figure}[h]\centering\includegraphics[width=0.55\linewidth]{figures/21_calaveritas_splash.png}"

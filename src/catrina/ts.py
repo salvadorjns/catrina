@@ -347,6 +347,17 @@ def neb(surface, xa, xb, images=8, guess=None, k=0.1, climb=True, max_iter=400, 
         path = [xa + (xb - xa) * t for t in np.linspace(0, 1, images + 2)]
     X = [p.reshape(-1).copy() for p in path]
     N = len(X)
+    # a straight line between the end points can drive atoms through each other (a linear molecule whose
+    # hydrogen moves to the other end: HCN -> HNC); say so instead of climbing a band through the nuclei
+    for i, x in enumerate(X[1:-1], 1):
+        Y = x.reshape(-1, 3)
+        d = np.sqrt(((Y[:, None] - Y[None]) ** 2).sum(-1)) + np.eye(len(Y)) * 1e9
+        if d.min() < 1.2:                                       # bohr (0.63 A)
+            log(f"WARNING: NEB image {i} of the starting band puts two atoms {d.min() * BOHR_A:.2f} A apart: the "
+                f"straight line between reactant and product passes through a nucleus. Give a guess of the "
+                f"transition state as the middle image (QST3: guess.xyz --reactant R --product P).")
+            break
+    N = len(X)
     E = [surface.energy(x) for x in X]
     G = [None] + [surface.gradient(X[i]) for i in range(1, N - 1)] + [None]
     v = [np.zeros_like(X[0]) for _ in X]

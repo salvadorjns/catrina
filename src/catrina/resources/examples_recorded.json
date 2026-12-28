@@ -838,6 +838,23 @@
 "shown": {},
 "returncode": 0
 },
+"dock-na-benzene": {
+"seconds": 14.1,
+"date": "2026-12-28",
+"excerpt": [
+"catrina-dock: host 12 atoms, ligand 1 atoms, 0 rotatable bonds; box half-size 4.00 A around (0.00, -0.00, -0.00)",
+"docking run 1/2: best score -2.904 kcal/mol after 15 generations",
+"docking run 2/2: best score -2.904 kcal/mol after 15 generations",
+"distinct poses (score in kcal/mol: UFF van der Waals + Coulomb/4r):",
+"  pose 1:    -2.904  (vdW    0.002, Coulomb   -2.907, intra 0.00)",
+"quantum rescoring of the 1 best poses: --method rhf --basis sto-3g",
+"  pose 1: score   -2.904 kcal/mol   quantum interaction energy    -9.495 kcal/mol",
+"best pose by the quantum interaction energy: pose 1 (-9.495 kcal/mol; no counterpoise correction)",
+"written smiles_na_ion_dock_poses.xyz (host + ligand, one frame per pose), smiles_na_ion_dock.json"
+],
+"shown": {},
+"returncode": 0
+},
 "efg": {
 "seconds": 0.8,
 "date": "2026-12-07",
@@ -952,6 +969,41 @@
 "      H3     0.1388     0.1599     0.1494    -0.0211",
 "      H4     0.1388     0.1599     0.1494    -0.0211",
 "E = -114.366251175089 Eh  converged=True  -> h2co_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"ga-li4-qm": {
+"seconds": 34.7,
+"date": "2026-12-28",
+"excerpt": [
+"catrina-ga: quantum level rhf/nr/sto-3g; analytic PySCF gradients (rhf, nr)",
+"GA: 4 atoms, population 11, best initial E = -0.00600000 Eh (model)",
+"GA generation    1: best E = -0.00600000  worst -0.00407876  new 0  relaxations 410",
+"GA generation   10: best E = -0.00600000  worst -0.00407876  new 0  relaxations 500",
+"GA generation   20: best E = -0.00600000  worst -0.00407698  new 0  relaxations 600",
+"GA generation   30: best E = -0.00600000  worst -0.00407698  new 0  relaxations 700",
+"GA: best energy unchanged for 30 generations; stop at generation 30",
+"prescreen done; relaxing the 3 best distinct model minima at the quantum level",
+"  candidate 1: model E = -0.006000, quantum E = -29.3099293513 Eh",
+"  candidate 2: model E = -0.005450, quantum E = -29.3099339419 Eh",
+"  candidate 3: model E = -0.005352, quantum E = -29.3099270810 Eh",
+"global minimum found: E = -29.3099339419 Eh; written Li4_ga_best.xyz, _ga_minima.xyz, _ga.json, _ga_history.png"
+],
+"shown": {},
+"returncode": 0
+},
+"ga-lj13": {
+"seconds": 2.0,
+"date": "2026-12-28",
+"excerpt": [
+"GA: 13 atoms, population 20, best initial E = -44.32680139 eps",
+"GA generation    1: best E = -44.32680139  worst -39.05564385  new 5  relaxations 43",
+"GA generation   10: best E = -44.32680139  worst -39.75663120  new 1  relaxations 133",
+"GA generation   20: best E = -44.32680139  worst -39.81596773  new 1  relaxations 233",
+"GA generation   30: best E = -44.32680139  worst -39.81596773  new 0  relaxations 333",
+"GA: best energy unchanged for 30 generations; stop at generation 30",
+"global minimum found: E = -44.3268013922 eps; written LJ13_ga_best.xyz, _ga_minima.xyz, _ga.json, _ga_history.png"
 ],
 "shown": {},
 "returncode": 0
@@ -1790,6 +1842,68 @@
 "checkpoint (restart file): h2o_rks.cchk",
 "E = -76.276252424406 Eh  converged=True  -> h2o_rks_scf.json  (SCF at the input geometry; the optimized energy is printed above)",
 "  output: h2o_rks.log  citations: h2o_rks.bibtex"
+],
+"shown": {},
+"returncode": 0
+},
+"ts-hcn": {
+"seconds": 53.8,
+"date": "2026-12-28",
+"excerpt": [
+"catrina-ts: 9 active Cartesian coordinates; energies and gradients from analytic PySCF gradients (rhf, nr)",
+"TS search: Hessian at the starting point",
+"TS step   1: E = -91.5645861656  max|F| = 7.40e-02  rms|F| = 5.36e-02  step 8.78e-02  b(TS mode) = -0.1362  negative eigenvalues 1",
+"TS step   2: E = -91.5647220036  max|F| = 1.09e-02  rms|F| = 7.80e-03  step 9.57e-02  b(TS mode) = -0.1220  negative eigenvalues 1",
+"TS step   3: E = -91.5648555609  max|F| = 3.29e-03  rms|F| = 2.22e-03  step 2.03e-02  b(TS mode) = -0.1074  negative eigenvalues 1",
+"TS step   4: E = -91.5648512313  max|F| = 3.35e-04  rms|F| = 1.98e-04  step 5.53e-03  b(TS mode) = -0.1564  negative eigenvalues 1",
+"TS step   5: E = -91.5648510207  max|F| = 2.36e-04  rms|F| = 1.92e-04  step 1.39e-03  b(TS mode) = -0.1237  negative eigenvalues 1",
+"TS search: Hessian at the saddle point (frequencies)",
+"saddle point: E = -91.5648510207 Eh, converged = True, imaginary frequencies: 1 (1248.8i cm-1)",
+"written: hcn_ts_guess_ts.json, hcn_ts_guess_ts.xyz, the IRC"
+],
+"shown": {},
+"returncode": 0
+},
+"ts-qst3": {
+"seconds": 25.1,
+"date": "2026-12-28",
+"excerpt": [
+"catrina-ts: 9 active Cartesian coordinates; energies and gradients from analytic PySCF gradients (rhf, nr)",
+"TS route: NEB with climbing image (6 images), then P-RFO from the climbing image (the guess is the middle image: QST3)",
+"NEB iteration   1: max |F| = 6.29e+00  highest image 5 E = -89.67369648  barrier 1255.95 kcal/mol",
+"NEB iteration  10: max |F| = 2.58e-01  highest image 3 E = -91.56632582  barrier 68.31 kcal/mol",
+"NEB iteration  20: max |F| = 2.54e-01  highest image 3 E = -91.56745511  barrier 67.60 kcal/mol",
+"NEB iteration  30: max |F| = 8.17e-02  highest image 3 E = -91.56840898  barrier 67.00 kcal/mol",
+"NEB iteration  40: max |F| = 4.54e-02  highest image 3 E = -91.56815512  barrier 67.16 kcal/mol",
+"NEB iteration  50: max |F| = 3.10e-02  highest image 3 E = -91.56560679  barrier 68.76 kcal/mol",
+"NEB iteration  60: max |F| = 3.61e-02  highest image 3 E = -91.56541522  barrier 68.88 kcal/mol",
+"NEB iteration  70: max |F| = 2.89e-02  highest image 3 E = -91.56484883  barrier 69.23 kcal/mol",
+"NEB iteration  80: max |F| = 7.49e-03  highest image 3 E = -91.56485242  barrier 69.23 kcal/mol",
+"NEB converged at iteration 87: max |F| = 2.87e-03; climbing image 3",
+"TS search: Hessian at the starting point",
+"TS step   1: E = -91.5648510307  max|F| = 5.98e-06  rms|F| = 3.95e-06  step 2.21e-03  b(TS mode) = -0.1579  negative eigenvalues 1",
+"TS step   2: E = -91.5648510307  max|F| = 9.23e-07  rms|F| = 7.08e-07  step 1.05e-05  b(TS mode) = -0.1584  negative eigenvalues 1",
+"TS search: Hessian at the saddle point (frequencies)",
+"saddle point: E = -91.5648510307 Eh, converged = True, imaginary frequencies: 1 (1248.8i cm-1)",
+"written: hcn_ts_guess_ts.json, hcn_ts_guess_ts.xyz, the band and the profile"
+],
+"shown": {},
+"returncode": 0
+},
+"ts-x2c": {
+"seconds": 3.5,
+"date": "2026-12-28",
+"excerpt": [
+"catrina-ts: 9 active Cartesian coordinates; energies and gradients from analytic PySCF gradients (rhf, sfx2c1e)",
+"TS search: Hessian at the starting point",
+"TS step   1: E = -91.5978448366  max|F| = 7.45e-02  rms|F| = 5.39e-02  step 8.78e-02  b(TS mode) = -0.1353  negative eigenvalues 1",
+"TS step   2: E = -91.5979724696  max|F| = 1.11e-02  rms|F| = 7.93e-03  step 9.67e-02  b(TS mode) = -0.1216  negative eigenvalues 1",
+"TS step   3: E = -91.5981099863  max|F| = 3.73e-03  rms|F| = 2.25e-03  step 2.06e-02  b(TS mode) = -0.1072  negative eigenvalues 1",
+"TS step   4: E = -91.5981055156  max|F| = 3.44e-04  rms|F| = 2.02e-04  step 5.63e-03  b(TS mode) = -0.1562  negative eigenvalues 1",
+"TS step   5: E = -91.5981052942  max|F| = 3.29e-04  rms|F| = 1.98e-04  step 1.43e-03  b(TS mode) = -0.1233  negative eigenvalues 1",
+"TS search: Hessian at the saddle point (frequencies)",
+"saddle point: E = -91.5981052942 Eh, converged = True, imaginary frequencies: 1 (1247.6i cm-1)",
+"written: hcn_ts_guess_ts.json, hcn_ts_guess_ts.xyz"
 ],
 "shown": {},
 "returncode": 0

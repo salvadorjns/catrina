@@ -1,8 +1,8 @@
 {
- "tests": 615,
+ "tests": 653,
  "slow": 26,
- "fast": 589,
- "test_files": 68,
+ "fast": 627,
+ "test_files": 73,
  "selftest_pass": 59,
  "selftest_total": 59,
  "pytest_passed": 527,

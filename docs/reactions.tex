@@ -175,14 +175,31 @@ the other (Figure~\ref{fig:hcnirc}). The whole run takes about one minute.
 $s$ towards HNC, positive towards HCN; 25 steps per side.}\label{fig:hcnirc}
 \end{figure}
 
-\begin{example}[QST2 with scalar relativity: only reactant and product]
+\begin{example}[QST3: reactant, product and a guess]
 \begin{terminal}
-catrina-ts --reactant hcn.xyz --product hnc.xyz --method rhf --hamiltonian sfx2c1e \
+catrina-ts hcn_ts_guess.xyz --reactant hcn.xyz --product hnc.xyz --method rhf \
            --basis sto-3g --images 6
 \end{terminal}
-The six-image band climbs to a barrier of about 69~kcal/mol; P-RFO from the climbing image finds the same saddle
-point (1247.7\,i~cm$^{-1}$ with X2C). The band is written as \cli{hcn\_neb.xyz}.
+The band goes from HCN through the guess to HNC and climbs to a barrier of about 68~kcal/mol; P-RFO from the
+climbing image finds the same saddle point as from the guess alone (1248.8\,i~cm$^{-1}$), in about half a minute.
+The band is written as \cli{hcn\_ts\_guess\_neb.xyz}.
 \end{example}
+
+\begin{example}[scalar relativity with analytic gradients]
+\begin{terminal}
+catrina-ts hcn_ts_guess.xyz --method rhf --hamiltonian sfx2c1e --basis sto-3g
+\end{terminal}
+Five P-RFO steps and two Hessians with PySCF's analytic X2C gradients: 3.5~s, one imaginary frequency of
+1247.6\,i~cm$^{-1}$ (1248.8\,i without relativity) at $E=-91.5981053$~$E_\mathrm h$. A band of many images is
+best run at a cheap level, and its saddle point refined with X2C or a four-component Hamiltonian.
+\end{example}
+
+\begin{gwarn}{Why not QST2 here?}
+HCN and HNC are linear and the hydrogen changes ends: the straight line between them drives it through the carbon
+and the nitrogen, and a band started on that line climbs tens of thousands of kcal/mol. \cli{catrina-ts} warns
+when an image of the starting band puts two atoms closer than 0.63~\AA; a guess as the middle image (QST3), or
+end points that are not collinear, avoids it. QST2 is the right tool when the atoms move without crossing.
+\end{gwarn}
 
 \begin{example}[four-component and correlated transition states (commands)]
 \begin{terminal}[terminal]

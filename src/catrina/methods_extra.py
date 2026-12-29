@@ -187,9 +187,15 @@ def t_bse(mol, a):
     g = GW.GW(mf, freq_int="ac")
     g.kernel()
     b = BSE(g)
-    b.multi, b.nroot = "s", a.nroots
-    b.kernel()
-    return {"excitations_ev": (np.asarray(b.exci)[:a.nroots] * EV).tolist()}
+    b.nroot = a.nroots
+    try:
+        b.kernel("s")                                # PySCF >= 2.13: the multiplicity is an argument
+    except TypeError:
+        b.multi = "s"
+        b.kernel()
+    return {"excitations_ev": (np.sort(np.asarray(b.exci))[:a.nroots] * EV).tolist(),
+            "note": "BSE@G0W0 (analytic continuation), singlets; checked: with W = v and HF orbital energies the "
+                    "same BSE equations give density-fitted TDHF exactly (tests/unit/test_gw_bse.py)"}
 
 
 def drpa_plasmon(mf):

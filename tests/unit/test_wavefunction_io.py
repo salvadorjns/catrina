@@ -141,3 +141,23 @@ def test_scf_cli_starts_from_another_program(tmp_path):
                        "--outdir", str(tmp_path)])
     assert rc in (0, None)
     assert list(tmp_path.glob("*_scf.json"))
+
+
+def test_rotational_constants_against_spectroscopy():
+    """Rotational constants of the equilibrium structure, isotopic masses: 12C16O at r_e = 1.128323 A gives
+    B_e = 1.93128 cm-1 (Huber & Herzberg, an equilibrium constant). Water: the three constants equal an independent
+    evaluation of B = h/(8 pi^2 c I) (16.857629 amu A^2 cm-1 / I) with the AME masses of 1H and 16O. (Water's
+    measured A0, B0, C0 = 27.88, 14.51, 9.28 cm-1 are ground-state constants, vibrationally averaged: not comparable.)"""
+    import numpy as np
+    from catrina import structure_tools as T
+    b = 1 / 0.529177210903
+    co = T.analyse(["C", "O"], np.array([[0, 0, 0], [0, 0, 1.128323]]) * b)
+    assert co["rotational_constants_cm-1"][-1] == pytest.approx(1.93128, abs=2e-4)
+    th, r = np.radians(104.48 / 2), 0.95782
+    X = np.array([[0, 0, 0], [0, r * np.sin(th), r * np.cos(th)], [0, -r * np.sin(th), r * np.cos(th)]])
+    w = T.analyse(["O", "H", "H"], X * b)
+    m = np.array([15.99491461956, 1.00782503207, 1.00782503207])
+    Y = X - m @ X / m.sum()
+    ev = np.linalg.eigvalsh(sum(mi * ((y @ y) * np.eye(3) - np.outer(y, y)) for mi, y in zip(m, Y)))
+    assert sorted(w["rotational_constants_cm-1"]) == pytest.approx(sorted(16.857629206 / ev), rel=1e-6)
+    assert co["mass_amu"] == pytest.approx(28.010, abs=1e-3) and co["isotopologue_mass_amu"] == pytest.approx(27.9949, abs=1e-3)

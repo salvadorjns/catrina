@@ -141,7 +141,10 @@ def analyse(symbols, coords_bohr, charge=None, multiplicity=None, bond_scale=1.2
     X = np.asarray(coords_bohr, float)
     n = len(symbols)
     Z = [int(elements.charge(s)) for s in symbols]
-    masses = np.array([elements.MASSES[z] for z in Z])
+    # the most abundant isotope of each element (as the frequencies and the IRC): rotational constants belong to
+    # one isotopologue (12C16O, not an average); the molecular weight is reported separately
+    masses = np.array([elements.COMMON_ISOTOPE_MASSES[z] for z in Z])
+    weight = float(sum(elements.MASSES[z] for z in Z))
     com = masses @ X / masses.sum()
     R = np.linalg.norm(X[:, None] - X[None], axis=2)
     rad = _radii()
@@ -188,7 +191,8 @@ def analyse(symbols, coords_bohr, charge=None, multiplicity=None, bond_scale=1.2
     A = BOHR_IN_ANGSTROM
     return {
         "formula": formula(symbols), "atoms": n, "electrons": sum(Z) - int(charge or 0), "charge": charge,
-        "multiplicity": multiplicity, "mass_amu": float(masses.sum()),
+        "multiplicity": multiplicity, "mass_amu": weight, "isotopologue_mass_amu": float(masses.sum()),
+        "isotopes": "most abundant isotope of each element",
         "center_of_mass_angstrom": (com * A).tolist(), "point_group": pg, "rotor": shape,
         "nuclear_repulsion_hartree": float(enuc),
         "principal_moments_amu_angstrom2": (mom * A * A).tolist(),

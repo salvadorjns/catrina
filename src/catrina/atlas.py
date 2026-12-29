@@ -89,9 +89,10 @@ e("scf", "LDA, GGA, meta-GGA, hybrids, range-separated hybrids", "delegated", "E
   "libxc through PySCF numint, in CATRINA's own SCF")
 e("scf", "Double hybrids (B2PLYP, DSD-*)", "native", "E2", f"{S} --method rks --xc b2plyp --basis def2-svp",
   "test_manybody", "Grimme, J. Chem. Phys. 124, 034108 (2006)", "PT2 term of correlation.double_hybrid_pt2")
-e("scf", "Dispersion D3(0/BJ/M/OP, ATM), D4", "delegated", "E1", f"{S} --method rks --xc pbe0 --dispersion d3bj",
-  "", "Grimme et al., J. Chem. Phys. 132, 154104 (2010); Caldeweyher et al., J. Chem. Phys. 150, 154122 (2019)",
-  "simple-dftd3 / dftd4 through pyscf-dispersion")
+e("scf", "Dispersion D3(0/BJ/M/OP, ATM), D4", "delegated", "E3", f"{S} --method rks --xc pbe0 --dispersion d3bj",
+  "test_dispersion", "Grimme et al., J. Chem. Phys. 132, 154104 (2010); Caldeweyher et al., J. Chem. Phys. 150, 154122 (2019)",
+  "simple-dftd3 / dftd4 through pyscf-dispersion; the upstream test-suite energies of B3LYP-D3(BJ), r2SCAN-D3(BJ) "
+  "and r2SCAN-D4 reproduced to 1e-7 Eh with CATRINA's parameter choice")
 e("scf", "Spin-DFT", "native", "E3", f"{S} --method uks --xc pbe0", "test_scf_native", "", "= UKS")
 e("scf", "Current-DFT, ensemble DFT", "absent", "E0")
 e("scf", "Orbital-free DFT", "absent", "E0", note="kinetic-energy functionals are not planned: CATRINA is orbital-based")
@@ -162,8 +163,10 @@ e("correlation", "CCSDT, CCSDT(Q), CCSDTQ (general order)", "native", "E3", f"{C
 e("correlation", "CCSDTQP", "absent", "E0")
 e("correlation", "QCISD, QCISD(T)", "native", "E2", f"{C} qcisd(t)", "test_manybody",
   "Pople, Head-Gordon & Raghavachari, J. Chem. Phys. 87, 5968 (1987)")
-e("correlation", "Brueckner CCD, BCCD(T)", "native", "E1", f"{C} bccd(t)", "",
-  "Handy et al., Chem. Phys. Lett. 164, 185 (1989)")
+e("correlation", "Brueckner CCD, BCCD(T)", "delegated", "E3", f"{C} bccd(t)", "test_bccd",
+  "Handy et al., Chem. Phys. Lett. 164, 185 (1989)",
+  "PySCF's Brueckner iterations; two electrons: BCCD = FCI to 5e-10 Eh and (T) = 0; water: singles vanish, "
+  "BCCD(T) within 1 mEh of CCSD(T)")
 e("correlation", "Coupled-pair: LCCD, LCCSD (CEPA(0)), CEPA(1), CEPA(3), ACPF, AQCC", "native", "E3", f"{C} aqcc",
   "test_manybody", "Wennmohs & Neese, Chem. Phys. 343, 217 (2008); Szalay & Bartlett, Chem. Phys. Lett. 214, 481 (1993)")
 e("correlation", "EOM-EE-CCSD (energies, transition moments)", "native", "E3", "", "test_eom_properties",
@@ -186,15 +189,18 @@ e("correlation", "Local CC: DLPNO/PNO-CCSD(T), LNO", "absent", "E0",
 e("correlation", "Frozen natural orbitals / spinors", "native", "E2", f"{C} ccsd(t) --fno 1e-4", "test_audit_fixes",
   "Taube & Bartlett, Collect. Czech. Chem. Commun. 70, 837 (2005)")
 e("correlation", "Multireference coupled cluster", "absent", "E0")
-e("correlation", "DMRG (MPS/MPO)", "delegated", "E1",
-  f"{S} --method rhf --basis cc-pvdz --correlation dmrg --cas 6,6 --dmrg-bond-dim 200", "",
+e("correlation", "DMRG (MPS/MPO)", "delegated", "E3",
+  f"{S} --method rhf --basis cc-pvdz --correlation dmrg --cas 6,6 --dmrg-bond-dim 200", "test_cas_starts_dmrg",
   "White, Phys. Rev. Lett. 69, 2863 (1992); Zhai et al., J. Chem. Phys. 159, 234801 (2023) (block2)",
-  "block2, installed only when available on the platform")
+  "block2, installed only when available on the platform; N2 CAS(6,6), M = 200: DMRG = exact CASCI to 3e-13 Eh; "
+  "multireference cases beyond exact-CASCI size not yet benchmarked")
 e("correlation", "Tree tensor networks, PEPS, tensor hypercontraction", "absent", "E0")
 e("correlation", "DMET, local active space (LAS)", "absent", "E0")
-e("correlation", "Automatic active-space selection", "partial", "E1",
-  f"{S} --method rhf --basis cc-pvdz --correlation casscf --cas 4,4 --cas-guess auto", "",
-  "", "natural-orbital start of CASSCF (MP2/UHF); no entanglement-based selection")
+e("correlation", "Automatic active-space selection", "partial", "E3",
+  f"{S} --method rhf --basis cc-pvdz --correlation casscf --cas 4,4 --cas-guess auto", "test_cas_starts_dmrg",
+  "", "the size is given; the start (SCF and MP2/UHF natural orbitals, lowest kept) reaches the global CASSCF "
+  "minimum found by PySCF from random starts (water/STO-3G (4,4), several stationary points); no "
+  "entanglement-based selection of the orbitals")
 e("correlation", "FCIQMC, AFQMC, VMC, DMC, RMC, stochastic CC", "absent", "E0",
   note="stochastic methods are not planned; QMCPACK/NECI are the references")
 e("correlation", "Geminals beyond AP1roG (AGP, APSG); NOFT; density-matrix functionals", "absent", "E0",
@@ -207,8 +213,10 @@ e("correlation", "Direct RPA correlation energy", "delegated", "E2", "catrina-me
   "PySCF (density fitting, frequency integration) = CATRINA's plasmon formula with exact integrals to 2e-4 Eh")
 e("correlation", "G0W0 and evGW quasiparticle energies", "delegated", "E2", "catrina-methods gw mol.xyz", "test_methods_extra",
   "Hedin, Phys. Rev. 139, A796 (1965)", "water: the GW IE is closer to the experimental 12.62 eV than Koopmans")
-e("correlation", "GW-BSE excitations, self-consistent GW", "delegated", "E1", "catrina-methods bse mol.xyz", "", "",
-  "BSE runs (PySCF); no comparison test yet")
+e("correlation", "Fully self-consistent and quasiparticle self-consistent GW (scGW, qsGW)", "absent", "E0")
+e("correlation", "GW-BSE excitations (BSE@G0W0)", "delegated", "E2", "catrina-methods bse mol.xyz", "test_gw_bse", "",
+  "exact limit: with W = v and HF energies PySCF's BSE solver = DF-TDHF to 1e-8 eV; the task crashed on the PySCF "
+  "2.15 API before (found by its first test); no comparison with a published BSE benchmark yet; no self-consistent GW")
 e("correlation", "ADC(2), ADC(2)-X, ADC(3): IP, EA, EE, CVS-IP", "delegated", "E2", "catrina-methods adc mol.xyz --type ip",
   "test_methods_extra", "Schirmer, Phys. Rev. A 26, 2395 (1982)",
   "water: ADC(2) < EOM-IP-CCSD < ADC(3), the known bracketing")
@@ -324,8 +332,10 @@ e("spectroscopy", "Phosphorescence rates (SOMF couplings, TDA states, first-orde
   "intensity, which dominates many organic emitters, is not included")
 e("spectroscopy", "NMR shielding (GIAO), NICS", "native", "E3", f"{S} --method rhf --nmr", "test_nmr",
   "Ditchfield, Mol. Phys. 27, 789 (1974)", "nonrelativistic closed shell")
-e("spectroscopy", "NMR spin-spin couplings", "delegated", "E1", f"{S} --method rhf --ssc all", "",
-  "Helgaker, Jaszunski & Ruud, Chem. Rev. 99, 293 (1999)", "PySCF-properties")
+e("spectroscopy", "NMR spin-spin couplings", "delegated", "E3", f"{S} --method rhf --ssc all", "test_spin_spin",
+  "Helgaker, Jaszunski & Ruud, Chem. Rev. 99, 293 (1999)",
+  "PySCF-properties; the Fermi-contact term = finite-field UHF second derivative (5e-5); PSO, DSO and SD only "
+  "through the library")
 e("spectroscopy", "Relativistic NMR", "absent", "E0", note="ReSpect / DIRAC")
 e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E3",
   f"{S} --method dhf --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")
@@ -350,8 +360,9 @@ e("spectroscopy", "XAS (CVS-TDA/TDDFT) and XES (core-hole ground-state-orbital m
   "533.9 eV and -> 2b2 535.5 eV with B3LYP/sfX2C (exp. 534.0, 535.9); CVS-TDDFT alone is 13 eV low with PBE0")
 e("spectroscopy", "PES: ionization energies (EOM-IP, delta-SCF)", "native", "E3", "", "test_eom_ip_ea")
 e("spectroscopy", "EELS, THz", "absent", "E0")
-e("spectroscopy", "Rotational constants", "native", "E1", f"{S} --method rhf --frequencies", "",
-  "", "printed with the thermochemistry")
+e("spectroscopy", "Rotational constants", "native", "E3", f"{S} --method rhf --frequencies", "test_wavefunction_io",
+  "", "isotopic masses (the average masses used before were 0.06 % off for CO); 12C16O B_e = 1.93128 cm-1 "
+  "reproduced; equilibrium constants, not vibrationally averaged B0")
 e("spectroscopy", "Magnetically induced current density (GIAO), plane integrals, 2D/3D maps", "native", "E2",
   f"{S} --method rhf --current-density", "test_currents",
   "Juselius, Sundholm & Gauss, J. Chem. Phys. 121, 3952 (2004)", "gauge-origin independence checked")
@@ -585,8 +596,9 @@ e("properties", "Static first hyperpolarizability beta", "delegated", "E2", "cat
 e("properties", "Molecular electron-phonon couplings", "delegated", "E2", "catrina-methods eph mol.xyz --check", "test_methods_extra",
   "", "analytic = finite differences; needs an optimized geometry (rotations otherwise mix in)")
 e("properties", "Electric field gradients (NR, X2C, 4c)", "native", "E2", f"{S} --method dhf --efg", "test_properties")
-e("properties", "Magnetizability (GIAO)", "delegated", "E1", f"{S} --method rhf --magnetizability", "",
-  "", "PySCF-properties; no comparison test yet")
+e("properties", "Magnetizability (GIAO)", "delegated", "E3", f"{S} --method rhf --magnetizability",
+  "test_magnetizability", "", "PySCF-properties; common-origin result = finite magnetic field (complex RHF) to "
+  "1e-5 au; the GIAO tensor is independent of the molecule's position")
 e("properties", "Orbital-relaxed correlated properties (MP2, CCSD)", "native", "E3", "", "test_correlated_properties")
 e("properties", "Geometry optimization (any level)", "native", "E2", f"{S} --method rhf --optimize", "test_inputfile")
 e("properties", "Thermochemistry (ZPE, H, S, G; RRHO)", "native", "E3", f"{S} --method rhf --frequencies",

@@ -65,7 +65,7 @@ def read_path(path, masses=None):
         i += n + 2
     syms = frames[0][0]
     from pyscf.data import elements
-    m = np.repeat(np.array(masses or [elements.MASSES[elements.charge(x)] for x in syms]), 3)
+    m = np.repeat(np.array(masses or [elements.COMMON_ISOTOPE_MASSES[elements.charge(x)] for x in syms]), 3)
     X = [f[1] for f in frames]
     s = [0.0]
     for a, b in zip(X[:-1], X[1:]):

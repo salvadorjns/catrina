@@ -96,3 +96,42 @@ def test_reaction_path_hcn_hnc(tmp_path):
     assert abs(F[rf["i_TS"]]) < 0.1 * np.abs(F).max()
     assert all(np.isfinite(r["J"]))
     assert (tmp_path / "r.png").stat().st_size > 10000
+
+
+def test_fukui_potential_is_the_hellmann_feynman_derivative():
+    """v_f+(R_O) = -d[E(N+1) - E(N)]/dZ_O: the nuclear charge is changed by a point charge on the nucleus."""
+    import numpy as np
+    from pyscf import gto, qmmm, scf
+    from pyscf.dft import gen_grid, numint
+    from catrina import reactivity as RX
+    mol = gto.M(atom="O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587", basis="6-31+g*", verbose=0)
+    an = mol.copy()
+    an.charge, an.spin = -1, 1
+    an.build(False, False)
+
+    def e(m, q):
+        mf = scf.UHF(m)
+        mf.conv_tol = 1e-12
+        if q:
+            mf = qmmm.mm_charge(mf, [m.atom_coord(0, unit="Angstrom") + [0, 0, 1e-6]], [q])
+        return mf.kernel()
+    h = 1e-3
+    fd = ((e(an, h) - e(mol, h)) - (e(an, -h) - e(mol, -h))) / (2 * h)
+    ma = scf.UHF(an).run(conv_tol=1e-12)
+    m0 = scf.RHF(mol).run(conv_tol=1e-12)
+    g = gen_grid.Grids(mol)
+    g.level = 5
+    g.build()
+    ao = numint.eval_ao(mol, g.coords)
+    fp = numint.eval_rho(mol, ao, ma.make_rdm1().sum(0)) - numint.eval_rho(mol, ao, m0.make_rdm1())
+    assert -RX.fukui_potential_at_nuclei(mol, g.coords, g.weights, fp)["O1"] == pytest.approx(fd, abs=1e-5)
+
+
+def test_condensed_linear_response_is_symmetric_neutral_and_negative():
+    import numpy as np
+    from pyscf import dft, gto
+    from catrina import reactivity as RX
+    mol = gto.M(atom="O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587", basis="6-31g*", verbose=0)
+    r = RX.condensed_linear_response(lambda m: dft.RKS(m, xc="pbe"), mol)
+    assert r["asymmetry"] < 1e-5 and np.max(np.abs(r["row_sums"])) < 1e-5
+    assert max(r["eigenvalues"]) < 1e-6 and min(r["eigenvalues"]) < -0.1

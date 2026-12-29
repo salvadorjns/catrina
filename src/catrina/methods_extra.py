@@ -297,6 +297,20 @@ def t_emission(mol, a):
     return X.emission(mol, xc, state=a.state, triplet=a.triplet, tda=a.tda, log=print)
 
 
+@task("chi", "condensed linear response function chi_AB = dN_A/dv_B (Hirshfeld atoms, finite potentials)")
+def t_chi(mol, a):
+    from pyscf import dft, scf
+    from catrina import reactivity as RX
+
+    def factory(m):
+        if a.method in ("rhf", "uhf"):
+            return (scf.RHF if a.method == "rhf" else scf.UHF)(m)
+        mf = (dft.RKS if a.method == "rks" else dft.UKS)(m)
+        mf.xc = a.xc
+        return mf
+    return RX.condensed_linear_response(factory, mol)
+
+
 @task("agf2", "auxiliary second-order Green's function: IP and EA")
 def t_agf2(mol, a):
     from pyscf import agf2

@@ -82,6 +82,60 @@ def condensed_hirshfeld(mol, coords, weights, values):
     return {labels[a]: float((weights * wa[a]) @ values) for a in range(mol.natm)}
 
 
+def fukui_potential_at_nuclei(mol, coords, weights, f):
+    """Fukui potential v_f(R_A) = int f(r) / |r - R_A| dr at every nucleus (Cohen, Ganduglia-Pirovano &
+    Kudrnovsky, J. Chem. Phys. 101, 8988 (1994)). By the Hellmann-Feynman theorem it is minus the derivative of
+    the corresponding energy difference (I or -A) with respect to that nuclear charge, d mu / d Z_A up to sign;
+    the test checks it that way."""
+    X = mol.atom_coords()
+    labels = [mol.atom_pure_symbol(i) + str(i + 1) for i in range(mol.natm)]
+    out = {}
+    for a in range(mol.natm):
+        r = np.linalg.norm(coords - X[a], axis=1)
+        out[labels[a]] = float(weights @ (f / np.maximum(r, 1e-12)))
+    return out
+
+
+def condensed_linear_response(mf_factory, mol, eps=2e-3, grid_level=3):
+    """Condensed linear response chi_AB = (d N_A / d v_B)_N: a constant potential eps on the Hirshfeld atom B,
+    w_B(r), is added to the one-electron Hamiltonian, the SCF is redone at fixed N, and the Hirshfeld populations
+    are differentiated (central differences). chi is a second derivative of E, so it is symmetric (a Maxwell
+    relation), its rows sum to zero (N fixed) and it is negative semidefinite; none of these is imposed, so they
+    check the result. Returns chi, the condensed softness kernel is -chi (Berkowitz & Parr, J. Chem. Phys. 88,
+    2554 (1988)). mf_factory(mol) must return an unconverged PySCF mean-field object (rhf/rks/uhf/uks)."""
+    from pyscf.dft import gen_grid, numint
+    from catrina.engine.density_descriptors import hirshfeld_weights
+    g = gen_grid.Grids(mol)
+    g.level = grid_level
+    g.build()
+    P, W = g.coords, g.weights
+    wa, _ = hirshfeld_weights(mol, P, deriv=False)
+    ao = numint.eval_ao(mol, P)
+    VB = [np.einsum("pi,p,pj->ij", ao, W * wa[b], ao) for b in range(mol.natm)]
+
+    def populations(vext):
+        mf = mf_factory(mol)
+        h0 = mf.get_hcore()
+        mf.get_hcore = lambda *a, **k: h0 + vext
+        mf.conv_tol = 1e-12
+        mf.conv_tol_grad = 1e-9
+        mf.verbose = 0
+        mf.kernel()
+        dm = mf.make_rdm1()
+        if np.asarray(dm).ndim == 3:
+            dm = dm[0] + dm[1]
+        rho = numint.eval_rho(mol, ao, dm)
+        return np.array([(W * wa[a]) @ rho for a in range(mol.natm)])
+    n = mol.natm
+    chi = np.zeros((n, n))
+    for b in range(n):
+        chi[:, b] = (populations(eps * VB[b]) - populations(-eps * VB[b])) / (2 * eps)
+    ev = np.linalg.eigvalsh(0.5 * (chi + chi.T))
+    return {"chi": chi.tolist(), "asymmetry": float(np.max(np.abs(chi - chi.T))),
+            "row_sums": chi.sum(1).tolist(), "eigenvalues": ev.tolist(),
+            "labels": [mol.atom_pure_symbol(i) + str(i + 1) for i in range(n)]}
+
+
 def spin_density_on_points(mol, state, coords):
     """m_z(r) = rho_alpha - rho_beta of a collinear (unrestricted) state; None for restricted, generalized or
     four-component states (their magnetization is a vector; Parr functions are defined for collinear spin)."""
@@ -135,6 +189,7 @@ def analyse(mol, run, grid_level=3, cubes=None, log=None):
     integrals = {k: float(W @ v) for k, v in funcs.items()}
     condensed = {k: condensed_hirshfeld(mol, P, W, v) for k, v in funcs.items()}
     fr = frontier_fukui(mol, states[0], P, W)
+    fpot = {k: fukui_potential_at_nuclei(mol, P, W, funcs[k]) for k in ("f_plus", "f_minus")}
     glob = global_descriptors(states[0].e_tot, states[1].e_tot, states[-1].e_tot,
                               fr["e_homo"] if fr else None, fr["e_lumo"] if fr else None)
     sc, sa = (spin_density_on_points(mols[dq], states[dq], P) for dq in (1, -1))
@@ -146,7 +201,7 @@ def analyse(mol, run, grid_level=3, cubes=None, log=None):
         integrals["parr_minus"] = float(W @ sc)
     if sa is not None:
         integrals["parr_plus"] = float(W @ sa)
-    out = {"global": glob, "condensed": condensed, "local": loc, "integrals": integrals,
+    out = {"global": glob, "condensed": condensed, "local": loc, "integrals": integrals, "fukui_potential": fpot,
            "energies": {"N": states[0].e_tot, "N-1": states[1].e_tot, "N+1": states[-1].e_tot},
            "multiplicities": {k: mols[dq].spin + 1 for k, dq in (("N", 0), ("N-1", 1), ("N+1", -1))},
            "picture_change": states[0].provenance.get("picture_change")}
@@ -199,4 +254,8 @@ def report_lines(res):
     if fo:
         L.append("  frontier-orbital Fukui (|LUMO|^2, |HOMO|^2): " +
                  "  ".join(f"{a} {fo['f_plus'][a]:.3f}/{fo['f_minus'][a]:.3f}" for a in fo["f_plus"]))
+    fp = res.get("fukui_potential")
+    if fp:
+        L.append("  Fukui potential at the nuclei, v_f(R_A) = int f/|r-R_A| (Eh/e), f+ / f-: " +
+                 "  ".join(f"{a} {fp['f_plus'][a]:.4f}/{fp['f_minus'][a]:.4f}" for a in fp["f_plus"]))
     return L

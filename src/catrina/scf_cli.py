@@ -255,6 +255,7 @@ def _fukui(args, mol, log):
     r.pop("_states", None)
     res = {"integrals": r["integrals"], "condensed_hirshfeld": r["condensed"], "picture_change": r["picture_change"],
            "global": r["global"], "local": r["local"], "energies": r["energies"],
+           "fukui_potential": r.get("fukui_potential"),
            "multiplicities": r["multiplicities"],
            "local_softness": {k: r["local"][k] for k in ("s_plus", "s_minus", "s_zero") if k in r["local"]}}
     for k, v in r.get("cubes", {}).items():

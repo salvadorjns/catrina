@@ -196,14 +196,14 @@ e("correlation", "Automatic active-space selection", "partial", "E1",
   "", "natural-orbital start of CASSCF (MP2/UHF); no entanglement-based selection")
 e("correlation", "FCIQMC, AFQMC, VMC, DMC, RMC, stochastic CC", "absent", "E0",
   note="stochastic methods are not planned; QMCPACK/NECI are the references")
-e("correlation", "Geminals: AGP, AP1roG, DOCI; NOFT; DMFT (density-matrix functionals)", "absent", "E0")
+e("correlation", "Geminals beyond AP1roG (AGP, APSG); NOFT; density-matrix functionals", "absent", "E0",
+  note="AP1roG/pCCD and DOCI are in catrina-methods pccd")
 e("correlation", "Multiconfiguration pair-density functional theory (MC-PDFT)", "delegated", "E2",
   "catrina-methods mcpdft mol.xyz --cas 2,2", "test_methods_extra",
   "Li Manni et al., J. Chem. Theory Comput. 10, 3669 (2014)",
   "H2 at 6 A: tPBE/CAS(2,2) = 2 E(H, PBE) within 5 mEh where restricted PBE fails")
 e("correlation", "Direct RPA correlation energy", "delegated", "E2", "catrina-methods rpa mol.xyz", "test_methods_extra", "",
   "PySCF (density fitting, frequency integration) = CATRINA's plasmon formula with exact integrals to 2e-4 Eh")
-e("correlation", "SOSEX", "absent", "E0")
 e("correlation", "G0W0 and evGW quasiparticle energies", "delegated", "E2", "catrina-methods gw mol.xyz", "test_methods_extra",
   "Hedin, Phys. Rev. 139, A796 (1965)", "water: the GW IE is closer to the experimental 12.62 eV than Koopmans")
 e("correlation", "GW-BSE excitations, self-consistent GW", "delegated", "E1", "catrina-methods bse mol.xyz", "", "",
@@ -399,8 +399,12 @@ e("topology", "Conceptual DFT: dual descriptor, philicity, relative electro/nucl
   "4973 (2003); Domingo, Perez & Saez, RSC Adv. 3, 1486 (2013)",
   "f+-, f0 and the Parr functions integrate to 1 and the dual descriptor to 0; carbonyl C electrophilic, O "
   "nucleophilic in all of them; Parr functions for collinear spin only")
-e("topology", "Conceptual DFT: linear response function, hardness kernel, Fukui potential", "absent", "E0",
-  note="candidate (finite-field condensed response)")
+e("topology", "Conceptual DFT: condensed linear response function, Fukui potential", "native", "E3",
+  "catrina-methods chi mol.xyz; catrina-scf ... --fukui", "test_reactivity",
+  "Berkowitz & Parr, J. Chem. Phys. 88, 2554 (1988); Cohen, Ganduglia-Pirovano & Kudrnovsky, JCP 101, 8988 (1994)",
+  "chi symmetric to 1e-7 and rows summing to zero without imposing either, negative semidefinite; v_f+ at O = "
+  "Hellmann-Feynman derivative of E(N+1)-E(N) in Z_O to 1e-7")
+e("topology", "Conceptual DFT: hardness kernel eta(r, r'), non-condensed response", "absent", "E0")
 e("topology", "EDA, SAPT, ALMO-EDA, ETS-NOCV", "absent", "E0", note="Psi4 (SAPT), Q-Chem (ALMO); not planned")
 e("topology", "Bond analysis of dimers (all AIMAll properties, Ehrenfest/Feynman forces)", "native", "E2",
   f"{S} --method rhf --bond-analysis", "test_aim_dimer")
@@ -415,7 +419,11 @@ e("extended", "Band structures and densities of states", "delegated", "E2",
   "catrina-periodic --preset si-diamond --bands --dos", "test_periodic", "",
   "path vertices at the special points; DOS integrates to the valence electrons; Si valence width 12 eV")
 e("extended", "Wannier functions, electron-phonon coupling in solids, band topology", "absent", "E0")
-e("extended", "DFT+U, periodic MP2/CC, periodic GW/BSE", "absent", "E0")
+e("extended", "Periodic MP2 (k points) and DFT+U", "delegated", "E3", "catrina-periodic --preset si-diamond --method rhf --mp2",
+  "test_periodic", "Liechtenstein, Anisimov & Zaanen, Phys. Rev. B 52, R5467 (1995); McClain et al., JCTC 13, 1209 (2017)",
+  "KRHF/KMP2 on a 1x1x2 mesh = Gamma-point supercell / 2 to 1e-11; DFT+U: U = 0 is KS and dE/dU = E_U/U (Hellmann-"
+  "Feynman) to 1e-9")
+e("extended", "Periodic CC, periodic GW/BSE", "absent", "E0")
 
 # ---------------------------------------------------------------------------------------------------- 2.8 dynamics
 e("dynamics", "Born-Oppenheimer MD (velocity Verlet), Bussi and Berendsen thermostats", "native", "E3",

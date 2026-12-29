@@ -327,13 +327,19 @@ def main(argv=None):
     q.add_argument("--basis", default="6-31g*")
     q.add_argument("--xc", default="pbe0")
     q.add_argument("--charge", type=int, default=0)
+    f = sub.add_parser("ff", help="MMFF94/UFF: optimized geometry, conformer energy and MD of a molecule")
+    f.add_argument("smiles")
+    f.add_argument("--field", default="mmff94", choices=("mmff94", "mmff94s", "uff"))
+    f.add_argument("--md-steps", type=int, default=0)
+    f.add_argument("--temperature", type=float, default=300.0)
+    f.add_argument("--dt", type=float, default=0.5)
     m = sub.add_parser("md")
     m.add_argument("--n-side", type=int, default=4, help="n^3 waters")
     m.add_argument("--temperature", type=float, default=300.0)
     m.add_argument("--steps", type=int, default=10000)
     m.add_argument("--dt", type=float, default=1.0, help="fs")
     m.add_argument("--ensemble", default="csvr", choices=("csvr", "nve"))
-    for p in (o, q, m):
+    for p in (o, q, m, f):
         p.add_argument("--json", default="")
     a = ap.parse_args(argv)
 
@@ -358,6 +364,24 @@ def main(argv=None):
         for k in ("e_high_model", "e_low_model", "e_low_real", "e_oniom"):
             print(f"  {k:<14} {res[k]:.10f} Eh")
         name = Path(a.structure).stem + "_oniom"
+    elif a.cmd == "ff":
+        from rdkit import Chem
+        from rdkit.Chem import AllChem
+        from scipy.optimize import minimize
+        mol = Chem.AddHs(Chem.MolFromSmiles(a.smiles))
+        AllChem.EmbedMolecule(mol, randomSeed=1)
+        surf = ForceFieldSurface(mol, a.field)
+        r = minimize(surf.energy, mol.GetConformer().GetPositions().ravel() / ANG, jac=surf.gradient, method="BFGS",
+                     options={"gtol": 1e-7})
+        res = {"field": a.field, "smiles": a.smiles, "e_min_kcal": float(r.fun * KCAL),
+               "coords_angstrom": (r.x.reshape(-1, 3) * ANG).tolist(), "symbols": surf.symbols}
+        print("\n".join(LB.section(f"Force field {a.field.upper()}")))
+        print(f"  {a.smiles}: E(min) = {res['e_min_kcal']:.4f} kcal/mol ({r.nit} BFGS steps)")
+        if a.md_steps:
+            rec = ff_md(surf, r.x, [at.GetMass() for at in mol.GetAtoms()], a.temperature, a.dt, a.md_steps, "csvr")
+            res["md"] = {k: v for k, v in rec.items() if k != "final_coords_bohr"}
+            print(f"  MD {a.md_steps} steps: <T> = {np.mean(rec['temperature'][len(rec['temperature']) // 5:]):.1f} K")
+        name = "ff_" + "".join(ch for ch in a.smiles if ch.isalnum())[:20]
     elif a.cmd == "qmmm":
         atoms = _read_xyz(a.structure)
         X = np.array([x for _, x in atoms]) / ANG

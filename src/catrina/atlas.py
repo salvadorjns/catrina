@@ -488,7 +488,7 @@ e("dynamics", "Classical MD of rigid TIP3P water (RATTLE, NVE / stochastic veloc
   "Jorgensen et al., J. Chem. Phys. 79, 926 (1983); Bussi, Donadio & Parrinello, JCP 126, 014101 (2007)",
   "constraints to 1e-12 A; NVE drift < 1 meV/ps for 64 waters; <T> = 300 K; first g_OO peak 2.71 A (TIP3P 2.77)")
 e("dynamics", "General force fields for organic molecules (MMFF94/94s, UFF) and their MD", "delegated", "E3",
-  "catrina.multiscale.ForceFieldSurface / ff_md", "test_multiscale",
+  "catrina-multiscale ff CCCC --md-steps 4000", "test_multiscale",
   "Halgren, J. Comput. Chem. 17, 490 (1996); RDKit implementation",
   "gradients = finite differences (an RDKit position-caching quirk found by the energy test and worked around); "
   "n-butane gauche - anti 0.78 kcal/mol; NVE drift < 0.03 kcal/mol over 4 ps; thermostat at 300 K")

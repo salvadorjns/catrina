@@ -520,9 +520,17 @@ e("properties", "Natural orbitals and occupations", "native", "E2", f"{S} --meth
   "test_inputfile")
 
 # ---------------------------------------------------------------------------------------------------- 2.11 ML / QC
-e("ml", "Machine-learned potentials, neural wave functions, ML functionals", "absent", "E0",
-  note="not planned without a physical justification for a specific use")
-e("ml", "Bayesian optimization, active learning, uncertainty quantification", "absent", "E0")
+e("ml", "Gaussian-process potential-energy surfaces (Matern-5/2 ARD, analytic forces)", "native", "E3",
+  "catrina-ml mol.xyz --method rhf --basis sto-3g", "test_ml_potential",
+  "Rasmussen & Williams, Gaussian Processes for Machine Learning (2006)",
+  "water HF/STO-3G: held-out MAE 0.15-0.4 mEh with 30-40 points; forces = finite differences of the mean; "
+  "one molecule's surface (descriptor not permutation-invariant)")
+e("ml", "Neural-network potentials, neural wave functions, ML functionals", "absent", "E0")
+e("ml", "Active learning and uncertainty quantification of GP surfaces", "native", "E3", "catrina-ml ...",
+  "test_ml_potential", "Uteva, Graham, Wilkinson & Wheatley, J. Chem. Phys. 149, 174114 (2018)",
+  "largest-sigma sampling beats random sampling at equal cost (MAE and max error); 85-97 % of held-out errors "
+  "within 2 sigma")
+e("ml", "Bayesian optimization of geometries or parameters", "absent", "E0")
 e("ml", "Quantum computing: Jordan-Wigner qubit Hamiltonian, Pauli strings, VQE-UCCSD, phase estimation "
   "(exact state-vector simulation)", "native", "E3", "catrina-quantum h2.xyz --vqe --qpe 10", "test_quantum",
   "Peruzzo et al., Nat. Commun. 5, 4213 (2014); Kitaev, arXiv:quant-ph/9511026 (1995)",

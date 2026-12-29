@@ -26,3 +26,22 @@ def test_surface_hopping_and_ehrenfest_against_exact_wave_packets():
     assert abs(f["transmission_upper"] - ex["transmission_upper"]) < 0.1
     e = Q.fssh(1, 25.0, 20, seed=4, ehrenfest=True)
     assert abs(e["transmission_upper"] - ex["transmission_upper"]) < 0.1
+
+
+def test_pimd_on_an_ab_initio_curve_matches_exact_rovibrational_averages():
+    """H2 on its RHF/cc-pVDZ curve at 300 K: PIMD (64 beads, 6 Cartesian coordinates) gives the exact thermal
+    <r> and kinetic energy of the sinc-DVR rovibrational states within 0.2 % and 2 %; one bead gives the
+    classical values (<T> = 3 kT, <r> too short by the missing zero-point stretch)."""
+    import numpy as np
+    from catrina import ts as TS
+    sp, r, E = Q.diatomic_curve(["H", "H"], "rhf", "cc-pvdz")
+    s = TS.AnalyticSurface(["H", "H"], "cc-pvdz", "rhf")
+    assert abs(sp(1.33) - s.energy(np.array([0, 0, 0, 0, 0, 1.33]))) < 1e-6
+    m = [1.00782503223] * 2
+    T = 300.0
+    ex = Q.diatomic_thermal_exact(sp, m, T)
+    kin_ex = ex["kin_internal"] + 1.5 * Q.KB_AU * T
+    q = Q.pimd_diatomic(sp, m, T, P=64, steps=30000)
+    c = Q.pimd_diatomic(sp, m, T, P=1, steps=30000)
+    assert q["r"] == pytest.approx(ex["r"], rel=2e-3) and q["kin"] == pytest.approx(kin_ex, rel=2e-2)
+    assert c["kin"] == pytest.approx(3 * Q.KB_AU * T, rel=1e-6) and c["r"] < ex["r"] - 0.02

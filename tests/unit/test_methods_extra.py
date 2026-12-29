@@ -137,3 +137,32 @@ def test_truncated_ci_hierarchy():
     mb = scf.RHF(be).run(conv_tol=1e-12)
     assert T.kernel(mb, "cisdtq")["e_tot"][0] == pytest.approx(fci.FCI(mb).kernel()[0], abs=1e-9)
     assert T.kernel(mb, "cid")["e_tot"][0] > T.kernel(mb, "cisd")["e_tot"][0]
+
+
+def test_smd_hydration_free_energies_against_experiment():
+    """SMD (M05-2X/6-31G*, the model's parametrization level) for six neutral solutes at MMFF geometries: mean
+    unsigned error below 0.7 kcal/mol and every error below 1 kcal/mol against the Minnesota Solvation Database
+    (methanol -5.11, ammonia -4.31, acetamide -9.71, benzene -0.87, methane 2.00, acetone -3.85)."""
+    import warnings
+    warnings.filterwarnings("ignore")
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+    from pyscf import dft, gto
+    exp = {"CO": -5.11, "N": -4.31, "NC(C)=O": -9.71, "c1ccccc1": -0.87, "C": 2.00, "CC(C)=O": -3.85}
+    err = []
+    for smi, e in exp.items():
+        m = Chem.AddHs(Chem.MolFromSmiles(smi))
+        AllChem.EmbedMolecule(m, randomSeed=1)
+        AllChem.MMFFOptimizeMolecule(m)
+        mol = gto.M(atom=[[a.GetSymbol(), p] for a, p in zip(m.GetAtoms(), m.GetConformer().GetPositions())],
+                    basis="6-31g*", verbose=0)
+        g = dft.RKS(mol, xc="m05-2x")
+        g.grids.level = 4
+        g.kernel()
+        s = dft.RKS(mol, xc="m05-2x").SMD()
+        s.grids.level = 4
+        s.with_solvent.solvent = "water"
+        s.kernel()
+        err.append((s.e_tot - g.e_tot) * 627.509474 - e)
+    err = np.abs(err)
+    assert err.mean() < 0.7 and err.max() < 1.0

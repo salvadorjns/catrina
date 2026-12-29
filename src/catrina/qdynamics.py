@@ -52,28 +52,29 @@ def pimd(force, mass, T, P=32, dt=1.0, steps=20000, equil=2000, x0=0.0, gamma0=N
     C, wk = ring_normal_modes(P)
     wk = wk * wP
     x = np.full((P, dim), x0, float)
-    p = rng.normal(0, math.sqrt(mass / betaP), (P, dim))
+    p = rng.normal(0, 1.0, (P, dim)) * np.sqrt(np.broadcast_to(np.asarray(mass, float), (dim,)) / betaP)
     gam = np.where(wk > 0, 2 * wk, gamma0 if gamma0 is not None else 1e-2)   # PILE-L: critical damping;
     # the centroid friction gamma0 (au^-1) sets how fast the centroid samples the canonical distribution
     c1, c2 = np.exp(-0.5 * dt * gam), np.sqrt(1 - np.exp(-dt * gam))
     V, F = force(x)
     acc = {"x": 0.0, "x2": 0.0, "kin": 0.0, "pot": 0.0, "n": 0}
 
+    mass = np.broadcast_to(np.asarray(mass, float), (dim,)).copy()   # one mass per coordinate (molecules)
+    cw, sw = np.cos(wk * dt), np.sin(wk * dt)
+    nz = wk > 0
+    wsafe = np.where(nz, wk, 1.0)
+
     def free_step(x, p):
         q, pq = C.T @ x, C.T @ p                          # to normal modes
-        for k in range(P):
-            if wk[k] == 0:
-                q[k] += pq[k] / mass * dt
-                continue
-            c, s = math.cos(wk[k] * dt), math.sin(wk[k] * dt)
-            q0, p0 = q[k].copy(), pq[k].copy()
-            q[k] = c * q0 + s / (mass * wk[k]) * p0
-            pq[k] = -mass * wk[k] * s * q0 + c * p0
+        q0, p0 = q.copy(), pq.copy()
+        q = np.where(nz[:, None], cw[:, None] * q0 + (sw / wsafe)[:, None] * p0 / mass[None, :],
+                     q0 + p0 / mass[None, :] * dt)
+        pq = np.where(nz[:, None], -(wsafe * sw)[:, None] * mass[None, :] * q0 + cw[:, None] * p0, p0)
         return C @ q, C @ pq
 
     def thermostat(p):
         pq = C.T @ p
-        pq = c1[:, None] * pq + c2[:, None] * math.sqrt(mass / betaP) * rng.normal(size=pq.shape)
+        pq = c1[:, None] * pq + c2[:, None] * np.sqrt(mass / betaP)[None, :] * rng.normal(size=pq.shape)
         return C @ pq
     for n in range(steps):
         p = thermostat(p)
@@ -91,6 +92,87 @@ def pimd(force, mass, T, P=32, dt=1.0, steps=20000, equil=2000, x0=0.0, gamma0=N
             acc["n"] += 1
     m = acc.pop("n")
     return {k: v / m for k, v in acc.items()}
+
+
+# --------------------------------------------------------------------- PIMD on molecular (ab initio) surfaces
+AMU = 1822.888486209
+
+
+def diatomic_curve(symbols, method="rhf", basis="cc-pvdz", xc="pbe0", r=None):
+    """Ab initio potential-energy curve V(r) (Eh, r in bohr) of a diatomic on a grid, as a cubic spline. A
+    diatomic's energy depends on the bond length only, so V(|x_1 - x_2|) is the full six-dimensional surface."""
+    from scipy.interpolate import CubicSpline
+    from catrina import ts as TS
+    r = np.linspace(0.9, 2.6, 60) if r is None else np.asarray(r, float)
+    surf = TS.AnalyticSurface(symbols, basis, method, xc)
+    E = np.array([surf.energy(np.array([0, 0, 0, 0, 0, ri])) for ri in r])
+    return CubicSpline(r, E), r, E
+
+
+def diatomic_force(spline):
+    """force(x) for PIMD on (P, 6) Cartesian bead coordinates (atom 1, atom 2)."""
+    d = spline.derivative()
+
+    def force(x):
+        v = x[:, 3:] - x[:, :3]
+        rr = np.linalg.norm(v, axis=1)
+        dV = d(rr)
+        f2 = -(dV / rr)[:, None] * v
+        return spline(rr), np.hstack([-f2, f2])
+    return force
+
+
+def diatomic_thermal_exact(spline, masses_u, T, jmax=30, n=400, rmin=0.6, rmax=4.0):
+    """Exact thermal <r> and internal kinetic energy of a rotating-vibrating diatomic (distinguishable nuclei,
+    all J weighted 2J+1): sinc-DVR (Colbert & Miller, J. Chem. Phys. 96, 1982 (1992)) of the radial equation
+    -1/(2 mu) u'' + [V(r) + J(J+1)/(2 mu r^2)] u = E u."""
+    m1, m2 = (m * AMU for m in masses_u)
+    mu = m1 * m2 / (m1 + m2)
+    r = np.linspace(rmin, rmax, n)
+    h = r[1] - r[0]
+    i = np.arange(n)
+    D = i[:, None] - i[None, :]
+    Tm = np.where(D == 0, np.pi ** 2 / 3, 2.0 / np.where(D == 0, 1, D) ** 2 * (-1.0) ** D) / (2 * mu * h * h)
+    V = spline(r)
+    beta = 1 / (KB_AU * T)
+    Z = rs = ts_ = 0.0
+    E0 = None
+    for J in range(jmax + 1):
+        e, U = np.linalg.eigh(Tm + np.diag(V + J * (J + 1) / (2 * mu * r * r)))
+        if E0 is None:
+            E0 = e[0]
+        w = (2 * J + 1) * np.exp(-beta * (e - E0))
+        keep = w > 1e-14 * max(w.max(), 1e-300)
+        P2 = U[:, keep] ** 2
+        Z += w[keep].sum()
+        rs += (w[keep] * (r @ P2)).sum()
+        ts_ += (w[keep] * (e[keep] - V @ P2)).sum()
+        if w[0] < 1e-14:
+            break
+    return {"r": rs / Z, "kin_internal": ts_ / Z, "e0_zero_point": float(E0 - V.min())}
+
+
+def pimd_diatomic(spline, masses_u, T, P=64, dt=4.0, steps=40000, equil=4000, seed=3):
+    """PIMD of the diatomic on its ab initio curve: <r> (from all beads) and the centroid-virial kinetic
+    energy (all six coordinates, including the classical 3/2 kT of the centre of mass)."""
+    m = np.repeat(np.asarray(masses_u, float) * AMU, 3)
+    r0 = float(spline.x[np.argmin(spline(spline.x))])
+    x0 = np.array([0, 0, 0, 0, 0, r0], float)
+    force0 = diatomic_force(spline)
+    acc = {"r": 0.0, "n": 0}
+
+    def force(x):
+        V, F = force0(x)
+        if counter[0] >= equil:
+            acc["r"] += float(np.mean(np.linalg.norm(x[:, 3:] - x[:, :3], axis=1)))
+            acc["n"] += 1
+        counter[0] += 1
+        return V, F
+    counter = [-1]
+    w_vib = np.sqrt(abs(spline.derivative(2)(r0)) / (m[0] * m[3] / (m[0] + m[3])))
+    res = pimd(force, m, T, P, dt, steps, equil, x0, gamma0=w_vib / 10, seed=seed, dim=6)
+    res["r"] = acc["r"] / max(acc["n"], 1)
+    return res
 
 
 def harmonic(omega, mass):
@@ -205,6 +287,49 @@ def exact_wavepacket(model, k0, mass=2000.0, x0=-15.0, sigma=None, L=None, N=409
     return out
 
 
+def surface_hop_1d(V, dV, x, p, mass, state, x_lo, x_hi, rng, dt=1.0, ehrenfest=False, max_steps=2000000):
+    """One FSSH (or Ehrenfest) trajectory on a general two-state diabatic model until it leaves (x_lo, x_hi);
+    returns the final adiabatic populations (one-hot for FSSH)."""
+    c = np.zeros(2, complex)
+    c[state] = 1.0
+    s = state
+    w, g, d12, U = adiabatic(V, dV, x)
+    steps = 0
+    while x_lo < x < x_hi and steps < max_steps:
+        steps += 1
+        v = p / mass
+
+        def rhs(cc, w_=w - 0.5 * (w[0] + w[1]), d_=d12, v_=v):    # energies relative to their mean
+            Hm = np.array([[w_[0], -1j * v_ * d_], [1j * v_ * d_, w_[1]]])
+            return -1j * Hm @ cc
+        k1 = rhs(c); k2 = rhs(c + dt / 2 * k1); k3 = rhs(c + dt / 2 * k2); k4 = rhs(c + dt * k3)
+        c = c + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        if ehrenfest:
+            pops = np.abs(c) ** 2
+            p += (-(pops[0] * g[0] + pops[1] * g[1]) + 2 * np.real(np.conj(c[0]) * c[1]) * d12 * (w[1] - w[0])) * dt
+        else:
+            p += -g[s] * dt
+        x += p / mass * dt
+        w_new, g_new, d_new, U_new = adiabatic(V, dV, x)
+        if np.sign(np.dot(U_new[:, 0], U[:, 0])) * np.sign(np.dot(U_new[:, 1], U[:, 1])) < 0:
+            d_new = -d_new
+        w, g, d12, U = w_new, g_new, d_new, U_new
+        if not ehrenfest:
+            o = 1 - s
+            d_os = -d12 if o == 1 else d12
+            b = -2 * np.real(np.conj(c[o]) * c[s]) * (p / mass) * d_os
+            if rng.random() < max(0.0, dt * b / max(abs(c[s]) ** 2, 1e-14)):
+                kin = p * p / (2 * mass) + w[s] - w[o]
+                if kin > 0:
+                    p = math.copysign(math.sqrt(2 * mass * kin), p)
+                    s = o
+    if ehrenfest:
+        return np.abs(c) ** 2
+    out = np.zeros(2)
+    out[s] = 1.0
+    return out
+
+
 def fssh(model, k0, ntraj=500, mass=2000.0, x0=-15.0, sigma=None, dt=1.0, seed=1, ehrenfest=False):
     """Fewest-switches surface hopping (or Ehrenfest) on a Tully model: branching probabilities."""
     V, dV = tully_model(model)
@@ -274,16 +399,39 @@ def main(argv=None):
     a1.add_argument("--temperature", type=float, default=300.0)
     a1.add_argument("--steps", type=int, default=20000)
     a1.add_argument("--dt", type=float, default=2.0)
+    a3 = sub.add_parser("pimd-diatomic", help="PIMD of a diatomic on its ab initio curve vs exact DVR")
+    a3.add_argument("symbols", help="e.g. H,H or H,F")
+    a3.add_argument("--method", default="rhf", choices=("rhf", "uhf", "rks", "uks"))
+    a3.add_argument("--xc", default="pbe0")
+    a3.add_argument("--basis", default="cc-pvdz")
+    a3.add_argument("--beads", type=int, default=64)
+    a3.add_argument("--temperature", type=float, default=300.0)
+    a3.add_argument("--steps", type=int, default=30000)
     a2 = sub.add_parser("tully")
     a2.add_argument("--model", type=int, default=1, choices=(1, 2, 3))
     a2.add_argument("--k", default="10,20,30")
     a2.add_argument("--trajectories", type=int, default=300)
     a2.add_argument("--ehrenfest", action="store_true")
     a2.add_argument("--exact", action="store_true", help="also the exact wave-packet result")
-    for x in (a1, a2):
+    for x in (a1, a2, a3):
         x.add_argument("--json", default="")
     a = ap.parse_args(argv)
-    if a.cmd == "pimd":
+    if a.cmd == "pimd-diatomic":
+        from pyscf.data import elements
+        sy = a.symbols.split(",")
+        ms = [float(elements.COMMON_ISOTOPE_MASSES[elements.charge(x)]) for x in sy]
+        sp, rr, EE = diatomic_curve(sy, a.method, a.basis, a.xc)
+        ex = diatomic_thermal_exact(sp, ms, a.temperature)
+        q = pimd_diatomic(sp, ms, a.temperature, a.beads, steps=a.steps)
+        c = pimd_diatomic(sp, ms, a.temperature, 1, steps=a.steps)
+        kT = KB_AU * a.temperature
+        res = {"exact": {"r_bohr": ex["r"], "kinetic": ex["kin_internal"] + 1.5 * kT},
+               "pimd": {"r_bohr": q["r"], "kinetic": q["kin"]}, "classical": {"r_bohr": c["r"], "kinetic": c["kin"]},
+               "curve": {"r": rr.tolist(), "E": EE.tolist()}}
+        print(f"PIMD of {'-'.join(sy)} on its {a.method}/{a.basis} curve, {a.temperature} K, {a.beads} beads:")
+        for k in ("exact", "pimd", "classical"):
+            print(f"  {k:<10} <r> = {res[k]['r_bohr']:.5f} bohr   <T> = {res[k]['kinetic']:.6f} Eh")
+    elif a.cmd == "pimd":
         om = a.omega_cm1 / 219474.6313705
         m = a.mass_u * 1822.888486
         r = pimd(harmonic(om, m), m, a.temperature, a.beads, a.dt, a.steps)

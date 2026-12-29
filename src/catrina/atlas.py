@@ -492,9 +492,10 @@ e("dynamics", "Docking (Lamarckian GA, quantum rescoring)", "native", "E2", "cat
 # ---------------------------------------------------------------------------------------------------- 2.9 environment
 e("environment", "C-PCM, COSMO, IEF-PCM, SS(V)PE", "native", "E3", f"{S} --method rhf --pcm IEF-PCM --solvent water",
   "test_solvation", "Tomasi, Mennucci & Cammi, Chem. Rev. 105, 2999 (2005)")
-e("environment", "SMD solvation free energies", "delegated", "E1", "catrina-methods smd mol.xyz --method rks --xc m06-2x",
+e("environment", "SMD solvation free energies", "delegated", "E3", "catrina-methods smd mol.xyz --method rks --xc m05-2x --basis 6-31g*",
   "test_methods_extra", "Marenich, Cramer & Truhlar, J. Phys. Chem. B 113, 6378 (2009)",
-  "PySCF SMD; water in water at M06-2X/6-31G* gives -8.7 kcal/mol against the experimental -6.3: not yet validated")
+  "15 neutral solutes in water at M05-2X/6-31G* (tools/smd_validation.py): MSE -0.16, MUE 0.47 kcal/mol against "
+  "the Minnesota Solvation Database; water itself is the one outlier (-8.9 vs -6.3 kcal/mol)")
 e("environment", "COSMO-RS", "absent", "E0")
 e("environment", "Electrostatic embedding (point charges, QM/MM without the MM part)", "native", "E2",
   f"{S} --method rhf --point-charges q.txt", "test_properties")

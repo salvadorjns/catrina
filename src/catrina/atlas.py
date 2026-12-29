@@ -464,8 +464,13 @@ e("dynamics", "Fewest-switches surface hopping and Ehrenfest dynamics (two-state
   "native", "E3", "catrina-qdyn tully --model 1 --k 25 --exact", "test_qdynamics",
   "Tully, J. Chem. Phys. 93, 1061 (1990)",
   "Tully model 1 at k = 25: FSSH and Ehrenfest = exact split-operator branching within statistics")
-e("dynamics", "Molecular nonadiabatic dynamics with ab initio couplings, Car-Parrinello MD", "absent", "E0",
-  note="next: SA-CASSCF couplings (PySCF nac) driving the FSSH integrator above")
+e("dynamics", "Nonadiabatic dynamics on ab initio curves (FCI + finite-difference-overlap couplings, diatomics)",
+  "native", "E3", "catrina-qdyn diatomic-fssh Li,H --mass 40 --ekin 0.4", "test_nonadiabatic",
+  "Hammes-Schiffer & Tully, J. Chem. Phys. 101, 4657 (1994); Baer, Chem. Phys. Lett. 35, 112 (1975)",
+  "LiH X/A: strictly diabatic matrix returns E1, E2, d12; exact split-operator branching 0.195 vs FSSH 0.20 and "
+  "Ehrenfest 0.18 at E = 0.4 Eh; at 0.1 Eh FSSH 0.18 against exact <= 0.13 (plain FSSH, no decoherence correction); real LiH "
+  "mass: adiabatic (< 1e-3) both ways")
+e("dynamics", "Multidimensional ab initio surface hopping (TDDFT/CASSCF couplings), Car-Parrinello MD", "absent", "E0")
 e("dynamics", "Path-integral MD (PILE thermostat, normal modes), centroid-virial kinetic energy", "native", "E3",
   "catrina-qdyn pimd --beads 64 --temperature 300", "test_qdynamics",
   "Ceriotti, Parrinello, Markland & Manolopoulos, J. Chem. Phys. 133, 124104 (2010)",

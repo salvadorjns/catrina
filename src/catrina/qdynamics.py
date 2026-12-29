@@ -407,16 +407,43 @@ def main(argv=None):
     a3.add_argument("--beads", type=int, default=64)
     a3.add_argument("--temperature", type=float, default=300.0)
     a3.add_argument("--steps", type=int, default=30000)
+    a4 = sub.add_parser("diatomic-fssh", help="FSSH/Ehrenfest vs exact on ab initio FCI curves of a diatomic")
+    a4.add_argument("symbols", help="e.g. Li,H")
+    a4.add_argument("--basis", default="6-31g")
+    a4.add_argument("--rmin", type=float, default=2.5)
+    a4.add_argument("--rmax", type=float, default=14.0)
+    a4.add_argument("--points", type=int, default=24)
+    a4.add_argument("--mass", type=float, default=0.0, help="nuclear reduced mass (au); 0 = the real one")
+    a4.add_argument("--ekin", type=float, default=0.4, help="initial kinetic energy (Eh)")
+    a4.add_argument("--r0", type=float, default=4.5)
+    a4.add_argument("--trajectories", type=int, default=400)
     a2 = sub.add_parser("tully")
     a2.add_argument("--model", type=int, default=1, choices=(1, 2, 3))
     a2.add_argument("--k", default="10,20,30")
     a2.add_argument("--trajectories", type=int, default=300)
     a2.add_argument("--ehrenfest", action="store_true")
     a2.add_argument("--exact", action="store_true", help="also the exact wave-packet result")
-    for x in (a1, a2, a3):
+    for x in (a1, a2, a3, a4):
         x.add_argument("--json", default="")
     a = ap.parse_args(argv)
-    if a.cmd == "pimd-diatomic":
+    if a.cmd == "diatomic-fssh":
+        from pyscf.data import elements
+        from catrina import nonadiabatic as NA
+        sy = a.symbols.split(",")
+        R, E, D = NA.ab_initio_curves(sy, a.basis, R=np.linspace(a.rmin, a.rmax, a.points), log=print)
+        M = NA.CurveModel(R, E, D, pad_to=a.rmax + 46)
+        ms = [float(elements.COMMON_ISOTOPE_MASSES[elements.charge(x)]) * AMU for x in sy]
+        mass = a.mass or ms[0] * ms[1] / (ms[0] + ms[1])
+        k0 = math.sqrt(2 * mass * a.ekin)
+        r = NA.branching(M, mass, a.r0, k0, 0.7 * a.rmax, R[0] + 0.5, a.rmax + 46, start_state=1, sigma=0.4,
+                         N=16384, ntraj=a.trajectories, dt_fssh=0.2, t_end=1.4 * (a.rmax + 6 - a.r0) / (k0 / mass))
+        ex = r["exact"]
+        res = {"curves": {"R": R.tolist(), "E": E.tolist(), "d12": D.tolist()}, "mass_au": mass,
+               "exact_lower_fraction": ex[0] / (ex[0] + ex[1]), "exact_transmitted": ex[0] + ex[1],
+               "fssh_lower": r["fssh"][0], "ehrenfest_lower": r["ehrenfest"][0]}
+        print(f"start on state 2, E_kin {a.ekin} Eh: lower-state fraction exact {res['exact_lower_fraction']:.3f}, "
+              f"FSSH {res['fssh_lower']:.3f}, Ehrenfest {res['ehrenfest_lower']:.3f}")
+    elif a.cmd == "pimd-diatomic":
         from pyscf.data import elements
         sy = a.symbols.split(",")
         ms = [float(elements.COMMON_ISOTOPE_MASSES[elements.charge(x)]) for x in sy]

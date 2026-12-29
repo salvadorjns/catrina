@@ -1831,6 +1831,9 @@ def _run(args, p, ctx):
         if args.aromaticity:
             from catrina import chemical_indices as ci
             ring = [int(x) - 1 for x in args.aromaticity.split(",")]
+            if len(ring) < 3 or min(ring) < 0 or max(ring) >= mol.natm or len(set(ring)) != len(ring):
+                p.error(f"--aromaticity needs at least three different atom numbers between 1 and {mol.natm} "
+                        f"(the ring, in order); got {args.aromaticity}")
             si = ci.sharing_indices(mol, np.asarray(r.dm), ci.fuzzy_aoms(mol, args.partition))
             res = {"ring": [x + 1 for x in ring], "partition": args.partition, "Iring": si.iring(ring),
                    "MCI": si.mci(ring), "DI": si.di().tolist(), "LI": si.li().tolist()}

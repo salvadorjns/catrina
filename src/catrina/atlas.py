@@ -113,7 +113,7 @@ e("scf", "Density fitting, Cholesky, seminumerical exchange", "native", "E3", f"
   "test_scf_native,test_cholesky_4c,test_integral_store", "Beebe & Linderberg, Int. J. Quantum Chem. 12, 683 "
   "(1977); Neese et al., Chem. Phys. 356, 98 (2009)")
 e("scf", "SCF convergence safeguards (level shift, damping, DIIS reset, rescue)", "native", "E2",
-  f"{S} --method dks --basis dyall-v2z", "test_audit_fixes", "Saunders & Hillier, Int. J. Quantum Chem. 7, 699 (1973)")
+  f"{S} --method dks --xc pbe --basis dyall-v2z", "test_audit_fixes", "Saunders & Hillier, Int. J. Quantum Chem. 7, 699 (1973)")
 
 # ---------------------------------------------------------------------------------------------------- 2.2 correlation
 C = f"{S} --method rhf --basis cc-pvdz --correlation"
@@ -142,12 +142,12 @@ e("correlation", "CIS", "native", "E3", f"{S} --method rhf --basis def2-svp --ex
 e("correlation", "CISD, CISD+Q (Davidson)", "native", "E3", f"{C} cisd+q", "test_manybody",
   "Langhoff & Davidson, Int. J. Quantum Chem. 8, 61 (1974)")
 e("correlation", "Truncated CI of any level: CID, CISDT, CISDTQ, CISDTQP", "native", "E3",
-  "catrina-methods ci mol.xyz --ci-level cisdtq --frozen-core", "test_methods_extra",
+  "catrina-methods ci mol.xyz --basis sto-3g --ci-level cisdtq --frozen-core", "test_methods_extra",
   "Knowles & Handy, Chem. Phys. Lett. 111, 315 (1984)",
   "CISD = PySCF CISD to 1e-9 Eh; CISD > CISDT > CISDTQ > FCI; Be CISDTQ = FCI")
-e("correlation", "FCI", "native", "E3", f"{C} fci", "test_manybody,test_selected_ci",
+e("correlation", "FCI", "native", "E3", f"{S} --method rhf --basis 6-31g --correlation fci", "test_manybody,test_selected_ci",
   "Knowles & Handy, Chem. Phys. Lett. 111, 315 (1984)", "spinor FCI (own); scalar route through PySCF")
-e("correlation", "Heat-bath selected CI + PT2", "native", "E3", f"{C} hci", "test_selected_ci",
+e("correlation", "Heat-bath selected CI + PT2", "native", "E3", f"{S} --method rhf --basis 6-31g --correlation hci", "test_selected_ci",
   "Holmes, Tubman & Umrigar, J. Chem. Theory Comput. 12, 3674 (2016)")
 e("correlation", "Adaptive / other selected CI (ASCI, CIPSI)", "absent", "E0", note="HCI covers selected CI")
 e("correlation", "CASCI, CASSCF, RASSCF, GASSCF", "native", "E3",
@@ -155,7 +155,7 @@ e("correlation", "CASCI, CASSCF, RASSCF, GASSCF", "native", "E3",
   "Roos, Taylor & Siegbahn, Chem. Phys. 48, 157 (1980); Olsen et al., J. Chem. Phys. 89, 2185 (1988)",
   "own 2c/4c GAS; scalar route through PySCF mcscf")
 e("correlation", "MRCISD (uncontracted)", "native", "E2",
-  f"{S} --method rhf --basis cc-pvdz --correlation mrcisd --cas 2,2", "test_integration_ladder",
+  f"{S} --method rhf --basis 6-31g --correlation mrcisd --cas 2,2", "test_integration_ladder",
   "Buenker & Peyerimhoff, Theor. Chim. Acta 35, 33 (1974)")
 e("correlation", "Internally contracted MRCI", "absent", "E0")
 e("correlation", "CCD, CCSD", "native", "E3", f"{C} ccsd", "test_ccsd,test_ccsd_factorized",
@@ -241,8 +241,11 @@ e("correlation", "Static/dynamic correlation diagnostics (T1, D1, D2, NOON)", "n
   f"{C} ccsd", "test_manybody", "Lee & Taylor, Int. J. Quantum Chem. 36, 199 (1989); "
   "Janssen & Nielsen, Chem. Phys. Lett. 290, 423 (1998)", "catrina.correlation_diagnostics")
 e("correlation", "Relativistic correlation (2c, 4c no-pair)", "native", "E3",
-  f"{S} --method dhf --basis dyall-v2z --correlation ccsd(t)", "test_ccsd,test_mcscf2c",
-  "Visscher, Lee & Dyall, J. Chem. Phys. 105, 8769 (1996)")
+  f"{S} --method dhf --basis dyall-v2z --correlation ccsd(t)", "test_ccsd,test_mcscf2c,test_correlation_matrix",
+  "Visscher, Lee & Dyall, J. Chem. Phys. 105, 8769 (1996)",
+  "method x Hamiltonian matrix (tools/correlation_matrix.py): 33 methods on rhf/uhf (nr, sfX2C, DKH2, ZORA), ghf "
+  "(X2C, ZORA-SO) and 4c DHF; every method that is exact for two electrons equals FCI within 1e-9 Eh in all 125 "
+  "such cells; the matrix is the generated table of the manual")
 
 # ---------------------------------------------------------------------------------------------------- 2.3 relativity
 e("relativity", "Nonrelativistic Schroedinger", "native", "E3", f"{S} --method rhf --hamiltonian nr", "test_scf_native")
@@ -342,8 +345,8 @@ e("spectroscopy", "NMR spin-spin couplings", "delegated", "E3", f"{S} --method r
   "through the library")
 e("spectroscopy", "Relativistic NMR", "absent", "E0", note="ReSpect / DIRAC")
 e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E3",
-  f"{S} --method dhf --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")
-e("spectroscopy", "EPR hyperfine A tensor (four-component)", "native", "E3", f"{S} --method dhf --hyperfine 1",
+  f"{S} --method dhf --multiplicity 2 --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")
+e("spectroscopy", "EPR hyperfine A tensor (four-component)", "native", "E3", f"{S} --method dhf --multiplicity 2 --hyperfine 1",
   "test_hyperfine", "Breit, Phys. Rev. 35, 1447 (1930)")
 e("spectroscopy", "Zero-field splitting (spin-spin part)", "partial", "E2", "catrina-methods zfs mol.xyz --multiplicity 3 --method uhf",
   "test_methods_extra", "", "tensor symmetric and traceless, E = 0 for linear O2; the spin-orbit part of PySCF 2.15 "
@@ -357,7 +360,7 @@ e("spectroscopy", "VCD, ROA", "absent", "E0")
 e("spectroscopy", "XPS core binding energies (Delta-SCF/MOM, CVS-ADC(2))", "delegated", "E3", "catrina-methods xps mol.xyz --atom 1",
   "test_methods_extra", "", "water O 1s within 1.5 eV of 539.9 eV")
 e("spectroscopy", "XAS (CVS-TDA/TDDFT) and XES (core-hole ground-state-orbital model)", "native", "E3",
-  "catrina-methods xas mol.xyz --method rks --xc bhandhlyp --atom 1; catrina-methods xes ...", "test_xray",
+  "catrina-methods xas mol.xyz --method rks --xc bhandhlyp --atom 1", "test_xray",
   "Besley & Asmuruf, PCCP 12, 12024 (2010); Besley, Chem. Phys. Lett. 542, 42 (2012)",
   "CVS without separation = TDA to 1e-8; CVS core roots = full-TDA core roots within 0.05 eV; water XES lines "
   "within 1.5 eV of experiment; the absolute edge comes from spin-purified Delta-SCF (MOM): water O 1s -> 4a1 "
@@ -392,7 +395,7 @@ e("topology", "IQA of X2C/DKH/ZORA and Dirac-Kohn-Sham states", "absent", "E0",
   note="nonlocal one-electron operators (X2C/DKH); DKS needs an xc partition of the relativistic density")
 e("topology", "ELF topology (attractors, basins, synaptic order)", "native", "E2", f"{S} --method rhf --elf-basins",
   "test_elf_topology", "Silvi & Savin, Nature 371, 683 (1994)")
-e("topology", "LOL, NCI/RDG, IRI, IGMH, MEP", "native", "E2", "catrina-field", "test_density_descriptors",
+e("topology", "LOL, NCI/RDG, IRI, IGMH, MEP", "native", "E2", "catrina-field cube mol_scf.molden --props lol,rdg,iri --spacing 0.3", "test_density_descriptors",
   "Johnson et al., J. Am. Chem. Soc. 132, 6498 (2010)")
 e("topology", "Natural bond orbitals: Lewis structure, hybrids, E(2)", "native", "E3",
   "catrina-methods nbo mol.xyz --method rks --xc b3lyp --basis 6-31g*", "test_nbo",
@@ -405,7 +408,7 @@ e("topology", "AdNDP, ELI-D", "absent", "E0")
 e("topology", "Laplacian of the density, source function, stress tensor", "native", "E2", "",
   "test_chemical_indices", "Bader & Gatti, Chem. Phys. Lett. 287, 233 (1998)")
 e("topology", "Delocalization, multicenter and aromaticity indices (DI, MCI, Iring, PDI, HOMA)", "native", "E2",
-  f"{S} --method rhf --aromaticity 1,2,3,4,5,6", "test_chemical_indices",
+  "catrina-scf benzene.xyz --method rhf --aromaticity 1,2,3,4,5,6", "test_chemical_indices",
   "Bultinck, Ponec & Van Damme, J. Phys. Org. Chem. 18, 706 (2005)")
 e("topology", "Charges: Mulliken, NPA, Hirshfeld, VDD, CHELPG, MSK, QTAIM", "native", "E3",
   f"{S} --method rhf --charges all", "test_charges", "Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024)")
@@ -422,7 +425,7 @@ e("topology", "Iterative Hirshfeld (Hirshfeld-I) charges", "native", "E3", "catr
   "pro-atoms are spherical RHF ions in the molecular basis")
 e("topology", "Becke fuzzy-atom populations", "partial", "E2", "", "test_chemical_indices", "Becke, J. Chem. Phys. 88, 2547 (1988)",
   "Becke cells used for indices and IQA; not a --charges scheme")
-e("topology", "Conceptual DFT: Fukui functions (condensed, on a grid)", "native", "E2", f"{S} --method rks --fukui",
+e("topology", "Conceptual DFT: Fukui functions (condensed, on a grid)", "native", "E2", f"{S} --method rks --xc pbe0 --fukui",
   "test_density_descriptors", "Parr & Yang, J. Am. Chem. Soc. 106, 4049 (1984)")
 e("topology", "Conceptual DFT: chemical potential, hardness, softness, electrophilicity, local softness", "native",
   "E2", f"{S} --method rks --xc pbe0 --fukui", "test_charges",
@@ -439,7 +442,7 @@ e("topology", "Conceptual DFT: dual descriptor, philicity, relative electro/nucl
   "f+-, f0 and the Parr functions integrate to 1 and the dual descriptor to 0; carbonyl C electrophilic, O "
   "nucleophilic in all of them; Parr functions for collinear spin only")
 e("topology", "Conceptual DFT: condensed linear response function, Fukui potential", "native", "E3",
-  "catrina-methods chi mol.xyz; catrina-scf ... --fukui", "test_reactivity",
+  "catrina-methods chi mol.xyz", "test_reactivity",
   "Berkowitz & Parr, J. Chem. Phys. 88, 2554 (1988); Cohen, Ganduglia-Pirovano & Kudrnovsky, JCP 101, 8988 (1994)",
   "chi symmetric to 1e-7 and rows summing to zero without imposing either, negative semidefinite; v_f+ at O = "
   "Hellmann-Feynman derivative of E(N+1)-E(N) in Z_O to 1e-7")
@@ -468,7 +471,7 @@ e("extended", "Periodic MP2 (k points) and DFT+U", "delegated", "E3", "catrina-p
   "test_periodic", "Liechtenstein, Anisimov & Zaanen, Phys. Rev. B 52, R5467 (1995); McClain et al., JCTC 13, 1209 (2017)",
   "KRHF/KMP2 on a 1x1x2 mesh = Gamma-point supercell / 2 to 1e-11; DFT+U: U = 0 is KS and dE/dU = E_U/U (Hellmann-"
   "Feynman) to 1e-9")
-e("extended", "Periodic CCSD (k points)", "delegated", "E3", "catrina-periodic --preset ... --method rhf --ccsd",
+e("extended", "Periodic CCSD (k points)", "delegated", "E3", "catrina-periodic --preset lih-rocksalt --method rhf --ccsd",
   "test_periodic", "McClain, Sun, Chan & Berkelbach, J. Chem. Theory Comput. 13, 1209 (2017)",
   "KCCSD on a 1x1x2 mesh = Gamma-point CCSD of the doubled cell / 2 to 1e-10 Eh")
 e("extended", "Periodic GW/BSE, periodic EOM-CC", "absent", "E0")
@@ -541,9 +544,21 @@ e("dynamics", "Double-ended growing-string method with climbing node", "native",
   "test_gsm", "Peters, Heyden, Bell & Chakraborty, J. Chem. Phys. 120, 7877 (2004)",
   "Mueller-Brown: saddle point (-0.8220, 0.6243), E = -40.665, the intermediate minimum and second saddle on the "
   "path; molecular runs end with P-RFO and a Hessian certificate")
-e("dynamics", "Multidimensional nuclear tunnelling: small- and large-curvature (SCT, LCT, muOMT), ring-polymer and "
-  "quantum instantons", "absent", "E0",
-  note="only one-dimensional corrections exist (Wigner; Eckart, checked against the 1D Schroedinger equation)")
+e("dynamics", "Multidimensional nuclear tunnelling along the IRC: zero- and small-curvature (ZCT, SCT)", "native",
+  "E2", "catrina-vtst ts.json --reactant r_scf.json --tunnelling zct,sct", "test_vtst",
+  "Skodje, Truhlar & Garrett, J. Phys. Chem. 85, 3019 (1981); Page & McIver, J. Chem. Phys. 88, 922 (1988); "
+  "Liu, Lu, Gonzalez-Lafont, Truhlar & Garrett, J. Am. Chem. Soc. 115, 2408 (1993)",
+  "curved 2D model: SCT = ZCT at zero curvature, SCT > ZCT with curvature; Page-McIver curvature = geometric "
+  "curvature of the computed path (1e-4 model, 3 % HCN on the RK4 IRC); no multidimensional exact reference yet, "
+  "so E2. The SCT mass is the centrifugal-dominant form; its exact equation could not be read from the sources")
+e("dynamics", "One-dimensional tunnelling: exact quantum kappa, uniform semiclassical kappa, ring-polymer instanton",
+  "native", "E3", "catrina-tunnel eckart --barrier 10 --imag-freq 1500", "test_tunnelling",
+  "Bell, The Tunnel Effect in Chemistry (1980); Richardson & Althorpe, J. Chem. Phys. 131, 214106 (2009)",
+  "exact P(E) = Poeschl-Teller analytic (1e-6); exact kappa = analytic Eckart (3e-5); semiclassical parabola = "
+  "Bell (5e-4); instanton action -> WKB action; instanton kappa within 2-15 % of exact below 0.9 Tc")
+e("dynamics", "Large-curvature and optimized tunnelling (LCT, muOMT), multidimensional instantons, RPMD, quantum "
+  "instanton", "absent", "E0",
+  note="ZCT/SCT along the IRC and 1D instantons exist; none of these")
 e("dynamics", "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, exact golden rule of displaced oscillators, "
   "Landau-Zener transmission and adiabaticity, McConnell superexchange", "native", "E3",
   "catrina-et rate --model mlj --coupling 10 --dG -0.4 --reorganization 0.2 --mode 1500,1.0",
@@ -559,9 +574,13 @@ e("dynamics", "Electronic couplings: two-state splitting and generalized Mullike
   "519.2/270.8/137.6/68.5; GMH = exact for two-state models")
 e("dynamics", "CDFT/FODFT couplings, PCET rates, spin-vibronic and SOC-mediated electron transfer", "absent", "E0",
   note="couplings come from multireference states (catrina-et coupling); no constrained DFT")
-e("dynamics", "Relativistic scattering and tunnelling: time-dependent or stationary Dirac equation for barriers "
-  "(transmission, Klein regime)", "absent", "E0",
-  note="DHF/DKS give bound molecular states; there is no Dirac scattering solver")
+e("dynamics", "Relativistic scattering and tunnelling: one-dimensional Dirac equation, stationary (transfer matrix) and "
+  "time-dependent (split operator), transmission, reflection, Klein regime", "native", "E3",
+  "catrina-tunnel dirac --V0 2 --width 1 --kinetic 0.5,1.5,3", "test_dirac_scattering",
+  "Klein, Z. Phys. 53, 157 (1929); Calogeracos & Dombey, Contemp. Phys. 40, 313 (1999)",
+  "c -> infinity = Schroedinger rectangular barrier (2e-5); Klein step = analytic; T + R = 1; resonances T = 1; "
+  "packet propagation = stationary result (smooth barrier, 1e-5). One dimension, model potentials: no molecular "
+  "or three-dimensional Dirac scattering")
 e("dynamics", "Transition-state theory rate constants; Wigner and Eckart tunnelling", "native", "E3",
   "catrina-rate --reactant R.json --ts TS.json --product P.json", "test_kinetics_thermo",
   "Eyring, J. Chem. Phys. 3, 107 (1935); Wigner, Z. Phys. Chem. B 19, 203 (1932); Eckart, Phys. Rev. 35, 1303 (1930)",
@@ -964,8 +983,10 @@ def _deps_of(root, mods, route=""):
 def repair_needed(x, verdict=None, smoke_state=None):
     if verdict and verdict.startswith("FAILED"):
         return "FAILED on the validation run: fix before anything else"
-    if smoke_state and smoke_state.startswith(("FAILED", "timeout")):
+    if smoke_state and smoke_state.startswith(("FAILED", "timeout", "killed")):
         return f"the route does not run to the end ({smoke_state}): fix the route or the code"
+    if smoke_state and smoke_state.startswith("refused"):
+        return "the example route is refused on the smoke molecule (stated reason): give a route that runs"
     st, ev = x["status"], x["evidence"]
     if st == "absent":
         return "not implemented: design, implement and validate (or integrate a mature external engine)"

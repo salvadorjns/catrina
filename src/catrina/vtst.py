@@ -69,7 +69,10 @@ def cvt(surface, irc_result, ts_mode, masses_u, reactants, temperatures, multipl
         g = surface.gradient(x)
         at_ts = abs(p["s"]) < 1e-12
         f = projected_frequencies(H, x, masses_u, None if at_ts else g, ts_mode if at_ts else None)
-        rows.append({"s": p["s"], "V": p["energy"], "freqs": f.tolist(), "coords_bohr": x.reshape(-1, 3).tolist()})
+        om, km, _ = path_curvature_data(H, np.zeros_like(g) if at_ts else g, x, masses_u, ts_mode)
+        gm = float(np.linalg.norm(np.asarray(g) / np.sqrt(np.repeat(np.asarray(masses_u, float), 3))))
+        rows.append({"s": p["s"], "V": p["energy"], "freqs": f.tolist(), "coords_bohr": x.reshape(-1, 3).tolist(),
+                     "omega_au": om.tolist(), "kappa_m": None if km is None else km.tolist(), "gradient_norm": gm})
         log(f"  s = {p['s']:+.3f}  V = {p['energy']:.8f}  lowest projected {f[:2].round(1).tolist()} cm-1")
     m = len(reactants)
     out = []
@@ -102,6 +105,8 @@ def main(argv=None):
     ap.add_argument("--temperatures", default="300,500,1000")
     ap.add_argument("--every", type=int, default=1, help="use every n-th IRC point (the saddle point always)")
     ap.add_argument("--xc", default=None)
+    ap.add_argument("--tunnelling", default="", help="zct,sct: multidimensional semiclassical tunnelling along the "
+                    "IRC (the path should reach the reactant and product regions)")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     r = json.loads(Path(a.ts_json).read_text())
@@ -112,13 +117,33 @@ def main(argv=None):
     x0 = np.array(r["irc"]["forward"][0]["coords_bohr"]).ravel()
     mode = np.array(r["irc"]["forward"][1]["coords_bohr"]).ravel() - x0
     Ts = [float(t) for t in a.temperatures.split(",")]
-    res = cvt(surf, r["irc"], mode, r["masses_u"], reacts, Ts, every=a.every, log=print)
+    irc_used = r["irc"]
+    if a.tunnelling:
+        # curvature needs the path on the MEP: recompute it with RK4, first step 0.001, step 0.025 amu^1/2 bohr out
+        # to the extent of the stored IRC, and take a Hessian every 4th point (0.1 apart) unless --every says so
+        ext = {b: max(abs(p["s"]) for p in r["irc"][b]) for b in ("forward", "backward")}
+        print(f"  recomputing the IRC for tunnelling (RK4, step 0.025, out to s = {min(ext.values()):.2f})")
+        irc_used = TS.irc(surf, x0, mode, r["masses_u"], step=0.025, first_step=0.001, order=4,
+                          s_max=min(ext.values()), max_steps=2000, log=print)
+        a.every = a.every if a.every > 1 else 4
+    res = cvt(surf, irc_used, mode, r["masses_u"], reacts, Ts, every=a.every, log=print)
     from catrina import log_beauty as LB
     print("\n".join(LB.section("Canonical variational TST")))
     print(f"  {'T/K':>8} {'k_TST':>12} {'k_CVT':>12} {'k_CVT/k_TST':>12} {'s* (amu^1/2 bohr)':>18}")
     for row in res["rates"]:
         print(f"  {row['T']:8.1f} {row['k_tst']:12.4e} {row['k_cvt']:12.4e} {row['ratio_cvt_tst']:12.5f} "
               f"{row['s_star']:18.3f}")
+    if a.tunnelling:
+        tn = tunnelling_kappa(res["points"], Ts, small_curvature="sct" in a.tunnelling.lower())
+        res["tunnelling"] = tn
+        print("\n".join(LB.section("Multidimensional tunnelling along the IRC (ZCT, SCT)")))
+        print(f"  V_a^G max {tn['VaG_max']:.8f} Eh, E0 {tn['E0']:.8f} Eh (path ends)")
+        print(f"  {'T/K':>8} {'kappa_ZCT':>12} {'kappa_SCT':>12} {'k_CVT/SCT':>12}")
+        for row in res["rates"]:
+            kz = tn["kappa_ZCT"][float(row["T"])]
+            ks = tn.get("kappa_SCT", {}).get(float(row["T"]), float("nan"))
+            row["k_cvt_sct"] = row["k_cvt"] * ks
+            print(f"  {row['T']:8.1f} {kz:12.4f} {ks:12.4f} {row['k_cvt_sct']:12.4e}")
     p = Path(a.json) if a.json else Path(Path(a.ts_json).stem + "_vtst.json")
     p.write_text(json.dumps(res, default=float))
     print(f"written: {p}")
@@ -127,3 +152,88 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# ------------------------------------------------------------------------------- multidimensional tunnelling
+def path_curvature_data(H, g, x, masses_u, mode=None):
+    """Generalized normal modes and reaction-path curvature at one IRC point, in coordinates mass-scaled to
+    mu = 1 amu (s in amu^1/2 bohr as the IRC). Returns (omega_au array of the transverse modes, curvature
+    components kappa_m (1/(amu^1/2 bohr)), |kappa|). kappa_m = -L_m^T F G / |G|^2 (Page & McIver, J. Chem. Phys.
+    88, 922 (1988)); at the saddle point (G = 0) the curvature is not computed here (None)."""
+    x = np.asarray(x, float).reshape(-1)
+    m = np.repeat(np.asarray(masses_u, float), 3)
+    sm = np.sqrt(m)
+    F = H / np.outer(sm, sm)                         # Eh / (amu bohr^2)
+    G = np.asarray(g, float) / sm
+    Tb = TS._tr_basis(x, list(range(len(x)))) * sm[:, None]
+    Q, _ = np.linalg.qr(Tb)
+    P = np.eye(len(x)) - Q @ Q.T
+    d = G if np.linalg.norm(G) > 1e-8 else (np.asarray(mode, float) * sm if mode is not None else None)
+    if d is not None:
+        d = P @ d
+        d /= np.linalg.norm(d)
+        P = P - np.outer(d, d)
+    w, L = np.linalg.eigh(P @ F @ P)
+    keep = w > 1e-10
+    L, w = L[:, keep], w[keep]
+    omega = np.sqrt(w / AMU_ME)                      # atomic units
+    if np.linalg.norm(G) < 1e-8:
+        return omega, None, None
+    kap = -(L.T @ F @ G) / (G @ G)
+    return omega, kap, float(np.linalg.norm(kap))
+
+
+def tunnelling_kappa(points, temperatures, small_curvature=True, E0=None, nfine=2001):
+    """ZCT and SCT transmission coefficients from IRC points that carry 's' (amu^1/2 bohr), 'V' (Eh),
+    'omega_au' (transverse modes) and, for SCT, 'kappa_m' (curvature components; None at the saddle point,
+    interpolated). V_a^G = V + sum hbar w/2; mu = 1 amu; SCT: centrifugal-dominant small-curvature mass
+    mu_eff = mu min(1, exp(-2 a - a^2 + (dt/ds)^2)), a = |kappa| tbar, tbar = [sum_m (kappa_m/kappa)^2 t_m^-4]^-1/4,
+    t_m = (hbar/(mu w_m))^1/2 (Skodje, Truhlar & Garrett 1981; Liu et al. 1993; Bao & Truhlar 2017). E0 defaults to
+    the higher end of V_a^G on the computed path, so the path must reach the reactant and product regions."""
+    from scipy.interpolate import CubicSpline
+    from catrina import tunnelling as TN
+    pts = sorted(points, key=lambda p: p["s"])
+    s = np.array([p["s"] for p in pts]) * math.sqrt(AMU_ME) / math.sqrt(AMU_ME)     # bohr in mu = 1 amu units
+    nmode = min(len(p["omega_au"]) for p in pts)
+    W = np.array([np.sort(p["omega_au"])[::-1][:nmode] for p in pts])
+    VaG = np.array([p["V"] for p in pts]) + 0.5 * np.array([np.sum(p["omega_au"]) for p in pts])
+    mu = AMU_ME
+    res = {"s": s.tolist(), "VaG": VaG.tolist()}
+    mueff = np.full(len(s), mu)
+    if small_curvature:
+        abar, tbar = [], []
+        gmax = max(p.get("gradient_norm", 1.0) for p in pts)
+        for p in pts:
+            k = p.get("kappa_m")
+            # saddle point, or flat regions near the minima where |G| is too small for -L F G/|G|^2 to be reliable
+            # (the steepest-descent path itself is ill-defined there): interpolated from the reliable points
+            if k is None or p.get("gradient_norm", 1.0) < 0.02 * gmax:
+                abar.append(np.nan)
+                tbar.append(np.nan)
+                continue
+            k = np.asarray(k, float)
+            om = np.asarray(p["omega_au"], float)
+            n = min(len(k), len(om))
+            k, om = k[:n], om[:n]
+            kk = np.linalg.norm(k)
+            tm = np.sqrt(1.0 / (mu * om))
+            tb = (np.sum((k / kk) ** 2 * tm ** -4)) ** -0.25 if kk > 0 else 0.0
+            tbar.append(tb)
+            abar.append(kk * tb)
+        abar, tbar = np.array(abar), np.array(tbar)
+        good = np.isfinite(abar)
+        abar = np.interp(s, s[good], abar[good])             # constant beyond the last reliable point
+        tbar = np.interp(s, s[good], tbar[good])
+        dt = np.gradient(tbar, s)
+        mueff = mu * np.minimum(1.0, np.exp(-2 * abar - abar ** 2 + dt ** 2))
+        res["mu_eff_over_mu"] = (mueff / mu).tolist()
+    sf = np.linspace(s[0], s[-1], nfine)
+    Vf = CubicSpline(s, VaG)(sf)
+    mf = np.interp(sf, s, mueff)
+    E0 = max(Vf[0], Vf[-1]) if E0 is None else E0
+    res["kappa_ZCT"] = {float(T): TN.kappa_semiclassical(sf, Vf, mu, T, E0=E0) for T in temperatures}
+    if small_curvature:
+        res["kappa_SCT"] = {float(T): TN.kappa_semiclassical(sf, Vf, mf, T, E0=E0) for T in temperatures}
+    res["VaG_max"] = float(np.max(Vf))
+    res["E0"] = float(E0)
+    return res

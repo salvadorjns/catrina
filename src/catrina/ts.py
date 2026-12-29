@@ -419,10 +419,17 @@ def neb(surface, xa, xb, images=8, guess=None, k=0.1, climb=True, max_iter=400, 
 
 
 # ------------------------------------------------------------------------------------------------ IRC
-def irc(surface, x_ts, mode, masses_u, step=0.1, max_steps=60, gtol=3e-4, log=None):
+def irc(surface, x_ts, mode, masses_u, step=0.1, max_steps=60, gtol=3e-4, log=None, order=2, first_step=None,
+        s_max=None):
     """Both branches of the intrinsic reaction coordinate from the saddle point x_ts along mode (Cartesian, the
     imaginary normal mode). step: arc length in amu^1/2 bohr. Returns {'forward': [...], 'backward': [...]} with
-    coords (bohr), energies and the reaction coordinate s of every point."""
+    coords (bohr), energies and the reaction coordinate s of every point.
+
+    order=2 (default, Runge-Kutta 2) is enough for energies and generalized frequencies. Reaction-path curvature
+    (small-curvature tunnelling) needs the path ON the minimum-energy path: a point a little off it sits where the
+    steepest-descent field turns sharply back to the MEP, and the Hessian curvature formula then reports that
+    turning (several times the true curvature near the saddle). For that use order=4 with a small first step
+    (first_step, default = step) that grows by 1.5 per step up to step; s_max stops a branch at that arc length."""
     log = log or getattr(surface, "log", None) or (lambda s: None)
     x_ts = np.asarray(x_ts, float).reshape(-1)
     act = surface.active
@@ -432,35 +439,49 @@ def irc(surface, x_ts, mode, masses_u, step=0.1, max_steps=60, gtol=3e-4, log=No
     v0 = np.asarray(mode, float).reshape(-1) * sm                 # mass-weighted direction
     v0[[j for j in range(len(v0)) if j not in set(act)]] = 0.0
     v0 /= np.linalg.norm(v0)
+    h0 = float(first_step or step)
 
     def gmw(x):
         g = surface.gradient(x) / sm
         g[[j for j in range(len(g)) if j not in set(act)]] = 0.0
         return g
+
+    def f(q):
+        g = gmw(q / sm)
+        return -g / (np.linalg.norm(g) or 1.0)
     for name, sgn in (("forward", 1.0), ("backward", -1.0)):
-        q = x_ts * sm + sgn * step * v0
+        q = x_ts * sm + sgn * h0 * v0
         pts = [{"s": 0.0, "energy": e_ts, "coords_bohr": x_ts.reshape(-1, 3).tolist()}]
         e_prev = e_ts
-        s_arc = step
+        s_arc = h0
+        h = h0
         for n in range(max_steps):
             x = q / sm
             e = surface.energy(x)
             g = gmw(x)
             pts.append({"s": sgn * s_arc, "energy": e, "coords_bohr": x.reshape(-1, 3).tolist(),
                         "max_gradient": float(np.abs(g).max())})
-            if e > e_prev + 1e-7 or np.abs(g).max() < gtol:
-                why = "energy rises" if e > e_prev + 1e-7 else "gradient below %.0e" % gtol
+            near_saddle = first_step is not None and s_arc < 2 * step   # the gradient is small there by nature
+            if (not near_saddle and (e > e_prev + 1e-7 or np.abs(g).max() < gtol)) or \
+                    (s_max and s_arc >= s_max - 1e-12):
+                why = "energy rises" if e > e_prev + 1e-7 else ("gradient below %.0e" % gtol
+                                                                 if np.abs(g).max() < gtol else "s_max reached")
                 log(f"IRC {name}: stopped after {n + 1} steps ({why}); E - E(TS) = {(e - e_ts) * 627.509474:.2f} "
                     f"kcal/mol")
                 break
             e_prev = e
-            # second-order Runge-Kutta on dq/ds = -g/|g|
+            h = min(step, 1.5 * h) if first_step else step
+            if s_max:
+                h = min(h, s_max - s_arc)
             k1 = -g / np.linalg.norm(g)
-            qm = q + 0.5 * step * k1
-            g2 = gmw(qm / sm)
-            k2 = -g2 / (np.linalg.norm(g2) or 1.0)
-            q = q + step * k2
-            s_arc += step
+            if order == 4:
+                k2 = f(q + 0.5 * h * k1)
+                k3 = f(q + 0.5 * h * k2)
+                k4 = f(q + h * k3)
+                q = q + h * (k1 + 2 * k2 + 2 * k3 + k4) / 6.0
+            else:                                                  # second-order Runge-Kutta on dq/ds = -g/|g|
+                q = q + h * f(q + 0.5 * h * k1)
+            s_arc += h
         out[name] = pts
     return out
 

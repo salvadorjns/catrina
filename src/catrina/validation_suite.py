@@ -36,6 +36,7 @@ SMOKE_FILES = {
     "mol.xyz": "3\nwater\nO 0 0 0.117\nH 0 0.757 -0.467\nH 0 -0.757 -0.467\n",
     "mol_m2.xyz": "2\nOH radical\nO 0 0 0\nH 0 0 0.97\n",
     "mol_m3.xyz": "2\nO2 triplet\nO 0 0 0\nO 0 0 1.21\n",
+    "benzene.xyz": "12\nbenzene\nC 1.3900 0.0000 0\nC 0.6950 1.2038 0\nC -0.6950 1.2038 0\nC -1.3900 0.0000 0\nC -0.6950 -1.2038 0\nC 0.6950 -1.2038 0\nH 2.4700 0.0000 0\nH 1.2350 2.1391 0\nH -1.2350 2.1391 0\nH -2.4700 0.0000 0\nH -1.2350 -2.1391 0\nH 1.2350 -2.1391 0\n",
     "h2.xyz": "2\nH2\nH 0 0 0\nH 0 0 0.74\n",
     "cl.xyz": "1\nCl atom\nCl 0 0 0\n",
     "dimer.xyz": "6\nwater dimer\nO -1.551 -0.115 0\nH -1.934 0.763 0\nH -0.600 0.041 0\n"
@@ -45,6 +46,19 @@ SMOKE_FILES = {
                   "H 0.433 1.070 -0.890\nH 0.869 -1.053 0\n",
     "h2.cin": "! RHF STO-3G\n* xyz 0 1\nH 0 0 0\nH 0 0 0.74\n*\n",
 }
+
+
+def _classify_failure(code, text):
+    """'refused' = the program stopped by itself with a stated reason (an argparse error, a size or memory guard,
+    a capability gate: exit 1 or 2 with no Python traceback and no CATRINA error report); 'killed' = signal
+    (out of memory); 'FAILED' = anything else (a traceback or error report: a defect to repair)."""
+    if code < 0:
+        return f"killed (signal {-code})"
+    crashed = "Traceback (most recent call last)" in text or "CATRINA ERROR REPORT" in text or \
+        "details: " in text and ".err" in text
+    if code in (1, 2) and not crashed:
+        return "refused (stated reason)"
+    return f"FAILED (exit {code})"
 
 
 def smoke(entries, out, timeout=900, log=print):
@@ -61,7 +75,7 @@ def smoke(entries, out, timeout=900, log=print):
             continue
         argv = shlex.split(x["route"].replace("...", "mol.xyz"))
         files = [t for t in argv[1:] if "." in t and not t.startswith("-") and t.split(".")[-1] in
-                 ("xyz", "cin", "json", "yaml", "gbw", "txt")]
+                 ("xyz", "cin", "json", "yaml", "gbw", "txt", "molden", "wfx", "fchk", "cube", "npz")]
         mult = argv[argv.index("--multiplicity") + 1] if "--multiplicity" in argv else "1"
         if any(f not in SMOKE_FILES for f in files):
             res[x["item"]] = {"state": "needs prepared inputs", "inputs": files}
@@ -77,13 +91,14 @@ def smoke(entries, out, timeout=900, log=print):
         try:
             r = subprocess.run(cmd, cwd=d, capture_output=True, text=True, timeout=timeout,
                                env=dict(os.environ, MPLBACKEND="Agg", QT_QPA_PLATFORM="offscreen"))
-            state = "ran" if r.returncode == 0 else f"FAILED (exit {r.returncode})"
             tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
+            state = "ran" if r.returncode == 0 else _classify_failure(r.returncode, r.stdout + r.stderr)
         except subprocess.TimeoutExpired:
             state, tail = f"timeout ({timeout} s)", []
         res[x["item"]] = {"state": state, "seconds": round(time.time() - t0, 1), "command": " ".join(argv),
                           "tail": tail if not state == "ran" else []}
-        log(f"  {state:22s} {time.time() - t0:7.1f} s  {x['route'][:90]}")
+        log(f"  {state:24s} {time.time() - t0:7.1f} s  {x['route'][:90]}")
+        (work / "partial.json").write_text(json.dumps(res, indent=1))       # survives an interrupted run
     return res
 
 
@@ -280,7 +295,7 @@ def main(argv=None):
         L += [f"- {k}: {v}" for k, v in summ.items()] + ["", "| entry | state | s | command |", "|---|---|---|---|"]
         L += [f"| {k} | {v['state']} | {v.get('seconds', '')} | `{v.get('command', ', '.join(v.get('inputs', [])))}` |"
               for k, v in res.items()]
-        bad = {k: v for k, v in res.items() if v["state"].startswith(("FAILED", "timeout"))}
+        bad = {k: v for k, v in res.items() if v["state"].startswith(("FAILED", "timeout", "killed"))}
         if bad:
             L += ["", "## Failures", ""] + [f"- {k}: " + " / ".join(v["tail"]) for k, v in bad.items()]
         (out / "smoke.md").write_text("\n".join(L) + "\n")

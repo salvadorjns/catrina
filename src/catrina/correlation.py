@@ -432,6 +432,7 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
     elif method == "fci":
         nmo = mf.mo_coeff.shape[-1]
         ne = mol.nelectron - 2 * nf
+        _cas_size_guard(method, ne, nmo - nf, int(mol.spin), int(getattr(args, "corr_roots", 1) or 1))
         mc = mcscf.CASCI(mf, nmo - nf, ne)
         mc.fcisolver.nroots = int(getattr(args, "corr_roots", 1) or 1)
         e = np.atleast_1d(mc.kernel()[0])
@@ -771,15 +772,21 @@ def _frozen_spinors(args, mol):
 
 def _memory_check(args, mol, nact, log=print):
     """Stop with advice before building an active-space spinor Hamiltonian that cannot fit in memory
-    (eri n^4 complex plus about three copies in the CC/CI solvers)."""
+    (eri n^4 complex plus about four copies in the CC/CI solvers: water/dyall-v2z, 102 spinors, 4c CCSD(T) was
+    killed at 7 GB with the earlier factor of 4). Without a job limit the memory available now is used
+    (MemAvailable), not the installed total."""
     from catrina.resources import memory_cap_mb
-    need = 4.0 * nact ** 4 * 16 / 1e6
+    need = 5.0 * nact ** 4 * 16 / 1e6
     have = memory_cap_mb()
     if not have:
         try:
-            have = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e6
-        except (ValueError, OSError, AttributeError):
-            have = None
+            with open("/proc/meminfo") as fh:
+                have = next(int(l.split()[1]) / 1e3 for l in fh if l.startswith("MemAvailable:"))
+        except (OSError, StopIteration, ValueError):
+            try:
+                have = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e6
+            except (ValueError, OSError, AttributeError):
+                have = None
     log(f"correlation: {nact} correlated spinors, two-electron integrals {nact ** 4 * 16 / 1e9:.2f} GB "
         f"(about {need / 1e3:.1f} GB with the solver's copies)" + (f"; memory {have / 1e3:.1f} GB" if have else ""))
     if have and need > 0.9 * have:

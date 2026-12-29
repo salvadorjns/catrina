@@ -34,6 +34,7 @@ ENTRY = {
     "catrina-periodic": ("catrina.periodic", "main"),
     "catrina-network": ("catrina.network", "main"),
     "catrina-quantum": ("catrina.quantum", "main"),
+    "catrina-qdyn": ("catrina.qdynamics", "main"),
     "catrina-gbw": ("catrina.orca_gbw", "main"),
     "catrina-convert": ("catrina.convert_cli", "main"),
     "catrina-qb": ("catrina.launchers", "qb"),

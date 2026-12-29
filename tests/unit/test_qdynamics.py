@@ -1,0 +1,28 @@
+"""PIMD (nuclear quantum effects) and surface hopping / Ehrenfest against exact quantum dynamics."""
+import numpy as np
+import pytest
+
+from catrina import qdynamics as Q
+
+
+def test_pimd_harmonic_oscillator_quantum_and_classical_limits():
+    """3000 cm^-1 oscillator of mass 1 u at 300 K: one bead gives the classical <x^2> = kT/(m w^2); 64 beads give
+    the quantum <x^2> = coth(b w/2)/(2 m w) and <T> = w coth(b w/2)/4 (7 times the classical values) within 4 %."""
+    om, m = 3000 / 219474.6313705, 1822.888486
+    ex = Q.harmonic_exact(om, m, 300.0)
+    c = Q.pimd(Q.harmonic(om, m), m, 300.0, 1, dt=2.0, steps=40000, equil=2000, gamma0=om, seed=2)
+    assert c["x2"] == pytest.approx(ex["x2_classical"], rel=0.06)
+    q = Q.pimd(Q.harmonic(om, m), m, 300.0, 64, dt=2.0, steps=40000, equil=2000, gamma0=om, seed=2)
+    assert q["x2"] == pytest.approx(ex["x2"], rel=0.04) and q["kin"] == pytest.approx(ex["kin"], rel=0.04)
+
+
+def test_surface_hopping_and_ehrenfest_against_exact_wave_packets():
+    """Tully's model 1 (avoided crossing), k = 25 au: the exact split-operator result transmits 62 % on the upper
+    state; fewest-switches surface hopping and Ehrenfest dynamics reproduce it within the statistical error."""
+    ex = Q.exact_wavepacket(1, 25.0)
+    assert ex["transmission_upper"] == pytest.approx(0.62, abs=0.03)
+    assert sum(ex.values()) == pytest.approx(1.0, abs=1e-3)
+    f = Q.fssh(1, 25.0, 150, seed=4)
+    assert abs(f["transmission_upper"] - ex["transmission_upper"]) < 0.1
+    e = Q.fssh(1, 25.0, 20, seed=4, ehrenfest=True)
+    assert abs(e["transmission_upper"] - ex["transmission_upper"]) < 0.1

@@ -396,9 +396,18 @@ e("extended", "DFT+U, periodic MP2/CC, periodic GW/BSE", "absent", "E0")
 # ---------------------------------------------------------------------------------------------------- 2.8 dynamics
 e("dynamics", "Born-Oppenheimer MD (velocity Verlet), Bussi and Berendsen thermostats", "native", "E3",
   f"{S} --method rhf --md 50", "test_dynamics", "Bussi, Donadio & Parrinello, J. Chem. Phys. 126, 014101 (2007)")
-e("dynamics", "Car-Parrinello, Ehrenfest, surface hopping, nonadiabatic MD", "absent", "E0",
-  note="needs nonadiabatic couplings; SHARC/Newton-X are the references")
-e("dynamics", "Path-integral and ring-polymer MD, MCTDH", "absent", "E0")
+e("dynamics", "Fewest-switches surface hopping and Ehrenfest dynamics (two-state models), exact wave packets",
+  "native", "E3", "catrina-qdyn tully --model 1 --k 25 --exact", "test_qdynamics",
+  "Tully, J. Chem. Phys. 93, 1061 (1990)",
+  "Tully model 1 at k = 25: FSSH and Ehrenfest = exact split-operator branching within statistics")
+e("dynamics", "Molecular nonadiabatic dynamics with ab initio couplings, Car-Parrinello MD", "absent", "E0",
+  note="next: SA-CASSCF couplings (PySCF nac) driving the FSSH integrator above")
+e("dynamics", "Path-integral MD (PILE thermostat, normal modes), centroid-virial kinetic energy", "native", "E3",
+  "catrina-qdyn pimd --beads 64 --temperature 300", "test_qdynamics",
+  "Ceriotti, Parrinello, Markland & Manolopoulos, J. Chem. Phys. 133, 124104 (2010)",
+  "harmonic oscillator: classical limit with 1 bead, quantum <x^2> and <T> within 4 % with 64 beads; molecular "
+  "potentials not yet connected")
+e("dynamics", "Ring-polymer MD rates, MCTDH", "absent", "E0")
 e("dynamics", "Reactivity along the reaction path: reaction force, reaction electronic flux, reaction works, "
   "profiles of mu, eta, omega, charges and Fukui functions", "native", "E2",
   "catrina-reactivity ts.json --descriptors koopmans", "test_reactivity",

@@ -929,8 +929,9 @@ def _iqa(args, mol, r, nmodel, env, log):
     """Interacting quantum atoms of the converged nonrelativistic state (fail-closed otherwise)."""
     from catrina import iqa
     if args.hamiltonian != "nr" or args.method not in ("rhf", "uhf", "rks", "uks"):
-        raise SystemExit("--iqa: only nonrelativistic rhf/uhf/rks/uks states; relativistic IQA is not implemented "
-                         "(ZORA self energies are gauge dependent; a 2c/4c formulation is a research problem)")
+        raise SystemExit("--iqa: nonrelativistic rhf/uhf/rks/uks states, or four-component --method dhf; scalar or "
+                         "two-component Hamiltonians (X2C, DKH, ZORA) are not partitioned (their one-electron "
+                         "operators are not local)")
     if nmodel is not None or env is not None or args.field or args.point_charges:
         raise SystemExit("--iqa: external fields, point charges, PCM, FDE, Fermi nuclei and QED potentials are not "
                          "partitioned; run IQA on the isolated molecule")
@@ -1638,6 +1639,15 @@ def _run(args, p, ctx):
             out["gradient_stalled"] = d.gradient_stalled
         if getattr(d, "rescue", None):
             out["scf_rescue"] = dict(d.rescue, method="level shift 0.5-1.0 Eh + density damping 0.4 until |g| < 5e-2")
+        if getattr(args, "iqa", None):
+            if args.method != "dhf" or args.interaction != "coulomb" or nmodel is not None:
+                raise SystemExit("--iqa with four components: --method dhf, Dirac-Coulomb interaction, point nuclei")
+            from catrina import iqa as _iqa_mod
+            d.e_tot = e
+            res_iqa = _iqa_mod.iqa_dirac(mol, d, partition=args.iqa, level=args.iqa_grid, log=log)
+            log(_iqa_mod.format_table(res_iqa))
+            args._iqa_result = res_iqa
+            out["iqa"] = res_iqa.to_dict()
         out["convergence"] = convergence_record(out, d.conv, d.conv_grad,
                                                 "stalled_accepted" if getattr(d, "gradient_stalled", None) else None)
         if out["convergence"]["state"] != "converged_strict":

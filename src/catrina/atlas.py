@@ -367,7 +367,13 @@ e("topology", "QTAIM: critical points, bond paths, basins, properties (four-comp
   "Bader, Atoms in Molecules (Oxford 1990)", "AIMAll-style summary; relativistic densities")
 e("topology", "IQA (nonrelativistic)", "native", "E2", f"{S} --method rhf --iqa qtaim", "test_iqa",
   "Blanco, Martin Pendas & Francisco, J. Chem. Theory Comput. 1, 1096 (2005)")
-e("topology", "Relativistic IQA", "absent", "E0", note="research problem (gauge of ZORA self energies; 2c/4c pair densities)")
+e("topology", "Relativistic IQA: four-component Dirac-Hartree-Fock", "native", "E3", f"{S} --method dhf --iqa becke",
+  "test_iqa_dirac", "Blanco, Martin Pendas & Francisco, JCTC 1, 1096 (2005) extended to the Dirac-Coulomb energy",
+  "closure to the DHF energy within 1e-5 Eh (grid); one-electron, Coulomb and exchange sums = the SCF terms to "
+  "1e-5; c -> inf: each atom's kinetic coupling + rest mass -> its Laplacian-form kinetic energy and the pair "
+  "terms -> nonrelativistic IQA to 1e-7")
+e("topology", "IQA of X2C/DKH/ZORA and Dirac-Kohn-Sham states", "absent", "E0",
+  note="nonlocal one-electron operators (X2C/DKH); DKS needs an xc partition of the relativistic density")
 e("topology", "ELF topology (attractors, basins, synaptic order)", "native", "E2", f"{S} --method rhf --elf-basins",
   "test_elf_topology", "Silvi & Savin, Nature 371, 683 (1994)")
 e("topology", "LOL, NCI/RDG, IRI, IGMH, MEP", "native", "E2", "catrina-field", "test_density_descriptors",

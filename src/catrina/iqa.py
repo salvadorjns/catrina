@@ -33,7 +33,8 @@ Checks reported with every result: closure E_IQA - E_reference; populations sum 
 basins); and the row sums sum_B V_cl^AB and sum_B V_x^AB compared with the same quantities evaluated with the
 analytic Coulomb potential of the full density (PySCF int1e_grids), which is independent of the Poisson solver.
 
-Relativistic IQA is not implemented: this module refuses any Hamiltonian other than the nonrelativistic one.
+Relativistic IQA: four-component Dirac-Hartree-Fock states (iqa_dirac). X2C/DKH/ZORA are refused: their
+one-electron operators are not local, so no atomic partition follows from w_A alone.
 """
 from __future__ import annotations
 
@@ -754,3 +755,121 @@ def format_table(res):
                          f"{res.E_int[a, b] * H2K:10.2f} {res.Vcl[a, b]:12.6f} {res.Vxc[a, b]:12.6f} {res.DI[a, b]:8.4f}")
     lines.append(f"E_IQA = {res.E_iqa:.8f} Eh; reference {res.E_ref:.8f} Eh; closure error {res.closure_error:+.2e} Eh")
     return "\n".join(lines)
+
+
+# ================================================================================ four-component (Dirac-Coulomb)
+def iqa_dirac(mol, dirac, partition="becke", level="normal", log=print, checks=True):
+    """IQA of a Dirac-Hartree-Fock state (Dirac-Coulomb Hamiltonian, no-pair, (SS|SS) included).
+
+    The four-component energy E = sum_i <psi_i| c alpha.p + (beta - 1) c^2 + V_ne |psi_i> + J - K + E_nn
+    is split with atomic weights w_A exactly as in the nonrelativistic case, every operator being local except
+    alpha.p, whose energy density t(r) = c Re[psi_L^+ (sigma.p) psi_S + psi_S^+ (sigma.p) psi_L] is used (like
+    the gradient form of the kinetic energy, any such density integrates to the same total):
+
+        T_D^A  = int w_A t                      (kinetic-coupling energy of atom A)
+        M^A    = -2 c^2 int w_A rho_S           (rest-mass term of the small components)
+        V_ne^AB, V_cl^AB as before with rho = rho_L + rho_S
+        V_x^AB = -sum_ij int int w_A(1) w_B(2) rho_ij(1) rho_ji(2) / r12, rho_ij = psi_i^+ psi_j (4 components)
+
+    The relativistic self energy is E_self^A = T_D^A + M^A + V_ne^AA + V_cl^AA + V_x^AA; in the limit c -> inf
+    T_D + M tends to the nonrelativistic kinetic energy of each atom (checked in the tests), and the terms add up
+    to the DHF energy (closure). Partitions: 'becke' (fuzzy cells) or 'qtaim' (zero-flux basins of the
+    large-component density, which coincide with those of the four-component density to within the
+    relativistic change of the density gradients - small for light atoms)."""
+    from catrina.aim_dimer import Spinors
+    from catrina.bonding import occupied_orbitals_4c
+    t_start = time.time()
+    C4, occ, _ = occupied_orbitals_4c(mol, {"dirac": dirac}, None)
+    sp = Spinors(mol, C4, occ)
+    c = sp.c
+    natm = mol.natm
+    labels = [f"{mol.atom_pure_symbol(a)}{a + 1}" for a in range(natm)]
+    grid = MolecularGrid(mol, level)
+    W = grid.weights
+    ng = len(grid)
+    nk = C4.shape[1]
+    psi = np.empty((ng, 4, nk), complex)
+    dpsi = np.empty((3, ng, 4, nk), complex)
+    for i0 in range(0, ng, 2000):
+        v = sp.values(grid.coords[i0:i0 + 2000], 1)
+        psi[i0:i0 + 2000] = v[(0, 0, 0)]
+        for x, key in enumerate(((1, 0, 0), (0, 1, 0), (0, 0, 1))):
+            dpsi[x, i0:i0 + 2000] = v[key]
+    rho_L = np.einsum("gck,gck->g", psi[:, :2].conj(), psi[:, :2]).real
+    rho_S = np.einsum("gck,gck->g", psi[:, 2:].conj(), psi[:, 2:]).real
+    rho = rho_L + rho_S
+
+    # sigma . p = -i sigma . grad;  (sigma.grad f)_up = dz f_up + (dx - i dy) f_dn,  _dn = (dx + i dy) f_up - dz f_dn
+    def sdot(c0, c1):
+        up = dpsi[2][:, c0] + dpsi[0][:, c1] - 1j * dpsi[1][:, c1]
+        dn = dpsi[0][:, c0] + 1j * dpsi[1][:, c0] - dpsi[2][:, c1]
+        return -1j * up, -1j * dn
+    pS_up, pS_dn = sdot(2, 3)                                # sigma.p psi_S
+    pL_up, pL_dn = sdot(0, 1)                                # sigma.p psi_L
+    t = c * np.real(np.einsum("gk,gk->g", psi[:, 0].conj(), pS_up) + np.einsum("gk,gk->g", psi[:, 1].conj(), pS_dn)
+                    + np.einsum("gk,gk->g", psi[:, 2].conj(), pL_up) + np.einsum("gk,gk->g", psi[:, 3].conj(), pL_dn))
+    del dpsi
+    if partition == "becke":
+        Wat, pinfo = grid.cell.copy(), {"note": "Becke cells (k = 3, no size adjustment)"}
+    elif partition == "qtaim":
+        n = mol.nao_nr()
+        D4 = (C4 * occ) @ C4.conj().T
+        dmL = np.real(D4[:n, :n] + D4[n:2 * n, n:2 * n])
+        Wat, pinfo = qtaim_weights(mol, dmL, grid, log=log)
+        pinfo["note"] = "zero-flux basins of the large-component density"
+    else:
+        raise ValueError("partition: 'qtaim' or 'becke'")
+    Z = np.array([mol.atom_charge(a) for a in range(natm)], float)
+    N = Wat.T @ (W * rho)
+    TD = Wat.T @ (W * t)
+    Mrest = -2 * c * c * (Wat.T @ (W * rho_S))
+    vnuc = np.array([_nuclear_potential(mol, grid.coords, b) for b in range(natm)])
+    Vne = np.einsum("ga,bg->ab", Wat * (W * rho)[:, None], vnuc, optimize=True)
+    X = mol.atom_coords()
+    Vnn = np.zeros((natm, natm))
+    for a in range(natm):
+        for b in range(natm):
+            if a != b:
+                Vnn[a, b] = Z[a] * Z[b] / np.linalg.norm(X[a] - X[b])
+    U = grid.potential(Wat * rho[:, None])
+    Mcl = np.einsum("ga,gb->ab", Wat * (W * rho)[:, None], U, optimize=True)
+    chk = {"classical_pair_asymmetry_max_abs": float(np.max(np.abs(Mcl - Mcl.T)))}
+    Vcl = 0.5 * (Mcl + Mcl.T)
+    Vcl[np.diag_indices(natm)] *= 0.5
+    # exchange: real and imaginary parts of the spinor pair densities psi_i^+ psi_j (i <= j) as real sources
+    iu = np.triu_indices(nk)
+    pc = np.einsum("gci,gcj->gij", psi.conj(), psi)[:, iu[0], iu[1]]          # (g, npair) complex
+    fac = np.where(iu[0] == iu[1], 1.0, 2.0)
+    pairs = np.hstack([pc.real, pc.imag])
+    facs = np.concatenate([fac, fac])
+    Mx = np.zeros((natm, natm))
+    for b in range(natm):
+        u = grid.potential(Wat[:, b:b + 1] * pairs)
+        Mx[:, b] -= np.einsum("ga,gp,p->a", Wat * W[:, None], pairs * u, facs, optimize=True)
+    chk["exchange_pair_asymmetry_max_abs"] = float(np.max(np.abs(Mx - Mx.T)))
+    Vx = 0.5 * (Mx + Mx.T)
+    Vx[np.diag_indices(natm)] *= 0.5
+    E_self = TD + Mrest + np.diag(Vne) + np.diag(Vcl) + np.diag(Vx)
+    E_int = np.zeros((natm, natm))
+    for a in range(natm):
+        for b in range(natm):
+            if a != b:
+                E_int[a, b] = Vnn[a, b] + Vne[a, b] + Vne[b, a] + Vcl[a, b] + Vx[a, b]
+    E_iqa = float(E_self.sum() + E_int[np.triu_indices(natm, 1)].sum())
+    et = getattr(dirac, "energy_terms", {}) or {}
+    if checks and et:
+        chk["one_electron_grid_minus_scf"] = float(TD.sum() + Mrest.sum() + Vne.sum() - et.get("one_electron", np.nan))
+        chk["coulomb_grid_minus_scf"] = float(0.5 * Mcl.sum() - et.get("coulomb", np.nan))
+        chk["exchange_grid_minus_scf"] = float(0.5 * Mx.sum() - et.get("exchange", np.nan))
+    chk["electron_count_error"] = float(N.sum() - mol.nelectron)
+    e_ref = float(dirac.e_tot) if hasattr(dirac, "e_tot") else float("nan")
+    info = {"Z": Z.tolist(), "grid_points": ng, "grid_level": level, "partition_info": pinfo,
+            "kinetic_coupling": TD.tolist(), "rest_mass_small": Mrest.tolist(),
+            "small_component_population": (Wat.T @ (W * rho_S)).tolist(), "seconds": round(time.time() - t_start, 1)}
+    res = IQAResult(labels, partition, "Dirac-Hartree-Fock (Dirac-Coulomb)", N, TD + Mrest, np.zeros(natm), Vne,
+                    Vnn, Vcl, Vx, E_self, E_int, E_iqa, e_ref, np.zeros((natm, natm)), Vx, chk, info)
+    grid.clear()
+    if log:
+        log(f"IQA ({partition}, 4c DHF): E_IQA = {E_iqa:.8f} Eh, reference {e_ref:.8f} Eh, closure error "
+            f"{E_iqa - e_ref:+.2e} Eh")
+    return res

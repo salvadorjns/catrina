@@ -372,7 +372,11 @@ e("topology", "ELF topology (attractors, basins, synaptic order)", "native", "E2
   "test_elf_topology", "Silvi & Savin, Nature 371, 683 (1994)")
 e("topology", "LOL, NCI/RDG, IRI, IGMH, MEP", "native", "E2", "catrina-field", "test_density_descriptors",
   "Johnson et al., J. Am. Chem. Soc. 132, 6498 (2010)")
-e("topology", "NBO", "absent", "E0", note="NPA exists; NBO through catrina-external or NBO7")
+e("topology", "Natural bond orbitals: Lewis structure, hybrids, E(2)", "native", "E3",
+  "catrina-methods nbo mol.xyz --method rks --xc b3lyp --basis 6-31g*", "test_nbo",
+  "Foster & Weinhold, JACS 102, 7211 (1980); Reed, Curtiss & Weinhold, Chem. Rev. 88, 899 (1988)",
+  "orthonormal NBOs, occupancies sum to N; textbook Lewis structures (water 99.97 %, benzene 97.1 %); ethane "
+  "anti sigma CH -> sigma* CH 2.2 and benzene pi -> pi* 20.3 kcal/mol (literature ~2.5 and ~20); NRT not included")
 e("topology", "IAO/IBO", "native", "E3", f"{S} --method rhf --ibo", "test_orbital_analysis",
   "Knizia, J. Chem. Theory Comput. 9, 4834 (2013)")
 e("topology", "AdNDP, ELI-D", "absent", "E0")

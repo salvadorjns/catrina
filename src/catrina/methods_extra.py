@@ -378,6 +378,20 @@ def t_fs(mol, a):
     return {"atom": sym, "basis": a.basis, "splitting_cm1": S.fine_structure_p(sym, a.basis)}
 
 
+@task("nbo", "natural bond orbitals: Lewis structure, hybrids, donor-acceptor E(2)")
+def t_nbo(mol, a):
+    from catrina import nbo as N
+    mf = mean_field(mol, a.method, a.xc, a.hamiltonian)
+    r = N.analyse(mf)
+    for line in N.report_lines(r, 20):
+        print(line)
+    for e in r["e2"]:
+        e.pop("i", None)
+        e.pop("j", None)
+    return {"lewis_percent": r["lewis_percent"], "threshold": r["threshold"], "orbitals": r["orbitals"],
+            "hybrids": r["hybrids"], "e2": r["e2"][:60]}
+
+
 @task("agf2", "auxiliary second-order Green's function: IP and EA")
 def t_agf2(mol, a):
     from pyscf import agf2

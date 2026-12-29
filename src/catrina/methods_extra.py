@@ -392,6 +392,22 @@ def t_nbo(mol, a):
             "hybrids": r["hybrids"], "e2": r["e2"][:60]}
 
 
+@task("sapt", "SAPT terms (elst10, exch10, ind20 + exch-ind/dHF, disp20) of a dimer; --fragment = atoms of A")
+def t_sapt(mol, a):
+    from catrina import sapt as SP
+    nA = [int(x) - 1 for part in a.fragment.split(",") for x in
+          (range(int(part.split("-")[0]), int(part.split("-")[1]) + 1) if "-" in part else [part])]
+    nB = [k for k in range(mol.natm) if k not in nA]
+    X = mol.atom_coords() * 0.529177210903
+    atoms = [(mol.atom_pure_symbol(k), tuple(X[k])) for k in range(mol.natm)]
+    r = SP.sapt0(atoms, nA, nB, a.basis)
+    r.pop("_mf")
+    r_k = {k + "_kcal": v * KCAL for k, v in r.items() if isinstance(v, float)}
+    r_k["note"] = ("E_exch-disp(20) is not included; ind_total = ind20,resp + exch-ind20,resp + delta HF; "
+                   "dimer-centred basis")
+    return r_k
+
+
 @task("agf2", "auxiliary second-order Green's function: IP and EA")
 def t_agf2(mol, a):
     from pyscf import agf2
@@ -580,6 +596,7 @@ def main(argv=None):
     ap.add_argument("--triplet", action="store_true", help="emission: triplet state (phosphorescence energy)")
     ap.add_argument("--ci-level", default="cisdt", choices=("cis", "cid", "cisd", "cisdt", "cisdtq", "cisdtqp"))
     ap.add_argument("--frozen-core", action="store_true", help="ci: freeze the noble-gas cores")
+    ap.add_argument("--fragment", default="", help="sapt: atoms (1-based) of monomer A, e.g. 1-3")
     ap.add_argument("--engine", default="auto", choices=("auto", "pyscf", "spin-orbital"),
                     help="pprpa/omp2: which implementation (auto: by size and spin)")
     ap.add_argument("--auxbasis", default="", help="density-fitting basis (default: the MP2-fit/RI basis)")

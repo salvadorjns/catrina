@@ -361,6 +361,23 @@ def t_xes(mol, a):
     return XR.xes(mf, a.atom - 1, xc=None if a.method in ("rhf", "uhf") else a.xc)
 
 
+@task("phosphorescence", "T1 -> S0 radiative rate: Breit-Pauli SOMF couplings with TDA singlets and triplets")
+def t_phos(mol, a):
+    from catrina import soc as S
+    mf = mean_field(mol, "rks" if a.method in ("rks", "uks") else "rhf", a.xc, a.hamiltonian)
+    r = S.phosphorescence(mf, max(a.nroots, 12))
+    r["note"] = ("first-order perturbation theory; T1 sublevels averaged (degenerate T1 components are not "
+                 "averaged: check the triplet energies)")
+    return r
+
+
+@task("finestructure", "2P(3/2)-2P(1/2) splitting of B, Al, F or Cl with Breit-Pauli SOMF")
+def t_fs(mol, a):
+    from catrina import soc as S
+    sym = mol.atom_pure_symbol(0)
+    return {"atom": sym, "basis": a.basis, "splitting_cm1": S.fine_structure_p(sym, a.basis)}
+
+
 @task("agf2", "auxiliary second-order Green's function: IP and EA")
 def t_agf2(mol, a):
     from pyscf import agf2

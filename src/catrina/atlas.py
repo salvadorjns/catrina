@@ -236,8 +236,11 @@ e("correlation", "Relativistic correlation (2c, 4c no-pair)", "native", "E3",
 e("relativity", "Nonrelativistic Schroedinger", "native", "E3", f"{S} --method rhf --hamiltonian nr", "test_scf_native")
 e("relativity", "First-order Pauli corrections (mass-velocity, Darwin)", "native", "E3",
   f"{S} --method rhf --pauli", "test_zora_pauli", "Cowan & Griffin, J. Opt. Soc. Am. 66, 1010 (1976)")
-e("relativity", "Breit-Pauli spin-orbit (perturbative)", "absent", "E0",
-  note="variational spin-orbit (x2c1e, zora-so, 4c) is what CATRINA uses")
+e("relativity", "Breit-Pauli spin-orbit mean field (SOMF, perturbative)", "native", "E3",
+  "catrina-methods finestructure cl.xyz --basis unc-cc-pvtz", "test_soc",
+  "Hess, Marian, Wahlgren & Gropen, CPL 251, 365 (1996); Neese, J. Chem. Phys. 122, 034107 (2005)",
+  "H 2p zeta = alpha^2/48 within 1 %; = PyBlock2's assembly to 1e-12; 2P splittings B 14.3, F 409, Cl 843 cm-1 "
+  "(exp. 15.3, 404, 882); Al 93 (exp. 112)")
 e("relativity", "Douglas-Kroll-Hess DKH1-DKH5 (scalar)", "native", "E3", f"{S} --method rhf --hamiltonian dkh2",
   "test_dkh_orders,test_hamiltonians", "Reiher & Wolf, J. Chem. Phys. 121, 2037 (2004)")
 e("relativity", "ZORA scalar and spin-orbit", "native", "E3", f"{S} --method ghf --hamiltonian zora-so",
@@ -313,8 +316,11 @@ e("spectroscopy", "Fluorescence (excited-state minimum, emission, Stokes shift, 
   "native", "E3", "catrina-methods emission mol.xyz --method rks --xc pbe0", "test_excited",
   "Furche & Ahlrichs, J. Chem. Phys. 117, 7433 (2002); Hilborn, Am. J. Phys. 50, 982 (1982)",
   "analytic TDDFT/TDA gradients = finite differences to 1e-6; w_em <= w_ad <= w_abs; Einstein A of H 2p->1s = NIST")
-e("spectroscopy", "Phosphorescence rates (spin-orbit-perturbed transition moments)", "absent", "E0",
-  note="the triplet energies are there; the SOC-borrowed intensity is not")
+e("spectroscopy", "Phosphorescence rates (SOMF couplings, TDA states, first-order perturbation)", "native", "E2",
+  "catrina-methods phosphorescence mol.xyz --method rks --xc pbe0", "test_soc",
+  "Vahtras, Agren, Jorgensen, Jensen, Helgaker & Olsen, J. Chem. Phys. 97, 9178 (1992)",
+  "Mg 3P1 -> 1S0: 242 s-1 (PBE0) against 200-480 s-1 measured; the triplet-intermediate path is in the code "
+  "but not yet checked against an independent reference (quadratic response)")
 e("spectroscopy", "NMR shielding (GIAO), NICS", "native", "E3", f"{S} --method rhf --nmr", "test_nmr",
   "Ditchfield, Mol. Phys. 27, 789 (1974)", "nonrelativistic closed shell")
 e("spectroscopy", "NMR spin-spin couplings", "delegated", "E1", f"{S} --method rhf --ssc all", "",

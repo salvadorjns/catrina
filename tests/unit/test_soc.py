@@ -1,0 +1,61 @@
+"""Breit-Pauli SOMF spin-orbit coupling: hydrogen 2p (exact), PyBlock2's independent assembly, atomic fine
+structure, and the Mg 3s3p 3P1 -> 3s2 1S0 intercombination rate."""
+import numpy as np
+import pytest
+
+pytest.importorskip("pyscf")
+
+
+def test_hydrogen_2p_and_pyblock2():
+    from pyscf import gto, scf
+    from scipy.linalg import eigh
+    from catrina import soc as S
+    ex = [0.02 * 2.2 ** k for k in range(16)]
+    mol = gto.M(atom="H 0 0 0", basis={"H": [[1, [e, 1.0]] for e in ex]}, spin=1, verbose=0)
+    h = mol.intor("int1e_kin") + mol.intor("int1e_nuc")
+    w, C = eigh(h, mol.intor("int1e_ovlp"))
+    lab = mol.ao_labels(fmt=False)
+    px = [i for i, l in enumerate(lab) if l[3] == "x"]
+    py = [i for i, l in enumerate(lab) if l[3] == "y"]
+    ix = [k for k in range(len(w)) if np.sum(C[px, k] ** 2) > 0.5 * np.sum(C[:, k] ** 2)][0]
+    iy = [k for k in range(len(w)) if np.sum(C[py, k] ** 2) > 0.5 * np.sum(C[:, k] ** 2)][0]
+    z = abs(C[:, ix] @ S.somf_matrices(mol, np.zeros_like(h))[2] @ C[:, iy])
+    assert z == pytest.approx(S.ALPHA ** 2 / 48, rel=1e-2)          # zeta(2p) = alpha^2 <1/r^3>/2, <1/r^3> = 1/24
+    try:
+        from pyblock2._pyscf.ao2mo import soc_integrals as SI
+    except ImportError:
+        pytest.skip("pyblock2 not installed")
+    m = gto.M(atom="O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587", basis="cc-pvdz", verbose=0)
+    mf = scf.RHF(m).run()
+    for amfi in (False, True):
+        mine = 1j * S.somf_matrices(m, mf.make_rdm1(), amfi=amfi)
+        assert np.max(np.abs(mine - SI.get_somf_hsoao(mf, amfi=amfi, x2c1e=False, x2c2e=False))) < 1e-10
+
+
+def test_fine_structure_of_light_atoms():
+    from catrina import soc as S
+    for sym, exp, tol in (("B", 15.29, 0.08), ("F", 404.14, 0.05), ("Cl", 882.35, 0.06), ("Al", 112.06, 0.2)):
+        assert S.fine_structure_p(sym, "unc-cc-pvtz") == pytest.approx(exp, rel=tol)
+
+
+def test_mg_intercombination_rate():
+    """Mg 3P1 -> 1S0 (457 nm): measured lifetimes 2-5 ms (A = 200-480 s^-1; log gf = -5.69 gives 220 s^-1).
+    PBE0/aug-cc-pVTZ TDA + SOMF: within a factor 2 of 220 s^-1; the S0-3P coupling vanishes (s -> p by l.s)."""
+    from pyscf import dft, gto
+    from catrina import soc as S
+    mol = gto.M(atom="Mg 0 0 0", basis="aug-cc-pvtz", verbose=0)
+    mf = dft.RKS(mol, xc="pbe0")
+    mf.conv_tol = 1e-11
+    mf.kernel()
+    st = S.tda_states(mf, 16)
+    es, Xs = st["singlet"]
+    et, Xt = st["triplet"]
+    H = S.somf_matrices(mol, mf.make_rdm1())
+    rates = []
+    for t in [k for k in range(len(et)) if abs(et[k] - et[0]) < 1e-5][:3]:
+        st2 = {"singlet": (es, Xs), "triplet": (np.r_[et[t], np.delete(et, t)], [Xt[t]] + [x for k, x in enumerate(Xt) if k != t])}
+        r = S.phosphorescence(mf, H=H, states=st2)
+        assert r["soc_s0_t1_cm"] < 1e-6
+        rates.append(r["rate_mean_s"])
+    A = 3 * np.mean(rates)                                   # only 3P1 (3 of the 9 3P states) radiates
+    assert 110 < A < 440

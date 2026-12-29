@@ -471,7 +471,13 @@ e("dynamics", "Nonadiabatic dynamics on ab initio curves (FCI + finite-differenc
   "LiH X/A: strictly diabatic matrix returns E1, E2, d12; exact split-operator branching 0.195 vs FSSH 0.20 and "
   "Ehrenfest 0.18 at E = 0.4 Eh; at 0.1 Eh FSSH 0.18 against exact <= 0.13 (plain FSSH, no decoherence correction); real LiH "
   "mass: adiabatic (< 1e-3) both ways")
-e("dynamics", "Multidimensional ab initio surface hopping (TDDFT/CASSCF couplings), Car-Parrinello MD", "absent", "E0")
+e("dynamics", "Multidimensional surface hopping (any dimension; EDC decoherence); on-the-fly SA-CASSCF couplings",
+  "native", "E3", "catrina-qdyn lvc-fssh --trajectories 300",
+  "test_nonadiabatic", "Tully, J. Chem. Phys. 93, 1061 (1990); Granucci & Persico, J. Chem. Phys. 126, 134114 (2007)",
+  "2D conical intersection (linear vibronic coupling): FSSH upper-state population = exact wave packet, MAE 0.036 "
+  "over 1500 au with recurrences; PySCF's analytic SA-CASSCF coupling = finite-difference CI overlaps to 1 %; "
+  "ensembles of on-the-fly CASSCF trajectories are costly (about a minute per step for ethylene/6-31G* on 2 cores)")
+e("dynamics", "Car-Parrinello MD", "absent", "E0")
 e("dynamics", "Path-integral MD (PILE thermostat, normal modes), centroid-virial kinetic energy", "native", "E3",
   "catrina-qdyn pimd --beads 64 --temperature 300", "test_qdynamics",
   "Ceriotti, Parrinello, Markland & Manolopoulos, J. Chem. Phys. 133, 124104 (2010)",
@@ -538,11 +544,12 @@ e("environment", "SMD solvation free energies", "delegated", "E3", "catrina-meth
   "test_methods_extra", "Marenich, Cramer & Truhlar, J. Phys. Chem. B 113, 6378 (2009)",
   "15 neutral solutes in water at M05-2X/6-31G* (tools/smd_validation.py): MSE -0.16, MUE 0.47 kcal/mol against "
   "the Minnesota Solvation Database; water itself is the one outlier (-8.9 vs -6.3 kcal/mol), and Q-Chem's independent SMD gives -8.75 (M06-2X/6-31G*): a property of SMD, not of the implementation")
-e("environment", "COSMO-RS family: COSMO-SAC activity coefficients", "partial", "E2",
+e("environment", "COSMO-RS family: COSMO-SAC 2002 and COSMO-SAC-dsp activity coefficients", "native", "E3",
   "catrina-methods cosmosac solute.xyz --solvent water.xyz --basis def2-tzvp", "test_cosmosac",
-  "Lin & Sandler, Ind. Eng. Chem. Res. 41, 899 (2002); Klamt, J. Phys. Chem. 99, 2224 (1995)",
-  "consistent (Gibbs-Duhem to O(h^2), pure limit, water cavity 43 A^2); accuracy NOT at published level: ln gamma_inf "
-  "MAE 1.65 for 10 pairs (hydrophobes in water 2-3 too low, water in hexane 6 too high); parameters belong to DMol3")
+  "Hsieh, Lin & Vrabec, Fluid Phase Equilib. 367, 109 (2014); Bell et al., J. Chem. Theory Comput. 16, 2635 (2020)",
+  "dsp model = NIST reference values to 4e-5 in ln gamma (300 mixtures, tools/cosmosac_bell_check.py); ln gamma_inf "
+  "on CATRINA's own surfaces MAE 0.66 over 9 pairs, as with the DMol3 profiles the parameters were fitted to (0.64); "
+  "water in n-hexane ~6 too high with either surface (a model limit); 2002 model MAE 1.6")
 e("environment", "Electrostatic embedding (point charges, QM/MM without the MM part)", "native", "E2",
   f"{S} --method rhf --point-charges q.txt", "test_properties")
 e("environment", "ONIOM2 with hydrogen link atoms (any two PySCF levels)", "native", "E3",

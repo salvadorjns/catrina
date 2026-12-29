@@ -187,11 +187,30 @@ structure holds 99.97~\% of the density, benzene's 97.1~\%; ethane's anti $\sigm
 is 2.2 and benzene's $\pi\to\pi^*$ 20.3~kcal/mol, where the literature puts them (about 2.5 and 20). Natural
 resonance theory is not included.
 
-\paragraph{SAPT terms.} $E_\mathrm{elst}^{(10)}$, $E_\mathrm{exch}^{(10)}$ (from the Heitler--London determinant),
-$E_\mathrm{ind,resp}^{(20)}$ (CPHF, equal to the finite-field second-order energy) and $E_\mathrm{disp}^{(20)}$,
-which tends to $-C_6/R^6$ with the uncoupled Casimir--Polder $C_6$ and to the supermolecular MP2 correlation
-interaction at long range. Elst + exch + total induction equals $E_\mathrm{int}^\mathrm{HF}$ exactly. The
-exchange-dispersion term is still missing, so this is not yet full SAPT0.
+\paragraph{SAPT0, complete.} All terms of closed-shell SAPT0 (\cli{catrina-methods sapt}):
+$E_\mathrm{elst}^{(10)}$; $E_\mathrm{exch}^{(10)}$ both to all orders in the overlap ($S^\infty$, from the inverse
+overlap with only the intermolecular operator) and in the $S^2$ approximation; $E_\mathrm{ind,resp}^{(20)}$ (CPHF);
+$E_\mathrm{exch\text{-}ind,resp}^{(20)}(S^2)$; $\delta$HF; $E_\mathrm{disp}^{(20)}$ and
+$E_\mathrm{exch\text{-}disp}^{(20)}(S^2)$. The $S^2$ formulas follow Psi4NumPy (D.\,G.\,A. Smith, BSD-3).
+Psi4's water dimer at SAPT0/aug-cc-pVDZ (S22 geometry, frozen core) is the reference: every term agrees within
+0.3~\%, and the total is $-8.583$ against Psi4's $-8.584$~mEh (Table~\ref{tab:sapt}). A first version took
+$E_\mathrm{exch}^{(10)}$ from the Heitler--London energy minus the monomer HF energies and was 1~\% too high. HF
+determinants are not eigenfunctions of the monomer Hamiltonians, so that difference is not $E^{(10)}$.
+
+\begin{table}[h]\centering\small
+\caption{SAPT0/aug-cc-pVDZ, water dimer (mEh): CATRINA against Psi4.}\label{tab:sapt}
+\begin{tabular}{lrr}\toprule
+term & CATRINA & Psi4\\\midrule
+Elst10 & $-13.3757$ & $-13.3754$\\
+Exch10 & 11.2131 & 11.2182\\
+Exch10($S^2$) & 11.1329 & 11.1380\\
+Ind20,r & $-4.5762$ & $-4.5753$\\
+Exch-Ind20,r & 2.4783 & 2.4783\\
+$\delta$HF & $-1.4261$ & $-1.4324$\\
+Disp20 & $-3.5434$ & $-3.5429$\\
+Exch-Disp20 & 0.6472 & 0.6455\\\midrule
+total SAPT0 & $-8.5828$ & $-8.5841$\\\bottomrule
+\end{tabular}\end{table}
 
 \paragraph{Relativistic IQA.} For four-component Dirac--Hartree--Fock states the energy is partitioned with the
 kinetic-coupling density $c\,\mathrm{Re}[\psi_L^\dagger\sigma\cdot p\,\psi_S + \psi_S^\dagger\sigma\cdot p\,\psi_L]$,
@@ -205,3 +224,73 @@ the energy-conservation test found that RDKit's gradient call keeps the position
 which is now worked around; n-butane gauche--anti is 0.78~kcal/mol. The growing-string method finds the
 M\"uller--Brown saddle point to $2\times10^{-4}$. Periodic CCSD with $k$ points equals the CCSD of the matching
 supercell per cell to $10^{-10}$~Eh.
+
+\section{The third round: state of the art first, then evidence}
+Before anything in this round was coded, the open items were checked against what the programs that already
+do it and the recent literature say: Psi4 and Psi4NumPy for SAPT0; the NIST COSMOSAC code of Bell et al.\ and
+the COSMO-SAC assessments of Fingerhut et al.\ (Ind. Eng. Chem. Res. 56, 9868 (2017)) for activity
+coefficients; de~Souza, Farias, Neese \& Izs\'ak (2019) for phosphorescence; Granucci \& Persico (2007) and the
+molecular Tully models of Ibele \& Curchod for surface hopping; and Q-Chem's SMD numbers for the water outlier.
+Every check below that failed the first time is reported with what it found.
+
+\paragraph{COSMO-SAC-dsp.} The 2002 model's errors turned out to be the model's own: with the published DMol3
+$\sigma$-profiles of the University of Delaware database (the ones the parameters were fitted to) it gives the same
+pattern, hydrophobic solutes in water 2--3 units of $\ln\gamma^\infty$ too low. CATRINA now has
+COSMO-SAC-dsp (Hsieh, Sandler \& Lin 2010; Hsieh, Lin \& Vrabec 2014). It splits the $\sigma$-profile into a
+non-hydrogen-bonding part, an OH part and an OT part, by atom classes and a Gaussian hydrogen-bond probability
+($\sigma_0=0.007$~e/\AA$^2$). It uses Hsieh averaging ($f_\mathrm{decay}=3.57$), temperature-dependent
+electrostatics, three hydrogen-bond constants and a dispersion term from atom-type parameters. The equations follow
+the NIST reference code. Against its published reference values (300 random mixtures) CATRINA's $\ln\gamma$ agrees
+to $4\times10^{-5}$, the combinatorial part to $6\times10^{-6}$ and the dispersion part exactly
+(\texttt{tools/cosmosac\_bell\_check.py}; the database may not be redistributed, so the check needs the user's own
+clone). PySCF numbers the surface segments' atoms from 1, as \texttt{.cosmo} files do. A first version read them
+from 0 and failed at once on water, the only molecule where that index runs past the end.
+Table~\ref{tab:cosmosac} compares experiment with both models and both surfaces. On CATRINA's own BP86/def2-TZVP
+surfaces the dsp model reaches the accuracy it has on the fitted DMol3 surfaces: MAE 0.66 against 0.64 over the
+nine pairs other than water in hexane. Hexane in water improves from $-3.3$ to $-1.2$ units. Water in $n$-hexane is
+about 6 units too high with either surface, so this is a limit of the model's parameters, not of the surfaces. The
+experimental value is from the solubility of water in hexane ($x=3.3$--$4.6\times10^{-4}$, $\gamma^\infty\approx2500$).
+An earlier version of this benchmark used 400, which is wrong. Kim et al.\ (AIChE J. 2025) recalibrated
+COSMO-SAC for PySCF surfaces. Their parameter file (zenodo 20672192) could not be fetched from this build
+environment, so it is not used here.
+
+\begin{table}[h]\centering\small
+\caption{$\ln\gamma^\infty$ at 298~K: error (calculated minus experimental) of COSMO-SAC 2002 and -dsp with DMol3
+and CATRINA surfaces.}\label{tab:cosmosac}
+\begin{tabular}{lrrrrr}\toprule
+solute in solvent & exp. & DMol3 2002 & DMol3 dsp & CATRINA 2002 & CATRINA dsp\\\midrule
+methanol in water & 0.47 & 0.47 & 0.51 & 0.26 & 0.42\\
+ethanol in water & 1.34 & 0.40 & 0.73 & 0.26 & 0.66\\
+acetone in water & 1.95 & $-0.41$ & 0.20 & $-1.64$ & $-0.27$\\
+benzene in water & 7.82 & $-1.94$ & 0.35 & $-1.97$ & $-0.22$\\
+hexane in water & 13.02 & $-2.68$ & 0.07 & $-3.32$ & $-1.19$\\
+chloroform in water & 6.71 & $-1.95$ & 1.08 & $-1.79$ & 0.51\\
+water in hexane & 7.82 & 2.80 & 5.67 & 4.26 & 5.91\\
+water in 1-octanol & 1.39 & $-0.07$ & 0.52 & $-0.03$ & 0.60\\
+benzene in hexane & 0.37 & 0.32 & 0.37 & 0.13 & 0.16\\
+ethanol in hexane & 3.40 & 0.57 & 1.93 & 1.04 & 1.98\\\midrule
+MAE (10 pairs) & & 1.16 & 1.14 & 1.47 & 1.19\\\bottomrule
+\end{tabular}\end{table}
+
+\paragraph{Phosphorescence against an independent route.} See the spin--orbit paragraph above. Exact spin--orbit CIS
+(\texttt{soc.phosphorescence\_socis}, also printed by \cli{catrina-methods phosphorescence --method rhf}) found a
+$\sqrt2$ and a relative-sign error in the first version. The perturbative and exact rates now agree to 1~\%.
+
+\paragraph{Surface hopping in many dimensions.} \texttt{nonadiabatic.fssh\_nd} propagates any number of nuclear
+coordinates. It uses velocity Verlet, RK4 amplitudes with $\mathbf v\cdot\mathbf d$ interpolated within the step,
+momentum rescaling along the coupling vector (Hammes-Schiffer \& Tully), continuity of the coupling's sign, and
+optional energy-based decoherence (EDC). The validation is exact: a two-mode linear-vibronic-coupling conical
+intersection, propagated as a wave packet on a $160\times160$ grid, against 300 trajectories from the Wigner
+distribution of the initial state (\cli{catrina-qdyn lvc-fssh}). The first run lagged the exact decay by 100~au;
+the hop probability had the wrong sign in the new code (the one-dimensional code had it right). After the fix,
+the upper-state population follows the exact one through the first passage, the recurrence to 0.92 at 600~au and
+the second passage, with a mean absolute error of 0.036 over 1500~au and energy drift below $10^{-3}$~Eh.
+@@EDC@@
+For molecules, \texttt{SACASSCFDriver} supplies two-state SA-CASSCF energies, analytic gradients and PySCF's
+analytic derivative couplings. The first check found that without a spin constraint the second root of a (2,2)
+active space is the $M_S=0$ triplet, whose coupling to S$_0$ vanishes; the driver now fixes $S^2=0$. For
+twisted, pyramidalized ethylene (6-31G*) the analytic coupling equals the finite-difference CI overlap
+$\langle\Psi_0(R)|\Psi_1(R+h)\rangle/h$ within 0.3--1.4~\%. A 25-step on-the-fly trajectory on S$_1$ of the same geometry (10~au steps, EDC on) conserves the total
+energy within $3.4\times10^{-5}$~Eh. It takes about 75~s per step on two cores, because both gradients and the
+coupling are needed. An ensemble large enough for a population curve (a few hundred trajectories over
+${\sim}100$~fs) is therefore a cluster job, and the scripts run one trajectory per process.

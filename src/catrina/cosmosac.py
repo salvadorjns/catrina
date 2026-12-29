@@ -69,7 +69,7 @@ def cosmo_surface(mol, xc="bp86", basis=None):
     xyz = np.array([seg["x"], seg["y"], seg["z"]], float).T * B
     vol = float(p["pcm_data"]["volume"]) * B ** 3
     return {"q": q, "area": a, "xyz": xyz, "volume": vol, "energy": float(mf.e_tot), "total_charge": float(q.sum()),
-            "atom": np.asarray(seg["atom_index"], int), "symbols": [m.atom_pure_symbol(i) for i in range(m.natm)],
+            "atom": np.asarray(seg["atom_index"], int) - 1, "symbols": [m.atom_pure_symbol(i) for i in range(m.natm)],
             "X": m.atom_coords() * B}
 
 

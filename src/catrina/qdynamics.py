@@ -427,16 +427,31 @@ def main(argv=None):
     a4.add_argument("--ekin", type=float, default=0.4, help="initial kinetic energy (Eh)")
     a4.add_argument("--r0", type=float, default=4.5)
     a4.add_argument("--trajectories", type=int, default=400)
+    a4.add_argument("--edc", action="store_true", help="also FSSH with energy-based decoherence (Granucci-Persico)")
+    a5 = sub.add_parser("lvc-fssh", help="2D conical intersection: multidimensional FSSH vs exact wave packet")
+    a5.add_argument("--trajectories", type=int, default=300)
+    a5.add_argument("--time", type=float, default=1500.0, help="au")
+    a5.add_argument("--coupling", type=float, default=0.02, help="lambda of V12 = lambda y (Eh/bohr)")
+    a5.add_argument("--edc", action="store_true")
     a2 = sub.add_parser("tully")
     a2.add_argument("--model", type=int, default=1, choices=(1, 2, 3))
     a2.add_argument("--k", default="10,20,30")
     a2.add_argument("--trajectories", type=int, default=300)
     a2.add_argument("--ehrenfest", action="store_true")
     a2.add_argument("--exact", action="store_true", help="also the exact wave-packet result")
-    for x in (a1, a2, a3, a4):
+    for x in (a1, a2, a3, a4, a5):
         x.add_argument("--json", default="")
     a = ap.parse_args(argv)
-    if a.cmd == "diatomic-fssh":
+    if a.cmd == "lvc-fssh":
+        from catrina import nonadiabatic as NA
+        r = NA.lvc_benchmark(ntraj=a.trajectories, t_end=a.time, decoherence="edc" if a.edc else None,
+                             model=NA.LVC2D(lam=a.coupling))
+        for t, pe, pf in list(zip(r["t"], r["exact"], r["fssh"]))[::10]:
+            print(f"t {t:7.0f} au   upper-state population exact {pe:.3f}   FSSH {pf:.3f}")
+        mae = float(np.mean(np.abs(r["exact"] - r["fssh"])))
+        print(f"MAE {mae:.3f} (statistical error ~{r['stderr']:.3f}); max energy drift {r['max_energy_drift']:.1e} Eh")
+        res = {"t": r["t"].tolist(), "exact": r["exact"].tolist(), "fssh": r["fssh"].tolist(), "mae": mae}
+    elif a.cmd == "diatomic-fssh":
         from pyscf.data import elements
         from catrina import nonadiabatic as NA
         sy = a.symbols.split(",")
@@ -446,11 +461,13 @@ def main(argv=None):
         mass = a.mass or ms[0] * ms[1] / (ms[0] + ms[1])
         k0 = math.sqrt(2 * mass * a.ekin)
         r = NA.branching(M, mass, a.r0, k0, 0.7 * a.rmax, R[0] + 0.5, a.rmax + 46, start_state=1, sigma=0.4,
-                         N=16384, ntraj=a.trajectories, dt_fssh=0.2, t_end=1.4 * (a.rmax + 6 - a.r0) / (k0 / mass))
+                         N=16384, ntraj=a.trajectories, dt_fssh=0.2, t_end=1.4 * (a.rmax + 6 - a.r0) / (k0 / mass),
+                         edc=a.edc)
         ex = r["exact"]
         res = {"curves": {"R": R.tolist(), "E": E.tolist(), "d12": D.tolist()}, "mass_au": mass,
                "exact_lower_fraction": ex[0] / (ex[0] + ex[1]), "exact_transmitted": ex[0] + ex[1],
-               "fssh_lower": r["fssh"][0], "ehrenfest_lower": r["ehrenfest"][0]}
+               "fssh_lower": r["fssh"][0], "ehrenfest_lower": r["ehrenfest"][0],
+               "fssh_edc_lower": r["fssh_edc"][0] if "fssh_edc" in r else None}
         print(f"start on state 2, E_kin {a.ekin} Eh: lower-state fraction exact {res['exact_lower_fraction']:.3f}, "
               f"FSSH {res['fssh_lower']:.3f}, Ehrenfest {res['ehrenfest_lower']:.3f}")
     elif a.cmd == "pimd-diatomic":

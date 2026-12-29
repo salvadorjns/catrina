@@ -366,8 +366,16 @@ def t_phos(mol, a):
     from catrina import soc as S
     mf = mean_field(mol, "rks" if a.method in ("rks", "uks") else "rhf", a.xc, a.hamiltonian)
     r = S.phosphorescence(mf, max(a.nroots, 12))
-    r["note"] = ("first-order perturbation theory; T1 sublevels averaged (degenerate T1 components are not "
-                 "averaged: check the triplet energies)")
+    r["note"] = ("first-order perturbation theory (checked against exact spin-orbit CIS to 1 %); T1 sublevels "
+                 "averaged (degenerate T1 components are not averaged: check the triplet energies); no vibronic "
+                 "(Herzberg-Teller) intensity")
+    nocc = mol.nelectron // 2
+    if a.method == "rhf" and 4 * nocc * (mol.nao - nocc) < 6000:
+        q = S.phosphorescence_socis(mf)
+        r["socis_rate_mean_s"] = q["rate_mean_s"]
+        r["socis_rates_sublevels_s"] = q["rates_sublevels_s"]
+        r["socis_zfs_cm"] = q["zfs_cm"]
+        r["socis_note"] = "exact CIS + SOMF diagonalization; with --method rhf both routes use CIS states"
     return r
 
 
@@ -411,17 +419,25 @@ def t_sapt(mol, a):
     return r_k
 
 
-@task("cosmosac", "COSMO-SAC sigma profile of a molecule (and ln gamma_inf in --solvent given as an xyz file)")
+@task("cosmosac", "COSMO-SAC-dsp (or 2002) sigma profiles of a molecule, and ln gamma_inf in --solvent (an xyz file)")
 def t_cosmosac(mol, a):
     from catrina import cosmosac as CS
-    c = CS.component(mol, basis=a.basis)
-    out = {"area_A2": c["area"], "volume_A3": c["volume"], "sigma": CS.SIG.tolist(), "p_sigma": c["p"].tolist(),
-           "note": "COSMO-SAC (Lin & Sandler 2002) on PySCF C-PCM surfaces: ln gamma_inf MAE 1.65 against experiment "
-                   "(tools/cosmosac_validation.py); semi-quantitative"}
+    model = a.cosmosac_model
+    c = CS.component(mol, basis=a.basis, model=model)
+    out = {"model": model, "area_A2": c["area"], "volume_A3": c["volume"], "sigma": CS.SIG.tolist()}
+    if model == "2002":
+        out["p_sigma"] = c["p"].tolist()
+    else:
+        out.update(p_nhb=c["p_nhb"].tolist(), p_oh=c["p_oh"].tolist(), p_ot=c["p_ot"].tolist(),
+                   dispersion_flag=c["disp_flag"], dispersion_e_over_k=c["disp_ekB"])
+    out["note"] = ("COSMO-SAC-dsp (Hsieh, Lin & Vrabec 2014; Bell et al. 2020 reference code reproduced to 4e-5) on "
+                   "PySCF BP86 C-PCM surfaces: ln gamma_inf MAE 0.66 over 9 pairs without water-in-alkane, which the "
+                   "model overestimates by ~6 with any surface (tools/cosmosac_validation.py)" if model == "dsp" else
+                   "COSMO-SAC 2002: ln gamma_inf MAE 1.6; prefer --cosmosac-model dsp")
     from pathlib import Path
     if a.solvent and Path(a.solvent).exists():
         sm = build_mol(a.solvent, a.basis)
-        cs = CS.component(sm, basis=a.basis)
+        cs = CS.component(sm, basis=a.basis, model=model)
         out["ln_gamma_inf"] = CS.ln_gamma_inf(c, cs)
     return out
 
@@ -606,6 +622,7 @@ def main(argv=None):
     ap.add_argument("--cas", default="2,2", help="mcpdft: electrons,orbitals")
     ap.add_argument("--otfnal", default="tPBE")
     ap.add_argument("--solvent", default="water")
+    ap.add_argument("--cosmosac-model", default="dsp", choices=["dsp", "2002"])
     ap.add_argument("--step", type=float, default=2e-3, help="hyperpol: finite field (au)")
     ap.add_argument("--check", action="store_true", help="eph: also finite differences; pprpa: also ladder CCD; pccd: also DOCI")
     ap.add_argument("--tda", action="store_true", help="ecd, emission: Tamm-Dancoff approximation")

@@ -38,3 +38,35 @@ def test_silicon_lda_band_structure(tmp_path):
     width = (ed["vbm"] - E[:, 0].min()) * P.EV
     assert 11.5 < width < 12.5
     assert (tmp_path / "si.png").stat().st_size > 20000
+
+
+def test_kpoint_hf_and_mp2_equal_the_supercell():
+    """Translational symmetry: KRHF and KMP2 on a 1x1x2 mesh = Gamma-point RHF/MP2 of the doubled cell / 2."""
+    import numpy as np
+    from pyscf.pbc import gto
+    from catrina import periodic as PB
+    cell = gto.M(atom="H 0 0 0; H 0 0 0.74", a=np.diag([6.0, 6.0, 1.8]), basis="sto-3g", verbose=0,
+                 precision=1e-10)
+    r = PB.supercell_check(cell, (1, 1, 2))
+    assert abs(r["e_scf_kpts"] - r["e_scf_supercell_per_cell"]) < 1e-8
+    assert r["e_mp2_kpts"] < 0 and abs(r["e_mp2_kpts"] - r["e_mp2_supercell_per_cell"]) < 1e-8
+
+
+def test_dft_plus_u_reduces_to_ks_and_obeys_hellmann_feynman():
+    """DFT+U: U = 0 is plain KS; dE/dU (finite differences) = E_U/U at the self-consistent density, since
+    E_U is linear in U and the energy is variational."""
+    import numpy as np
+    from pyscf.pbc import dft, gto
+    from catrina import periodic as PB
+    cell = gto.M(atom="Si 0 0 0; Si 1.3575 1.3575 1.3575",
+                 a=np.array([[0, 2.715, 2.715], [2.715, 0, 2.715], [2.715, 2.715, 0]]),
+                 basis="gth-szv", pseudo="gth-pade", verbose=0)
+    run = lambda U: PB.run_scf(cell, "rks", "pbe", (1, 1, 1), conv=1e-11, hubbard=(["Si 3p"], [U]))
+    plain = dft.KRKS(cell, cell.make_kpts((1, 1, 1)))
+    plain.xc = "pbe"
+    plain.conv_tol = 1e-11
+    assert run(0.0).e_tot == pytest.approx(plain.kernel(), abs=1e-8)
+    m = run(3.0)
+    e_u = m.e_tot - plain.energy_tot(dm=m.make_rdm1())
+    fd = (run(3.2).e_tot - run(2.8).e_tot) / 0.4
+    assert e_u > 0 and fd == pytest.approx(e_u / 3.0, rel=1e-5)

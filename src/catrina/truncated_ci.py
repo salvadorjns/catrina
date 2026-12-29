@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 
 LEVELS = {"cis": (0, 1), "cid": (0, 2), "cisd": (0, 1, 2), "cisdt": (0, 1, 2, 3), "cisdtq": (0, 1, 2, 3, 4),
-          "cisdtqp": (0, 1, 2, 3, 4, 5)}
+          "cisdtqp": (0, 1, 2, 3, 4, 5), "fci": tuple(range(0, 64))}
 
 
 def _holes(strings, nocc):
@@ -42,8 +42,9 @@ def active_hamiltonian(mf, nfrozen=0):
     return h1, eri, float(e_core)
 
 
-def kernel(mf, level="cisd", nfrozen=0, nroots=1, tol=1e-10, max_cycle=200, davidson_q=True):
-    """Energies of the truncated-CI roots; returns a dict with e_tot, e_corr, the space size and +Q."""
+def kernel(mf, level="cisd", nfrozen=0, nroots=1, tol=1e-10, max_cycle=200, davidson_q=True, seniority_zero=False):
+    """Energies of the truncated-CI roots; returns a dict with e_tot, e_corr, the space size and +Q.
+    seniority_zero: keep only determinants with identical alpha and beta strings (DOCI when level is 'fci')."""
     from pyscf import lib
     from pyscf.fci import cistring, direct_spin1
     allowed = set(LEVELS[level] if isinstance(level, str) else level)
@@ -55,6 +56,10 @@ def kernel(mf, level="cisd", nfrozen=0, nroots=1, tol=1e-10, max_cycle=200, davi
     ha, hb = _holes(sa, na), _holes(sb, nb)
     lev = ha[:, None] + hb[None, :]
     mask = np.isin(lev, list(allowed))
+    if seniority_zero:
+        if na != nb:
+            raise ValueError("seniority-zero CI needs a closed-shell electron count")
+        mask &= (sa[:, None] == sb[None, :])
     h2e = direct_spin1.absorb_h1e(h1, eri, norb, (na, nb), 0.5)
     hdiag = direct_spin1.make_hdiag(h1, eri, norb, (na, nb)).reshape(len(sa), len(sb))
     idx = np.where(mask.ravel())[0]
@@ -74,7 +79,7 @@ def kernel(mf, level="cisd", nfrozen=0, nroots=1, tol=1e-10, max_cycle=200, davi
     conv, e, x = lib.davidson1(lambda xs: [op(v) for v in xs], x0, lambda r, e0, x0_: r / (hd - e0 + 1e-8),
                                tol=tol, max_cycle=max_cycle, nroots=nroots, max_space=40)
     e = np.atleast_1d(e) + e_core
-    out = {"level": level if isinstance(level, str) else sorted(allowed), "dimension": int(len(idx)),
+    out = {"seniority_zero": bool(seniority_zero), "level": level if isinstance(level, str) else sorted(allowed), "dimension": int(len(idx)),
            "full_ci_dimension": int(shape[0] * shape[1]), "e_tot": e.tolist(), "e_corr": float(e[0] - mf.e_tot),
            "converged": bool(np.all(conv)), "nfrozen": nfrozen}
     v0 = np.asarray(x[0] if nroots > 1 else x).reshape(-1)

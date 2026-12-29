@@ -223,6 +223,80 @@ def t_rpa(mol, a):
             "difference": None if ep is None else float(r.e_corr - ep)}
 
 
+@task("pprpa", "particle-particle RPA: correlation (checked against ladder CCD), double ionization and addition")
+def t_pprpa(mol, a):
+    from catrina import pprpa as R
+    mf = mean_field(mol, a.method, a.xc, a.hamiltonian)
+    r = R.pprpa(mf)
+    out = {"e_corr_pprpa": r["e_corr"], "e_tot_pprpa": float(mf.e_tot + r["e_corr"]),
+           "double_addition_ev": (r["addition"][:a.nroots] * EV).tolist(),
+           "double_ionization_ev": (r["removal"][:a.nroots] * EV).tolist(),
+           "dim_pp": r["dim_pp"], "dim_hh": r["dim_hh"]}
+    if a.check:
+        el, it = R.ladder_ccd(mf)
+        out.update(e_corr_ladder_ccd=el, difference=r["e_corr"] - el)
+    return out
+
+
+@task("romp2", "RMP2 of an ROHF reference (PySCF ROMP2, checked by CATRINA's orbital-invariant route)")
+def t_romp2(mol, a):
+    from pyscf.mp import romp2
+    from catrina import oomp2 as O
+    from pyscf import scf
+    mf = scf.ROHF(mol)
+    mf.verbose = 0
+    mf.conv_tol = 1e-11
+    mf.kernel()
+    p = romp2.ROMP2(mf)
+    p.verbose = 0
+    p.kernel()
+    own = O.rmp2(mf)
+    return {"e_rohf": float(mf.e_tot), "e_corr": float(p.e_corr), "e_tot": float(p.e_tot),
+            "e_singles": own["e_singles"], "e_corr_catrina": own["e_corr"], "difference": float(p.e_corr - own["e_corr"])}
+
+
+@task("omp2", "orbital-optimized MP2 (spin orbitals, exact orbital gradient; small molecules)")
+def t_omp2(mol, a):
+    from pyscf import mp, scf
+    from catrina import oomp2 as O
+    mf = (scf.RHF if mol.spin == 0 and a.method in ("rhf", "rks") else scf.UHF)(mol)
+    mf.verbose = 0
+    mf.conv_tol = 1e-11
+    mf.kernel()
+    so = O.from_mf(mf)
+    e_mp2 = so.energy(*so.C0)["e_tot"]
+    r = so.omp2()
+    return {"e_scf": float(mf.e_tot), "e_mp2": e_mp2, "e_omp2": r["e_tot"], "e_ref_omp2": r["e_ref"],
+            "lowering": r["e_tot"] - e_mp2, "iterations": r["iterations"], "final_gradient": r["history"][-1][1]}
+
+
+@task("pccd", "pair coupled-cluster doubles (pCCD/AP1roG) and doubly occupied CI (DOCI)")
+def t_pccd(mol, a):
+    from catrina import pccd as P
+    mf = mean_field(mol, "rhf", a.xc, a.hamiltonian)
+    p = P.pccd(mf)
+    out = {"e_scf": float(mf.e_tot), "e_pccd": p["e_tot"], "e_corr_pccd": p["e_corr"]}
+    if a.check:
+        d = P.doci(mf)
+        out.update(e_doci=d["e_tot"], doci_dimension=d["dimension"], pccd_minus_doci=p["e_tot"] - d["e_tot"])
+    return out
+
+
+@task("sosex", "direct RPA and RPA+SOSEX correlation energies from ring-CCD amplitudes")
+def t_sosex(mol, a):
+    from catrina import sosex as S
+    mf = mean_field(mol, a.method, a.xc, a.hamiltonian)
+    r = S.ring_ccd(mf)
+    return {"e_scf": float(mf.e_tot), **r, "e_tot_rpa_sosex": float(mf.e_tot + r["e_rpa_sosex"])}
+
+
+@task("emission", "excited-state minimum: fluorescence/phosphorescence energy, Stokes shift, radiative rate")
+def t_emission(mol, a):
+    from catrina import excited as X
+    xc = "hf" if a.method in ("rhf", "uhf") else a.xc
+    return X.emission(mol, xc, state=a.state, triplet=a.triplet, tda=a.tda, log=print)
+
+
 @task("agf2", "auxiliary second-order Green's function: IP and EA")
 def t_agf2(mol, a):
     from pyscf import agf2
@@ -404,8 +478,10 @@ def main(argv=None):
     ap.add_argument("--otfnal", default="tPBE")
     ap.add_argument("--solvent", default="water")
     ap.add_argument("--step", type=float, default=2e-3, help="hyperpol: finite field (au)")
-    ap.add_argument("--check", action="store_true", help="eph: also finite differences")
-    ap.add_argument("--tda", action="store_true", help="ecd: Tamm-Dancoff approximation")
+    ap.add_argument("--check", action="store_true", help="eph: also finite differences; pprpa: also ladder CCD; pccd: also DOCI")
+    ap.add_argument("--tda", action="store_true", help="ecd, emission: Tamm-Dancoff approximation")
+    ap.add_argument("--state", type=int, default=1, help="emission: excited state (1 = lowest)")
+    ap.add_argument("--triplet", action="store_true", help="emission: triplet state (phosphorescence energy)")
     ap.add_argument("--ci-level", default="cisdt", choices=("cis", "cid", "cisd", "cisdt", "cisdtq", "cisdtqp"))
     ap.add_argument("--frozen-core", action="store_true", help="ci: freeze the noble-gas cores")
     ap.add_argument("--json", default="")

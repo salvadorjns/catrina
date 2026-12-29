@@ -50,9 +50,32 @@ def build_cell(atoms, basis, pseudo=None, dimension=3, verbose=0, precision=1e-8
     return c
 
 
-def run_scf(cell, method="rks", xc="lda,vwn", kmesh=(1, 1, 1), conv=1e-9):
+def parse_u(spec):
+    """'Ni 3d=6.0, O 2p=0' -> (['Ni 3d', 'O 2p'], [6.0, 0.0]) (U in eV, Dudarev form)."""
+    idx, val = [], []
+    for part in (spec or "").split(","):
+        if part.strip():
+            k, v = part.split("=")
+            idx.append(k.strip())
+            val.append(float(v))
+    return idx, val
+
+
+def run_scf(cell, method="rks", xc="lda,vwn", kmesh=(1, 1, 1), conv=1e-9, hubbard=None, exxdiv="ewald"):
+    """k-point SCF. hubbard = (labels, U in eV) gives DFT+U (Dudarev, Liechtenstein et al. 1998 form of PySCF,
+    MINAO-projected local orbitals). exxdiv=None drops the exchange-divergence correction (for MP2 checks)."""
     from pyscf.pbc import dft, scf
     kpts = cell.make_kpts(kmesh)
+    if hubbard and hubbard[0]:
+        from pyscf.pbc.dft import krkspu
+        if method != "rks":
+            raise SystemExit("catrina-periodic: DFT+U needs --method rks")
+        mf = krkspu.KRKSpU(cell, kpts, xc=xc, U_idx=hubbard[0], U_val=hubbard[1])
+        mf.conv_tol = conv
+        mf.kernel()
+        if not mf.converged:
+            raise SystemExit("catrina-periodic: the SCF did not converge")
+        return mf
     if method == "rhf":
         mf = scf.KRHF(cell, kpts)
     elif method == "rks":
@@ -61,11 +84,43 @@ def run_scf(cell, method="rks", xc="lda,vwn", kmesh=(1, 1, 1), conv=1e-9):
     else:
         raise SystemExit("catrina-periodic: --method rhf or rks")
     mf = mf.rs_density_fit()
+    if method == "rhf":
+        mf.exxdiv = exxdiv
     mf.conv_tol = conv
     mf.kernel()
     if not mf.converged:
         raise SystemExit("catrina-periodic: the SCF did not converge")
     return mf
+
+
+def kmp2(mf):
+    """Periodic MP2 with k-point sampling (PySCF KMP2), correlation energy per cell."""
+    from pyscf.pbc import mp
+    m = mp.KMP2(mf)
+    m.verbose = 0
+    m.kernel()
+    return float(m.e_corr)
+
+
+def supercell_check(cell, kmesh, method="rhf", xc="lda,vwn"):
+    """Translational symmetry: the k-mesh energy per cell equals the Gamma-point energy of the matching
+    supercell divided by the number of cells (HF and MP2; exxdiv=None in both so they are comparable)."""
+    from pyscf.pbc import mp, scf, tools
+    mf = run_scf(cell, method, xc, kmesh, conv=1e-11, exxdiv=None)
+    sc = tools.super_cell(cell, list(kmesh))
+    ms = scf.RHF(sc).rs_density_fit()
+    ms.exxdiv = None
+    ms.conv_tol = 1e-11
+    ms.verbose = 0
+    ms.kernel()
+    nc = int(np.prod(kmesh))
+    out = {"e_scf_kpts": float(mf.e_tot), "e_scf_supercell_per_cell": float(ms.e_tot / nc)}
+    if method == "rhf":
+        sm = mp.RMP2(ms)
+        sm.verbose = 0
+        sm.kernel()
+        out.update(e_mp2_kpts=kmp2(mf), e_mp2_supercell_per_cell=float(sm.e_corr / nc))
+    return out
 
 
 def band_edges(eigs, nocc):
@@ -176,6 +231,8 @@ def main(argv=None):
     ap.add_argument("--path", default=None, help="special-point path, e.g. GXWKGLUWLK (default: ASE's)")
     ap.add_argument("--npoints", type=int, default=60)
     ap.add_argument("--dos", action="store_true")
+    ap.add_argument("--mp2", action="store_true", help="periodic MP2 on the k-point RHF (needs --method rhf)")
+    ap.add_argument("--hubbard", default="", help="DFT+U, e.g. 'Ni 3d=6.0' (eV; MINAO local orbitals)")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     if bool(a.structure) == bool(a.preset):
@@ -189,11 +246,18 @@ def main(argv=None):
     km = tuple(int(x) for x in a.kmesh.split(","))
     print(f"catrina-periodic: {name}, {len(atoms)} atoms per cell, {a.method}{'/' + a.xc if a.method == 'rks' else ''}"
           f"/{a.basis}, k-mesh {km}")
-    mf = run_scf(cell, a.method, a.xc, km)
+    mf = run_scf(cell, a.method, a.xc, km, hubbard=parse_u(a.hubbard))
     nocc = cell.nelectron // 2
     res = {"name": name, "method": a.method, "xc": a.xc if a.method == "rks" else None, "basis": a.basis,
            "pseudo": a.pseudo, "kmesh": km, "e_cell": float(mf.e_tot), "nelectron": int(cell.nelectron),
            "nocc": nocc, "volume_A3": float(atoms.get_volume())}
+    if a.hubbard:
+        res["hubbard"] = a.hubbard
+    if a.mp2:
+        if a.method != "rhf":
+            ap.error("--mp2 needs --method rhf")
+        res["e_corr_mp2"] = kmp2(mf)
+        res["e_cell_mp2"] = float(mf.e_tot + res["e_corr_mp2"])
     eigs = np.asarray(mf.mo_energy_kpts)
     res["edges_kmesh"] = band_edges(eigs, nocc)
     res["edges"] = res["edges_kmesh"]
@@ -209,6 +273,8 @@ def main(argv=None):
     from catrina import log_beauty as LB
     print("\n".join(LB.section("Periodic system")))
     print(f"  E(cell) = {mf.e_tot:.10f} Eh    electrons per cell {cell.nelectron}")
+    if a.mp2:
+        print(f"  E(MP2) correlation per cell = {res['e_corr_mp2']:.10f} Eh   E(cell, MP2) = {res['e_cell_mp2']:.10f} Eh")
     print(f"  band gap {ed['gap'] * EV:.4f} eV ({'indirect' if ed['indirect'] else 'direct'}), smallest direct gap "
           f"{ed['direct_gap'] * EV:.4f} eV")
     jp = Path(a.json) if a.json else Path(f"{name}_periodic.json")

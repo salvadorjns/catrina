@@ -1,4 +1,4 @@
-"""Atomic charges of one electronic state by nine population schemes, for scalar, two-component and
+"""Atomic charges of one electronic state by ten population schemes, for scalar, two-component and
 four-component states alike (the seven of Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024), and Loewdin's):
 
     mulliken   Mulliken (1955): q_A = Z_A - sum_{mu in A} (D S)_mu,mu, in the common 4c layout (large and small
@@ -30,7 +30,7 @@ from __future__ import annotations
 import numpy as np
 
 BOHR = 0.52917721092
-SCHEMES = ("mulliken", "lowdin", "npa", "hirshfeld", "cm5", "vdd", "chelpg", "msk", "aim")
+SCHEMES = ("mulliken", "lowdin", "npa", "hirshfeld", "hirshfeld-i", "cm5", "vdd", "chelpg", "msk", "aim")
 
 # CM5 (Marenich, Jerome, Cramer & Truhlar, J. Chem. Theory Comput. 8, 527 (2012)): alpha, the element
 # parameters D_Z, the six pair parameters D_kk' and the radii R_Z (CRC Handbook, 91st ed.: the mean of the CSD and
@@ -217,6 +217,83 @@ def hirshfeld_vdd(st: State, P, w, rho):
     return q_h, q_v, {"electrons_on_grid": float(w @ rho), "promolecule_electrons": float(w @ pro.sum(0))}
 
 
+# ------------------------------------------------------------------------------------- iterative Hirshfeld
+def ion_density_matrix(mol, sym, nelec):
+    """Spherically averaged, fractionally occupied RHF density matrix of the free ion of element ``sym`` with
+    ``nelec`` electrons, in the basis ``mol`` uses for that element. The occupations are those of the neutral
+    isoelectronic atom (PySCF table), so O+ has the 2s2 2p3 shell of N, spread evenly over the p shell."""
+    from pyscf import gto
+    from pyscf.data import elements
+    from pyscf.scf import atom_hf
+    Z = gto.charge(sym)
+    atm = gto.M(atom=[[sym, (0, 0, 0)]], basis={sym: mol._basis[sym]}, charge=Z - nelec, spin=nelec % 2,
+                cart=mol.cart, verbose=0)
+    n = atm.nao
+    if nelec == 0:
+        return np.zeros((n, n))
+    conf = list(elements.NRSRHF_CONFIGURATION)
+    conf[Z] = elements.NRSRHF_CONFIGURATION[nelec]
+    hf = atom_hf.AtomSphAverageRHF(atm)
+    hf.atomic_configuration = conf
+    hf.verbose = 0
+    hf.conv_tol = 1e-10
+    hf.kernel()
+    return hf.make_rdm1()
+
+
+def hirshfeld_iterative(st: State, P, w, rho, tol=1e-6, max_cycle=200, log=None, start=None):
+    """Hirshfeld-I charges (Bultinck, Van Alsenoy, Ayers & Carbo-Dorca, J. Chem. Phys. 126, 144111 (2007)).
+    Each pro-atom is the free ion of the atom's current population N_A, interpolated linearly between the
+    spherical ions with floor(N_A) and floor(N_A)+1 electrons; the weights rho_A^0/sum_B rho_B^0 give new
+    populations N_A = int w_A rho, and the cycle repeats until no population moves by more than ``tol``."""
+    from catrina.engine import density_descriptors as dd
+    log = log or (lambda s: None)
+    mol = st.mol
+    Z = mol.atom_charges().astype(float)
+    cache = {}
+
+    def ion(ia, n):
+        sym = mol.atom_pure_symbol(ia)
+        n = int(min(max(n, 0), gto_charge(sym) + 2))
+        key = (ia, n)
+        if key not in cache:
+            dm = ion_density_matrix(mol, sym, n)
+            cache[key] = (np.zeros(len(P)) if n == 0 else
+                          np.asarray(dd._atom_density(mol, ia, dm, P, deriv=0), float).reshape(-1))
+        return cache[key]
+
+    def proatom(ia, N):
+        lo = int(np.floor(N))
+        f = N - lo
+        return (1 - f) * ion(ia, lo) + (f * ion(ia, lo + 1) if f > 1e-14 else 0.0)
+
+    N = Z.copy() if start is None else Z - np.asarray(start, float)   # start: initial charges (default neutral)
+    wr = w * rho
+    history = []
+    for it in range(1, max_cycle + 1):
+        pro = np.array([proatom(a, N[a]) for a in range(mol.natm)])
+        W = pro / np.maximum(pro.sum(0), 1e-300)
+        Nn = (W * wr[None]).sum(1)
+        d = float(np.max(np.abs(Nn - N)))
+        history.append(d)
+        N = Nn
+        if d < tol:
+            break
+    else:
+        log(f"  Hirshfeld-I: not converged in {max_cycle} cycles (last change {d:.2e})")
+    # the fixed point: the charges are those of the pro-atoms they were built from
+    pro = np.array([proatom(a, N[a]) for a in range(mol.natm)])
+    W = pro / np.maximum(pro.sum(0), 1e-300)
+    resid = float(np.max(np.abs((W * wr[None]).sum(1) - N)))
+    return Z - N, {"cycles": it, "converged": d < tol, "self_consistency": resid,
+                   "pro_atom_electrons": [float(w @ p) for p in pro]}
+
+
+def gto_charge(sym):
+    from pyscf import gto
+    return gto.charge(sym)
+
+
 # ----------------------------------------------------------------------------------------------- ESP fits
 def _chelpg_points(mol, spacing=0.3, extent=2.8):
     syms = [mol.atom_pure_symbol(a) for a in range(mol.natm)]
@@ -358,7 +435,7 @@ def compute(mol, C4, occ, schemes=SCHEMES, grid_level=3, aim_exact=None, log=Non
                           if st.small else "natural population analysis of the spin-summed density")
         except Exception as exc:
             det["npa"] = f"not available: {type(exc).__name__}: {exc}"
-    need_grid = any(s in schemes for s in ("hirshfeld", "vdd", "cm5")) or ("aim" in schemes and aim_exact is None)
+    need_grid = any(s in schemes for s in ("hirshfeld", "hirshfeld-i", "vdd", "cm5")) or ("aim" in schemes and aim_exact is None)
     if need_grid:
         P, w = _grid(mol, grid_level)
         rho = st.rho(P)
@@ -372,6 +449,14 @@ def compute(mol, C4, occ, schemes=SCHEMES, grid_level=3, aim_exact=None, log=Non
             if "vdd" in schemes:
                 out["vdd"] = qv.tolist()
             det["grid"] = info
+        if "hirshfeld-i" in schemes:
+            try:
+                q, info = hirshfeld_iterative(st, P, w, rho, log=log)
+                out["hirshfeld-i"] = q.tolist()
+                det["hirshfeld-i"] = dict(info, method="iterative Hirshfeld (Bultinck et al. 2007), spherical RHF "
+                                          "ions in the molecular basis")
+            except Exception as exc:
+                det["hirshfeld-i"] = f"not available: {type(exc).__name__}: {exc}"
         if "aim" in schemes and aim_exact is None:
             lab, info = qtaim_labels(st, P, rho)
             N = np.bincount(lab, weights=w * rho, minlength=mol.natm)
@@ -395,7 +480,7 @@ def compute(mol, C4, occ, schemes=SCHEMES, grid_level=3, aim_exact=None, log=Non
 def report_lines(mol, res):
     lab = [mol.atom_pure_symbol(a) + str(a + 1) for a in range(mol.natm)]
     cols = [s for s in SCHEMES if s in res]
-    lines = ["ATOMIC CHARGES (nine population schemes)", "  atom  " + "".join("%11s" % c for c in cols)]
+    lines = ["ATOMIC CHARGES (ten population schemes)", "  atom  " + "".join("%11s" % c for c in cols)]
     for a, l in enumerate(lab):
         lines.append("  %-5s " % l + "".join("%11.5f" % res[c][a] for c in cols))
     lines.append("  sum   " + "".join("%11.5f" % float(np.sum(res[c])) for c in cols))

@@ -121,7 +121,9 @@ e("correlation", "MP2.5, MP3", "native", "E3", f"{C} mp3", "test_manybody",
 e("correlation", "MP4(DQ), MP4(SDQ), MP4(SDTQ)", "native", "E3", f"{C} mp4", "test_manybody",
   "Krishnan & Pople, Int. J. Quantum Chem. 14, 91 (1978)")
 e("correlation", "MP5 and higher", "absent", "E0", note="FCI/CCSDTQ give the converged limit for small systems")
-e("correlation", "RO-MP2", "absent", "E0")
+e("correlation", "RO-MP2 (RMP2 of Knowles et al.)", "delegated", "E3", "catrina-methods romp2 mol.xyz --multiplicity 2",
+  "test_oomp2", "Knowles, Andrews, Amos, Handy & Pople, Chem. Phys. Lett. 186, 130 (1991)",
+  "PySCF ROMP2 = CATRINA's own orbital-invariant route (non-canonical functional + singles) to 1e-12 Eh for OH")
 e("correlation", "MP2-F12 and explicitly correlated methods", "absent", "E0", note="use CBS extrapolation instead")
 e("correlation", "CASPT2 (internally contracted)", "native", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation caspt2 --cas 2,2", "test_caspt2",
@@ -169,7 +171,15 @@ e("correlation", "EOM-EE-CCSD (energies, transition moments)", "native", "E3", "
 e("correlation", "EOM-IP/EA-CCSD, Fock-space (0,1)/(1,0)", "native", "E3", "", "test_eom_ip_ea",
   "Nooijen & Bartlett, J. Chem. Phys. 102, 3629 (1995)")
 e("correlation", "EOM-CCSDT", "absent", "E0")
-e("correlation", "Orbital-optimized CC/MP2, tailored CC, pair CC (pCCD)", "absent", "E0")
+e("correlation", "Orbital-optimized MP2 (OMP2)", "native", "E3", "catrina-methods omp2 mol.xyz", "test_oomp2",
+  "Bozkaya, Turney, Yamaguchi, Schaefer & Sherrill, J. Chem. Phys. 135, 104103 (2011)",
+  "exact analytic orbital gradient (= finite differences to 1e-9); MP2 at the HF orbitals; E(OMP2) < E(MP2); "
+  "same minimum from two starts. Spin-orbital code: small molecules only")
+e("correlation", "Pair CC (pCCD/AP1roG) and DOCI", "native", "E3", "catrina-methods pccd mol.xyz --check", "test_pccd",
+  "Limacher et al., J. Chem. Theory Comput. 9, 1394 (2013)",
+  "DOCI = seniority-zero-masked FCI to 1e-13 Eh; pCCD = DOCI for H2 and within 0.3 mEh for H2O/6-31G; canonical "
+  "RHF orbitals (no orbital optimization)")
+e("correlation", "Orbital-optimized CC, tailored CC", "absent", "E0")
 e("correlation", "Local CC: DLPNO/PNO-CCSD(T), LNO", "absent", "E0",
   note="frozen natural orbitals (--fno) are the truncation CATRINA has; DLPNO through catrina-external (ORCA)")
 e("correlation", "Frozen natural orbitals / spinors", "native", "E2", f"{C} ccsd(t) --fno 1e-4", "test_audit_fixes",
@@ -204,7 +214,14 @@ e("correlation", "ADC(2), ADC(2)-X, ADC(3): IP, EA, EE, CVS-IP", "delegated", "E
 e("correlation", "AGF2 (auxiliary second-order Green's function)", "delegated", "E2", "catrina-methods agf2 mol.xyz",
   "test_methods_extra", "Backhouse, Nusspickel & Booth, J. Chem. Theory Comput. 16, 1090 (2020)",
   "IP within 0.5 eV of EOM-IP-CCSD")
-e("correlation", "Second Born, pp/ph-RPA", "absent", "E0")
+e("correlation", "Particle-particle RPA (correlation, double ionization/addition, excitations from N-2)", "native",
+  "E3", "catrina-methods pprpa mol.xyz --check", "test_pprpa",
+  "van Aggelen, Yang & Yang, Phys. Rev. A 88, 030501 (2013); Peng et al., J. Chem. Phys. 139, 104112 (2013)",
+  "E_c = ladder CCD (solved independently) to 1e-10 Eh for H2O and N2; two electrons from the bare nuclei = FCI")
+e("correlation", "RPA + SOSEX (ring CCD)", "native", "E3", "catrina-methods sosex mol.xyz", "test_sosex",
+  "Gruneis, Marsman, Harl, Schimka & Kresse, J. Chem. Phys. 131, 154115 (2009)",
+  "ring-CCD dRPA = plasmon formula to 1e-12; RPA+SOSEX = 0 for the H atom; second-order limit = MP2")
+e("correlation", "Second Born self-energy (GF2) beyond AGF2", "absent", "E0", note="AGF2 (catrina-methods agf2) is available")
 e("correlation", "Dynamical mean-field theory", "absent", "E0")
 e("correlation", "Static/dynamic correlation diagnostics (T1, D1, D2, NOON)", "native", "E2",
   f"{C} ccsd", "test_manybody", "Lee & Taylor, Int. J. Quantum Chem. 36, 199 (1989); "
@@ -290,8 +307,12 @@ e("spectroscopy", "Raman activities", "native", "E2", f"{S} --method rhf --frequ
 e("spectroscopy", "UV-Vis: TDHF/TDDFT (RPA, TDA), singlets/triplets, spin-orbit", "native", "E3",
   f"{S} --method rks --xc pbe0 --excited 10", "test_tddft,test_response",
   "Casida, in Recent Advances in Density Functional Methods (1995)")
-e("spectroscopy", "Fluorescence, phosphorescence (emission, lifetimes)", "absent", "E0",
-  note="needs excited-state gradients; spin-orbit response states exist")
+e("spectroscopy", "Fluorescence (excited-state minimum, emission, Stokes shift, radiative rate); T1 emission energy",
+  "native", "E3", "catrina-methods emission mol.xyz --method rks --xc pbe0", "test_excited",
+  "Furche & Ahlrichs, J. Chem. Phys. 117, 7433 (2002); Hilborn, Am. J. Phys. 50, 982 (1982)",
+  "analytic TDDFT/TDA gradients = finite differences to 1e-6; w_em <= w_ad <= w_abs; Einstein A of H 2p->1s = NIST")
+e("spectroscopy", "Phosphorescence rates (spin-orbit-perturbed transition moments)", "absent", "E0",
+  note="the triplet energies are there; the SOC-borrowed intensity is not")
 e("spectroscopy", "NMR shielding (GIAO), NICS", "native", "E3", f"{S} --method rhf --nmr", "test_nmr",
   "Ditchfield, Mol. Phys. 27, 789 (1974)", "nonrelativistic closed shell")
 e("spectroscopy", "NMR spin-spin couplings", "delegated", "E1", f"{S} --method rhf --ssc all", "",
@@ -356,7 +377,10 @@ e("topology", "CM5 charges (Hirshfeld mapped by Charge Model 5)", "native", "E3"
   "Marenich, Jerome, Cramer & Truhlar, J. Chem. Theory Comput. 8, 527 (2012)",
   "parameters checked against two independent implementations; charge dipoles of H2O, NH3, HF, H2CO, HCN closer "
   "to experiment than Hirshfeld's by more than a factor 2")
-e("topology", "Iterative Hirshfeld (Hirshfeld-I)", "absent", "E0", note="candidate: needs ionic pro-atom densities")
+e("topology", "Iterative Hirshfeld (Hirshfeld-I) charges", "native", "E3", "catrina-scf ... --charges hirshfeld-i",
+  "test_charges", "Bultinck, Van Alsenoy, Ayers & Carbo-Dorca, J. Chem. Phys. 126, 144111 (2007)",
+  "fixed point independent of the starting promolecule to 1e-7; closer to CHELPG than Hirshfeld for H2O and OH-; "
+  "pro-atoms are spherical RHF ions in the molecular basis")
 e("topology", "Becke fuzzy-atom populations", "partial", "E2", "", "test_chemical_indices", "Becke, J. Chem. Phys. 88, 2547 (1988)",
   "Becke cells used for indices and IQA; not a --charges scheme")
 e("topology", "Conceptual DFT: Fukui functions (condensed, on a grid)", "native", "E2", f"{S} --method rks --fukui",

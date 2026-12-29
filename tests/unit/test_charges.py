@@ -103,3 +103,26 @@ def test_cm5_charges_conserve_the_charge_and_improve_charge_dipoles():
             err[s].append(abs(np.linalg.norm(q @ X) * 2.541746 - mu_exp))
     assert np.mean(err["cm5"]) < 0.5 * np.mean(err["hirshfeld"])
     assert np.mean(err["cm5"]) < 0.35
+
+
+def test_hirshfeld_i_fixed_point_independent_of_the_start_and_closer_to_the_esp():
+    """Hirshfeld-I (Bultinck et al. 2007): the self-consistent charges do not depend on the starting promolecule
+    (Bultinck et al., Chem. Phys. Lett. 444, 205 (2007)), sum to the molecular charge, are larger than Hirshfeld's
+    and close to the ESP-fitted charges; for OH- they put the extra charge on O, where Hirshfeld leaves H negative."""
+    from pyscf import gto
+    from catrina import charges
+    for atom, chg in (("O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587", 0), ("O 0 0 0; H 0 0 0.97", -1)):
+        mol = gto.M(atom=atom, basis="6-31g*", charge=chg, verbose=0)
+        C4, occ, _ = _state(mol, "rhf")
+        r = charges.compute(mol, C4, occ, schemes=("hirshfeld", "hirshfeld-i", "chelpg"))
+        qi, qh, qe = (np.array(r[k]) for k in ("hirshfeld-i", "hirshfeld", "chelpg"))
+        assert r["details"]["hirshfeld-i"]["converged"]
+        assert abs(qi.sum() - chg) < 2e-3
+        assert abs(qi[0]) > abs(qh[0]) and abs(qi[0] - qe[0]) < abs(qh[0] - qe[0])
+        st = charges.State(mol, C4, occ)
+        P, w = charges._grid(mol, 3)
+        q2, _ = charges.hirshfeld_iterative(st, P, w, st.rho(P), start=[0.5, -0.5, 0.0][:mol.natm])
+        assert np.max(np.abs(q2 - qi)) < 1e-5
+        if chg == -1:
+            assert qh[1] < 0 < qi[1]
+    assert qi[0] == pytest.approx(-1.229, abs=2e-3)

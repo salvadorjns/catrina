@@ -89,6 +89,19 @@ Rate constants can come straight from \cli{catrina-rate}. $A\rightleftharpoons B
 analytic solutions to $10^{-12}$, $2A\to B$ to $10^{-7}$, the KMC mean lies within four standard errors of the
 exact solution, and $k_f/k_b$ of TST through one transition state is $K$ exactly.
 
+\section{\cli{catrina-vtst}: the best dividing surface}
+Canonical variational transition-state theory moves the dividing surface along the IRC to where the generalized
+free energy is highest. At each IRC point the Hessian is projected free of translations, rotations and the path
+direction (Miller--Handy--Adams), the generalized partition functions are built with the same thermochemistry
+as \cli{catrina-rate}, and $k_\mathrm{CVT}(T) = \min_s k_\mathrm{GT}(T,s)$. For HCN $\rightleftharpoons$ HNC the
+projected frequencies at the saddle point equal its real frequencies within 2~cm$^{-1}$, $k_\mathrm{GT}(0)$ is the
+conventional TST rate of \cli{catrina-rate}, and $k_\mathrm{CVT}\le k_\mathrm{TST}$ at every temperature, as the
+variational principle demands.
+\begin{lstlisting}
+catrina-ts hcn_ts_guess.xyz --method rhf --basis sto-3g --irc 25
+catrina-vtst hcn_ts_guess_ts.json --reactant hcn_rhf_scf.json --temperatures 300,1000,2000
+\end{lstlisting}
+
 \section{\cli{catrina-quantum}: the molecule on qubits}
 The Jordan--Wigner qubit Hamiltonian (written as Pauli strings, the input of every quantum-computing package), the
 variational quantum eigensolver with the UCCSD ansatz and ideal phase estimation, simulated exactly on a state

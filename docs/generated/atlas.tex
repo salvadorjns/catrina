@@ -8,12 +8,12 @@ Basis sets and basis-set convergence & 6 & 1 & 0 & 0 & 3 & 3 & 10\\
 Spectroscopy and magnetic response & 14 & 3 & 0 & 2 & 4 & 8 & 23\\
 Chemical and topological analysis & 19 & 0 & 0 & 2 & 4 & 10 & 25\\
 Extended systems & 1 & 4 & 0 & 0 & 2 & 4 & 7\\
-Dynamics, reactions and kinetics & 16 & 1 & 0 & 0 & 4 & 11 & 21\\
+Dynamics, reactions and kinetics & 17 & 1 & 0 & 0 & 4 & 12 & 22\\
 Solvation, environment and multiscale & 6 & 1 & 0 & 1 & 2 & 4 & 10\\
 Physical and chemical properties & 8 & 3 & 0 & 0 & 1 & 4 & 12\\
 Machine learning and quantum computing & 3 & 0 & 0 & 0 & 2 & 3 & 5\\
 Data, interoperability, certification and benchmarks & 4 & 0 & 0 & 1 & 3 & 3 & 8\\
-\midrule\bfseries all & 134 & 26 & 0 & 7 & 52 & 96 & 219\\
+\midrule\bfseries all & 135 & 26 & 0 & 7 & 52 & 97 & 220\\
 \bottomrule\end{tabular}\end{center}
 \subsection*{Electronic-structure foundations: Hartree-Fock, Kohn-Sham, DFT}
 \begin{longtable}{@{}>{\raggedright}p{5.6cm}>{\centering}p{1.55cm}>{\centering}p{0.6cm}>{\raggedright\arraybackslash}p{7.4cm}@{}}
@@ -211,7 +211,8 @@ Periodic GW/BSE, periodic EOM-CC & \textcolor{black!35}{\bfseries absent} & E0 &
 \toprule\bfseries item & \bfseries status & \bfseries ev. & \bfseries how / evidence / reference\\\midrule\endhead
 Born-Oppenheimer MD (velocity Verlet), Bussi and Berendsen thermostats & \textcolor{okgreen}{\bfseries native} & E3 & {\footnotesize \texttt{\footnotesize catrina-scf mol.xyz --method rhf --md 50}\newline \emph{tests:} test\_dynamics\newline Bussi, Donadio \& Parrinello, J. Chem. Phys. 126, 014101 (2007)}\\
 Fewest-switches surface hopping and Ehrenfest dynamics (two-state models), exact wave packets & \textcolor{okgreen}{\bfseries native} & E3 & {\footnotesize \texttt{\footnotesize catrina-qdyn tully --model 1 --k 25 --exact}\newline \emph{tests:} test\_qdynamics\newline Tully, J. Chem. Phys. 93, 1061 (1990)\newline \textit{Tully model 1 at k = 25: FSSH and Ehrenfest = exact split-operator branching within statistics}}\\
-Molecular nonadiabatic dynamics with ab initio couplings, Car-Parrinello MD & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize \textit{next: SA-CASSCF couplings (PySCF nac) driving the FSSH integrator above}}\\
+Nonadiabatic dynamics on ab initio curves (FCI + finite-difference-overlap couplings, diatomics) & \textcolor{okgreen}{\bfseries native} & E3 & {\footnotesize \texttt{\footnotesize catrina-qdyn diatomic-fssh Li,H --mass 40 --ekin 0.4}\newline \emph{tests:} test\_nonadiabatic\newline Hammes-Schiffer \& Tully, J. Chem. Phys. 101, 4657 (1994); Baer, Chem. Phys. Lett. 35, 112 (1975)\newline \textit{LiH X/A: strictly diabatic matrix returns E1, E2, d12; exact split-operator branching 0.195 vs FSSH 0.20 and Ehrenfest 0.18 at E = 0.4 Eh; at 0.1 Eh FSSH 0.18 against exact <= 0.13 (plain FSSH, no decoherence correction); real LiH mass: adiabatic (< 1e-3) both ways}}\\
+Multidimensional ab initio surface hopping (TDDFT/CASSCF couplings), Car-Parrinello MD & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize }\\
 Path-integral MD (PILE thermostat, normal modes), centroid-virial kinetic energy & \textcolor{okgreen}{\bfseries native} & E3 & {\footnotesize \texttt{\footnotesize catrina-qdyn pimd --beads 64 --temperature 300}\newline \emph{tests:} test\_qdynamics\newline Ceriotti, Parrinello, Markland \& Manolopoulos, J. Chem. Phys. 133, 124104 (2010)\newline \textit{harmonic oscillator: classical limit with 1 bead, quantum <x\textasciicircum{}2> and <T> within 4 \% with 64 beads; molecular potentials not yet connected}}\\
 Ring-polymer MD rates, MCTDH & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize }\\
 Reactivity along the reaction path: reaction force, reaction electronic flux, reaction works, profiles of mu, eta, omega, charges and Fukui functions & \textcolor{okgreen}{\bfseries native} & E2 & {\footnotesize \texttt{\footnotesize catrina-reactivity ts.json --descriptors koopmans}\newline \emph{tests:} test\_reactivity\newline Toro-Labbe, J. Phys. Chem. A 103, 4398 (1999); Echegaray \& Toro-Labbe, J. Phys. Chem. A 112, 11801 (2008)\newline \textit{F against an analytic barrier (extrema at -+L atanh(1/sqrt 3)); W1 + W2 = barrier exactly; HCN -> HNC IRC}}\\

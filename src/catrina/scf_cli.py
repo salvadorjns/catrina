@@ -228,83 +228,39 @@ def _guess(args, mol, log):
 
 
 def conceptual_dft_globals(e_n, e_cation, e_anion):
-    """Global conceptual-DFT descriptors from the energies of N, N-1 and N+1 electrons (Eh), finite-difference
-    (parabolic E(N)) model: I = E(N-1) - E(N), A = E(N) - E(N+1), mu = -(I + A)/2 (Parr, Donnelly, Levy & Palke,
-    J. Chem. Phys. 68, 3801 (1978)), hardness eta = I - A (Parr & Yang, Density-Functional Theory of Atoms and
-    Molecules (1989); Parr & Pearson, J. Am. Chem. Soc. 105, 7512 (1983) use (I - A)/2), softness S = 1/eta,
-    electrophilicity omega = mu^2 / (2 eta) = (I + A)^2 / (8 (I - A)) (Parr, Szentpaly & Liu, J. Am. Chem. Soc.
-    121, 1922 (1999)). Everything in Eh (S in 1/Eh)."""
-    I = e_cation - e_n
-    A = e_n - e_anion
-    mu = -(I + A) / 2
-    eta = I - A
-    return {"I": I, "A": A, "mu": mu, "chi": -mu, "eta": eta, "softness": 1 / eta if eta else float("inf"),
-            "omega": mu * mu / (2 * eta) if eta else float("inf"), "convention": "eta = I - A"}
+    """Global conceptual-DFT descriptors from E(N), E(N-1), E(N+1) (Eh): see catrina.reactivity.global_descriptors
+    (I, A, mu, chi, eta = I - A, softness, omega, dN_max, electrodonating and electroaccepting powers,
+    nucleofugality, electrofugality)."""
+    from catrina.reactivity import global_descriptors
+    return global_descriptors(e_n, e_cation, e_anion)
 
 
 def _fukui(args, mol, log):
-    """Finite-difference Fukui functions with the same method and Hamiltonian (any of rhf ... dks);
-    restricted methods switch to their unrestricted variant for the odd-electron ions."""
-    from pyscf.dft import gen_grid
-    from pyscf.tools.cubegen import Cube as _Cube
+    """Conceptual DFT with the same method and Hamiltonian (any of rhf ... dks): the N-1, N, N+1 states, the
+    Fukui functions on a grid and as cubes, the global and local descriptors (catrina.reactivity). Restricted
+    methods switch to their unrestricted variant for the odd-electron ions."""
     from catrina import electronic_state as es
-    from catrina.engine import density_descriptors as dd
+    from catrina import reactivity as RX
 
-    def build(charge, _spin):
-        m = mol.copy()
-        m.charge = charge
-        m.spin = (mol.nelectron - (charge - mol.charge)) % 2
-        m.build(False, False)
-        return m
-
-    states = {}
-
-    def state(m):
-        if m.charge not in states:
-            meth = args.method
-            if m.spin and meth in ("rhf", "rks"):
-                meth = "u" + meth[1:]
-            spec = {"method": meth, "xc": args.xc, "hamiltonian": "dc" if meth in ("dhf", "dks") else args.hamiltonian,
-                    "eri": args.eri}
-            st = es.run_state(m, spec, conv=args.conv, max_iter=args.max_iter, grid_level=args.grid_level,
-                              cd_tau=args.cd_tau, auxbasis=args.auxbasis)
-            if not st.converged:
-                raise RuntimeError(f"SCF for charge {m.charge} did not converge")
-            states[m.charge] = st
-        return states[m.charge]
-
-    rho = lambda m, P: es.density_on_points(m, state(m).dm4, P)
-    g = gen_grid.Grids(mol); g.level = args.grid_level; g.build()
-    f = dd.fukui(build, None, g.coords, g.weights, rho_runner=rho)
-    labels = [mol.atom_pure_symbol(i) + str(i + 1) for i in range(mol.natm)]
-    res = {"integrals": f["integrals"],
-           "condensed_hirshfeld": {k: dict(zip(labels, v)) for k, v in f["condensed"].items()},
-           "picture_change": state(mol).provenance["picture_change"]}
+    def run(m):
+        meth = args.method
+        if m.spin and meth in ("rhf", "rks"):
+            meth = "u" + meth[1:]
+        spec = {"method": meth, "xc": args.xc, "hamiltonian": "dc" if meth in ("dhf", "dks") else args.hamiltonian,
+                "eri": args.eri}
+        return es.run_state(m, spec, conv=args.conv, max_iter=args.max_iter, grid_level=args.grid_level,
+                            cd_tau=args.cd_tau, auxbasis=args.auxbasis)
     outdir = Path(args.outdir) if args.outdir else Path(".")
-    cb = _Cube(mol, 60, 60, 60, margin=4.0)
-    pts = cb.get_coords()
-    r = {dq: rho(build(mol.charge + dq, None), pts) for dq in (-1, 0, 1)}
-    for name, v in (("f_plus", r[-1] - r[0]), ("f_minus", r[0] - r[1]), ("dual", r[-1] - 2 * r[0] + r[1])):
-        path = outdir / f"fukui_{name}.cube"
-        cb.write(v.reshape(cb.nx, cb.ny, cb.nz), str(path), comment=f"CATRINA Fukui {name} ({args.method})")
-        res[name + "_cube"] = str(path)
-    res["global"] = conceptual_dft_globals(state(build(mol.charge, None)).e_tot,
-                                           state(build(mol.charge + 1, None)).e_tot,
-                                           state(build(mol.charge - 1, None)).e_tot)
-    gl = res["global"]
-    S = gl["softness"]
-    res["local_softness"] = {k.replace("f_", "s_"): {a: S * v for a, v in res["condensed_hirshfeld"][k].items()}
-                             for k in ("f_plus", "f_minus", "f_zero")}
-    ev = 27.211386245988
-    log("Conceptual DFT, global descriptors (finite differences with the same method and Hamiltonian):")
-    log(f"  vertical I = {gl['I'] * ev:9.4f} eV   A = {gl['A'] * ev:9.4f} eV")
-    log(f"  mu = -(I+A)/2 = {gl['mu'] * ev:9.4f} eV   eta = I-A = {gl['eta'] * ev:9.4f} eV   "
-        f"S = 1/eta = {gl['softness'] / ev:9.4f} 1/eV   omega = mu^2/(2 eta) = {gl['omega'] * ev:9.4f} eV")
-    ch = res["condensed_hirshfeld"]
-    log("Fukui functions condensed on Hirshfeld atoms:")
-    log(f"  {'atom':>6} " + " ".join(f"{k:>10}" for k in ch))
-    for lab in labels:
-        log(f"  {lab:>6} " + " ".join(f"{ch[k][lab]:10.4f}" for k in ch))
+    r = RX.analyse(mol, run, grid_level=args.grid_level, cubes=outdir)
+    r.pop("_states", None)
+    res = {"integrals": r["integrals"], "condensed_hirshfeld": r["condensed"], "picture_change": r["picture_change"],
+           "global": r["global"], "local": r["local"], "energies": r["energies"],
+           "multiplicities": r["multiplicities"],
+           "local_softness": {k: r["local"][k] for k in ("s_plus", "s_minus", "s_zero") if k in r["local"]}}
+    for k, v in r.get("cubes", {}).items():
+        res[k + "_cube"] = v
+    for line in RX.report_lines(r):
+        log(line)
     return res
 
 

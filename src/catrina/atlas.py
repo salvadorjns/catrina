@@ -455,7 +455,11 @@ e("dynamics", "Real-time TDHF/TDDFT (fixed nuclei): kick spectra, laser pulses, 
   "Castro, Marques & Rubio, J. Chem. Phys. 121, 3425 (2004); Yabana & Bertsch, Phys. Rev. B 54, 4484 (1996)",
   "peaks = linear-response TDHF to 2e-3 Eh with second-order convergence in dt; energy, trace, idempotency "
   "conserved; absorbed energy = promoted electrons x excitation energy; closed shell, no range-separated hybrids")
-e("dynamics", "Molecular mechanics, classical MD, enhanced sampling, FEP/TI", "absent", "E0",
+e("dynamics", "Classical MD of rigid TIP3P water (RATTLE, NVE / stochastic velocity rescaling), g_OO(r)", "native",
+  "E3", "catrina-multiscale md --n-side 4", "test_multiscale",
+  "Jorgensen et al., J. Chem. Phys. 79, 926 (1983); Bussi, Donadio & Parrinello, JCP 126, 014101 (2007)",
+  "constraints to 1e-12 A; NVE drift < 1 meV/ps for 64 waters; <T> = 300 K; first g_OO peak 2.71 A (TIP3P 2.77)")
+e("dynamics", "General force fields (proteins, organics), enhanced sampling, FEP/TI", "absent", "E0",
   note="OpenMM/GROMACS; CATRINA uses UFF only inside catrina-dock")
 e("dynamics", "Transition-state search (P-RFO, Bofill)", "native", "E3", "catrina-ts guess.xyz --method rhf",
   "test_ts", "Baker, J. Comput. Chem. 7, 385 (1986); Bofill, J. Comput. Chem. 15, 1 (1994)")
@@ -488,7 +492,14 @@ e("environment", "SMD solvation free energies", "delegated", "E1", "catrina-meth
 e("environment", "COSMO-RS", "absent", "E0")
 e("environment", "Electrostatic embedding (point charges, QM/MM without the MM part)", "native", "E2",
   f"{S} --method rhf --point-charges q.txt", "test_properties")
-e("environment", "ONIOM, full QM/MM with a force field", "absent", "E0")
+e("environment", "ONIOM2 with hydrogen link atoms (any two PySCF levels)", "native", "E3",
+  "catrina-multiscale oniom mol.xyz --model 1-7 --cuts 2-3", "test_multiscale",
+  "Svensson et al., J. Phys. Chem. 100, 19357 (1996); Chung et al., Chem. Rev. 115, 5678 (2015)",
+  "equal levels = the real system to 1e-10; g-factor link geometry; ONIOM(MP2:HF) between HF and MP2")
+e("environment", "QM/MM electrostatic embedding in TIP3P water", "native", "E3", "catrina-multiscale qmmm ...",
+  "test_multiscale", "Senn & Thiel, Angew. Chem. Int. Ed. 48, 1198 (2009)",
+  "TIP3P energy = ASE to 1e-8; analytic QM gradients in the charges + LJ = finite differences to 1e-6")
+e("environment", "QM/MM with general force fields, polarizable MM, QM/MM MD", "absent", "E0")
 e("environment", "Frozen-density embedding", "native", "E2", f"{S} --method rks --fde env.xyz", "test_embedding",
   "Wesolowski & Warshel, J. Phys. Chem. 97, 8050 (1993)")
 e("environment", "Polarizable embedding, DMET, Green's-function embedding", "absent", "E0")

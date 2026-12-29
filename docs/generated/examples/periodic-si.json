@@ -1,0 +1,22 @@
+{
+ "id": "periodic-si",
+ "command": "catrina-periodic --preset si-diamond --kmesh 3,3,3 --bands --dos --npoints 50",
+ "returncode": 0,
+ "seconds": 56.5,
+ "date": "2026-12-28",
+ "excerpt": [
+  "catrina-periodic: si-diamond, 2 atoms per cell, rks/lda,vwn/gth-dzvp, k-mesh (3, 3, 3)",
+  "_/============================================================================\\_",
+  "                              | PERIODIC SYSTEM |",
+  " \\============================================================================/",
+  "  E(cell) = -7.8978842514 Eh    electrons per cell 8",
+  "  band gap 0.5021 eV (indirect), smallest direct gap 2.5608 eV",
+  "  figure: si-diamond_periodic.png",
+  "written: si-diamond_periodic.json"
+ ],
+ "shown": {},
+ "produced": [
+  "si-diamond_periodic.json",
+  "si-diamond_periodic.png"
+ ]
+}

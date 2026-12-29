@@ -1,0 +1,84 @@
+% =========================================================================================================
+% The wider toolbox: delegated methods, periodic systems, reaction networks, quantum computing, quantum dynamics
+% =========================================================================================================
+\chapter{The wider toolbox: more methods, crystals, networks, qubits and quantum nuclei}\label{ch:beyond}
+
+\begin{whatsnew}
+Six programs and two additions to \cli{catrina-scf} extend CATRINA to the rest of the map of the atlas
+(Chapter~\ref{ch:atlas}). Every entry below was admitted by a check named next to it; what each one does
+\emph{not} do yet is written beside it as well.
+\end{whatsnew}
+
+\begin{codexnote}{tianquiztli, the market}
+In the great market of Tlatelolco, the conquerors wrote, every good had its own street. This chapter is such a
+market: each tool in its place, each with the mark that it was weighed.
+\end{codexnote}
+
+\section{\cli{catrina-methods}: methods run through PySCF, each with its check}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright}X>{\raggedright\arraybackslash}X@{}}\toprule
+\bfseries task & \bfseries what & \bfseries the check that admits it\\\midrule
+\cli{rohf}, \cli{roks} & restricted open-shell SCF & $\langle S^2\rangle = S(S+1)$ exactly; $E > E(\mathrm{UHF})$\\
+\cli{xps} & core ionization by $\Delta$SCF with the maximum-overlap method, Koopmans and CVS-ADC(2) beside it &
+water O\,1s 538.9~eV against 539.9~eV (gas phase); Koopmans 559~eV\\
+\cli{adc} & ADC(2), ADC(2)-X, ADC(3): IP, EA, EE, CVS-IP & ADC(2) $<$ EOM-IP-CCSD $<$ ADC(3) for water\\
+\cli{gw}, \cli{bse} & G$_0$W$_0$, evGW quasiparticles; GW-BSE & the GW IE of water is closer to 12.62~eV than Koopmans; BSE
+runs (no comparison yet)\\
+\cli{rpa} & direct RPA correlation & PySCF (frequency integration, density fitting) = CATRINA's plasmon formula
+$\tfrac12(\sum\omega - \mathrm{tr}\,\mathbf A)$ to $2\times10^{-4}$~Eh\\
+\cli{agf2} & auxiliary second-order Green's function & IP within 0.5~eV of EOM-IP-CCSD\\
+\cli{mcpdft} & MC-PDFT (tPBE, ...) on CASSCF & H$_2$ at 6~\AA: $2E(\mathrm H,\mathrm{PBE})$ within 5~mEh where RKS-PBE fails\\
+\cli{zfs} & spin-spin zero-field splitting & symmetric, traceless, $E = 0$ for O$_2$; the spin-orbit part of PySCF 2.15 is
+broken and not used\\
+\cli{hyperpol} & first hyperpolarizability $\beta$ & analytic CPHF = CATRINA's finite-field second derivatives of
+$\boldsymbol\mu$ to $10^{-2}$~au\\
+\cli{ecd} & rotatory strengths (length and velocity) & mirror images give opposite $R$; both forms agree with aug-cc-pVDZ\\
+\cli{ci} & truncated CI of any level & CISD = PySCF to $10^{-9}$~Eh; CISD $>$ CISDT $>$ CISDTQ $>$ FCI; Be CISDTQ = FCI\\
+\cli{smd} & SMD solvation & runs; water in water $-8.7$ against $-6.3$~kcal/mol: \emph{not yet validated}\\
+\cli{eph} & molecular electron-phonon couplings & analytic = finite differences\\\bottomrule
+\end{tabularx}\end{center}
+\begin{lstlisting}
+catrina-methods xps h2o.xyz --basis "cc-pvdz; O=cc-pcvdz" --atom 1
+catrina-methods adc h2o.xyz --basis cc-pvdz --adc-method "adc(3)" --type ip --nroots 3
+catrina-methods ci h2o.xyz --basis 6-31g --ci-level cisdtq --frozen-core
+\end{lstlisting}
+
+\section{CM5 charges}
+\cli{--charges cm5} maps the Hirshfeld charges by Charge Model 5 \cite{marenich2012}:
+$q_k^{\mathrm{CM5}} = q_k^{\mathrm H} + \sum_{k'}T_{kk'}e^{-\alpha(r_{kk'}-R_k-R_{k'})}$, with the element and pair
+parameters of the paper (transcribed from two independent implementations that agree to the last digit). For
+H$_2$O, NH$_3$, HF, H$_2$CO and HCN at B3LYP/def2-SVP the dipole of the CM5 charges errs on average by less than
+half as much as that of the Hirshfeld charges (water: 1.91 against the experimental 1.855~D; Hirshfeld 0.96~D).
+
+\section{\cli{catrina-periodic}: crystals, slabs and chains}
+Hartree--Fock and Kohn--Sham with $k$-point sampling, Gaussian orbitals and GTH pseudopotentials (PySCF
+\texttt{pbc}, range-separated density fitting), band structures along the special-point path, densities of states
+and gaps. A molecule in a box tends to the molecule (PBE to $10^{-5}$~Eh; the HF error falls as $L^{-3}$), and for
+silicon the LDA indirect gap is 0.50~eV and the direct gap at $\Gamma$ 2.56~eV, the LDA values (experiment 1.17~eV)
+(Fig.~\ref{fig:si}; worked example \cli{periodic-si}).
+\begin{figure}[h]\centering\includegraphics[width=0.62\linewidth]{figures/33_si_bands.png}
+\caption{Silicon, LDA/GTH-DZVP, $3\times3\times3$ $k$-mesh: bands and density of states.}\label{fig:si}\end{figure}
+
+\section{\cli{catrina-network}: kinetics of reaction networks}
+The rate equations of any network, the master equation of first-order networks by the exact matrix exponential,
+kinetic Monte Carlo (Gillespie), the relaxation times, and equilibrium constants $K_p$, $K_c$ from thermochemistry.
+Rate constants can come straight from \cli{catrina-rate}. $A\rightleftharpoons B$ and $A\to B\to C$ equal the
+analytic solutions to $10^{-12}$, $2A\to B$ to $10^{-7}$, the KMC mean lies within four standard errors of the
+exact solution, and $k_f/k_b$ of TST through one transition state is $K$ exactly.
+
+\section{\cli{catrina-quantum}: the molecule on qubits}
+The Jordan--Wigner qubit Hamiltonian (written as Pauli strings, the input of every quantum-computing package), the
+variational quantum eigensolver with the UCCSD ansatz and ideal phase estimation, simulated exactly on a state
+vector. For H$_2$/STO-3G the 15 Pauli strings, the full CI in the qubit spectrum and the VQE energy (to
+$10^{-8}$~Eh) are reproduced; LiH in CAS(2,4) gives the CASCI energy. No hardware noise is modelled.
+
+\section{\cli{catrina-qdyn}: quantum nuclei and nonadiabatic dynamics}
+\begin{itemize}[nosep]
+\item \textbf{PIMD} with the PILE thermostat in ring-polymer normal modes: for a 3000~cm$^{-1}$ oscillator at
+300~K one bead gives the classical $\langle x^2\rangle$, 64 beads the quantum $\langle x^2\rangle$ and centroid-virial
+kinetic energy within 4~\%, seven times the classical values.
+\item \textbf{Surface hopping and Ehrenfest} on Tully's models, with the exact answer from a split-operator wave
+packet on the same potentials: at $k = 25$~au on model 1 both reproduce the exact 62~\% transmission on the upper
+state. The comparison found a sign error in the hopping probability during development, which is why it is a test.
+\end{itemize}
+Molecular potentials are not yet connected to PIMD and surface hopping (atlas).

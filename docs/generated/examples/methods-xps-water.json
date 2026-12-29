@@ -1,0 +1,30 @@
+{
+ "id": "methods-xps-water",
+ "command": "catrina-methods xps h2o.xyz --basis 'cc-pvdz; O=cc-pcvdz' --atom 1",
+ "returncode": 0,
+ "seconds": 0.8,
+ "date": "2026-12-28",
+ "excerpt": [
+  "_/============================================================================\\_",
+  "                            | CATRINA-METHODS XPS |",
+  " \\============================================================================/",
+  "  task                         xps",
+  "  basis                        cc-pvdz; O=cc-pcvdz",
+  "  method                       rhf",
+  "  hamiltonian                  nr",
+  "  atom                         1",
+  "  core_orbital                 1",
+  "  ie_delta_scf_ev              540.0393730709619",
+  "  ie_koopmans_ev               559.1840890423006",
+  "  core_hole_kept               True",
+  "  e_ground                     -76.02717664713914",
+  "  e_core_hole                  -56.181095738615625",
+  "  converged                    True",
+  "  ie_cvs_adc2_ev               539.2253975233269",
+  "written: h2o_xps.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_xps.json"
+ ]
+}

@@ -30,3 +30,15 @@ C -1.2051 0.6958 0; H 0 2.4715 0; H 2.1404 1.2357 0; H 2.1404 -1.2357 0; H 0 -2.
 H -2.1404 1.2357 0""")
     assert sum(1 for o in r["orbitals"] if o["lewis"] and o["name"].startswith("BD(C") and "H" not in o["name"]) == 9
     assert 18.0 < r["e2"][0]["E2_kcal"] < 23.0 and 96 < r["lewis_percent"] < 98.5
+
+
+def test_nbo_refuses_what_it_does_not_cover():
+    """Fail closed outside the documented scope: open shells and elements beyond Ar."""
+    from pyscf import gto, scf
+    from catrina import nbo as N
+    oh = scf.UHF(gto.M(atom="O 0 0 0; H 0 0 0.97", basis="sto-3g", spin=1, verbose=0)).run()
+    with pytest.raises(NotImplementedError):
+        N.analyse(oh)
+    kbr = scf.RHF(gto.M(atom="K 0 0 0; Br 0 0 3.0", basis="sto-3g", verbose=0)).run()
+    with pytest.raises(NotImplementedError):
+        N.analyse(kbr)

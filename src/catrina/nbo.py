@@ -177,6 +177,13 @@ def build_nbos(mol, D, atom_of, found):
 
 def analyse(mf):
     mol = mf.mol
+    occ = np.asarray(mf.mo_occ)
+    if occ.ndim != 1 or mol.spin != 0 or np.any((occ > 1e-8) & (np.abs(occ - 2) > 1e-8)):
+        raise NotImplementedError("NBO analysis is implemented for closed-shell RHF/RKS densities only "
+                                  "(no UHF/ROHF/GHF, no spinors)")
+    unknown = sorted({mol.atom_pure_symbol(i) for i in range(mol.natm)} - set(NCORE))
+    if unknown:
+        raise NotImplementedError(f"NBO analysis covers H-Ar; not {', '.join(unknown)}")
     C, D, FN, atom_of, ang = nao_density(mf)
     found, thr = lewis_search(mol, D, atom_of, FN=FN)
     V, labels, lewis = build_nbos(mol, D, atom_of, found)

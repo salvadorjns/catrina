@@ -230,6 +230,7 @@ def install_online(vpy, src, root, env, win):
     if win and run([str(vpy), "-m", "pip", "install", "--no-deps", "--force-reinstall", str(wheels[-1])],
                    "zquatev") != 0:
         fail("could not install zquatev.")
+    run([str(vpy), "-m", "pip", "install", "--prefer-binary", "pytest>=7"], "pytest (catrina-validate)", retries=1)
     if run([str(vpy), "-m", "pip", "install", "--prefer-binary", "block2>=0.5.3"], "block2 (optional DMRG)") != 0:
         print("block2 could not be installed: DMRG will be unavailable; everything else works.")
     gpu_optional(vpy, env)

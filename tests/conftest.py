@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+if not os.environ.get("CATRINA_TEST_INSTALLED"):       # catrina-validate tests the installed package
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 
 def pytest_addoption(parser):

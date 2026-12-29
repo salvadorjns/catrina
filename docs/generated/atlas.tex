@@ -8,12 +8,12 @@ Basis sets and basis-set convergence & 6 & 1 & 0 & 0 & 3 & 3 & 10\\
 Spectroscopy and magnetic response & 14 & 3 & 0 & 2 & 4 & 9 & 23\\
 Chemical and topological analysis & 20 & 0 & 0 & 1 & 4 & 10 & 25\\
 Extended systems & 1 & 4 & 0 & 0 & 2 & 4 & 7\\
-Dynamics, reactions and kinetics & 18 & 1 & 0 & 0 & 4 & 13 & 23\\
+Dynamics, reactions and kinetics & 18 & 1 & 0 & 0 & 6 & 13 & 25\\
 Solvation, environment and multiscale & 7 & 1 & 0 & 0 & 2 & 5 & 10\\
 Physical and chemical properties & 8 & 3 & 0 & 0 & 1 & 4 & 12\\
 Machine learning and quantum computing & 3 & 0 & 0 & 0 & 2 & 3 & 5\\
-Data, interoperability, certification and benchmarks & 4 & 0 & 0 & 1 & 3 & 3 & 8\\
-\midrule\bfseries all & 138 & 26 & 0 & 5 & 52 & 100 & 221\\
+Data, interoperability, certification and benchmarks & 5 & 0 & 0 & 1 & 4 & 3 & 10\\
+\midrule\bfseries all & 139 & 26 & 0 & 5 & 55 & 100 & 225\\
 \bottomrule\end{tabular}\end{center}
 \subsection*{Electronic-structure foundations: Hartree-Fock, Kohn-Sham, DFT}
 \begin{longtable}{@{}>{\raggedright}p{5.6cm}>{\centering}p{1.55cm}>{\centering}p{0.6cm}>{\raggedright\arraybackslash}p{7.4cm}@{}}
@@ -227,7 +227,9 @@ Intrinsic reaction coordinate & \textcolor{okgreen}{\bfseries native} & E2 & {\f
 Reaction networks: master equation (exact), rate equations, kinetic Monte Carlo, time scales & \textcolor{okgreen}{\bfseries native} & E3 & {\footnotesize \texttt{\footnotesize catrina-network net.yaml --kmc 200}\newline \emph{tests:} test\_network\newline Gillespie, J. Phys. Chem. 81, 2340 (1977)\newline \textit{A<->B and A->B->C equal the analytic solutions to 1e-12; 2A->B to 1e-7; KMC mean within 4 standard errors}}\\
 Canonical variational TST along the IRC (projected Hessians) & \textcolor{okgreen}{\bfseries native} & E3 & {\footnotesize \texttt{\footnotesize catrina-vtst ts.json --reactant r\_scf.json}\newline \emph{tests:} test\_vtst\newline Miller, Handy \& Adams, J. Chem. Phys. 72, 99 (1980); Truhlar \& Garrett, Annu. Rev. Phys. Chem. 35, 159 (1984)\newline \textit{HCN <-> HNC: projected frequencies at s = 0 = saddle-point frequencies within 2 cm-1; k\_GT(0) = catrina-rate TST; k\_CVT <= k\_TST}}\\
 Double-ended growing-string method with climbing node & \textcolor{okgreen}{\bfseries native} & E2 & {\footnotesize \texttt{\footnotesize catrina-gsm r.xyz p.xyz}\newline \emph{tests:} test\_gsm\newline Peters, Heyden, Bell \& Chakraborty, J. Chem. Phys. 120, 7877 (2004)\newline \textit{Mueller-Brown: saddle point (-0.8220, 0.6243), E = -40.665, the intermediate minimum and second saddle on the path; molecular runs end with P-RFO and a Hessian certificate}}\\
-Small-curvature tunnelling & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize \textit{Wigner and Eckart corrections are available}}\\
+Multidimensional nuclear tunnelling: small- and large-curvature (SCT, LCT, muOMT), ring-polymer and quantum instantons & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize \textit{only one-dimensional corrections exist (Wigner; Eckart, checked against the 1D Schroedinger equation)}}\\
+Electron-transfer rates: Marcus, Marcus-Levich-Jortner, superexchange, Landau-Zener; diabatic couplings (CDFT, GMH); PCET & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize \textit{FSSH/Ehrenfest propagate given surfaces; they are not an electron-transfer rate theory}}\\
+Relativistic scattering and tunnelling: time-dependent or stationary Dirac equation for barriers (transmission, Klein regime) & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize \textit{DHF/DKS give bound molecular states; there is no Dirac scattering solver}}\\
 Transition-state theory rate constants; Wigner and Eckart tunnelling & \textcolor{okgreen}{\bfseries native} & E3 & {\footnotesize \texttt{\footnotesize catrina-rate --reactant R.json --ts TS.json --product P.json}\newline \emph{tests:} test\_kinetics\_thermo\newline Eyring, J. Chem. Phys. 3, 107 (1935); Wigner, Z. Phys. Chem. B 19, 203 (1932); Eckart, Phys. Rev. 35, 1303 (1930)\newline \textit{Eckart transmission = Schroedinger equation integrated numerically (1e-8); hbar\textasciicircum{}2 limit checked}}\\
 Bond scans (dissociation curves) & \textcolor{okgreen}{\bfseries native} & E2 & {\footnotesize \texttt{\footnotesize catrina-scf mol.xyz --method rhf --scan 1,2,0.9,3.0,12}\newline \emph{tests:} test\_benchmark\newline \textit{also catrina-benchmark --dimer for Hamiltonian x method matrices}}\\
 Genetic algorithm for clusters & \textcolor{okgreen}{\bfseries native} & E3 & {\footnotesize \texttt{\footnotesize catrina-ga LJ13}\newline \emph{tests:} test\_ga\_dock\newline Deaven \& Ho, Phys. Rev. Lett. 75, 288 (1995); Wales \& Doye, J. Phys. Chem. A 101, 5111 (1997)}\\
@@ -280,7 +282,9 @@ Readers of ORCA .gbw and other programs' files & \textcolor{okgreen}{\bfseries n
 QCSchema input/output & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize \textit{candidate: the JSON results already carry the same fields}}\\
 TREXIO & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize \textit{candidate when the trexio library is available}}\\
 Per-result certificate (what was checked and what was not) & \textcolor{marigold}{\bfseries partial} & E2 & {\footnotesize \texttt{\footnotesize catrina-scf mol.xyz --method rhf --basis sto-3g}\newline \emph{tests:} test\_audit\_fixes, test\_log\_beauty\newline \textit{the Amoxtli summary at the end of every catrina-scf .log and its HTML report: SCF energy change and gradient against the thresholds, spin contamination, imaginary frequencies, correlation diagnostics (checked); basis-set convergence, SCF stability, relativistic effects (listed as not checked, with the tool that checks them); not yet in catrina-engine and catrina-job logs}}\\
+Reproducible validation of the atlas on an installation (catrina-validate: report per entry) & \textcolor{okgreen}{\bfseries native} & E2 & {\footnotesize \texttt{\footnotesize catrina-validate --family environment}\newline \emph{tests:} test\_validation\_suite\newline \textit{the installers ship tests/ and its data; per entry: command parses, tests ran, internal identity (E2) and independent reference (E3) passed on this computer, skips with their reason, libraries against the tested set}}\\
 Input cards in three spellings: ORCA-style keywords, CATRINA keywords (\%options), YAML/JSON & \textcolor{okgreen}{\bfseries native} & E2 & {\footnotesize \texttt{\footnotesize catrina-job h2.cin --convert yaml}\newline \emph{tests:} test\_card\_syntaxes, test\_input\_editor\_gui\newline \textit{the three spellings give the same commands; --convert writes one from another; the card editor of the interface completes keywords, blocks and options and marks the faulty line}}\\
 Exact one-electron Dirac and QED references & \textcolor{okgreen}{\bfseries native} & E3 & {\footnotesize \emph{tests:} test\_qed, test\_epr, test\_hyperfine}\\
+Distributed-memory (MPI) single calculations and GPU kernels beyond J/K and QTAIM density products & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize \textit{MPI distributes independent campaign jobs; every single calculation runs on one node}}\\
 Benchmark sets GMTKN55, W4-11, NIST CCCBDB comparisons & \textcolor{black!35}{\bfseries absent} & E0 & {\footnotesize \textit{candidate: a curated subset with published reference values}}\\
 \bottomrule\end{longtable}

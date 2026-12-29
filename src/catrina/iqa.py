@@ -501,9 +501,9 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
     e_ref: the energy of the same state (closure check)."""
     from pyscf.dft import numint
     if hamiltonian != "nr":
-        raise NotImplementedError("relativistic IQA is not implemented (see the manual: the intra-atomic terms of "
-                                  "ZORA are gauge dependent and the 2c/4c formulation is a research problem); "
-                                  "CATRINA computes IQA only for the nonrelativistic Hamiltonian")
+        raise NotImplementedError("iqa() partitions nonrelativistic states; four-component Dirac-Coulomb DHF states "
+                                  "go through iqa_dirac() (catrina-scf --method dhf --iqa). X2C/DKH/ZORA, DKS, "
+                                  "Gaunt/Breit and correlated relativistic densities have no IQA in CATRINA")
     if mol.has_ecp():
         raise NotImplementedError("IQA needs an all-electron basis (no ECP)")
     if log is None:

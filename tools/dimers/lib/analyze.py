@@ -298,7 +298,24 @@ def pec_tables(rows):
     return out
 
 
-def write(rows, outdir):
+def reference_status(res, sysn):
+    """What the reference ('opt') geometry of a system is: a 4c DC-CCSD(T) optimum, or the starting value
+    (literature/estimate) because every optimization level failed. None if reference.json is not there yet."""
+    p = os.path.join(res, sysn, "%s-opt" % sysn, "optimization", "reference.json")
+    if not os.path.exists(p):
+        return None
+    ref = json.load(open(p))
+    if ref.get("fallback"):
+        return ("NOT OPTIMIZED: every 4c DC-CCSD(T) level failed; the reference is the starting geometry (%s). "
+                "Energies and properties at 'opt' are at that geometry, not at a 4c CCSD(T) minimum."
+                % ref.get("note", "literature value"))
+    if ref.get("provisional"):
+        return "provisional (optimization still running or failed): %s" % ref.get("note", "")
+    return "optimized: %s / %s%s" % (ref.get("level"), ref.get("basis"),
+                                    (" (virtual cutoff %s)" % ref["virtual_cutoff"]) if ref.get("virtual_cutoff") else "")
+
+
+def write(rows, outdir, res=None):
     os.makedirs(outdir, exist_ok=True)
     keys = ["system", "point", "R", "basis", "family", "level", "step", "method", "quantity", "value", "note"]
     with open(os.path.join(outdir, "values.csv"), "w", newline="") as f:
@@ -323,6 +340,10 @@ def write(rows, outdir):
                 w.writerow([r["point"], r["R"], r["basis"], r["level"], r["step"], r["method"], r["quantity"],
                             r["value"]])
     ch = checks(rows)
+    refs = {s: reference_status(res, s) for s in sorted({r["system"] for r in rows})} if res else {}
+    for s, t in refs.items():
+        if t and t.startswith("NOT OPTIMIZED"):
+            ch.append("WARN %s: reference geometry %s" % (s, t))
     open(os.path.join(outdir, "CHECKS.txt"), "w").write("\n".join(ch) + "\n")
     # summary
     L = ["# Campaign analysis", "", "%d numbers from %d jobs." % (
@@ -331,7 +352,10 @@ def write(rows, outdir):
     nw = sum(1 for c in ch if c.startswith("WARN"))
     L += ["Checks: %d FAIL, %d WARN (CHECKS.txt)." % (nf, nw), ""]
     for sysn, (pts, cols) in sorted(pec_tables(rows).items()):
-        L += ["## %s" % sysn, "", "points: " + ", ".join("%s (R=%s)" % (p, "%.4f" % R if R else "?") for p, R in pts), ""]
+        L += ["## %s" % sysn, ""]
+        if refs.get(sysn):
+            L += ["**Reference geometry:** " + refs[sysn], ""]
+        L += ["points: " + ", ".join("%s (R=%s)" % (p, "%.4f" % R if R else "?") for p, R in pts), ""]
         ref = [i for i, (p, _) in enumerate(pts) if p == "opt"]
         if ref:
             i = ref[0]
@@ -351,7 +375,7 @@ def main(argv):
     res = argv[1]
     outdir = argv[2] if len(argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(res)), "ANALYSIS")
     rows = collect(res)
-    ch = write(rows, outdir)
+    ch = write(rows, outdir, res)
     print("%d numbers; %d FAIL, %d WARN -> %s" % (len(rows), sum(c.startswith("FAIL") for c in ch),
                                                sum(c.startswith("WARN") for c in ch), outdir))
     return 0

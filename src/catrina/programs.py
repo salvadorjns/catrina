@@ -25,6 +25,7 @@ ENTRY = {
     "catrina-ga": ("catrina.ga", "main"),
     "catrina-dock": ("catrina.dock", "main"),
     "catrina-atlas": ("catrina.atlas", "main"),
+    "catrina-validate": ("catrina.validation_suite", "main"),
     "catrina-cbs": ("catrina.cbs", "main"),
     "catrina-cp": ("catrina.counterpoise", "main"),
     "catrina-rate": ("catrina.kinetics", "main"),

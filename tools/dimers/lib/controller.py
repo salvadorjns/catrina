@@ -605,7 +605,7 @@ echo "host=$(hostname) problems=${{P:-none}}" > "{res}"
                     opt = [r for r in js if r["kind"] == "opt"]
                     tag = "(provisional; opt %s)" % (opt[0]["state"] if opt else "?")
                 elif ref.get("fallback"):
-                    tag = "(start value)"
+                    tag = "(NOT OPTIMIZED: literature start value, every 4c CCSD(T) level failed)"
                 else:
                     tag = "(%s)" % (ref.get("basis") or "")
                 rtxt = "%s=%.4f A %s" % (k, ref["q"][k], tag)

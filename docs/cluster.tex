@@ -165,7 +165,9 @@ the algorithm chosen, and stops; every run writes the same table at the top of i
 \cli{SIGTERM}; \cli{CATRINA\_KEEP\_SCRATCH=1} keeps them.
 \item \textbf{GPU (untested).} \cli{CATRINA\_GPU=1} computes J and K with gpu4pyscf when it is installed. The
 first build is checked against the CPU; any difference above $10^{-8}$ switches the GPU off. This path has not
-been run on a GPU by the authors.
+been run on a GPU by the authors. The installers and the \cli{[gpu]} extra install only CuPy; gpu4pyscf is a
+separate package that must match the CUDA version: \cli{pip install gpu4pyscf-cuda12x} (or the extra
+\cli{catrina[gpu4pyscf]}).
 \end{itemize}
 
 \section{One command per calculation, or an input file}\label{sec:submit}

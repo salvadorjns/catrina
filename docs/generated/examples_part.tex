@@ -2526,7 +2526,7 @@ SCF RESULT  E = -76.009108032377 Eh   converged: True   cycles: 0
 \paragraph{Files.}\begin{itemize}[nosep]\item \cli{h2o\_rhf\_scf.json}: ibo: IAO charges and bond orbitals\item \cli{h2o\_scf.molden}: the orbitals (Molden)\end{itemize}
 
 \chapter{Interacting quantum atoms (energy partition)}\label{exch:iqa}
-Interacting quantum atoms divides the energy into atomic self energies and pair interactions (Section~\ref{sec:iqa}). Only the nonrelativistic Hamiltonian is accepted.
+Interacting quantum atoms divides the energy into atomic self energies and pair interactions (Section~\ref{sec:iqa}). Nonrelativistic states and four-component Dirac--Coulomb DHF are accepted; other relativistic states are refused.
 
 \section{IQA of water with QTAIM atoms}\label{ex:iqa-qtaim}
 \noindent\textbf{Example} \cli{iqa-qtaim} \quad\textbf{Recorded run} 153\,s on 2 CPU cores

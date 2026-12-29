@@ -23,8 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 UV_EMBED = []                    # uv is downloaded by the installers (keeps them light)
-# not needed by an installed CATRINA: the manual sources and figures, tests, validation bundles, build tools
-COMMON_SKIP = ("docs/", "tests/", "validation/bundles/", "examples/screenshots/", "tools/", ".github/")
+# not needed by an installed CATRINA: the manual sources and figures, validation bundles. The tests and tools
+# ARE shipped (0.7 MB): catrina-validate and catrina-atlas --verify reproduce the atlas evidence from them.
+COMMON_SKIP = ("docs/", "validation/bundles/", "examples/screenshots/", ".github/")
 SKIP = {"desktop": COMMON_SKIP + ("installer/windows_wheels/",),
         "windows": COMMON_SKIP + ("installer/wheels/",),
         "cluster": COMMON_SKIP + ("installer/windows_wheels/", "examples/", "src/catrina/resources/CATRINA_manual.pdf",

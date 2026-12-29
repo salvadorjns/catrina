@@ -70,7 +70,9 @@ from the energies it already has. The basis levels are tried in this order:
 
 A level is abandoned after two failed energies, or after three returns in a row that add no new energy (for
 example, memory or time kills). If every level fails, the starting value from the literature is used, and
-`reference.json` records this.
+`reference.json` records this (`"fallback": true`). `status` then shows the system as NOT OPTIMIZED, and
+`analyze` writes it at the top of the system in SUMMARY.md and as a WARN line in CHECKS.txt: the energies and
+properties at the point `opt` are then at the literature geometry, not at a 4c CCSD(T) minimum.
 
 **Points.** These points are written as soon as the optimization finishes: `SYS/SYS-opt`, `SYS-0.4`, `SYS-0.8`,
 …, `SYS-2.8` (Å added to the reference bond, with all other coordinates frozen). In the hydrocarbons, the CH3,
@@ -80,9 +82,9 @@ CH2 or CH fragments stay rigid.
 
 | Level | Hamiltonian | Steps |
 |---|---|---|
-| scalar-nr, -sfx2c1e, -dkh2, -dkh4, -zora | scalar relativistic (RHF/UHF, RKS/UKS) | HF + WFX + QTAIM (`--aim-all`, bond analysis); MP2, CCSD, CCSD(T); PBE0 + WFX + QTAIM; CASSCF, NEVPT2, CASPT2 (DMRG above 2·10⁶ determinants); planes (rho, grad, Laplacian, G, K, V, H, ELF, LOL, RDG) and cubes of the HF and DFT densities. NR closed shells also get the induced-current plane and IQA. |
+| scalar-nr, -sfx2c1e, -dkh2, -dkh4, -zora | scalar relativistic (RHF/UHF, RKS/UKS) | HF + WFX + QTAIM (`--aim-all`, bond analysis); MP2, CCSD, CCSD(T); PBE0 + WFX + QTAIM; CASSCF, NEVPT2, CASPT2 (DMRG above 2·10⁶ determinants); planes (rho, grad, Laplacian, G, K, V, H, ELF, LOL, RDG) and cubes of the HF and DFT densities. nr, sfx2c1e, dkh2 and dkh4 (not ZORA) also get the induced-current plane: scalar-relativistic orbitals with nonrelativistic magnetic operators (no picture change, no spin-orbit). nr also gets IQA and the magnetic properties. |
 | 2c-x2c1e, -x2c1e-snso, -zora-so | two-component with spin-orbit (GHF/GKS) | the same steps; WFX in the Anderson GKS-component convention; spinor correlation with a 20 Eh virtual cutoff; spinor CAS of twice the orbitals |
-| 4c-coulomb, -gaunt, -breit | Dirac-Coulomb, Dirac-Coulomb-Gaunt, Dirac-Coulomb-Breit | catrina-engine: relativistic QTAIM, Laplacian and QTAIM planes, cubes; GMP2, GCCSD and GCCSD(T) with QTAIM of the correlated densities; CASSCF or DMRG. catrina-scf: DHF and DKS (PBE0) + `--aim-all` + the Anderson wave-function folder (plus the relativistic induced-current plane for DC closed shells). Planes and cubes of the 4c densities. |
+| 4c-coulomb, -gaunt, -breit | Dirac-Coulomb, Dirac-Coulomb-Gaunt, Dirac-Coulomb-Breit | catrina-engine: relativistic QTAIM, Laplacian and QTAIM planes, cubes; GMP2, GCCSD and GCCSD(T) with QTAIM of the correlated densities; CASSCF or DMRG. catrina-scf: DHF and DKS (PBE0) + `--aim-all` + the Anderson wave-function folder. Planes and cubes of the 4c densities. No induced current: CATRINA has no four-component (or spin-orbit) current density, which needs magnetic balance and London spinors. |
 | 4c-qed | Dirac-Coulomb-Breit + QED (vacuum polarization, self-energy), Fermi nucleus | DHF + QTAIM + Anderson folder; MP2, CCSD, CCSD(T); CASSCF or DMRG; planes and cubes |
 
 Every step that computes a state writes its wave-function file:
@@ -99,7 +101,7 @@ Every SCF also writes a `.cchk` restart file, and every correlated step the natu
 
 - the orbitals HOMO−5 … LUMO+5 of every SCF step;
 - ρ, ∇²ρ, ELF, LOL and NCI of every cube step;
-- a still of the induced current, with a Full-HD film of it at the reference point in the TZ basis.
+- a still of the induced current (scalar levels only, see the table), with a Full-HD film of it at the reference point in the TZ basis.
 
 They are 4K at the reference point and Full HD at the stretched points, at 32 samples (block `render` of
 `settings.json`; `"resolution_stretched": "4k"` for 4K everywhere). If Blender is missing the jobs keep matplotlib

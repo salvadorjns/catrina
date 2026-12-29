@@ -187,6 +187,7 @@ if [ -n "$ZQ" ]; then
 fi
 "$UV" pip install "${PIPARGS[@]}" "$SRC" || die "the Python libraries could not be installed (see the messages above)"
 "$UV" pip install "${PIPARGS[@]}" --reinstall-package catrina --no-deps "$SRC" >/dev/null || die "could not install the CATRINA files"
+"$UV" pip install "${PIPARGS[@]}" "pytest>=7" >/dev/null || echo "pytest not installed: catrina-validate will say how to add it"
 if [ "$OPTIONAL" = 1 ] && [ -z "$OFFLINE" ]; then
     step "Optional libraries (the installation works without them)"
     "$UV" pip install --python "$VPY" "vtk>=9.2" Pillow || echo "VTK not installed: CATRINA's own 3D viewer is used"

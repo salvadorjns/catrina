@@ -526,7 +526,15 @@ e("dynamics", "Double-ended growing-string method with climbing node", "native",
   "test_gsm", "Peters, Heyden, Bell & Chakraborty, J. Chem. Phys. 120, 7877 (2004)",
   "Mueller-Brown: saddle point (-0.8220, 0.6243), E = -40.665, the intermediate minimum and second saddle on the "
   "path; molecular runs end with P-RFO and a Hessian certificate")
-e("dynamics", "Small-curvature tunnelling", "absent", "E0", note="Wigner and Eckart corrections are available")
+e("dynamics", "Multidimensional nuclear tunnelling: small- and large-curvature (SCT, LCT, muOMT), ring-polymer and "
+  "quantum instantons", "absent", "E0",
+  note="only one-dimensional corrections exist (Wigner; Eckart, checked against the 1D Schroedinger equation)")
+e("dynamics", "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, superexchange, Landau-Zener; diabatic "
+  "couplings (CDFT, GMH); PCET", "absent", "E0",
+  note="FSSH/Ehrenfest propagate given surfaces; they are not an electron-transfer rate theory")
+e("dynamics", "Relativistic scattering and tunnelling: time-dependent or stationary Dirac equation for barriers "
+  "(transmission, Klein regime)", "absent", "E0",
+  note="DHF/DKS give bound molecular states; there is no Dirac scattering solver")
 e("dynamics", "Transition-state theory rate constants; Wigner and Eckart tunnelling", "native", "E3",
   "catrina-rate --reactant R.json --ts TS.json --product P.json", "test_kinetics_thermo",
   "Eyring, J. Chem. Phys. 3, 107 (1935); Wigner, Z. Phys. Chem. B 19, 203 (1932); Eckart, Phys. Rev. 35, 1303 (1930)",
@@ -620,11 +628,17 @@ e("data", "Per-result certificate (what was checked and what was not)", "partial
   "against the thresholds, spin contamination, imaginary frequencies, correlation diagnostics (checked); basis-set "
   "convergence, SCF stability, relativistic effects (listed as not checked, with the tool that checks them); "
   "not yet in catrina-engine and catrina-job logs")
+e("data", "Reproducible validation of the atlas on an installation (catrina-validate: report per entry)", "native",
+  "E2", "catrina-validate --family environment", "test_validation_suite", "",
+  "the installers ship tests/ and its data; per entry: command parses, tests ran, internal identity (E2) and "
+  "independent reference (E3) passed on this computer, skips with their reason, libraries against the tested set")
 e("data", "Input cards in three spellings: ORCA-style keywords, CATRINA keywords (%options), YAML/JSON", "native",
   "E2", "catrina-job h2.cin --convert yaml", "test_card_syntaxes,test_input_editor_gui", "",
   "the three spellings give the same commands; --convert writes one from another; the card editor of the "
   "interface completes keywords, blocks and options and marks the faulty line")
 e("data", "Exact one-electron Dirac and QED references", "native", "E3", "", "test_qed,test_epr,test_hyperfine")
+e("data", "Distributed-memory (MPI) single calculations and GPU kernels beyond J/K and QTAIM density products",
+  "absent", "E0", note="MPI distributes independent campaign jobs; every single calculation runs on one node")
 e("data", "Benchmark sets GMTKN55, W4-11, NIST CCCBDB comparisons", "absent", "E0",
   note="candidate: a curated subset with published reference values")
 
@@ -653,7 +667,12 @@ def verify(entries=None, run_tests=False, log=print):
     """Checks of every entry against the code. Returns (problems, test results)."""
     entries = entries if entries is not None else A
     problems = []
-    tests_dir = ROOT / "tests"
+    from catrina.validation_suite import source_root
+    root = source_root()
+    if root is None:
+        return ([f"the test suite was not found (source checkout, <prefix>/source, $CATRINA_SOURCE): the "
+                 f"evidence of {sum(1 for x in entries if x['tests'])} entries cannot be checked here"], {})
+    tests_dir = root / "tests"
     for x in entries:
         tag = f"[{x['family']}] {x['item']}"
         if x["status"] not in STATUSES or x["evidence"] not in EVIDENCE:
@@ -677,11 +696,17 @@ def verify(entries=None, run_tests=False, log=print):
                     with contextlib.redirect_stderr(io.StringIO()):
                         if isinstance(p, tuple):
                             ta, rest = p[0].parse_known_args(argv[1:])
-                            p[1].parse_args(rest or ["x.xyz"])
+                            ns = p[1].parse_args(rest or ["x.xyz"])
                         else:
-                            p.parse_args(argv[1:])
+                            ns = p.parse_args(argv[1:])
                 except SystemExit:
                     problems.append(f"{tag}: route does not parse: {x['route']}")
+                    continue
+                if argv[0] == "catrina-scf" and x["status"] != "absent":
+                    from catrina import capabilities              # the gate the program applies after parsing
+                    msg = capabilities.check(ns)
+                    if msg:
+                        problems.append(f"{tag}: route is refused by the capability gate: {msg}")
     results = {}
     if run_tests:
         import subprocess
@@ -690,7 +715,7 @@ def verify(entries=None, run_tests=False, log=print):
             f = tests_dir / "unit" / f"{t}.py"
             f = f if f.exists() else tests_dir / f"{t}.py"
             r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", str(f)],
-                               capture_output=True, text=True, cwd=str(ROOT))
+                               capture_output=True, text=True, cwd=str(root))
             last = (r.stdout.strip().splitlines() or ["?"])[-1]
             results[t] = {"passed": r.returncode == 0, "summary": last}
             log(f"  {'PASS' if r.returncode == 0 else 'FAIL'}  {t:32s} {last}")

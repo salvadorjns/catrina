@@ -41,7 +41,7 @@ INTRO = {
     "analysis": "Chemical descriptors computed from the density and the orbitals of the SCF state. What each "
                 "descriptor can and cannot establish is discussed in Chapter~\\ref{ch:interpretation}.",
     "iqa": "Interacting quantum atoms divides the energy into atomic self energies and pair interactions "
-           "(Section~\\ref{sec:iqa}). Only the nonrelativistic Hamiltonian is accepted.",
+           "(Section~\\ref{sec:iqa}). Nonrelativistic states and four-component Dirac--Coulomb DHF are accepted; other relativistic states are refused.",
     "env": "The molecule in an environment: a dielectric continuum, external fields and charges, or another "
            "quantum subsystem through frozen-density embedding.",
     "md": "Born--Oppenheimer molecular dynamics on the SCF potential-energy surface.",

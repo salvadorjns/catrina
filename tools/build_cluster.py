@@ -375,6 +375,7 @@ def _finish(a, src, dest, wrapper, extra_env=""):
         (ex / n).write_text(t.replace("$HOME/catrina-cluster", str(dest)))
         (ex / n).chmod(0o755)
     shutil.copy2(src / "validation" / "h2.gbw", ex / "h2.gbw")
+    _validation_suite(src, dest)
     import catrina
     (dest / "README.txt").write_text(README.replace("@VERSION@", catrina.__version__).replace("@BUILD@", a.build)
                                      .replace("$HOME/catrina-cluster", str(dest)))
@@ -383,6 +384,35 @@ def _finish(a, src, dest, wrapper, extra_env=""):
         print("\nChecking that every library loads ...", flush=True)
         subprocess.run([str(dest / "bin" / "catrina-pack")], env=env, check=False)
         print(f"\ncatrina-cluster ready: {dest}  (uses the cluster's modules: see {dest}/catrina-modules.sh)")
+
+
+def _validation_suite(src, dest):
+    """dest/source: the test suite and its reference data, so that catrina-validate and catrina-atlas --verify
+    reproduce the atlas evidence on the cluster. src/catrina points to the installed package (tested as installed)."""
+    out = dest / "source"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir()
+    ign = shutil.ignore_patterns("__pycache__", "*.pyc", "bundles", "state")
+    for d in ("tests", "tools", "validation", "constraints"):
+        if (src / d).is_dir():
+            shutil.copytree(src / d, out / d, ignore=ign)
+    for f in ("pyproject.toml", "CITATION.cff", ".zenodo.json", "LICENSE"):
+        if (src / f).exists():
+            shutil.copy2(src / f, out / f)
+    sites = sorted((dest / "venv" / "lib").glob("python3*/site-packages")) + \
+        sorted((dest / "python" / "lib").glob("python3*/site-packages"))
+    if sites:
+        (out / "src").mkdir()
+        os.symlink(os.path.relpath(sites[0] / "catrina", out / "src"), out / "src" / "catrina")
+    vpy = next((p for p in (dest / "venv" / "bin" / "python", dest / "python" / "bin" / "python3") if p.exists()), None)
+    if vpy is not None:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+        r = subprocess.run([str(vpy), "-c", "import pytest"], env=env, capture_output=True)
+        if r.returncode != 0:
+            r = subprocess.run([str(vpy), "-m", "pip", "install", "--disable-pip-version-check", "-q", "pytest>=7"],
+                               env=env, capture_output=True, text=True)
+            print("  pytest (catrina-validate) " + ("installed" if r.returncode == 0 else
+                                                     "NOT installed: catrina-validate will say how to add it"))
 
 
 def update(a, src, dest, t0):

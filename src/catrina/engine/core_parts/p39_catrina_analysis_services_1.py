@@ -1952,7 +1952,7 @@ def _qtaim_run_optional_property_suite(field, basin, dm, mol, cps, state_dir, fl
             for A,v in kd.items(): atomic_extra["atoms"].setdefault(A,{}).update(v)
             atomic_extra["energy_partition"]={"requested":"diagnostic","status":"DIAGNOSTIC_ONLY","definition":"gradient-form kinetic diagnostic only"}
     elif str(getattr(args,"qtaim_energy_partition","none"))=="iqa":
-        atomic_extra["energy_partition"]={"requested":"iqa","status":"NOT_IMPLEMENTED_RELATIVISTIC","reason":"relativistic IQA is not implemented (ZORA self energies are gauge dependent; a 2c/4c DC/DCB partition is a research problem). Nonrelativistic IQA: catrina-scf --iqa"}
+        atomic_extra["energy_partition"]={"requested":"iqa","status":"NOT_IMPLEMENTED_RELATIVISTIC","reason":"relativistic IQA is not implemented for the engine's densities (X2C/ZORA/DCB states). Four-component Dirac-Coulomb DHF IQA with point nuclei: catrina-scf --method dhf --iqa; nonrelativistic IQA: catrina-scf --iqa"}
         if args.strict: fail("IQA was requested for a relativistic density; relativistic IQA is not implemented (nonrelativistic IQA: catrina-scf --iqa)")
     else:
         atomic_extra["energy_partition"]={"requested":"none","status":"NOT_REQUESTED"}

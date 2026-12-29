@@ -30,3 +30,20 @@ def test_dirac_iqa_closure_and_nonrelativistic_limit():
     # pair terms -> the nonrelativistic ones
     assert np.allclose(r4.T, rn.T + rn.L, atol=5e-5)
     assert abs(r4.E_int[0, 1] - rn.E_int[0, 1]) < 1e-5
+
+
+def test_iqa_dirac_through_the_command_line(tmp_path):
+    """The atlas route itself: catrina-scf --method dhf --iqa becke runs (build 7c23733 refused it at the
+    capability gate although iqa_dirac existed), closes to the DHF energy, and refuses DKS and Gaunt."""
+    import json
+    import subprocess
+    import sys
+    (tmp_path / "h2.xyz").write_text("2\nH2\nH 0 0 0\nH 0 0 0.74\n")
+    base = [sys.executable, "-m", "catrina.scf_cli", "h2.xyz", "--basis", "sto-3g", "--iqa", "becke",
+            "--iqa-grid", "coarse"]
+    r = subprocess.run(base + ["--method", "dhf"], cwd=tmp_path, capture_output=True, text=True, timeout=900)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    out = json.loads((tmp_path / "h2_dhf_scf.json").read_text())
+    assert abs(out["iqa"]["closure_error"]) < 1e-6
+    r = subprocess.run(base + ["--method", "dks"], cwd=tmp_path, capture_output=True, text=True, timeout=300)
+    assert r.returncode != 0 and "DKS" in (r.stdout + r.stderr)

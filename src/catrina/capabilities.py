@@ -26,10 +26,11 @@ CLOSED = ("rhf", "rks")
 # whatever --hamiltonian says, so an entry for them lists "dc" among its Hamiltonians.
 CAPABILITIES = {
     "iqa": {
-        "option": "--iqa", "methods": SCALAR_METHODS, "hamiltonians": NR, "status": "partial", "evidence": "E2",
-        "picture_change": "n/a (nonrelativistic)",
-        "reason": "relativistic IQA is not implemented (ZORA self energies are gauge dependent; a 2c/4c "
-                  "formulation is a research problem)",
+        "option": "--iqa", "methods": SCALAR_METHODS + ("dhf",), "hamiltonians": NR + ("dc",), "status": "partial",
+        "evidence": "E3", "picture_change": "exact for 4c DHF (no transformation); n/a for nonrelativistic states",
+        "reason": "IQA exists for nonrelativistic rhf/uhf/rks/uks states and for four-component Dirac-Coulomb DHF "
+                  "with point nuclei; not for X2C/DKH/ZORA (nonlocal or gauge-dependent operators), DKS, Gaunt/Breit "
+                  "or correlated relativistic densities",
         "tests": ["tests/unit/test_iqa*.py"], "manual": "theory: IQA"},
     "nmr": {
         "option": "--nmr", "methods": CLOSED, "hamiltonians": NR, "status": "available", "evidence": "E3",

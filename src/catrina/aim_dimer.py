@@ -785,7 +785,7 @@ def write_sum(res, path, partition=None, program="CATRINA", version="1.0"):
     else:
         L += ["IQA Atomic Energy Components:", "-" * 28,
               "  Not computed in this run (catrina-scf --iqa qtaim for nonrelativistic rhf/uhf/rks/uks states;",
-              "  relativistic IQA is not implemented).", ""]
+              "  four-component DHF: catrina-scf --method dhf --iqa; other relativistic states have no IQA).", ""]
     if partition:
         NA_, NB_ = partition["N_A"], partition["N_B"]
         LI = [partition["LI_A"], partition["LI_B"]]

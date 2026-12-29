@@ -146,26 +146,39 @@ uncertainty of $\sim10^{-4}$~E$_h$ (the $M^{AB}$/$M^{BA}$ asymmetry). No publish
 and grid has been compared yet (evidence E1/E2, not E3).
 \end{note}
 
-\subsection{Relativistic IQA: what exists and why CATRINA does not offer it}
-\begin{itemize}
-\item ADF/AMS 2026.1 computes IQA with \emph{scalar ZORA}, \emph{interatomic terms only}, ``due to gauge dependence
-with ZORA'', and refuses spin--orbit \cite{adf2026iqa}. Its 2026.1 tutorial still restricts IQA to
-nonrelativistic calculations, and its official example switches ZORA off because ``the intra-atomic kinetic
-energy term is gauge-dependent''. No peer-reviewed derivation of this extension was found.
-\item The reason is the ZORA kinetic operator $\mathbf p\cdot K\mathbf p$ with $K=c^2/(2c^2-\tilde V)$: it depends on the
-absolute value of a model potential $\tilde V$ (in ADF the minimum of neutral-atom potentials), so the basin
-kinetic energy $T^A=\int_{\Omega_A}K|\nabla\phi|^2$ changes with the gauge ($\partial T/\partial C\approx T^{\rm NR}/2c^2$)
-and contains, at order $c^{-2}$, potentials of other atoms. The interatomic Coulomb terms contain no $K$.
-\item Zero-flux basins survive in SR-ZORA: the two forms of the ZORA kinetic energy differ by
-$-\frac12\nabla\cdot(K\nabla\rho)$, whose flux vanishes where $\nabla\rho\cdot\mathbf n=0$ \cite{anderson2011,anderson2017}.
-\item In four components the energy of a given no-pair state is a sum of local one- and two-body kernels
-($c\boldsymbol\alpha\cdot\mathbf p+(\beta-1)c^2+V$, Coulomb, Gaunt, Breit) contracted with spinor RDMs, so a real-space
-partition can be defined; it must still settle the treatment of the Breit gauge terms, the choice of basins and
-its non-relativistic limit, and be validated. X2C and DKH operators are non-local and would be partitioned
-through the four-component spinors they imply. CATRINA keeps the option fail-closed for every relativistic
-Hamiltonian (\cli{catrina-scf --iqa} refuses it; \cli{--qtaim-energy-partition iqa} of the engine fails in strict
-mode) until such a formulation is derived and validated.
-\end{itemize}
+\subsection{Relativistic IQA: what CATRINA offers and what it refuses}
+IQA in CATRINA covers exactly these cases; everything else is refused with a message, never approximated:
+\begin{enumerate}
+\item \emph{Nonrelativistic} RHF, UHF, RKS and UKS states, and correlated nonrelativistic wave functions
+(FCI, CASSCF, CCSD, MP2 through their one- and two-body density matrices).
+\item \emph{Four-component Dirac--Coulomb DHF} states with point nuclei (\cli{catrina-scf --method dhf --iqa
+qtaim|becke}, module function \cli{iqa\_dirac}). For a given no-pair state the energy is a sum of local kernels
+contracted with spinor density matrices, so the partition is
+$E=\sum_A\big[T_c^A+M^A+V_{ne}^{AA}+V_{ee}^{AA}\big]+\sum_{A<B}E_\mathrm{int}^{AB}$, with the kinetic-coupling
+density $c\,\mathrm{Re}[\psi_L^\dagger\boldsymbol\sigma\cdot\mathbf p\,\psi_S+\psi_S^\dagger\boldsymbol\sigma\cdot\mathbf
+p\,\psi_L]$, the rest-mass term $M^A=-2c^2\int_A\psi_S^\dagger\psi_S$ of the small components, and four-component
+Coulomb and exchange pair densities. The checks (test \cli{test\_iqa\_dirac}): the terms close to the DHF energy;
+the grid sums of the one-electron, Coulomb and exchange parts equal the SCF's; and for $c\to\infty$ each atom's
+$T_c^A+M^A$ goes to its Laplacian-form kinetic energy and each pair term to the nonrelativistic IQA. The atoms are
+basins of the four-component density $\rho_D$ (QTAIM) or Becke cells.
+\end{enumerate}
+Refused, with the reason: \emph{X2C, DKH} (their one-electron operators are nonlocal in real space; a partition
+would go through the four-component spinors they imply, which has not been derived and tested); \emph{ZORA}
+(the intra-atomic kinetic energy depends on the gauge of the model potential, see below); \emph{Dirac--Kohn--Sham}
+(the exchange-correlation energy of the relativistic density needs its own atomic partition);
+\emph{Gaunt and Breit} two-electron terms (their gauge terms are not partitioned); \emph{correlated relativistic
+densities} (2c/4c CI or CC density matrices); and nuclei of finite size. The engine (\cli{catrina-engine
+--qtaim-energy-partition iqa}) partitions none of its relativistic densities and fails closed in strict mode.
+
+Why ZORA is refused: ADF/AMS 2026.1 computes IQA with \emph{scalar ZORA}, \emph{interatomic terms only}, ``due to
+gauge dependence with ZORA'', and refuses spin--orbit \cite{adf2026iqa}. The ZORA kinetic operator
+$\mathbf p\cdot K\mathbf p$ with $K=c^2/(2c^2-\tilde V)$ depends on the absolute value of a model potential
+$\tilde V$, so the basin kinetic energy $T^A=\int_{\Omega_A}K|\nabla\phi|^2$ changes with the gauge
+($\partial T/\partial C\approx T^{\rm NR}/2c^2$) and contains, at order $c^{-2}$, potentials of other atoms; the
+interatomic Coulomb terms contain no $K$. Zero-flux basins themselves survive in SR-ZORA: the two forms of the ZORA
+kinetic energy differ by $-\frac12\nabla\cdot(K\nabla\rho)$, whose flux vanishes where $\nabla\rho\cdot\mathbf n=0$
+\cite{anderson2011,anderson2017}. No published four-component IQA was found to compare with, so the DHF route's
+evidence is its exact identities and limits, not an external program.
 
 \subsection{Which basins? $\rho_D$, SR-ZORA and the modified Dirac equation}
 Relativistic QTAIM has more than one definition of the atom. CATRINA's relativistic basins are zero-flux
@@ -179,9 +192,17 @@ until it does and the two are compared on the same molecules, its relativistic b
 ``$\rho_D$ zero-flux basins'' and should not be presented as the unique relativistic atom.
 
 \section{Natural bond orbitals}
-CATRINA does not implement NBO/NAO analysis. The established NBO programs are proprietary, and a spinor
-generalization requires its own definitions (Kramers pairs, spin--orbit mixing of $\alpha$ and $\beta$).
-For localized orbitals CATRINA offers IAO/IBO, real and spinor (Section~\ref{sec:indices}).
+CATRINA has its own NBO analysis (\cli{catrina-methods nbo}, module \cli{catrina.nbo}) for \emph{nonrelativistic
+closed-shell} SCF densities of elements H--Ar: the density in natural atomic orbitals (PySCF's NAOs) is searched for
+core orbitals, lone pairs and two-centre bonds above an occupancy threshold that is lowered from 1.90 until the
+Lewis structure holds every electron pair (Foster \& Weinhold 1980; Reed, Curtiss \& Weinhold 1988); bonds are
+split into natural hybrids, the hybrids on each atom are orthogonalized with occupancy weights, and donor--acceptor
+energies come from the second-order formula $E^{(2)}=-q_iF_{ij}^2/(F_{jj}-F_{ii})$. The tests check orthonormality,
+the electron count, textbook Lewis structures (water 99.97~\%, benzene 97.1~\% of the density) and the size of
+known hyperconjugation energies. Not implemented: open shells, elements beyond Ar, natural resonance theory, and any
+relativistic (spinor) NBO, which needs its own definitions (Kramers pairs, spin--orbit mixing of $\alpha$ and
+$\beta$). The results are not those of the proprietary NBO 7 program line by line, and no comparison with it has
+been made. For localized orbitals of spinor states CATRINA offers IAO/IBO (Section~\ref{sec:indices}).
 
 \section{How to combine evidence}
 A careful conclusion about bonding in CATRINA's output usually rests on several of the following, and on

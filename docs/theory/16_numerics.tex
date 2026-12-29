@@ -58,6 +58,14 @@ the card at least 1.3 times faster than the processor (consumer cards are slow i
 any error on the card falls back to the processor for that product, and after three errors the card is
 not used again in the run. The end of the log says how many products ran on the card. AMD and Intel
 cards are reported but not used.
+\item[what does \emph{not} use the card] everything else: the four-component DHF/DKS Fock builds, Gaunt and
+Breit, CI, CC and CCSD(T), MCSCF, IQA, NBO, the response and magnetic properties, and the QTAIM integration
+itself (only its dense density products move). The optional J/K route of the nonrelativistic SCF through
+gpu4pyscf (\cli{CATRINA\_GPU=1}; Chapter on clusters) is not installed by the installers and has not been run on
+a GPU by the authors.
+\item[parallelism across nodes] MPI (\cli{[mpi]} extra) distributes \emph{independent jobs} of a campaign over
+ranks. A single calculation (one CCSD(T), one DHF, one QTAIM integration) runs on one node with threads
+(BLAS/OpenMP/Numba); there is no distributed-memory version of any individual method.
 \end{description}
 None of these settings enters the cache identity (Section~\ref{sec:caches}): a calculation started on a
 laptop and continued on a workstation reuses every cached stage.

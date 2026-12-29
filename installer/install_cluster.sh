@@ -93,7 +93,7 @@ download() {   # url dest
 echo "[1/5] CATRINA source"
 mkdir -p "$WORK/src"
 if [ -n "$TREE" ]; then
-    (cd "$TREE" && tar --exclude=.git --exclude='*.pyc' --exclude=__pycache__ --exclude=./docs --exclude=./tests \
+    (cd "$TREE" && tar --exclude=.git --exclude='*.pyc' --exclude=__pycache__ --exclude=./docs \
         --exclude=./validation/bundles --exclude=./examples -cf - .) | tar -xmf - -C "$WORK/src" \
         || die "could not copy $TREE"
     echo "from $TREE"

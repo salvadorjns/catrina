@@ -35,7 +35,18 @@ $\boldsymbol\mu$ to $10^{-2}$~au\\
 \cli{ecd} & rotatory strengths (length and velocity) & mirror images give opposite $R$; both forms agree with aug-cc-pVDZ\\
 \cli{ci} & truncated CI of any level & CISD = PySCF to $10^{-9}$~Eh; CISD $>$ CISDT $>$ CISDTQ $>$ FCI; Be CISDTQ = FCI\\
 \cli{smd} & SMD solvation & runs; water in water $-8.7$ against $-6.3$~kcal/mol: \emph{not yet validated}\\
-\cli{eph} & molecular electron-phonon couplings & analytic = finite differences\\\bottomrule
+\cli{eph} & molecular electron-phonon couplings & analytic = finite differences\\
+\cli{romp2} & RMP2 of an ROHF reference & PySCF ROMP2 = CATRINA's orbital-invariant route to $10^{-12}$~Eh\\
+\cli{omp2} & orbital-optimized MP2 & exact orbital gradient = finite differences; $E(\mathrm{OMP2}) < E(\mathrm{MP2})$;
+same minimum from two starts\\
+\cli{pprpa} & particle-particle RPA & $E_c$ = ladder CCD (solved independently) to $10^{-10}$~Eh; exact for two electrons\\
+\cli{pccd} & pair CCD (AP1roG) and DOCI & DOCI = seniority-zero FCI to $10^{-13}$; pCCD within 0.3~mEh of DOCI\\
+\cli{sosex} & dRPA and RPA+SOSEX (ring CCD) & plasmon identity; zero for the H atom; second-order limit = MP2\\
+\cli{chi} & condensed linear response $\chi_{AB}$ & symmetric and neutral without imposing it; negative semidefinite\\
+\cli{emission} & excited-state minimum, fluorescence & analytic TDDFT gradients = finite differences;
+$\omega_\mathrm{em}\le\omega_\mathrm{ad}\le\omega_\mathrm{abs}$; Einstein $A$ of H 2p$\to$1s = NIST\\
+\cli{xas}, \cli{xes} & CVS-TDDFT K edges; valence-to-core emission & CVS = full-TDA core roots within 0.05~eV;
+water XES within 1.5~eV of experiment\\\bottomrule
 \end{tabularx}\end{center}
 \begin{lstlisting}
 catrina-methods xps h2o.xyz --basis "cc-pvdz; O=cc-pcvdz" --atom 1
@@ -43,7 +54,14 @@ catrina-methods adc h2o.xyz --basis cc-pvdz --adc-method "adc(3)" --type ip --nr
 catrina-methods ci h2o.xyz --basis 6-31g --ci-level cisdtq --frozen-core
 \end{lstlisting}
 
-\section{CM5 charges}
+\section{CM5 and Hirshfeld-I charges}
+\cli{--charges hirshfeld-i} iterates the Hirshfeld partition with pro-atoms built from spherical free ions of the
+current populations \cite{bultinck2007}. The fixed point does not depend on the starting promolecule (to
+$10^{-7}$), sums to the molecular charge, and lies closer to the CHELPG charges than Hirshfeld's (water: O $-1.03$,
+CHELPG $-0.80$, Hirshfeld $-0.36$); for OH$^-$ it puts the extra electron on oxygen, where Hirshfeld leaves the
+hydrogen negative.
+
+
 \cli{--charges cm5} maps the Hirshfeld charges by Charge Model 5 \cite{marenich2012}:
 $q_k^{\mathrm{CM5}} = q_k^{\mathrm H} + \sum_{k'}T_{kk'}e^{-\alpha(r_{kk'}-R_k-R_{k'})}$, with the element and pair
 parameters of the paper (transcribed from two independent implementations that agree to the last digit). For
@@ -58,6 +76,11 @@ silicon the LDA indirect gap is 0.50~eV and the direct gap at $\Gamma$ 2.56~eV, 
 (Fig.~\ref{fig:si}; worked example \cli{periodic-si}).
 \begin{figure}[h]\centering\includegraphics[width=0.62\linewidth]{figures/33_si_bands.png}
 \caption{Silicon, LDA/GTH-DZVP, $3\times3\times3$ $k$-mesh: bands and density of states.}\label{fig:si}\end{figure}
+
+\paragraph{Periodic MP2 and DFT+U.} \cli{--mp2} adds k-point MP2 to the periodic Hartree--Fock (on a
+$1\times1\times2$ mesh it equals the $\Gamma$-point MP2 of the doubled cell per cell to $10^{-11}$~Eh), and
+\cli{--hubbard "Ni 3d=6"} turns on DFT+U (Dudarev form, MINAO local orbitals): $U=0$ is plain Kohn--Sham and
+$\mathrm dE/\mathrm dU = E_U/U$ by the Hellmann--Feynman theorem, to $10^{-9}$.
 
 \section{\cli{catrina-network}: kinetics of reaction networks}
 The rate equations of any network, the master equation of first-order networks by the exact matrix exponential,
@@ -82,3 +105,21 @@ packet on the same potentials: at $k = 25$~au on model 1 both reproduce the exac
 state. The comparison found a sign error in the hopping probability during development, which is why it is a test.
 \end{itemize}
 Molecular potentials are not yet connected to PIMD and surface hopping (atlas).
+
+\section{\cli{catrina-ml}: Gaussian-process surfaces that know their error}
+A Gaussian process on inverse interatomic distances (Mat\'ern-5/2 kernel, one length scale per distance,
+hyperparameters by maximum marginal likelihood) gives the energy, its standard deviation and analytic forces.
+Active learning asks for the next reference calculation where the standard deviation is largest. For water at
+HF/STO-3G, 30 to 40 calculations give held-out errors of 0.15--0.4~mEh, smaller than random sampling at the same
+cost, and 85--97~\% of the errors fall within two standard deviations.
+
+\section{\cli{catrina-multiscale}: ONIOM, QM/MM and classical water}
+\begin{itemize}[nosep]
+\item \textbf{ONIOM2} with hydrogen link atoms on the cut bonds (g-factor): equal levels give the real system
+exactly; ONIOM(MP2:HF) for propane lies between HF and MP2.
+\item \textbf{QM/MM}: a QM fragment in TIP3P point charges, Lennard-Jones between oxygens; the TIP3P energy equals
+ASE's and the analytic QM gradient equals finite differences.
+\item \textbf{Rigid TIP3P dynamics} with vectorized RATTLE and the stochastic velocity-rescaling thermostat:
+64 waters at 300~K, constraints held to $10^{-12}$~\AA, NVE drift below 1~meV/ps, the first O--O peak at 2.71~\AA\
+(TIP3P: 2.77~\AA).
+\end{itemize}

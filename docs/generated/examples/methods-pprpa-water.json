@@ -1,0 +1,29 @@
+{
+ "id": "methods-pprpa-water",
+ "command": "catrina-methods pprpa h2o.xyz --basis 6-31g --check --nroots 3",
+ "returncode": 0,
+ "seconds": 1.5,
+ "date": "2026-12-28",
+ "excerpt": [
+  "_/============================================================================\\_",
+  "                           | CATRINA-METHODS PPRPA |",
+  " \\============================================================================/",
+  "  task                         pprpa",
+  "  basis                        6-31g",
+  "  method                       rhf",
+  "  hamiltonian                  nr",
+  "  e_corr_pprpa                 -0.0924860665498386",
+  "  e_tot_pprpa                  -76.07646053227475",
+  "  double_addition_ev           [19.16003972925825, 20.21447492441538, 20.21447492441543]",
+  "  double_ionization_ev         [45.692044280520264, 45.69204428052039, 45.69204428052065]",
+  "  dim_pp                       120",
+  "  dim_hh                       45",
+  "  e_corr_ladder_ccd            -0.09248606659020671",
+  "  difference                   4.036811163121712e-11",
+  "written: h2o_pprpa.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_pprpa.json"
+ ]
+}

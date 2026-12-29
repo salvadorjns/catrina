@@ -1,0 +1,27 @@
+{
+ "id": "methods-xas-water",
+ "command": "catrina-methods xas h2o.xyz --method rks --xc bhandhlyp --basis 'aug-cc-pvdz; O=aug-cc-pcvdz' --atom 1 --nroots 5",
+ "returncode": 0,
+ "seconds": 3.7,
+ "date": "2026-12-28",
+ "excerpt": [
+  "_/============================================================================\\_",
+  "                            | CATRINA-METHODS XAS |",
+  " \\============================================================================/",
+  "  task                         xas",
+  "  basis                        aug-cc-pvdz; O=aug-cc-pcvdz",
+  "  method                       rks",
+  "  hamiltonian                  nr",
+  "  atom                         1",
+  "  core_orbitals                [1]",
+  "  energies_ev                  [532.0006516393836, 533.4753479326602, 535.6266238825206, 535.7821998513858, 536.5056348467702]",
+  "  oscillator_strengths         [0.015914659415920143, 0.033726209028605174, 0.016528864840071295, 0.01947785269409, 0.015071526420771138]",
+  "  transitions                  ['1->6', '1->7', '1->8', '1->9', '1->7']",
+  "  cvs_dimension                40",
+  "written: h2o_xas.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_xas.json"
+ ]
+}

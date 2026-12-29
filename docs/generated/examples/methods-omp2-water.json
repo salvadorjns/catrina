@@ -1,0 +1,28 @@
+{
+ "id": "methods-omp2-water",
+ "command": "catrina-methods omp2 h2o.xyz --basis 6-31g",
+ "returncode": 0,
+ "seconds": 1.4,
+ "date": "2026-12-28",
+ "excerpt": [
+  "_/============================================================================\\_",
+  "                            | CATRINA-METHODS OMP2 |",
+  " \\============================================================================/",
+  "  task                         omp2",
+  "  basis                        6-31g",
+  "  method                       rhf",
+  "  hamiltonian                  nr",
+  "  e_scf                        -75.98397446572477",
+  "  e_mp2                        -76.1128253776208",
+  "  e_omp2                       -76.11360197591135",
+  "  e_ref_omp2                   -75.98318157242161",
+  "  lowering                     -0.0007765982905567625",
+  "  iterations                   30",
+  "  final_gradient               7.923714166989393e-07",
+  "written: h2o_omp2.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_omp2.json"
+ ]
+}

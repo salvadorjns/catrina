@@ -1030,6 +1030,40 @@ EXAMPLES = [
       "Delta-SCF lands within about 1 eV of the gas-phase O 1s binding energy (539.9 eV); Koopmans' value is about "
       "20 eV too high because it ignores the relaxation of the other electrons around the hole.",
       (("h2o_xps.json", "the energies"),)),
+    E("methods-xas-water", "spectra", "Oxygen K-edge X-ray absorption of water by CVS-TDDFT",
+      "catrina-methods", ("xas", "h2o.xyz", "--method", "rks", "--xc", "bhandhlyp", "--basis",
+                          "aug-cc-pvdz; O=aug-cc-pcvdz", "--atom", "1", "--nroots", "5"), ("h2o.xyz",),
+      "Only excitations out of the O 1s orbital are kept in the TDA matrix (core-valence separation); energies and "
+      "oscillator strengths of the first five core excitations.",
+      "BHandHLYP puts the first peak (O 1s -> 4a1) about 2 eV below the measured 534.0 eV and the second about "
+      "1.5 eV above it; PBE0 would sit about 13 eV low (core-hole self-interaction).",
+      (("h2o_xas.json", "energies and strengths"),)),
+    E("methods-pprpa-water", "corr", "Particle-particle RPA of water, checked against ladder CCD",
+      "catrina-methods", ("pprpa", "h2o.xyz", "--basis", "6-31g", "--check", "--nroots", "3"), ("h2o.xyz",),
+      "The pp-RPA correlation energy and the lowest double-ionization and double-addition energies; --check "
+      "solves ladder CCD independently.",
+      "e_corr_pprpa and e_corr_ladder_ccd agree to about 1e-10 Eh (Peng et al. 2013); pp-RPA recovers about 70 % "
+      "of the MP2 correlation energy of water in this basis.",
+      (("h2o_pprpa.json", "the energies"),)),
+    E("methods-omp2-water", "corr", "Orbital-optimized MP2 of water", "catrina-methods",
+      ("omp2", "h2o.xyz", "--basis", "6-31g"), ("h2o.xyz",),
+      "MP2 at the HF orbitals, then the Hylleraas functional minimized over occupied-virtual rotations with its "
+      "exact orbital gradient.",
+      "lowering is below zero (OMP2 can only lower MP2) and final_gradient is below 1e-6; the reference energy "
+      "e_ref_omp2 rises above E(HF), as it must once the orbitals stop being Hartree-Fock ones.",
+      (("h2o_omp2.json", "the energies"),)),
+    E("ml-water", "tools", "A Gaussian-process surface of water grown by active learning", "catrina-ml",
+      ("h2o.xyz", "--method", "rhf", "--basis", "sto-3g", "--displace", "0.15", "--tol", "5e-4"), ("h2o.xyz",),
+      "Random displacements form the pool; reference calculations are added where the GP is most uncertain until "
+      "its largest standard deviation falls below 0.5 mEh; 30 held-out geometries test it.",
+      "The held-out mean error is a fraction of a mEh and about 90 % of the errors lie within two standard "
+      "deviations, so the uncertainty is a usable error bar.",
+      (("h2o_gp.json", "the model and its statistics"),)),
+    E("multiscale-tip3p", "md", "Rigid TIP3P water: dynamics and the O-O radial distribution", "catrina-multiscale",
+      ("md", "--n-side", "3", "--steps", "4000"), (),
+      "27 waters in a periodic box at 0.997 g/cm3, RATTLE constraints, stochastic velocity rescaling at 300 K.",
+      "The first O-O peak near 2.7-2.9 A (TIP3P: 2.77 A in large boxes; the 27-water box has a short cutoff).",
+      (("tip3p_md.json", "temperatures, energies, g(r)"),)),
 ]
 del E
 
@@ -1042,7 +1076,9 @@ MODULE = {"catrina-scf": "catrina.scf_cli", "catrina-engine": "catrina.engine.co
           "catrina-rate": "catrina.kinetics", "catrina-cbs": "catrina.cbs", "catrina-cp": "catrina.counterpoise",
           "catrina-atlas": "catrina.atlas", "catrina-reactivity": "catrina.reaction_path",
           "catrina-rt": "catrina.rt_tddft", "catrina-methods": "catrina.methods_extra",
-          "catrina-periodic": "catrina.periodic"}
+          "catrina-periodic": "catrina.periodic", "catrina-network": "catrina.network",
+          "catrina-quantum": "catrina.quantum", "catrina-qdyn": "catrina.qdynamics", "catrina-ml": "catrina.ml_potential",
+          "catrina-multiscale": "catrina.multiscale"}
 
 
 def by_category():

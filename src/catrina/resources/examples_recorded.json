@@ -1338,6 +1338,150 @@
 "shown": {},
 "returncode": 0
 },
+"methods-omp2-water": {
+"seconds": 1.4,
+"date": "2026-12-28",
+"excerpt": [
+"_/============================================================================\\_",
+"                            | CATRINA-METHODS OMP2 |",
+" \\============================================================================/",
+"  task                         omp2",
+"  basis                        6-31g",
+"  method                       rhf",
+"  hamiltonian                  nr",
+"  e_scf                        -75.98397446572477",
+"  e_mp2                        -76.1128253776208",
+"  e_omp2                       -76.11360197591135",
+"  e_ref_omp2                   -75.98318157242161",
+"  lowering                     -0.0007765982905567625",
+"  iterations                   30",
+"  final_gradient               7.923714166989393e-07",
+"written: h2o_omp2.json"
+],
+"shown": {},
+"returncode": 0
+},
+"methods-pprpa-water": {
+"seconds": 1.5,
+"date": "2026-12-28",
+"excerpt": [
+"_/============================================================================\\_",
+"                           | CATRINA-METHODS PPRPA |",
+" \\============================================================================/",
+"  task                         pprpa",
+"  basis                        6-31g",
+"  method                       rhf",
+"  hamiltonian                  nr",
+"  e_corr_pprpa                 -0.0924860665498386",
+"  e_tot_pprpa                  -76.07646053227475",
+"  double_addition_ev           [19.16003972925825, 20.21447492441538, 20.21447492441543]",
+"  double_ionization_ev         [45.692044280520264, 45.69204428052039, 45.69204428052065]",
+"  dim_pp                       120",
+"  dim_hh                       45",
+"  e_corr_ladder_ccd            -0.09248606659020671",
+"  difference                   4.036811163121712e-11",
+"written: h2o_pprpa.json"
+],
+"shown": {},
+"returncode": 0
+},
+"methods-xas-water": {
+"seconds": 3.7,
+"date": "2026-12-28",
+"excerpt": [
+"_/============================================================================\\_",
+"                            | CATRINA-METHODS XAS |",
+" \\============================================================================/",
+"  task                         xas",
+"  basis                        aug-cc-pvdz; O=aug-cc-pcvdz",
+"  method                       rks",
+"  hamiltonian                  nr",
+"  atom                         1",
+"  core_orbitals                [1]",
+"  energies_ev                  [532.0006516393836, 533.4753479326602, 535.6266238825206, 535.7821998513858, 536.5056348467702]",
+"  oscillator_strengths         [0.015914659415920143, 0.033726209028605174, 0.016528864840071295, 0.01947785269409, 0.015071526420771138]",
+"  transitions                  ['1->6', '1->7', '1->8', '1->9', '1->7']",
+"  cvs_dimension                40",
+"written: h2o_xas.json"
+],
+"shown": {},
+"returncode": 0
+},
+"methods-xps-water": {
+"seconds": 0.8,
+"date": "2026-12-28",
+"excerpt": [
+"_/============================================================================\\_",
+"                            | CATRINA-METHODS XPS |",
+" \\============================================================================/",
+"  task                         xps",
+"  basis                        cc-pvdz; O=cc-pcvdz",
+"  method                       rhf",
+"  hamiltonian                  nr",
+"  atom                         1",
+"  core_orbital                 1",
+"  ie_delta_scf_ev              540.0393730709619",
+"  ie_koopmans_ev               559.1840890423006",
+"  core_hole_kept               True",
+"  e_ground                     -76.02717664713914",
+"  e_core_hole                  -56.181095738615625",
+"  converged                    True",
+"  ie_cvs_adc2_ev               539.2253975233269",
+"written: h2o_xps.json"
+],
+"shown": {},
+"returncode": 0
+},
+"ml-water": {
+"seconds": 28.4,
+"date": "2026-12-28",
+"excerpt": [
+"    5 points   max sigma 5.95e-03 Eh",
+"    6 points   max sigma 1.13e-02 Eh",
+"    7 points   max sigma 1.00e-02 Eh",
+"    8 points   max sigma 1.10e-02 Eh",
+"    9 points   max sigma 1.43e-02 Eh",
+"   10 points   max sigma 1.06e-02 Eh",
+"   11 points   max sigma 6.50e-03 Eh",
+"   12 points   max sigma 5.17e-03 Eh",
+"   13 points   max sigma 2.81e-03 Eh",
+"   14 points   max sigma 2.31e-03 Eh",
+"   15 points   max sigma 3.23e-03 Eh",
+"   16 points   max sigma 3.39e-03 Eh",
+"   17 points   max sigma 2.86e-03 Eh",
+"   18 points   max sigma 2.49e-03 Eh",
+"   19 points   max sigma 2.16e-03 Eh",
+"   20 points   max sigma 1.92e-03 Eh",
+"   21 points   max sigma 1.22e-03 Eh",
+"   22 points   max sigma 9.28e-04 Eh",
+"   23 points   max sigma 8.73e-04 Eh",
+"   24 points   max sigma 7.78e-04 Eh",
+"   25 points   max sigma 6.60e-04 Eh",
+"   26 points   max sigma 5.11e-04 Eh",
+"   27 points   max sigma 5.05e-04 Eh",
+"   28 points   max sigma 4.69e-04 Eh",
+"_/============================================================================\\_",
+"                          | GAUSSIAN-PROCESS SURFACE |",
+" \\============================================================================/",
+"  28 reference calculations; held-out MAE 0.242 mEh, max 0.698 mEh; 97 % within 2 sigma",
+"written: h2o_gp.json"
+],
+"shown": {},
+"returncode": 0
+},
+"multiscale-tip3p": {
+"seconds": 30.6,
+"date": "2026-12-28",
+"excerpt": [
+"_/============================================================================\\_",
+"                             | RIGID TIP3P WATER |",
+" \\============================================================================/",
+"  27 waters, box 9.322 A, <T> = 298.3 K, g_OO peak 2.905 A (height 2.61)",
+"written: tip3p_md.json"
+],
+"shown": {},
+"returncode": 0
+},
 "natural-orbitals": {
 "seconds": 1.4,
 "date": "2026-12-11",
@@ -1546,6 +1690,22 @@
 "native SCF rks/nr it   9  E = -76.417016083955  dE = -1.14e-13  |g| = 1.04e-08",
 "PCM polarization energy = -0.0112630456 Eh, total surface charge -0.00335",
 "E = -76.417016083955 Eh  converged=True  -> h2o_rks_scf.json"
+],
+"shown": {},
+"returncode": 0
+},
+"periodic-si": {
+"seconds": 56.5,
+"date": "2026-12-28",
+"excerpt": [
+"catrina-periodic: si-diamond, 2 atoms per cell, rks/lda,vwn/gth-dzvp, k-mesh (3, 3, 3)",
+"_/============================================================================\\_",
+"                              | PERIODIC SYSTEM |",
+" \\============================================================================/",
+"  E(cell) = -7.8978842514 Eh    electrons per cell 8",
+"  band gap 0.5021 eV (indirect), smallest direct gap 2.5608 eV",
+"  figure: si-diamond_periodic.png",
+"written: si-diamond_periodic.json"
 ],
 "shown": {},
 "returncode": 0

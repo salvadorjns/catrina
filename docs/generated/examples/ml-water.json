@@ -1,0 +1,42 @@
+{
+ "id": "ml-water",
+ "command": "catrina-ml h2o.xyz --method rhf --basis sto-3g --displace 0.15 --tol 5e-4",
+ "returncode": 0,
+ "seconds": 28.4,
+ "date": "2026-12-28",
+ "excerpt": [
+  "    5 points   max sigma 5.95e-03 Eh",
+  "    6 points   max sigma 1.13e-02 Eh",
+  "    7 points   max sigma 1.00e-02 Eh",
+  "    8 points   max sigma 1.10e-02 Eh",
+  "    9 points   max sigma 1.43e-02 Eh",
+  "   10 points   max sigma 1.06e-02 Eh",
+  "   11 points   max sigma 6.50e-03 Eh",
+  "   12 points   max sigma 5.17e-03 Eh",
+  "   13 points   max sigma 2.81e-03 Eh",
+  "   14 points   max sigma 2.31e-03 Eh",
+  "   15 points   max sigma 3.23e-03 Eh",
+  "   16 points   max sigma 3.39e-03 Eh",
+  "   17 points   max sigma 2.86e-03 Eh",
+  "   18 points   max sigma 2.49e-03 Eh",
+  "   19 points   max sigma 2.16e-03 Eh",
+  "   20 points   max sigma 1.92e-03 Eh",
+  "   21 points   max sigma 1.22e-03 Eh",
+  "   22 points   max sigma 9.28e-04 Eh",
+  "   23 points   max sigma 8.73e-04 Eh",
+  "   24 points   max sigma 7.78e-04 Eh",
+  "   25 points   max sigma 6.60e-04 Eh",
+  "   26 points   max sigma 5.11e-04 Eh",
+  "   27 points   max sigma 5.05e-04 Eh",
+  "   28 points   max sigma 4.69e-04 Eh",
+  "_/============================================================================\\_",
+  "                          | GAUSSIAN-PROCESS SURFACE |",
+  " \\============================================================================/",
+  "  28 reference calculations; held-out MAE 0.242 mEh, max 0.698 mEh; 97 % within 2 sigma",
+  "written: h2o_gp.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_gp.json"
+ ]
+}

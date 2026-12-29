@@ -6,7 +6,7 @@ Everything CATRINA computes is one click away from the button \ui{Calculate} ---
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/20_calculate_form.png}\caption{The form of a calculation (IQA of a Hartree--Fock density), filled with the worked example.}\label{fig:hubform}\end{figure}
 \paragraph{QTAIM calculations} (group \emph{Relativistic QTAIM}) ask for the structures or \cli{.gbw} files and continue in the \ui{Run QTAIM} dialog (Chapter~\ref{ch:native}) with the right options already set (other SCF states, post-HF densities, Laplacian and cube files); there every engine option can be changed, and the runs join the queue of the progress window.
 \section{All the calculations}
-Table~\ref{tab:hub} lists the 66 entries of the hub, the program that runs each one and what its form asks for.
+Table~\ref{tab:hub} lists the 68 entries of the hub, the program that runs each one and what its form asks for.
 {\small\begin{longtable}{@{}p{0.27\linewidth}p{0.17\linewidth}p{0.50\linewidth}@{}}
 \caption{The calculations of the hub (menu \ui{Calculate}).}\label{tab:hub}\\\toprule
 Calculation & Program & The form asks for\\\midrule\endfirsthead
@@ -74,6 +74,7 @@ Benchmark matrix: Hamiltonians × methods × basis sets & \cli{catrina-benchmark
 Report of a benchmark folder & \cli{catrina-benchmark} & Benchmark folder\\
 Complete-basis-set limit (Helgaker X\textasciicircum{}-3, Karton-Martin) & \cli{catrina-cbs} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms})\\
 Interaction energy with counterpoise correction (Boys-Bernardi) & \cli{catrina-cp} & Complex (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Fragments: two 1-based atom ranges; Basis set\\
+More methods: ROHF/ROKS, XPS (MOM), ADC, GW, BSE, RPA, AGF2, MC-PDFT, ZFS, beta, SMD & \cli{catrina-methods} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 \addlinespace
 \multicolumn{3}{@{}l}{\textbf{Relativistic QTAIM} --- \emph{The topological analysis engine}}\\
 Relativistic QTAIM analysis & \cli{catrina-engine} & structures or \cli{.gbw} files, basis; then the Run QTAIM dialog\\
@@ -99,6 +100,7 @@ Animate a vibrational mode & \cli{catrina-view} & Frequencies result (*\_scf.jso
 Run a campaign of jobs & \cli{catrina-campaign} & Campaign file (*.json *.yaml *.yml)\\
 Read a file of another program & \cli{catrina-convert} & File (structure, or file of another program, Chapter~\ref{ch:otherprograms})\\
 Self-test of the engine & \cli{catrina-engine} & nothing\\
+Crystals and surfaces: periodic HF/DFT, band structure, DOS & \cli{catrina-periodic} & Crystal (CIF, POSCAR, extended XYZ) (*.cif *.vasp POSCAR* CONTCAR* *.xyz)\\
 Capability atlas: what CATRINA does and with what evidence & \cli{catrina-atlas} & nothing\\
 Build or draw a molecule & interface & opens a window\\
 Plot Studio (interactive) & interface & opens a window\\

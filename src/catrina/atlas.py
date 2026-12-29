@@ -373,9 +373,14 @@ e("topology", "Bond analysis of dimers (all AIMAll properties, Ehrenfest/Feynman
 
 # ---------------------------------------------------------------------------------------------------- 2.7 extended
 e("extended", "Molecules, ions, radicals, complexes, clusters", "native", "E3", f"{S} --method uhf", "test_scf_native")
-e("extended", "Crystals, surfaces, polymers, 1D/2D/3D periodic systems", "absent", "E0",
-  note="candidate: delegation to PySCF pbc; periodic relativistic QTAIM is not planned")
-e("extended", "Band structures, DOS, Wannier functions, electron-phonon", "absent", "E0")
+e("extended", "Crystals, slabs, chains (1D/2D/3D) with Gaussian orbitals and GTH pseudopotentials: HF and KS "
+  "with k-point sampling", "delegated", "E3", "catrina-periodic --preset si-diamond --kmesh 3,3,3", "test_periodic",
+  "Sun et al., J. Chem. Phys. 153, 024109 (2020) (PySCF pbc); Ye & Berkelbach, J. Chem. Phys. 154, 131104 (2021)",
+  "H2 in a box: PBE = molecule to 1e-5 Eh, HF error falls as L^-3; Si LDA indirect gap 0.50 eV, direct 2.56 eV")
+e("extended", "Band structures and densities of states", "delegated", "E2",
+  "catrina-periodic --preset si-diamond --bands --dos", "test_periodic", "",
+  "path vertices at the special points; DOS integrates to the valence electrons; Si valence width 12 eV")
+e("extended", "Wannier functions, electron-phonon coupling in solids, band topology", "absent", "E0")
 e("extended", "DFT+U, periodic MP2/CC, periodic GW/BSE", "absent", "E0")
 
 # ---------------------------------------------------------------------------------------------------- 2.8 dynamics

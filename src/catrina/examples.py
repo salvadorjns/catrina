@@ -1015,6 +1015,21 @@ EXAMPLES = [
       "On resonance the absorbed energy equals the electrons promoted to the virtual orbitals times the excitation "
       "energy, and it is about 2000 times larger than for an off-resonant pulse of the same strength.",
       (("h2o_rhf_rt.json", "the time series"),)),
+    E("periodic-si", "tools", "Band structure and DOS of silicon (periodic LDA with k points)", "catrina-periodic",
+      ("--preset", "si-diamond", "--kmesh", "3,3,3", "--bands", "--dos", "--npoints", "50"), (),
+      "A crystal from a preset (or any CIF/POSCAR): Kohn-Sham LDA with GTH pseudopotentials and the GTH-DZVP "
+      "Gaussian basis on a 3x3x3 Monkhorst-Pack mesh (range-separated density fitting), then the bands along "
+      "Gamma-X-W-K-Gamma-L-U-W-L-K from the converged density, and the density of states.",
+      "The indirect gap is 0.50 eV (the LDA value; experiment 1.17 eV, the LDA underestimate), the direct gap at "
+      "Gamma 2.56 eV, the valence band 12 eV wide; the PNG shows the bands and the DOS.",
+      (("si-diamond_periodic.json", "energies, edges, bands, DOS"), ("si-diamond_periodic.png", "the figure"))),
+    E("methods-xps-water", "spectra", "Core-level XPS of water: Delta-SCF with the maximum-overlap method",
+      "catrina-methods", ("xps", "h2o.xyz", "--basis", "cc-pvdz; O=cc-pcvdz", "--atom", "1"), ("h2o.xyz",),
+      "The O 1s electron is removed and the core-hole state relaxed with MOM (the hole stays in the 1s orbital); "
+      "the binding energy is E(core hole) - E(ground). Koopmans' theorem and CVS-ADC(2) are printed beside it.",
+      "Delta-SCF lands within about 1 eV of the gas-phase O 1s binding energy (539.9 eV); Koopmans' value is about "
+      "20 eV too high because it ignores the relaxation of the other electrons around the hole.",
+      (("h2o_xps.json", "the energies"),)),
 ]
 del E
 
@@ -1026,7 +1041,8 @@ MODULE = {"catrina-scf": "catrina.scf_cli", "catrina-engine": "catrina.engine.co
           "catrina-ga": "catrina.ga", "catrina-dock": "catrina.dock",
           "catrina-rate": "catrina.kinetics", "catrina-cbs": "catrina.cbs", "catrina-cp": "catrina.counterpoise",
           "catrina-atlas": "catrina.atlas", "catrina-reactivity": "catrina.reaction_path",
-          "catrina-rt": "catrina.rt_tddft"}
+          "catrina-rt": "catrina.rt_tddft", "catrina-methods": "catrina.methods_extra",
+          "catrina-periodic": "catrina.periodic"}
 
 
 def by_category():

@@ -537,7 +537,7 @@ e("environment", "C-PCM, COSMO, IEF-PCM, SS(V)PE", "native", "E3", f"{S} --metho
 e("environment", "SMD solvation free energies", "delegated", "E3", "catrina-methods smd mol.xyz --method rks --xc m05-2x --basis 6-31g*",
   "test_methods_extra", "Marenich, Cramer & Truhlar, J. Phys. Chem. B 113, 6378 (2009)",
   "15 neutral solutes in water at M05-2X/6-31G* (tools/smd_validation.py): MSE -0.16, MUE 0.47 kcal/mol against "
-  "the Minnesota Solvation Database; water itself is the one outlier (-8.9 vs -6.3 kcal/mol)")
+  "the Minnesota Solvation Database; water itself is the one outlier (-8.9 vs -6.3 kcal/mol), and Q-Chem's independent SMD gives -8.75 (M06-2X/6-31G*): a property of SMD, not of the implementation")
 e("environment", "COSMO-RS family: COSMO-SAC activity coefficients", "partial", "E2",
   "catrina-methods cosmosac solute.xyz --solvent water.xyz --basis def2-tzvp", "test_cosmosac",
   "Lin & Sandler, Ind. Eng. Chem. Res. 41, 899 (2002); Klamt, J. Phys. Chem. 99, 2224 (1995)",

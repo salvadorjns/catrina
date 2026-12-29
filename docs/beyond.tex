@@ -150,8 +150,10 @@ $\to$2b$_2$ 535.5~eV, against the measured 534.0 and 535.9~eV.
 
 \paragraph{SMD, validated.} Fifteen neutral solutes in water at M05-2X/6-31G* (the model's parametrization level;
 \texttt{tools/smd\_validation.py}): mean signed error $-0.16$, mean unsigned error 0.47~kcal/mol against the
-Minnesota Solvation Database. Water itself is the one outlier ($-8.9$ against $-6.3$~kcal/mol); its cause is not
-known.
+Minnesota Solvation Database. Water itself is the one outlier ($-8.9$ against $-6.3$~kcal/mol). The outlier belongs to the SMD model, not to this
+implementation: Q-Chem's independent SMD gives $-8.75$~kcal/mol for water at M06-2X/6-31G* and $-8.27$ at
+B3LYP/6-31G* (Herbert group, J. Chem. Theory Comput. 12, 332 (2016), SI Table~S8), and its methanol ($-4.75$) and
+hexane ($+2.39$) values match CATRINA's as well.
 
 \paragraph{Quantum nuclei on ab initio surfaces.} PIMD now runs on molecular potentials with one mass per
 coordinate. For H$_2$ on its RHF/cc-pVDZ curve at 300~K (all six Cartesian coordinates), 64 beads give the exact

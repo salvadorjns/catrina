@@ -1,6 +1,9 @@
 """SMD validation: 15 neutral solutes in water, M05-2X/6-31G* at M05-2X optimized geometries, against the
 experimental hydration free energies of the Minnesota Solvation Database (kcal/mol). Run: python tools/smd_validation.py
-Result (CATRINA 1.0, PySCF 2.15): MSE -0.16, MUE 0.47 kcal/mol; water itself is the one outlier (-8.86 vs -6.31)."""
+Result (CATRINA 1.0, PySCF 2.15): MSE -0.16, MUE 0.47 kcal/mol; water itself is the one outlier (-8.86 vs -6.31).
+That outlier belongs to SMD, not to this implementation: Q-Chem's independent SMD gives -8.75 (M06-2X/6-31G*),
+-8.53 (PBE0) and -8.27 (B3LYP) for water (Lange & Herbert / Herbert group, J. Chem. Theory Comput. 12, 332 (2016),
+SI Table S8); its methanol -4.75 and hexane 2.39 match ours as well."""
 import numpy as np, json, sys, warnings
 warnings.filterwarnings("ignore")
 from rdkit import Chem

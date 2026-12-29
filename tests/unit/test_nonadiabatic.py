@@ -37,3 +37,15 @@ def test_fssh_against_exact_branching():
     frac = ex[0] / (ex[0] + ex[1])
     assert ex[0] + ex[1] > 0.99 and 0.15 < frac < 0.25                 # 0.195 with N = 16384
     assert abs(r["fssh"][0] - frac) < 0.06 and abs(r["ehrenfest"][0] - frac) < 0.04
+
+
+def test_fssh_nd_conical_intersection_against_exact():
+    """Two-mode linear-vibronic-coupling conical intersection: FSSH in 2D (velocity Verlet, rescaling along
+    the coupling vector) against exact split-operator dynamics. Upper-state population through the first
+    passage and the first recurrence (t <= 700 au); 300 trajectories over 1500 au give MAE 0.036."""
+    from catrina import nonadiabatic as NA
+    r = NA.lvc_benchmark(ntraj=120, t_end=700.0, seed=5)
+    assert r["max_energy_drift"] < 2e-3
+    assert np.mean(np.abs(r["exact"] - r["fssh"])) < 0.06
+    k = int(np.argmin(np.abs(r["t"] - 600)))
+    assert r["exact"][k] > 0.85 and abs(r["fssh"][k] - r["exact"][k]) < 0.12

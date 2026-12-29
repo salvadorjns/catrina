@@ -478,9 +478,11 @@ e("properties", "Natural orbitals and occupations", "native", "E2", f"{S} --meth
 e("ml", "Machine-learned potentials, neural wave functions, ML functionals", "absent", "E0",
   note="not planned without a physical justification for a specific use")
 e("ml", "Bayesian optimization, active learning, uncertainty quantification", "absent", "E0")
-e("ml", "Quantum algorithms (VQE, QPE, QITE)", "absent", "E0", note="space reserved: Hamiltonians can be exported")
-
-# ---------------------------------------------------------------------------------------------------- 3, 6 data
+e("ml", "Quantum computing: Jordan-Wigner qubit Hamiltonian, Pauli strings, VQE-UCCSD, phase estimation "
+  "(exact state-vector simulation)", "native", "E3", "catrina-quantum h2.xyz --vqe --qpe 10", "test_quantum",
+  "Peruzzo et al., Nat. Commun. 5, 4213 (2014); Kitaev, arXiv:quant-ph/9511026 (1995)",
+  "H2: 15 Pauli strings, the qubit spectrum contains PySCF's FCI, VQE = FCI to 1e-8; LiH CAS(2,4) = CASCI; no "
+  "hardware noise model")
 e("data", "Wave-function files: Molden, WFX/WFN, cube, CATRINA checkpoints", "native", "E3",
   f"{S} --method rhf --wfx", "test_wfn_fields,test_wavefunction_io,test_inputfile")
 e("data", "Readers of ORCA .gbw and other programs' files", "native", "E3", "catrina-convert mol.gbw",

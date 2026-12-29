@@ -469,7 +469,8 @@ e("dynamics", "Nonadiabatic dynamics on ab initio curves (FCI + finite-differenc
   "native", "E3", "catrina-qdyn diatomic-fssh Li,H --mass 40 --ekin 0.4", "test_nonadiabatic",
   "Hammes-Schiffer & Tully, J. Chem. Phys. 101, 4657 (1994); Baer, Chem. Phys. Lett. 35, 112 (1975)",
   "LiH X/A: strictly diabatic matrix returns E1, E2, d12; exact split-operator branching 0.195 vs FSSH 0.20 and "
-  "Ehrenfest 0.18 at E = 0.4 Eh; at 0.1 Eh FSSH 0.18 against exact <= 0.13 (plain FSSH, no decoherence correction); real LiH "
+  "Ehrenfest 0.18 at E = 0.4 Eh; counted as the wave packet is (beyond x_split at t_end), FSSH = exact within "
+  "statistics at 0.1, 0.2 and 0.4 Eh (0.118/0.130, 0.139/0.157, 0.181/0.195); EDC decoherence is too low here; real LiH "
   "mass: adiabatic (< 1e-3) both ways")
 e("dynamics", "Multidimensional surface hopping (any dimension; EDC decoherence); on-the-fly SA-CASSCF couplings",
   "native", "E3", "catrina-qdyn lvc-fssh --trajectories 300",

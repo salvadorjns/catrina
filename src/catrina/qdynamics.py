@@ -288,7 +288,7 @@ def exact_wavepacket(model, k0, mass=2000.0, x0=-15.0, sigma=None, L=None, N=409
 
 
 def surface_hop_1d(V, dV, x, p, mass, state, x_lo, x_hi, rng, dt=1.0, ehrenfest=False, max_steps=2000000,
-                   decoherence=None, edc_c=0.1):
+                   decoherence=None, edc_c=0.1, t_max=None, return_x=False):
     """One FSSH (or Ehrenfest) trajectory on a general two-state diabatic model until it leaves (x_lo, x_hi);
     returns the final adiabatic populations (one-hot for FSSH). decoherence="edc": the energy-based decoherence
     correction of Granucci & Persico, J. Chem. Phys. 126, 134114 (2007): after each step the inactive amplitude
@@ -298,6 +298,8 @@ def surface_hop_1d(V, dV, x, p, mass, state, x_lo, x_hi, rng, dt=1.0, ehrenfest=
     s = state
     w, g, d12, U = adiabatic(V, dV, x)
     steps = 0
+    if t_max is not None:
+        max_steps = int(round(t_max / dt))
     while x_lo < x < x_hi and steps < max_steps:
         steps += 1
         v = p / mass
@@ -334,10 +336,11 @@ def surface_hop_1d(V, dV, x, p, mass, state, x_lo, x_hi, rng, dt=1.0, ehrenfest=
                 if abs(c[s]) > 1e-14:
                     c[s] *= math.sqrt(max(1.0 - rest, 0.0)) / abs(c[s])
     if ehrenfest:
-        return np.abs(c) ** 2
-    out = np.zeros(2)
-    out[s] = 1.0
-    return out
+        out = np.abs(c) ** 2
+    else:
+        out = np.zeros(2)
+        out[s] = 1.0
+    return (out, x) if return_x else out
 
 
 def fssh(model, k0, ntraj=500, mass=2000.0, x0=-15.0, sigma=None, dt=1.0, seed=1, ehrenfest=False):

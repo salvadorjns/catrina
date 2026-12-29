@@ -285,7 +285,26 @@ distribution of the initial state (\cli{catrina-qdyn lvc-fssh}). The first run l
 the hop probability had the wrong sign in the new code (the one-dimensional code had it right). After the fix,
 the upper-state population follows the exact one through the first passage, the recurrence to 0.92 at 600~au and
 the second passage, with a mean absolute error of 0.036 over 1500~au and energy drift below $10^{-3}$~Eh.
-@@EDC@@
+Energy-based decoherence (EDC, $C=0.1$~Eh) was tested where an exact answer exists. On the conical
+intersection it lowers the time-averaged error slightly (0.029 against 0.036; 0.057 against 0.061 for a
+four-times weaker coupling) but leaves the final population too low. On the LiH curves it is too low at every
+energy (Table~\ref{tab:fssh}). With the light test mass the decoherence time (about 30~au) is as short as the
+passage through the coupling region, so EDC collapses the amplitudes during the crossing itself. EDC is
+therefore optional and off by default. The earlier doubt about FSSH at 0.1~Eh (0.18 against an exact value of at
+most 0.13) came from the comparison itself, not from FSSH. The trajectories ran until they left the box, while
+the wave packet was counted beyond $x_\mathrm{split}$ at $t_\mathrm{end}$. Counted the same way, FSSH agrees within
+statistics at every energy.
+
+\begin{table}[h]\centering\small
+\caption{LiH X/A (FCI/6-31G curves, test mass 40~au), start on A: lower-state fraction of the transmitted part.}
+\label{tab:fssh}
+\begin{tabular}{lrrrr}\toprule
+$E_\mathrm{kin}$ (Eh) & exact & FSSH (800 traj.) & FSSH+EDC & Ehrenfest\\\midrule
+0.1 & 0.130 & $0.118\pm0.013$ & 0.113 & 0.097\\
+0.2 & 0.157 & $0.139\pm0.012$ & 0.117 & 0.135\\
+0.4 & 0.195 & $0.181\pm0.014$ & 0.143 & 0.186\\\bottomrule
+\end{tabular}\end{table}
+
 For molecules, \texttt{SACASSCFDriver} supplies two-state SA-CASSCF energies, analytic gradients and PySCF's
 analytic derivative couplings. The first check found that without a spin constraint the second root of a (2,2)
 active space is the $M_S=0$ triplet, whose coupling to S$_0$ vanishes; the driver now fixes $S^2=0$. For

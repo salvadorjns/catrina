@@ -107,7 +107,9 @@ class CurveModel:
 def branching(model, mass, x0, k0, x_split, x_lo, x_hi, start_state=0, sigma=None, N=8192, t_end=None,
               ntraj=400, seed=1, dt_fssh=None, edc=False):
     """Exact (split operator, diabatic) and FSSH/Ehrenfest final populations of the adiabatic states for a packet
-    starting on adiabatic state ``start_state`` at x0 with momentum k0; outcomes counted where x > x_split."""
+    starting on adiabatic state ``start_state`` at x0 with momentum k0. Both are the same observable: what lies
+    beyond x_split at t_end. FSSH/Ehrenfest entries give the lower-state fraction of that transmitted part
+    (compare with exact[0]/(exact[0]+exact[1])) and the transmitted fraction."""
     from catrina import qdynamics as Q
     sigma = sigma or 0.25
     x = np.linspace(x_lo, x_hi, N, endpoint=False)
@@ -158,10 +160,13 @@ def branching(model, mass, x0, k0, x_split, x_lo, x_hi, start_state=0, sigma=Non
         for _ in range(n):
             xx = rng.normal(x0, sigma)
             p = rng.normal(k0, 1 / (2 * sigma))
-            r = Q.surface_hop_1d(model.V, model.dV, xx, p, mass, start_state, x_lo, x_hi, rng,
-                                 dt=dt_fssh or 0.5, ehrenfest=eh, decoherence=dec)
-            pops += r
-        out[name] = {0: pops[0] / n, 1: pops[1] / n, "stderr": float(np.sqrt(pops[0] / n * (1 - pops[0] / n) / n))}
+            r, xf = Q.surface_hop_1d(model.V, model.dV, xx, p, mass, start_state, x_lo, x_hi, rng,
+                                     dt=dt_fssh or 0.5, ehrenfest=eh, decoherence=dec, t_max=t_end, return_x=True)
+            if xf > x_split:                                          # same observable as the wave packet
+                pops += r
+        f0 = pops[0] / max(pops.sum(), 1e-300)
+        out[name] = {0: f0, 1: 1 - f0, "transmitted": float(pops.sum() / n),
+                     "stderr": float(np.sqrt(f0 * (1 - f0) / max(pops.sum(), 1)))}
     return out
 
 

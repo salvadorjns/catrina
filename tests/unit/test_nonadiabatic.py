@@ -1,7 +1,8 @@
 """Nonadiabatic dynamics on ab initio curves: LiH X/A 1Sigma+ (FCI/6-31G) with finite-difference-overlap
 couplings. The stored curves are reproduced at one bond length; the strictly diabatic matrix gives back the
 adiabatic energies and the coupling; FSSH and Ehrenfest give the exact (split-operator) branching at E = 0.4 Eh
-for a light test mass (40 au, which makes the passage nonadiabatic)."""
+for a light test mass (40 au, which makes the passage nonadiabatic). FSSH stops at the same t_end as the packet
+and counts what lies beyond x_split, so both give the same observable."""
 import numpy as np
 import pytest
 

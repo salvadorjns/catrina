@@ -408,6 +408,21 @@ def t_sapt(mol, a):
     return r_k
 
 
+@task("cosmosac", "COSMO-SAC sigma profile of a molecule (and ln gamma_inf in --solvent given as an xyz file)")
+def t_cosmosac(mol, a):
+    from catrina import cosmosac as CS
+    c = CS.component(mol, basis=a.basis)
+    out = {"area_A2": c["area"], "volume_A3": c["volume"], "sigma": CS.SIG.tolist(), "p_sigma": c["p"].tolist(),
+           "note": "COSMO-SAC (Lin & Sandler 2002) on PySCF C-PCM surfaces: ln gamma_inf MAE 1.65 against experiment "
+                   "(tools/cosmosac_validation.py); semi-quantitative"}
+    from pathlib import Path
+    if a.solvent and Path(a.solvent).exists():
+        sm = build_mol(a.solvent, a.basis)
+        cs = CS.component(sm, basis=a.basis)
+        out["ln_gamma_inf"] = CS.ln_gamma_inf(c, cs)
+    return out
+
+
 @task("agf2", "auxiliary second-order Green's function: IP and EA")
 def t_agf2(mol, a):
     from pyscf import agf2

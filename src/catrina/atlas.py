@@ -532,7 +532,11 @@ e("environment", "SMD solvation free energies", "delegated", "E3", "catrina-meth
   "test_methods_extra", "Marenich, Cramer & Truhlar, J. Phys. Chem. B 113, 6378 (2009)",
   "15 neutral solutes in water at M05-2X/6-31G* (tools/smd_validation.py): MSE -0.16, MUE 0.47 kcal/mol against "
   "the Minnesota Solvation Database; water itself is the one outlier (-8.9 vs -6.3 kcal/mol)")
-e("environment", "COSMO-RS", "absent", "E0")
+e("environment", "COSMO-RS family: COSMO-SAC activity coefficients", "partial", "E2",
+  "catrina-methods cosmosac solute.xyz --solvent water.xyz --basis def2-tzvp", "test_cosmosac",
+  "Lin & Sandler, Ind. Eng. Chem. Res. 41, 899 (2002); Klamt, J. Phys. Chem. 99, 2224 (1995)",
+  "consistent (Gibbs-Duhem to O(h^2), pure limit, water cavity 43 A^2); accuracy NOT at published level: ln gamma_inf "
+  "MAE 1.65 for 10 pairs (hydrophobes in water 2-3 too low, water in hexane 6 too high); parameters belong to DMol3")
 e("environment", "Electrostatic embedding (point charges, QM/MM without the MM part)", "native", "E2",
   f"{S} --method rhf --point-charges q.txt", "test_properties")
 e("environment", "ONIOM2 with hydrogen link atoms (any two PySCF levels)", "native", "E3",

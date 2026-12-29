@@ -414,9 +414,6 @@ def main(argv=None):
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
-
 
 # ------------------------------------------------------------------------------------ general force fields
 class ForceFieldSurface:
@@ -500,3 +497,7 @@ def ff_md(surface, x0_bohr, masses_u, temperature=300.0, dt_fs=0.5, steps=4000, 
             bath += K - K2
     rec["final_coords_bohr"] = x.reshape(-1, 3)
     return rec
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

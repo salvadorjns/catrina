@@ -227,6 +227,21 @@ def _guess(args, mol, log):
     return proj[0] if args.method in ("rhf", "rks") else np.array(proj)
 
 
+def conceptual_dft_globals(e_n, e_cation, e_anion):
+    """Global conceptual-DFT descriptors from the energies of N, N-1 and N+1 electrons (Eh), finite-difference
+    (parabolic E(N)) model: I = E(N-1) - E(N), A = E(N) - E(N+1), mu = -(I + A)/2 (Parr, Donnelly, Levy & Palke,
+    J. Chem. Phys. 68, 3801 (1978)), hardness eta = I - A (Parr & Yang, Density-Functional Theory of Atoms and
+    Molecules (1989); Parr & Pearson, J. Am. Chem. Soc. 105, 7512 (1983) use (I - A)/2), softness S = 1/eta,
+    electrophilicity omega = mu^2 / (2 eta) = (I + A)^2 / (8 (I - A)) (Parr, Szentpaly & Liu, J. Am. Chem. Soc.
+    121, 1922 (1999)). Everything in Eh (S in 1/Eh)."""
+    I = e_cation - e_n
+    A = e_n - e_anion
+    mu = -(I + A) / 2
+    eta = I - A
+    return {"I": I, "A": A, "mu": mu, "chi": -mu, "eta": eta, "softness": 1 / eta if eta else float("inf"),
+            "omega": mu * mu / (2 * eta) if eta else float("inf"), "convention": "eta = I - A"}
+
+
 def _fukui(args, mol, log):
     """Finite-difference Fukui functions with the same method and Hamiltonian (any of rhf ... dks);
     restricted methods switch to their unrestricted variant for the odd-electron ions."""
@@ -273,6 +288,18 @@ def _fukui(args, mol, log):
         path = outdir / f"fukui_{name}.cube"
         cb.write(v.reshape(cb.nx, cb.ny, cb.nz), str(path), comment=f"CATRINA Fukui {name} ({args.method})")
         res[name + "_cube"] = str(path)
+    res["global"] = conceptual_dft_globals(state(build(mol.charge, None)).e_tot,
+                                           state(build(mol.charge + 1, None)).e_tot,
+                                           state(build(mol.charge - 1, None)).e_tot)
+    gl = res["global"]
+    S = gl["softness"]
+    res["local_softness"] = {k.replace("f_", "s_"): {a: S * v for a, v in res["condensed_hirshfeld"][k].items()}
+                             for k in ("f_plus", "f_minus", "f_zero")}
+    ev = 27.211386245988
+    log("Conceptual DFT, global descriptors (finite differences with the same method and Hamiltonian):")
+    log(f"  vertical I = {gl['I'] * ev:9.4f} eV   A = {gl['A'] * ev:9.4f} eV")
+    log(f"  mu = -(I+A)/2 = {gl['mu'] * ev:9.4f} eV   eta = I-A = {gl['eta'] * ev:9.4f} eV   "
+        f"S = 1/eta = {gl['softness'] / ev:9.4f} 1/eV   omega = mu^2/(2 eta) = {gl['omega'] * ev:9.4f} eV")
     ch = res["condensed_hirshfeld"]
     log("Fukui functions condensed on Hirshfeld atoms:")
     log(f"  {'atom':>6} " + " ".join(f"{k:>10}" for k in ch))
@@ -1167,8 +1194,8 @@ def build_parser():
     p.add_argument("--dispersion-xc", default=None, metavar="NAME",
                    help="functional whose damping parameters --dispersion uses (default: --xc), e.g. b3lyp, pbe0")
     p.add_argument("--charges", nargs="?", const="all", default=None, metavar="SCHEMES",
-                   help="atomic charges by mulliken, npa, hirshfeld, vdd, chelpg, msk, aim (comma list; no value or "
-                        "'all' = the seven): every method, scalar, X2C and four-component (see the manual)")
+                   help="atomic charges by mulliken, lowdin, npa, hirshfeld, vdd, chelpg, msk, aim (comma list; no value or "
+                        "'all' = the eight): every method, scalar, X2C and four-component (see the manual)")
     p.add_argument("--estimate", action="store_true",
                    help="print the memory and rough cost of every stage (and the algorithm chosen) and stop")
     p.add_argument("--guess", default=None, choices=["minao", "sap", "huckel", "atom"],
@@ -1510,7 +1537,15 @@ def _run_with_report(args, p, argv):
         err = RR.write_err(stem.with_suffix(".err"), RuntimeError(
             f"the SCF did not converge in {out.get('iterations')} iterations"), argv=rep.argv, log_tail=tail,
             inputs=inputs)
+    rep.summary_out, rep.summary_args = out, args
     rep.finish(ok=ok, features=feats, elements=elements, err_file=err)
+    try:
+        from catrina import report_html
+        html = report_html.write(rep.path.with_name(rep.path.stem + "_report.html"), out, args, rep.files,
+                                 rep.timings, rep.warnings)
+        print(f"  report: {html}", flush=True)
+    except Exception as exc:
+        print(f"  (HTML report not written: {type(exc).__name__}: {exc})", flush=True)
     print(f"  output: {rep.path}  citations: {rep.path.with_suffix('.bibtex')}" + (f"  error: {err}" if err else ""),
           flush=True)
     return code

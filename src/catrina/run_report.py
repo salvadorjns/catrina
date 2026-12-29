@@ -228,13 +228,22 @@ class Report:
             self.w("WARNING: " + x)
 
     def finish(self, ok=True, features=None, elements=None, err_file=None):
+        if getattr(self, "summary_out", None) is not None:
+            try:
+                from catrina import log_beauty
+                for line in log_beauty.amoxtli(self.summary_out, getattr(self, "summary_args", None),
+                                               self.files, self.timings, self.warnings):
+                    self.w(line)
+            except Exception as exc:                      # the summary never breaks a finished run
+                self.w(f" (summary not written: {type(exc).__name__}: {exc})")
         self.warnings_section()
-        if self.timings:
+        summarized = getattr(self, "summary_out", None) is not None
+        if self.timings and not summarized:
             self.title("TIMINGS")
             tot = max(t for _, t in self.timings) or 1.0
             for n, t in self.timings:
                 self.w(f"{n:<46s}....  {t:12.3f} sec ({100 * t / tot:5.1f}%)")
-        if self.files:
+        if self.files and not summarized:
             self.title("FILES WRITTEN")
             for p, what in self.files:
                 self.w(f"  {p}  -  {what}")

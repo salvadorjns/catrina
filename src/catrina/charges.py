@@ -1,5 +1,5 @@
-"""Atomic charges of one electronic state by seven population schemes, for scalar, two-component and
-four-component states alike (the seven of Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024)):
+"""Atomic charges of one electronic state by eight population schemes, for scalar, two-component and
+four-component states alike (the seven of Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024), and Loewdin's):
 
     mulliken   Mulliken (1955): q_A = Z_A - sum_{mu in A} (D S)_mu,mu, in the common 4c layout (large and small
                components; the small-component functions belong to the atom of the function they balance)
@@ -30,7 +30,7 @@ from __future__ import annotations
 import numpy as np
 
 BOHR = 0.52917721092
-SCHEMES = ("mulliken", "npa", "hirshfeld", "vdd", "chelpg", "msk", "aim")
+SCHEMES = ("mulliken", "lowdin", "npa", "hirshfeld", "vdd", "chelpg", "msk", "aim")
 
 # UFF van der Waals distances x_i (A), Rappe et al., JACS 114, 10024 (1992), as in Open Babel 3.1 UFF.prm
 _UFF_X = {"H": 2.886, "He": 2.362, "Li": 2.451, "Be": 2.745, "B": 4.083, "C": 3.851, "N": 3.660, "O": 3.500,
@@ -97,6 +97,22 @@ def mulliken(st: State):
     from catrina.electronic_state import overlap4
     mol, n = st.mol, st.n
     pop = np.real(np.diag(st.dm4() @ overlap4(mol)))
+    lab = np.tile(_ao_atom(mol), 4)
+    N = np.bincount(lab, weights=pop, minlength=mol.natm)
+    return mol.atom_charges() - N
+
+
+def lowdin(st: State):
+    """Loewdin (1950) populations: diag(S^1/2 D S^1/2) in the common 4c layout (the symmetric orthogonalization of
+    the whole large + small component basis), so they hold for NR, X2C and four-component states alike. For an
+    orthonormal basis they coincide with Mulliken's; their sum is the number of electrons."""
+    from catrina.electronic_state import overlap4
+    mol = st.mol
+    S = overlap4(mol)
+    w, V = np.linalg.eigh(S)
+    keep = w > 1e-12 * w.max()
+    Sh = (V[:, keep] * np.sqrt(w[keep])) @ V[:, keep].conj().T
+    pop = np.real(np.diag(Sh @ st.dm4() @ Sh))
     lab = np.tile(_ao_atom(mol), 4)
     N = np.bincount(lab, weights=pop, minlength=mol.natm)
     return mol.atom_charges() - N
@@ -295,6 +311,8 @@ def compute(mol, C4, occ, schemes=SCHEMES, grid_level=3, aim_exact=None, log=Non
     schemes = [s for s in schemes if s in SCHEMES]
     if "mulliken" in schemes:
         out["mulliken"] = mulliken(st).tolist()
+    if "lowdin" in schemes:
+        out["lowdin"] = lowdin(st).tolist()
     if "npa" in schemes:
         try:
             out["npa"] = npa(st).tolist()
@@ -336,7 +354,7 @@ def compute(mol, C4, occ, schemes=SCHEMES, grid_level=3, aim_exact=None, log=Non
 def report_lines(mol, res):
     lab = [mol.atom_pure_symbol(a) + str(a + 1) for a in range(mol.natm)]
     cols = [s for s in SCHEMES if s in res]
-    lines = ["ATOMIC CHARGES (seven population schemes)", "  atom  " + "".join("%11s" % c for c in cols)]
+    lines = ["ATOMIC CHARGES (eight population schemes)", "  atom  " + "".join("%11s" % c for c in cols)]
     for a, l in enumerate(lab):
         lines.append("  %-5s " % l + "".join("%11.5f" % res[c][a] for c in cols))
     lines.append("  sum   " + "".join("%11.5f" % float(np.sum(res[c])) for c in cols))

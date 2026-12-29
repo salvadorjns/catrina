@@ -1,0 +1,602 @@
+"""The CATRINA Scientific Capability Atlas: what the program computes, how well we know it works, and what it
+does not compute - checked against the code, not written from memory.
+
+Every entry is one method, Hamiltonian, basis family, property or analysis of the map of computational chemistry
+(electronic structure, correlation, relativity, bases, spectroscopy, topology, extended systems, dynamics and
+reactions, environment, properties, machine learning and quantum computing, data and validation). Each entry says
+
+  status    native     CATRINA's own implementation
+            delegated  CATRINA runs it through a library it ships with (PySCF, libxc, block2, RDKit, ...): the
+                       library named in ``note``
+            external   through another program of the cluster (catrina-external: ORCA, Gaussian)
+            partial    part of the family exists; ``note`` says which part
+            absent     not in CATRINA (``note`` says what to use instead, or why it is not planned)
+  evidence  E0 none, E1 runs and gives finite numbers, E2 internal consistency (sum rules, limits, invariances,
+            two internal routes agree), E3 agreement with an independent program or a published/exact reference
+  route     the command that runs it (checked: the program exists and parses these options)
+  tests     the test files whose assertions are the evidence (checked: they exist; ``--run-tests`` runs them)
+  refs      the original literature
+
+    catrina-atlas                      # the coverage matrix, family by family
+    catrina-atlas --absent             # only what is missing
+    catrina-atlas --verify             # check every route and test file against the code
+    catrina-atlas --verify --run-tests # ... and run the tests that are the evidence
+    catrina-atlas --json atlas.json    # machine-readable
+    catrina-atlas --latex atlas.tex    # the chapter of the manual
+
+The atlas cannot claim more than the code does: ``--verify`` fails if a route does not parse, if a test file is
+missing, if a native/delegated entry with evidence E2/E3 has no test, or if an absent entry has a route.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shlex
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+STATUSES = ("native", "delegated", "external", "partial", "absent")
+EVIDENCE = {"E0": "no evidence", "E1": "runs, finite numbers", "E2": "internal consistency",
+            "E3": "independent program or published/exact reference"}
+
+FAMILIES = [
+    ("scf", "Electronic-structure foundations: Hartree-Fock, Kohn-Sham, DFT"),
+    ("correlation", "Electron correlation"),
+    ("relativity", "Relativity: Hamiltonians, nuclei, QED, picture change"),
+    ("basis", "Basis sets and basis-set convergence"),
+    ("spectroscopy", "Spectroscopy and magnetic response"),
+    ("topology", "Chemical and topological analysis"),
+    ("extended", "Extended systems: crystals, surfaces, materials"),
+    ("dynamics", "Dynamics, reactions and kinetics"),
+    ("environment", "Solvation, environment and multiscale"),
+    ("properties", "Physical and chemical properties"),
+    ("ml", "Machine learning and quantum computing"),
+    ("data", "Data, interoperability, certification and benchmarks"),
+]
+
+S = "catrina-scf mol.xyz"
+A = []
+
+
+def e(fam, item, status, ev, route="", tests="", refs="", note=""):
+    A.append({"family": fam, "item": item, "status": status, "evidence": ev, "route": route,
+              "tests": [t.strip() for t in tests.split(",") if t.strip()],
+              "refs": [r.strip() for r in refs.split(";") if r.strip()], "note": note})
+
+
+# ---------------------------------------------------------------------------------------------------- 2.1 SCF
+e("scf", "RHF", "native", "E3", f"{S} --method rhf --basis def2-svp", "test_scf_native",
+  "Roothaan, Rev. Mod. Phys. 23, 69 (1951)", "own SCF (scf_native); agrees with PySCF to 1e-10 Eh")
+e("scf", "UHF", "native", "E3", f"{S} --method uhf --basis def2-svp", "test_scf_native",
+  "Pople & Nesbet, J. Chem. Phys. 22, 571 (1954)")
+e("scf", "ROHF", "partial", "E1", "", "", "Roothaan, Rev. Mod. Phys. 32, 179 (1960)",
+  "used internally (PySCF ROHF: reference of frozen-core NEVPT2, ORCA-free set-up); not a --method choice")
+e("scf", "GHF (generalized, spinor)", "native", "E3", f"{S} --method ghf --basis def2-svp", "test_scf_native",
+  "Jimenez-Hoyos, Henderson & Scuseria, J. Chem. Theory Comput. 7, 2667 (2011)")
+e("scf", "DHF (four-component Dirac-Hartree-Fock)", "native", "E3", f"{S} --method dhf --basis dyall-v2z",
+  "test_scf_native,test_superheavy_dirac,test_dirac_kinetic_balance", "Grant, Relativistic Quantum Theory of "
+  "Atoms and Molecules (Springer 2007); Saue, ChemPhysChem 12, 3077 (2011)",
+  "own 4c SCF (scf_dirac); one-electron ions against the radial Dirac equation")
+e("scf", "RKS / UKS / GKS", "native", "E3", f"{S} --method rks --xc pbe0 --basis def2-svp", "test_scf_native",
+  "Kohn & Sham, Phys. Rev. 140, A1133 (1965)", "functionals from libxc through PySCF's numint")
+e("scf", "DKS (four-component Kohn-Sham)", "native", "E2", f"{S} --method dks --xc pbe0 --basis dyall-v2z",
+  "test_scf_native,test_hamiltonians", "Saue & Helgaker, J. Comput. Chem. 23, 814 (2002)")
+e("scf", "ROKS", "absent", "E0", note="use uks (spin-unrestricted) or ghf")
+e("scf", "LDA, GGA, meta-GGA, hybrids, range-separated hybrids", "delegated", "E3", f"{S} --method rks --xc wb97x",
+  "test_scf_native,test_response", "Lehtola, Steigemann, Oliveira & Marques, SoftwareX 7, 1 (2018) (libxc)",
+  "libxc through PySCF numint, in CATRINA's own SCF")
+e("scf", "Double hybrids (B2PLYP, DSD-*)", "native", "E2", f"{S} --method rks --xc b2plyp --basis def2-svp",
+  "test_manybody", "Grimme, J. Chem. Phys. 124, 034108 (2006)", "PT2 term of correlation.double_hybrid_pt2")
+e("scf", "Dispersion D3(0/BJ/M/OP, ATM), D4", "delegated", "E1", f"{S} --method rks --xc pbe0 --dispersion d3bj",
+  "", "Grimme et al., J. Chem. Phys. 132, 154104 (2010); Caldeweyher et al., J. Chem. Phys. 150, 154122 (2019)",
+  "simple-dftd3 / dftd4 through pyscf-dispersion")
+e("scf", "Spin-DFT", "native", "E3", f"{S} --method uks --xc pbe0", "test_scf_native", "", "= UKS")
+e("scf", "Current-DFT, ensemble DFT", "absent", "E0")
+e("scf", "Orbital-free DFT", "absent", "E0", note="kinetic-energy functionals are not planned: CATRINA is orbital-based")
+e("scf", "Orbital-optimized / maximum-overlap / constrained HF", "absent", "E0",
+  note="MOM for core-excited states is a candidate (needed for XPS/XAS by delta-SCF)")
+e("scf", "Semiempirical MNDO, AM1, PM3, PM6, PM7", "absent", "E0", note="use MOPAC; not planned")
+e("scf", "GFN-xTB", "absent", "E0", note="candidate: delegation to tblite for prescreening (GA, conformers)")
+e("scf", "RDMFT, multicomponent DFT", "absent", "E0")
+e("scf", "Initial guesses (minao, SAP, Hueckel, atom)", "native", "E2", f"{S} --method rhf --guess sap",
+  "test_scf_native", "Lehtola, J. Chem. Theory Comput. 15, 1593 (2019)")
+e("scf", "Density fitting, Cholesky, seminumerical exchange", "native", "E3", f"{S} --method rhf --eri cd",
+  "test_scf_native,test_cholesky_4c,test_integral_store", "Beebe & Linderberg, Int. J. Quantum Chem. 12, 683 "
+  "(1977); Neese et al., Chem. Phys. 356, 98 (2009)")
+e("scf", "SCF convergence safeguards (level shift, damping, DIIS reset, rescue)", "native", "E2",
+  f"{S} --method dks --basis dyall-v2z", "test_audit_fixes", "Saunders & Hillier, Int. J. Quantum Chem. 7, 699 (1973)")
+
+# ---------------------------------------------------------------------------------------------------- 2.2 correlation
+C = f"{S} --method rhf --basis cc-pvdz --correlation"
+e("correlation", "MP2 (RMP2, UMP2, spinor MP2)", "native", "E3", f"{C} mp2", "test_correlated_properties,test_manybody",
+  "Moller & Plesset, Phys. Rev. 46, 618 (1934)")
+e("correlation", "SCS-MP2, SOS-MP2", "native", "E2", f"{C} scs-mp2", "test_manybody",
+  "Grimme, J. Chem. Phys. 118, 9095 (2003); Jung et al., J. Chem. Phys. 121, 9793 (2004)")
+e("correlation", "MP2.5, MP3", "native", "E3", f"{C} mp3", "test_manybody",
+  "Pitonak et al., ChemPhysChem 10, 282 (2009)")
+e("correlation", "MP4(DQ), MP4(SDQ), MP4(SDTQ)", "native", "E3", f"{C} mp4", "test_manybody",
+  "Krishnan & Pople, Int. J. Quantum Chem. 14, 91 (1978)")
+e("correlation", "MP5 and higher", "absent", "E0", note="FCI/CCSDTQ give the converged limit for small systems")
+e("correlation", "RO-MP2", "absent", "E0")
+e("correlation", "MP2-F12 and explicitly correlated methods", "absent", "E0", note="use CBS extrapolation instead")
+e("correlation", "CASPT2 (internally contracted)", "native", "E3",
+  f"{S} --method rhf --basis cc-pvdz --correlation caspt2 --cas 2,2", "test_caspt2",
+  "Andersson, Malmqvist, Roos, Sadlej & Wolinski, J. Phys. Chem. 94, 5483 (1990)")
+e("correlation", "NEVPT2 (strongly contracted)", "native", "E3",
+  f"{S} --method rhf --basis cc-pvdz --correlation nevpt2 --cas 2,2", "test_mcscf2c",
+  "Angeli, Cimiraglia, Evangelisti, Leininger & Malrieu, J. Chem. Phys. 114, 10252 (2001)")
+e("correlation", "Quasi-degenerate MRPT (QD-NEVPT2, MS-CASPT2)", "absent", "E0")
+e("correlation", "CIS", "native", "E3", f"{S} --method rhf --basis def2-svp --excited 5 --tda", "test_tddft,test_response",
+  "Foresman, Head-Gordon, Pople & Frisch, J. Phys. Chem. 96, 135 (1992)")
+e("correlation", "CISD, CISD+Q (Davidson)", "native", "E3", f"{C} cisd+q", "test_manybody",
+  "Langhoff & Davidson, Int. J. Quantum Chem. 8, 61 (1974)")
+e("correlation", "CISDT, CISDTQ (truncated CI beyond doubles)", "absent", "E0", note="use FCI or CCSDT/CCSDTQ")
+e("correlation", "FCI", "native", "E3", f"{C} fci", "test_manybody,test_selected_ci",
+  "Knowles & Handy, Chem. Phys. Lett. 111, 315 (1984)", "spinor FCI (own); scalar route through PySCF")
+e("correlation", "Heat-bath selected CI + PT2", "native", "E3", f"{C} hci", "test_selected_ci",
+  "Holmes, Tubman & Umrigar, J. Chem. Theory Comput. 12, 3674 (2016)")
+e("correlation", "Adaptive / other selected CI (ASCI, CIPSI)", "absent", "E0", note="HCI covers selected CI")
+e("correlation", "CASCI, CASSCF, RASSCF, GASSCF", "native", "E3",
+  f"{S} --method rhf --basis cc-pvdz --correlation casscf --cas 2,2", "test_mcscf2c",
+  "Roos, Taylor & Siegbahn, Chem. Phys. 48, 157 (1980); Olsen et al., J. Chem. Phys. 89, 2185 (1988)",
+  "own 2c/4c GAS; scalar route through PySCF mcscf")
+e("correlation", "MRCISD (uncontracted)", "native", "E2",
+  f"{S} --method rhf --basis cc-pvdz --correlation mrcisd --cas 2,2", "test_integration_ladder",
+  "Buenker & Peyerimhoff, Theor. Chim. Acta 35, 33 (1974)")
+e("correlation", "Internally contracted MRCI", "absent", "E0")
+e("correlation", "CCD, CCSD", "native", "E3", f"{C} ccsd", "test_ccsd,test_ccsd_factorized",
+  "Purvis & Bartlett, J. Chem. Phys. 76, 1910 (1982)", "own spinor CCSD; scalar route through PySCF")
+e("correlation", "CCSD(T)", "native", "E3", f"{C} ccsd(t)", "test_triples_memory,test_correlated_properties",
+  "Raghavachari, Trucks, Pople & Head-Gordon, Chem. Phys. Lett. 157, 479 (1989)")
+e("correlation", "CCSDT, CCSDT(Q), CCSDTQ (general order)", "native", "E3", f"{C} ccsdt", "test_cc_general",
+  "Kallay & Surjan, J. Chem. Phys. 115, 2945 (2001)", "determinant-based general-order CC")
+e("correlation", "CCSDTQP", "absent", "E0")
+e("correlation", "QCISD, QCISD(T)", "native", "E2", f"{C} qcisd(t)", "test_manybody",
+  "Pople, Head-Gordon & Raghavachari, J. Chem. Phys. 87, 5968 (1987)")
+e("correlation", "Brueckner CCD, BCCD(T)", "native", "E1", f"{C} bccd(t)", "",
+  "Handy et al., Chem. Phys. Lett. 164, 185 (1989)")
+e("correlation", "Coupled-pair: LCCD, LCCSD (CEPA(0)), CEPA(1), CEPA(3), ACPF, AQCC", "native", "E3", f"{C} aqcc",
+  "test_manybody", "Wennmohs & Neese, Chem. Phys. 343, 217 (2008); Szalay & Bartlett, Chem. Phys. Lett. 214, 481 (1993)")
+e("correlation", "EOM-EE-CCSD (energies, transition moments)", "native", "E3", "", "test_eom_properties",
+  "Stanton & Bartlett, J. Chem. Phys. 98, 7029 (1993)", "catrina.correlated_properties.eom_ccsd_spectrum")
+e("correlation", "EOM-IP/EA-CCSD, Fock-space (0,1)/(1,0)", "native", "E3", "", "test_eom_ip_ea",
+  "Nooijen & Bartlett, J. Chem. Phys. 102, 3629 (1995)")
+e("correlation", "EOM-CCSDT", "absent", "E0")
+e("correlation", "Orbital-optimized CC/MP2, tailored CC, pair CC (pCCD)", "absent", "E0")
+e("correlation", "Local CC: DLPNO/PNO-CCSD(T), LNO", "absent", "E0",
+  note="frozen natural orbitals (--fno) are the truncation CATRINA has; DLPNO through catrina-external (ORCA)")
+e("correlation", "Frozen natural orbitals / spinors", "native", "E2", f"{C} ccsd(t) --fno 1e-4", "test_audit_fixes",
+  "Taube & Bartlett, Collect. Czech. Chem. Commun. 70, 837 (2005)")
+e("correlation", "Multireference coupled cluster", "absent", "E0")
+e("correlation", "DMRG (MPS/MPO)", "delegated", "E1",
+  f"{S} --method rhf --basis cc-pvdz --correlation dmrg --cas 6,6 --dmrg-bond-dim 200", "",
+  "White, Phys. Rev. Lett. 69, 2863 (1992); Zhai et al., J. Chem. Phys. 159, 234801 (2023) (block2)",
+  "block2, installed only when available on the platform")
+e("correlation", "Tree tensor networks, PEPS, tensor hypercontraction", "absent", "E0")
+e("correlation", "DMET, local active space (LAS)", "absent", "E0")
+e("correlation", "Automatic active-space selection", "partial", "E1",
+  f"{S} --method rhf --basis cc-pvdz --correlation casscf --cas 4,4 --cas-guess auto", "",
+  "", "natural-orbital start of CASSCF (MP2/UHF); no entanglement-based selection")
+e("correlation", "FCIQMC, AFQMC, VMC, DMC, RMC, stochastic CC", "absent", "E0",
+  note="stochastic methods are not planned; QMCPACK/NECI are the references")
+e("correlation", "Geminals: AGP, AP1roG, DOCI; NOFT; DMFT (density-matrix functionals)", "absent", "E0")
+e("correlation", "RPA correlation energy, SOSEX", "absent", "E0", note="candidate (PySCF gw/rpa)")
+e("correlation", "GW, GW-BSE, self-consistent GW", "absent", "E0", note="candidate: delegation to PySCF gw")
+e("correlation", "ADC(2), ADC(3)", "absent", "E0", note="candidate: delegation to PySCF adc")
+e("correlation", "AGF2, second Born, pp/ph-RPA", "absent", "E0")
+e("correlation", "Dynamical mean-field theory", "absent", "E0")
+e("correlation", "Static/dynamic correlation diagnostics (T1, D1, D2, NOON)", "native", "E2",
+  f"{C} ccsd", "test_manybody", "Lee & Taylor, Int. J. Quantum Chem. 36, 199 (1989); "
+  "Janssen & Nielsen, Chem. Phys. Lett. 290, 423 (1998)", "catrina.correlation_diagnostics")
+e("correlation", "Relativistic correlation (2c, 4c no-pair)", "native", "E3",
+  f"{S} --method dhf --basis dyall-v2z --correlation ccsd(t)", "test_ccsd,test_mcscf2c",
+  "Visscher, Lee & Dyall, J. Chem. Phys. 105, 8769 (1996)")
+
+# ---------------------------------------------------------------------------------------------------- 2.3 relativity
+e("relativity", "Nonrelativistic Schroedinger", "native", "E3", f"{S} --method rhf --hamiltonian nr", "test_scf_native")
+e("relativity", "First-order Pauli corrections (mass-velocity, Darwin)", "native", "E3",
+  f"{S} --method rhf --pauli", "test_zora_pauli", "Cowan & Griffin, J. Opt. Soc. Am. 66, 1010 (1976)")
+e("relativity", "Breit-Pauli spin-orbit (perturbative)", "absent", "E0",
+  note="variational spin-orbit (x2c1e, zora-so, 4c) is what CATRINA uses")
+e("relativity", "Douglas-Kroll-Hess DKH1-DKH5 (scalar)", "native", "E3", f"{S} --method rhf --hamiltonian dkh2",
+  "test_dkh_orders,test_hamiltonians", "Reiher & Wolf, J. Chem. Phys. 121, 2037 (2004)")
+e("relativity", "ZORA scalar and spin-orbit", "native", "E3", f"{S} --method ghf --hamiltonian zora-so",
+  "test_zora_pauli", "van Lenthe, Baerends & Snijders, J. Chem. Phys. 99, 4597 (1993)")
+e("relativity", "Spin-free X2C-1e", "native", "E3", f"{S} --method rhf --hamiltonian sfx2c1e", "test_scf_native",
+  "Dyall, J. Chem. Phys. 106, 9618 (1997); Liu & Peng, J. Chem. Phys. 131, 031104 (2009)")
+e("relativity", "X2C-1e with spin-orbit", "native", "E3", f"{S} --method ghf --hamiltonian x2c1e",
+  "test_scf_native,test_picture_change", "Ilias & Saue, J. Chem. Phys. 126, 064102 (2007)")
+e("relativity", "Screened-nucleus spin-orbit (SNSO)", "native", "E2", f"{S} --method ghf --hamiltonian x2c1e-snso",
+  "test_decomposition", "Boettger, Phys. Rev. B 62, 7809 (2000)")
+e("relativity", "BSS, IOTC", "absent", "E0", note="X2C is the exact-decoupling formulation CATRINA uses")
+e("relativity", "Dirac-Coulomb", "native", "E3", f"{S} --method dhf --basis dyall-v2z", "test_scf_native")
+e("relativity", "Dirac-Coulomb-Gaunt", "native", "E2", f"{S} --method dhf --basis dyall-v2z --interaction gaunt",
+  "test_hamiltonians", "Gaunt, Proc. R. Soc. A 122, 513 (1929)")
+e("relativity", "Dirac-Coulomb-Breit", "native", "E2", f"{S} --method dhf --basis dyall-v2z --interaction breit",
+  "test_hamiltonians", "Breit, Phys. Rev. 34, 553 (1929)")
+e("relativity", "Frequency-dependent (retarded) Breit", "absent", "E0")
+e("relativity", "Effective QED: Uehling, Flambaum-Ginges self-energy, Wichmann-Kroll", "native", "E3",
+  f"{S} --method dhf --basis dyall-v2z --qed", "test_qed",
+  "Flambaum & Ginges, Phys. Rev. A 72, 052115 (2005); Uehling, Phys. Rev. 48, 55 (1935)")
+e("relativity", "Finite nucleus: Gaussian and Fermi", "native", "E3", f"{S} --method dhf --nucleus fermi",
+  "test_nuclear", "Visscher & Dyall, At. Data Nucl. Data Tables 67, 207 (1997)")
+e("relativity", "Nuclear recoil (normal and specific mass shifts)", "native", "E3", f"{S} --method rhf --recoil",
+  "test_recoil", "Shabaev, Phys. Rev. A 57, 59 (1998)")
+e("relativity", "Nuclear polarization", "absent", "E0")
+e("relativity", "Picture-change corrections of operators and densities", "native", "E3", "",
+  "test_picture_change", "Kello & Sadlej, Int. J. Quantum Chem. 68, 159 (1998)")
+e("relativity", "Superheavy elements Z = 119-172", "native", "E3", f"{S} --method dhf", "test_superheavy_dirac",
+  "Pyykko, Phys. Chem. Chem. Phys. 13, 161 (2011)")
+e("relativity", "Factorial decomposition of relativistic effects (SR, SO1, SO2, 4c, Gaunt, Breit)", "native", "E2",
+  "", "test_decomposition", "", "closure: the steps add up to P(DCB) - P(NR) exactly")
+e("relativity", "Spin-orbit in correlated and excited states", "native", "E3",
+  f"{S} --method ghf --hamiltonian x2c1e --excited 5", "test_response,test_mcscf2c")
+e("relativity", "Spin-orbit in NMR shielding", "absent", "E0", note="NMR is nonrelativistic (see spectroscopy)")
+e("relativity", "Interfaces to DIRAC and ReSpect", "absent", "E0",
+  note="candidate for independent comparisons; ORCA/Gaussian are reachable through catrina-external")
+
+# ---------------------------------------------------------------------------------------------------- 2.4 basis
+e("basis", "Gaussian bases of the Basis Set Exchange (Pople, cc, def2, ANO, Dyall, x2c, -DK), offline", "native",
+  "E2", f"{S} --method rhf --basis cc-pvtz", "test_basis_registry",
+  "Pritchard, Altarawy, Didier, Gibson & Windus, J. Chem. Inf. Model. 59, 4814 (2019)")
+e("basis", "Decontracted bases, kinetic balance (RKB) of contracted bases", "native", "E2",
+  f"{S} --method dhf --basis dyall-v2z --dhf-kinetic-balance uncontract", "test_dirac_kinetic_balance",
+  "Stanton & Havriliak, J. Chem. Phys. 81, 1910 (1984)")
+e("basis", "User bases (ORCA newgto, NWChem, Gaussian files)", "native", "E2", "", "test_inputfile")
+e("basis", "GIAO (London orbitals)", "native", "E3", f"{S} --method rhf --nmr", "test_nmr,test_currents",
+  "London, J. Phys. Radium 8, 397 (1937); Wolinski, Hinton & Pulay, J. Am. Chem. Soc. 112, 8251 (1990)")
+e("basis", "Auxiliary bases for RI/DF", "delegated", "E3", f"{S} --method rhf --eri df", "test_scf_native",
+  "Weigend, Phys. Chem. Chem. Phys. 8, 1057 (2006)", "PySCF auxiliary-basis generator; own DF tensors")
+e("basis", "Complete-basis-set extrapolation (X^-3, power, Karton-Martin, Feller)", "native", "E3",
+  "catrina-cbs mol.xyz --family cc-pV{X}Z --cardinals 3,4", "test_cbs_counterpoise",
+  "Helgaker, Klopper, Koch & Noga, J. Chem. Phys. 106, 9639 (1997); Karton & Martin, Theor. Chem. Acc. 115, 330 "
+  "(2006); Feller, J. Chem. Phys. 96, 6104 (1992)", "He full CI: the exact correlation energy recovered to 0.03 mEh")
+e("basis", "Counterpoise correction of BSSE (Boys-Bernardi)", "native", "E2",
+  "catrina-cp dimer.xyz --fragments 1-3,4-6 --basis aug-cc-pvdz", "test_cbs_counterpoise",
+  "Boys & Bernardi, Mol. Phys. 19, 553 (1970)", "rhf/uhf/rks/uks, nr or sfx2c1e, MP2/CCSD/CCSD(T) with frozen "
+  "core (PySCF); BSSE > 0 and vanishing with the basis checked")
+e("basis", "Slater-type orbitals, numerical atomic orbitals", "absent", "E0")
+e("basis", "Plane waves, wavelets, finite elements, real-space grids", "absent", "E0",
+  note="belong to periodic codes (Quantum ESPRESSO, CP2K) and multiresolution codes (MADNESS)")
+e("basis", "Explicitly correlated (F12) bases", "absent", "E0")
+
+# ---------------------------------------------------------------------------------------------------- 2.5 spectroscopy
+e("spectroscopy", "IR: harmonic frequencies, normal modes, intensities", "native", "E2",
+  f"{S} --method rhf --frequencies", "test_hamiltonians,test_ts", "Wilson, Decius & Cross, Molecular Vibrations (1955)",
+  "finite differences at any level")
+e("spectroscopy", "Raman activities", "native", "E2", f"{S} --method rhf --frequencies --raman", "test_properties",
+  "Placzek, in Handbuch der Radiologie (1934)")
+e("spectroscopy", "UV-Vis: TDHF/TDDFT (RPA, TDA), singlets/triplets, spin-orbit", "native", "E3",
+  f"{S} --method rks --xc pbe0 --excited 10", "test_tddft,test_response",
+  "Casida, in Recent Advances in Density Functional Methods (1995)")
+e("spectroscopy", "Fluorescence, phosphorescence (emission, lifetimes)", "absent", "E0",
+  note="needs excited-state gradients; spin-orbit response states exist")
+e("spectroscopy", "NMR shielding (GIAO), NICS", "native", "E3", f"{S} --method rhf --nmr", "test_nmr",
+  "Ditchfield, Mol. Phys. 27, 789 (1974)", "nonrelativistic closed shell")
+e("spectroscopy", "NMR spin-spin couplings", "delegated", "E1", f"{S} --method rhf --ssc all", "",
+  "Helgaker, Jaszunski & Ruud, Chem. Rev. 99, 293 (1999)", "PySCF-properties")
+e("spectroscopy", "Relativistic NMR", "absent", "E0", note="ReSpect / DIRAC")
+e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E3",
+  f"{S} --method dhf --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")
+e("spectroscopy", "EPR hyperfine A tensor (four-component)", "native", "E3", f"{S} --method dhf --hyperfine 1",
+  "test_hyperfine", "Breit, Phys. Rev. 35, 1447 (1930)")
+e("spectroscopy", "Zero-field splitting", "absent", "E0")
+e("spectroscopy", "Moessbauer: quadrupole splitting (EFG)", "native", "E2", f"{S} --method dhf --efg",
+  "test_properties", "", "isomer shift (contact density) absent")
+e("spectroscopy", "CD, VCD, ROA", "absent", "E0")
+e("spectroscopy", "XAS, XPS, XES (core spectroscopy)", "absent", "E0", note="candidate: delta-SCF with MOM, CVS-EOM")
+e("spectroscopy", "PES: ionization energies (EOM-IP, delta-SCF)", "native", "E3", "", "test_eom_ip_ea")
+e("spectroscopy", "EELS, THz", "absent", "E0")
+e("spectroscopy", "Rotational constants", "native", "E1", f"{S} --method rhf --frequencies", "",
+  "", "printed with the thermochemistry")
+e("spectroscopy", "Magnetically induced current density (GIAO), plane integrals, 2D/3D maps", "native", "E2",
+  f"{S} --method rhf --current-density", "test_currents",
+  "Juselius, Sundholm & Gauss, J. Chem. Phys. 121, 3952 (2004)", "gauge-origin independence checked")
+e("spectroscopy", "Current density of open shells (UHF) and its spin part", "partial", "E2",
+  f"{S} --method uhf --current-density", "test_currents", "", "UHF current; separate spin-current maps absent")
+e("spectroscopy", "Scalar-relativistic current density (sfX2C, DKH)", "native", "E2",
+  f"{S} --method rhf --hamiltonian sfx2c1e --current-density", "test_currents")
+e("spectroscopy", "Current density with spin-orbit coupling, excited states, frequency dependence", "absent", "E0",
+  note="research frontier; GIMIC/ReSpect are the references")
+
+# ---------------------------------------------------------------------------------------------------- 2.6 topology
+e("topology", "QTAIM: critical points, bond paths, basins, properties (four-component, X2C, NR)", "native", "E3",
+  "catrina-engine mol.gbw", "test_aim_summary,test_integration_ladder,test_wfn_fields",
+  "Bader, Atoms in Molecules (Oxford 1990)", "AIMAll-style summary; relativistic densities")
+e("topology", "IQA (nonrelativistic)", "native", "E2", f"{S} --method rhf --iqa qtaim", "test_iqa",
+  "Blanco, Martin Pendas & Francisco, J. Chem. Theory Comput. 1, 1096 (2005)")
+e("topology", "Relativistic IQA", "absent", "E0", note="research problem (gauge of ZORA self energies; 2c/4c pair densities)")
+e("topology", "ELF topology (attractors, basins, synaptic order)", "native", "E2", f"{S} --method rhf --elf-basins",
+  "test_elf_topology", "Silvi & Savin, Nature 371, 683 (1994)")
+e("topology", "LOL, NCI/RDG, IRI, IGMH, MEP", "native", "E2", "catrina-field", "test_density_descriptors",
+  "Johnson et al., J. Am. Chem. Soc. 132, 6498 (2010)")
+e("topology", "NBO", "absent", "E0", note="NPA exists; NBO through catrina-external or NBO7")
+e("topology", "IAO/IBO", "native", "E3", f"{S} --method rhf --ibo", "test_orbital_analysis",
+  "Knizia, J. Chem. Theory Comput. 9, 4834 (2013)")
+e("topology", "AdNDP, ELI-D", "absent", "E0")
+e("topology", "Laplacian of the density, source function, stress tensor", "native", "E2", "",
+  "test_chemical_indices", "Bader & Gatti, Chem. Phys. Lett. 287, 233 (1998)")
+e("topology", "Delocalization, multicenter and aromaticity indices (DI, MCI, Iring, PDI, HOMA)", "native", "E2",
+  f"{S} --method rhf --aromaticity 1,2,3,4,5,6", "test_chemical_indices",
+  "Bultinck, Ponec & Van Damme, J. Phys. Org. Chem. 18, 706 (2005)")
+e("topology", "Charges: Mulliken, NPA, Hirshfeld, VDD, CHELPG, MSK, QTAIM", "native", "E3",
+  f"{S} --method rhf --charges all", "test_charges", "Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024)")
+e("topology", "Loewdin charges (all Hamiltonians, 4c layout)", "native", "E3", f"{S} --method dhf --charges lowdin",
+  "test_charges", "Loewdin, J. Chem. Phys. 18, 365 (1950)", "agrees with an independent scalar route")
+e("topology", "Iterative Hirshfeld (Hirshfeld-I), CM5", "absent", "E0",
+  note="CM5 needs the parameter table of Marenich et al. (2012, CM5PAC); not implemented from memory")
+e("topology", "Becke fuzzy-atom populations", "partial", "E2", "", "test_chemical_indices", "Becke, J. Chem. Phys. 88, 2547 (1988)",
+  "Becke cells used for indices and IQA; not a --charges scheme")
+e("topology", "Conceptual DFT: Fukui functions (condensed, on a grid)", "native", "E2", f"{S} --method rks --fukui",
+  "test_density_descriptors", "Parr & Yang, J. Am. Chem. Soc. 106, 4049 (1984)")
+e("topology", "Conceptual DFT: chemical potential, hardness, softness, electrophilicity, local softness", "native",
+  "E2", f"{S} --method rks --xc pbe0 --fukui", "test_charges",
+  "Parr & Yang (1989); Parr, Szentpaly & Liu, J. Am. Chem. Soc. 121, 1922 (1999)",
+  "vertical I and A by delta-SCF with the same method and Hamiltonian; eta = I - A")
+e("topology", "EDA, SAPT, ALMO-EDA, ETS-NOCV", "absent", "E0", note="Psi4 (SAPT), Q-Chem (ALMO); not planned")
+e("topology", "Bond analysis of dimers (all AIMAll properties, Ehrenfest/Feynman forces)", "native", "E2",
+  f"{S} --method rhf --bond-analysis", "test_aim_dimer")
+
+# ---------------------------------------------------------------------------------------------------- 2.7 extended
+e("extended", "Molecules, ions, radicals, complexes, clusters", "native", "E3", f"{S} --method uhf", "test_scf_native")
+e("extended", "Crystals, surfaces, polymers, 1D/2D/3D periodic systems", "absent", "E0",
+  note="candidate: delegation to PySCF pbc; periodic relativistic QTAIM is not planned")
+e("extended", "Band structures, DOS, Wannier functions, electron-phonon", "absent", "E0")
+e("extended", "DFT+U, periodic MP2/CC, periodic GW/BSE", "absent", "E0")
+
+# ---------------------------------------------------------------------------------------------------- 2.8 dynamics
+e("dynamics", "Born-Oppenheimer MD (velocity Verlet), Bussi and Berendsen thermostats", "native", "E3",
+  f"{S} --method rhf --md 50", "test_dynamics", "Bussi, Donadio & Parrinello, J. Chem. Phys. 126, 014101 (2007)")
+e("dynamics", "Car-Parrinello, Ehrenfest, surface hopping, nonadiabatic MD", "absent", "E0",
+  note="needs nonadiabatic couplings; SHARC/Newton-X are the references")
+e("dynamics", "Path-integral and ring-polymer MD, MCTDH", "absent", "E0")
+e("dynamics", "Molecular mechanics, classical MD, enhanced sampling, FEP/TI", "absent", "E0",
+  note="OpenMM/GROMACS; CATRINA uses UFF only inside catrina-dock")
+e("dynamics", "Transition-state search (P-RFO, Bofill)", "native", "E3", "catrina-ts guess.xyz --method rhf",
+  "test_ts", "Baker, J. Comput. Chem. 7, 385 (1986); Bofill, J. Comput. Chem. 15, 1 (1994)")
+e("dynamics", "NEB with climbing image (QST2/QST3)", "native", "E2", "catrina-ts --reactant R.xyz --product P.xyz",
+  "test_ts", "Henkelman, Uberuaga & Jonsson, J. Chem. Phys. 113, 9901 (2000)")
+e("dynamics", "Intrinsic reaction coordinate", "native", "E2", "catrina-ts guess.xyz --irc 20", "test_ts",
+  "Fukui, Acc. Chem. Res. 14, 363 (1981)")
+e("dynamics", "Growing-string method, reaction networks, kinetic Monte Carlo, master equation", "absent", "E0")
+e("dynamics", "Transition-state theory rate constants; Wigner and Eckart tunnelling", "native", "E3",
+  "catrina-rate --reactant R.json --ts TS.json --product P.json", "test_kinetics_thermo",
+  "Eyring, J. Chem. Phys. 3, 107 (1935); Wigner, Z. Phys. Chem. B 19, 203 (1932); Eckart, Phys. Rev. 35, 1303 (1930)",
+  "Eckart transmission = Schroedinger equation integrated numerically (1e-8); hbar^2 limit checked")
+e("dynamics", "Bond scans (dissociation curves)", "native", "E2", f"{S} --method rhf --scan 1,2,0.9,3.0,12",
+  "test_benchmark", "", "also catrina-benchmark --dimer for Hamiltonian x method matrices")
+e("dynamics", "Genetic algorithm for clusters", "native", "E3", "catrina-ga LJ13", "test_ga_dock",
+  "Deaven & Ho, Phys. Rev. Lett. 75, 288 (1995); Wales & Doye, J. Phys. Chem. A 101, 5111 (1997)")
+e("dynamics", "Docking (Lamarckian GA, quantum rescoring)", "native", "E2", "catrina-dock host.xyz lig.xyz",
+  "test_ga_dock", "Morris et al., J. Comput. Chem. 19, 1639 (1998)")
+
+# ---------------------------------------------------------------------------------------------------- 2.9 environment
+e("environment", "C-PCM, COSMO, IEF-PCM, SS(V)PE", "native", "E3", f"{S} --method rhf --pcm IEF-PCM --solvent water",
+  "test_solvation", "Tomasi, Mennucci & Cammi, Chem. Rev. 105, 2999 (2005)")
+e("environment", "SMD, COSMO-RS", "absent", "E0")
+e("environment", "Electrostatic embedding (point charges, QM/MM without the MM part)", "native", "E2",
+  f"{S} --method rhf --point-charges q.txt", "test_properties")
+e("environment", "ONIOM, full QM/MM with a force field", "absent", "E0")
+e("environment", "Frozen-density embedding", "native", "E2", f"{S} --method rks --fde env.xyz", "test_embedding",
+  "Wesolowski & Warshel, J. Phys. Chem. 97, 8050 (1993)")
+e("environment", "Polarizable embedding, DMET, Green's-function embedding", "absent", "E0")
+e("environment", "Uniform electric field (all Hamiltonians, before decoupling)", "native", "E2",
+  f"{S} --method rhf --field 0,0,0.001", "test_properties")
+
+# ---------------------------------------------------------------------------------------------------- 2.10 properties
+e("properties", "Dipole moment (finite field, all Hamiltonians)", "native", "E3", f"{S} --method dhf --field 0,0,0.001",
+  "test_properties")
+e("properties", "Static polarizability (analytic and finite field)", "native", "E3", f"{S} --method rhf --polarizability",
+  "test_properties")
+e("properties", "Hyperpolarizability", "absent", "E0", note="candidate: finite differences of the polarizability")
+e("properties", "Electric field gradients (NR, X2C, 4c)", "native", "E2", f"{S} --method dhf --efg", "test_properties")
+e("properties", "Magnetizability (GIAO)", "delegated", "E1", f"{S} --method rhf --magnetizability", "",
+  "", "PySCF-properties; no comparison test yet")
+e("properties", "Orbital-relaxed correlated properties (MP2, CCSD)", "native", "E3", "", "test_correlated_properties")
+e("properties", "Geometry optimization (any level)", "native", "E2", f"{S} --method rhf --optimize", "test_inputfile")
+e("properties", "Thermochemistry (ZPE, H, S, G; RRHO)", "native", "E3", f"{S} --method rhf --frequencies",
+  "test_kinetics_thermo", "McQuarrie, Statistical Mechanics (1976); NIST-JANAF table H-064 (water)",
+  "S(298.15 K) of H2O within 0.2 J/(mol K) of JANAF with experimental frequencies")
+e("properties", "Equilibrium constants, solubility", "absent", "E0")
+e("properties", "Natural orbitals and occupations", "native", "E2", f"{S} --method rhf --natural-orbitals ccsd",
+  "test_inputfile")
+
+# ---------------------------------------------------------------------------------------------------- 2.11 ML / QC
+e("ml", "Machine-learned potentials, neural wave functions, ML functionals", "absent", "E0",
+  note="not planned without a physical justification for a specific use")
+e("ml", "Bayesian optimization, active learning, uncertainty quantification", "absent", "E0")
+e("ml", "Quantum algorithms (VQE, QPE, QITE)", "absent", "E0", note="space reserved: Hamiltonians can be exported")
+
+# ---------------------------------------------------------------------------------------------------- 3, 6 data
+e("data", "Wave-function files: Molden, WFX/WFN, cube, CATRINA checkpoints", "native", "E3",
+  f"{S} --method rhf --wfx", "test_wfn_fields,test_wavefunction_io,test_inputfile")
+e("data", "Readers of ORCA .gbw and other programs' files", "native", "E3", "catrina-convert mol.gbw",
+  "test_orca_gbw,test_wavefunction_io")
+e("data", "QCSchema input/output", "absent", "E0", note="planned in this round (output in QCSchema layout)")
+e("data", "TREXIO", "absent", "E0", note="candidate when the trexio library is available")
+e("data", "Per-result certification dossier (what was checked and what was not)", "partial", "E2", "",
+  "test_audit_fixes", "", "convergence records and reliability notes exist; the dossier is planned in this round")
+e("data", "Exact one-electron Dirac and QED references", "native", "E3", "", "test_qed,test_epr,test_hyperfine")
+e("data", "Benchmark sets GMTKN55, W4-11, NIST CCCBDB comparisons", "absent", "E0",
+  note="candidate: a curated subset with published reference values")
+
+
+# ---------------------------------------------------------------------------------------------------- checks
+def _parser_for(prog):
+    from catrina import programs
+    if prog == "catrina-scf":
+        from catrina import scf_cli
+        return scf_cli.build_parser()
+    if prog == "catrina-ts":
+        from catrina import scf_cli, ts
+        return ts.build_parser(), scf_cli.build_parser()
+    if prog in ("catrina-ga",):
+        from catrina import ga
+        return ga.build_parser()
+    if prog in ("catrina-dock",):
+        from catrina import dock
+        return dock.build_parser()
+    if prog in ("catrina-cbs", "catrina-cp", "catrina-rate"):
+        return prog in programs.ENTRY
+    return prog in programs.ENTRY
+
+
+def verify(entries=None, run_tests=False, log=print):
+    """Checks of every entry against the code. Returns (problems, test results)."""
+    entries = entries if entries is not None else A
+    problems = []
+    tests_dir = ROOT / "tests"
+    for x in entries:
+        tag = f"[{x['family']}] {x['item']}"
+        if x["status"] not in STATUSES or x["evidence"] not in EVIDENCE:
+            problems.append(f"{tag}: unknown status/evidence")
+        if x["status"] == "absent" and (x["route"] or x["evidence"] != "E0"):
+            problems.append(f"{tag}: absent but with a route or evidence")
+        if x["status"] in ("native", "delegated") and x["evidence"] in ("E2", "E3") and not x["tests"]:
+            problems.append(f"{tag}: evidence {x['evidence']} without a test")
+        for t in x["tests"]:
+            if not ((tests_dir / "unit" / f"{t}.py").exists() or (tests_dir / f"{t}.py").exists()):
+                problems.append(f"{tag}: test file {t}.py does not exist")
+        if x["route"]:
+            argv = shlex.split(x["route"])
+            p = _parser_for(argv[0])
+            if p is False:
+                problems.append(f"{tag}: program {argv[0]} does not exist")
+            elif p is not True:
+                try:
+                    import contextlib
+                    import io
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        if isinstance(p, tuple):
+                            ta, rest = p[0].parse_known_args(argv[1:])
+                            p[1].parse_args(rest or ["x.xyz"])
+                        else:
+                            p.parse_args(argv[1:])
+                except SystemExit:
+                    problems.append(f"{tag}: route does not parse: {x['route']}")
+    results = {}
+    if run_tests:
+        import subprocess
+        files = sorted({t for x in entries for t in x["tests"]})
+        for t in files:
+            f = tests_dir / "unit" / f"{t}.py"
+            f = f if f.exists() else tests_dir / f"{t}.py"
+            r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", str(f)],
+                               capture_output=True, text=True, cwd=str(ROOT))
+            last = (r.stdout.strip().splitlines() or ["?"])[-1]
+            results[t] = {"passed": r.returncode == 0, "summary": last}
+            log(f"  {'PASS' if r.returncode == 0 else 'FAIL'}  {t:32s} {last}")
+            if r.returncode != 0:
+                problems.append(f"test {t} failed: {last}")
+    return problems, results
+
+
+def summary(entries=None):
+    entries = entries if entries is not None else A
+    out = {}
+    for fam, _t in FAMILIES:
+        xs = [x for x in entries if x["family"] == fam]
+        out[fam] = {s: sum(1 for x in xs if x["status"] == s) for s in STATUSES}
+        out[fam]["E3"] = sum(1 for x in xs if x["evidence"] == "E3")
+        out[fam]["total"] = len(xs)
+    return out
+
+
+def table_lines(entries=None, only=None):
+    entries = entries if entries is not None else A
+    L = []
+    for fam, title in FAMILIES:
+        xs = [x for x in entries if x["family"] == fam and (only is None or x["status"] in only)]
+        if not xs:
+            continue
+        L.append("")
+        L.append(f"{title}")
+        for x in xs:
+            L.append(f"  {x['status']:9s} {x['evidence']}  {x['item']}" + (f"   [{x['note']}]" if x["note"] else ""))
+    return L
+
+
+def latex(entries=None):
+    """The atlas as LaTeX longtables (one per family), for the manual."""
+    entries = entries if entries is not None else A
+
+    def esc(s):
+        rep = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_", "{": r"\{",
+               "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
+        return "".join(rep.get(c, c) for c in s)
+    col = {"native": "okgreen", "delegated": "papel3", "external": "papel6", "partial": "marigold", "absent": "black!35"}
+    L = ["% generated by catrina-atlas --latex (catrina/atlas.py): do not edit"]
+    sm = summary(entries)
+    L.append(r"\begin{center}\small\begin{tabular}{@{}l" + "r" * 7 + r"@{}}\toprule")
+    L.append(r"\bfseries family & \bfseries native & \bfseries delegated & \bfseries external & \bfseries partial & "
+             r"\bfseries absent & \bfseries E3 & \bfseries total\\\midrule")
+    for fam, title in FAMILIES:
+        s = sm[fam]
+        L.append(f"{esc(title.split(':')[0])} & {s['native']} & {s['delegated']} & {s['external']} & {s['partial']} & "
+                 f"{s['absent']} & {s['E3']} & {s['total']}\\\\")
+    tot = {k: sum(sm[f][k] for f, _ in FAMILIES) for k in list(STATUSES) + ["E3", "total"]}
+    L.append(r"\midrule\bfseries all & " + " & ".join(str(tot[k]) for k in list(STATUSES) + ["E3", "total"]) + r"\\")
+    L.append(r"\bottomrule\end{tabular}\end{center}")
+    for fam, title in FAMILIES:
+        xs = [x for x in entries if x["family"] == fam]
+        L.append(rf"\subsection*{{{esc(title)}}}")
+        L.append(r"\begin{longtable}{@{}>{\raggedright}p{5.6cm}>{\centering}p{1.55cm}>{\centering}p{0.6cm}"
+                 r">{\raggedright\arraybackslash}p{7.4cm}@{}}")
+        L.append(r"\toprule\bfseries item & \bfseries status & \bfseries ev. & \bfseries how / evidence / reference\\"
+                 r"\midrule\endhead")
+        for x in xs:
+            how = []
+            if x["route"]:
+                how.append(r"\texttt{\footnotesize " + esc(x["route"]) + "}")
+            if x["tests"]:
+                how.append(r"\emph{tests:} " + esc(", ".join(x["tests"])))
+            if x["refs"]:
+                how.append(esc("; ".join(x["refs"])))
+            if x["note"]:
+                how.append(r"\textit{" + esc(x["note"]) + "}")
+            L.append(rf"{esc(x['item'])} & \textcolor{{{col[x['status']]}}}{{\bfseries {x['status']}}} & "
+                     rf"{x['evidence']} & {{\footnotesize " + r"\newline ".join(how) + r"}\\")
+        L.append(r"\bottomrule\end{longtable}")
+    return "\n".join(L) + "\n"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="catrina-atlas", description=__doc__.split("\n\n")[0],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--absent", action="store_true", help="only what CATRINA does not compute")
+    ap.add_argument("--status", default="", help="comma list of statuses to show")
+    ap.add_argument("--family", default="", help="one family (scf, correlation, relativity, ...)")
+    ap.add_argument("--verify", action="store_true", help="check routes and test files against the code")
+    ap.add_argument("--run-tests", action="store_true", help="with --verify: run the tests that are the evidence")
+    ap.add_argument("--json", default="", metavar="FILE")
+    ap.add_argument("--latex", default="", metavar="FILE")
+    a = ap.parse_args(argv)
+    xs = [x for x in A if not a.family or x["family"] == a.family]
+    only = ("absent",) if a.absent else tuple(s for s in a.status.split(",") if s) or None
+    sm = summary(xs)
+    print("CATRINA Scientific Capability Atlas")
+    print(f"{'family':14s} {'native':>7s} {'deleg.':>7s} {'extern.':>7s} {'partial':>7s} {'absent':>7s} {'E3':>5s}")
+    for fam, _t in FAMILIES:
+        s = sm[fam]
+        if s["total"]:
+            print(f"{fam:14s} {s['native']:7d} {s['delegated']:7d} {s['external']:7d} {s['partial']:7d} "
+                  f"{s['absent']:7d} {s['E3']:5d}")
+    print("\n".join(table_lines(xs, only)))
+    rc = 0
+    if a.verify:
+        print("\nverification against the code:")
+        problems, results = verify(xs, run_tests=a.run_tests)
+        for p in problems:
+            print("  PROBLEM", p)
+        print(f"  {len(xs)} entries, {len(problems)} problems")
+        rc = 1 if problems else 0
+    if a.json:
+        Path(a.json).write_text(json.dumps({"entries": xs, "summary": sm, "evidence": EVIDENCE}, indent=1))
+    if a.latex:
+        Path(a.latex).write_text(latex(xs), encoding="utf-8")
+    return rc
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

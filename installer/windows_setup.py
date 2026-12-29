@@ -231,6 +231,10 @@ def install_online(vpy, src, root, env, win):
                    "zquatev") != 0:
         fail("could not install zquatev.")
     run([str(vpy), "-m", "pip", "install", "--prefer-binary", "pytest>=7"], "pytest (catrina-validate)", retries=1)
+    # pyscf-properties built from github pyscf/properties 4eee5a4: PyPI's 0.1.0 predates PySCF 2.15's CPHF solver
+    pp = sorted((src / "installer" / "windows_wheels").glob("pyscf_properties-*.whl"))
+    if pp:
+        run([str(vpy), "-m", "pip", "install", "--no-deps", "--force-reinstall", str(pp[-1])], "pyscf-properties")
     if run([str(vpy), "-m", "pip", "install", "--prefer-binary", "block2>=0.5.3"], "block2 (optional DMRG)") != 0:
         print("block2 could not be installed: DMRG will be unavailable; everything else works.")
     gpu_optional(vpy, env)

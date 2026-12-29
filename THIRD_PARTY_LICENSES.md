@@ -28,6 +28,9 @@ of an offline installer must ship each license text (the wheels contain them).
 | jaxlib | 0.12.1 | Apache-2.0 |  |
 | ml_dtypes | 0.7.0 | Apache-2.0 |  |
 | opt_einsum | 3.4.0 | MIT |  |
+| ase | 3.30.0 | LGPL-2.1-or-later | periodic cells, TIP3P water, QM/MM; used as an unmodified, separately installed library |
+| PyYAML | 6.0.3 | MIT | YAML input cards and campaign files |
+| pyscf-properties | 0.1.0 | Apache-2.0 | NMR, magnetizability, spin-spin, hyperfine, hyperpolarizability; the installers ship a wheel built unmodified from github.com/pyscf/properties commit 4eee5a4 (PyPI's 0.1.0 predates PySCF 2.15's CPHF solver) |
 
 ## Optional
 
@@ -40,7 +43,6 @@ of an offline installer must ship each license text (the wheels contain them).
 | cupy-cuda12x | not installed | — |  |
 | block2 | 0.5.4 | GPL-3.0-only | GPL-3.0: optional DMRG backend (extra `dmrg`), never shipped with CATRINA; a distribution or wheelhouse that bundles it must follow GPL-3.0 |
 | mpi4py | not installed | — | task-level MPI of catrina-campaign (extra `mpi`) |
-| PyYAML | 6.0.3 | MIT |  |
 
 Bundled data: Basis Set Exchange basis-set library (BSD-3-Clause); libcint and libxc are compiled into
 PySCF's wheels (libcint BSD-2-Clause, libxc MPL-2.0).

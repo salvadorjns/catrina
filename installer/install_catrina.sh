@@ -187,6 +187,9 @@ if [ -n "$ZQ" ]; then
 fi
 "$UV" pip install "${PIPARGS[@]}" "$SRC" || die "the Python libraries could not be installed (see the messages above)"
 "$UV" pip install "${PIPARGS[@]}" --reinstall-package catrina --no-deps "$SRC" >/dev/null || die "could not install the CATRINA files"
+PP="$(ls "$WH"/pyscf_properties-*.whl 2>/dev/null | head -1)"   # built from github pyscf/properties 4eee5a4: the
+[ -n "$PP" ] && "$UV" pip install --python "$VPY" --no-deps --reinstall-package pyscf-properties "$PP" >/dev/null \
+    || echo "pyscf-properties wheel not installed: NMR, magnetizability and hyperfine may fail"   # PyPI 0.1.0 is older
 "$UV" pip install "${PIPARGS[@]}" "pytest>=7" >/dev/null || echo "pytest not installed: catrina-validate will say how to add it"
 if [ "$OPTIONAL" = 1 ] && [ -z "$OFFLINE" ]; then
     step "Optional libraries (the installation works without them)"

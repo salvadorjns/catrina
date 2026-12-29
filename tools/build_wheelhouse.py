@@ -70,7 +70,10 @@ def main(argv=None):
     subprocess.check_call([sys.executable, "-m", "pip", "wheel", "--no-deps", "-w", str(dest), str(ROOT)])
     if not a.no_deps:
         extras = f"[{a.extras}]" if a.extras else ""
-        cmd = [sys.executable, "-m", "pip", "download", "--only-binary=:all:", "-d", str(dest)]
+        # installer/wheels: pyscf-properties (built from github, PyPI has only an older sdist) and zquatev
+        cmd = [sys.executable, "-m", "pip", "download", "--only-binary=:all:", "-d", str(dest),
+               "--find-links", str(ROOT / "installer" / ("windows_wheels" if (a.platform or "").startswith("win")
+                                                         else "wheels"))]
         if a.constraints:
             cmd += ["-c", a.constraints]
         if a.platform:

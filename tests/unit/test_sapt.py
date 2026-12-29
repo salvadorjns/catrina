@@ -1,6 +1,5 @@
-"""SAPT terms: E_elst + E_exch + E_ind(total) = E_int(HF) exactly; E_ind,resp(20) = finite-field second-order
-energy; E_disp(20) -> -C6/R^6 (uncoupled-HF Casimir-Polder C6) with a 1/R^2 approach, and = the supermolecular
-MP2 correlation interaction at long range."""
+"""SAPT0 against Psi4 (water dimer, aug-cc-pVDZ, Psi4 manual output: density fitting, frozen core) term by term,
+plus the identities and the dispersion asymptote."""
 import numpy as np
 import pytest
 
@@ -8,16 +7,19 @@ pytest.importorskip("pyscf")
 
 W = [("O", (-1.551007, -0.114520, 0.0)), ("H", (-1.934259, 0.762503, 0.0)), ("H", (-0.599677, 0.040712, 0.0)),
      ("O", (1.350625, 0.111469, 0.0)), ("H", (1.680398, -0.373741, -0.758561)), ("H", (1.680398, -0.373741, 0.758561))]
+PSI4 = {"elst10": -13.37542977, "exch10": 11.21822294, "exch10_s2": 11.13802706, "ind20_resp": -4.57530818,
+        "exch_ind20_resp": 2.47828501, "delta_hf": -1.43239563, "disp20": -3.54291925, "exch_disp20": 0.64545587,
+        "e_int_hf": -5.68662563, "sapt0": -8.58408901}                                           # mEh
 
 
-def test_water_dimer_terms():
+def test_water_dimer_against_psi4():
     from pyscf import scf
     from catrina import sapt as SP
-    r = SP.sapt0(W, [0, 1, 2], [3, 4, 5], "aug-cc-pvdz")
-    k = 627.509474
-    assert r["elst10"] + r["exch10"] + r["ind_total"] == pytest.approx(r["e_int_hf"], abs=1e-10)
-    assert -9.5 < r["elst10"] * k < -7.5 and 6.0 < r["exch10"] * k < 8.5        # SAPT0 literature ~ -8.4, +7.1
-    assert -3.0 < r["ind_total"] * k < -1.8 and -2.8 < r["disp20"] * k < -1.8
+    r = SP.sapt0_full(W, [0, 1, 2], [3, 4, 5], "aug-cc-pvdz", freeze_core=True)
+    for k, ref in PSI4.items():
+        assert r[k] * 1000 == pytest.approx(ref, abs=max(0.012, 3e-3 * abs(ref))), k   # DF error of Psi4
+    assert r["elst10"] + r["exch10"] + r["ind20_resp"] + r["exch_ind20_resp"] + r["delta_hf"] == pytest.approx(
+        r["e_int_hf"], abs=1e-12)
     A, B, D = r["_mf"]
     Cb = B.mo_coeff[:, B.mo_occ > 0]
     wB = SP._vnuc(D.mol, [3, 4, 5]) + 2 * D.get_jk(D.mol, Cb @ Cb.T)[0]
@@ -44,4 +46,4 @@ def test_dispersion_asymptote_of_helium_dimer():
         assert r["disp20"] == pytest.approx(r["mp2_corr_int"], rel=2e-3)
     d = np.array(ratios) - 1
     assert 0 < d[2] < d[1] < d[0] < 0.1
-    assert d[1] / d[0] == pytest.approx((5 / 7) ** 2, rel=0.15)              # the C8/R^8 term
+    assert d[1] / d[0] == pytest.approx((5 / 7) ** 2, rel=0.15)

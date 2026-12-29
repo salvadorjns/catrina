@@ -392,7 +392,7 @@ def t_nbo(mol, a):
             "hybrids": r["hybrids"], "e2": r["e2"][:60]}
 
 
-@task("sapt", "SAPT terms (elst10, exch10, ind20 + exch-ind/dHF, disp20) of a dimer; --fragment = atoms of A")
+@task("sapt", "SAPT0 of a dimer (all terms incl. exch-ind and exch-disp); --fragment = atoms of A")
 def t_sapt(mol, a):
     from catrina import sapt as SP
     nA = [int(x) - 1 for part in a.fragment.split(",") for x in
@@ -400,11 +400,14 @@ def t_sapt(mol, a):
     nB = [k for k in range(mol.natm) if k not in nA]
     X = mol.atom_coords() * 0.529177210903
     atoms = [(mol.atom_pure_symbol(k), tuple(X[k])) for k in range(mol.natm)]
-    r = SP.sapt0(atoms, nA, nB, a.basis)
+    r = SP.sapt0_full(atoms, nA, nB, a.basis, freeze_core=a.frozen_core)
     r.pop("_mf")
     r_k = {k + "_kcal": v * KCAL for k, v in r.items() if isinstance(v, float)}
-    r_k["note"] = ("E_exch-disp(20) is not included; ind_total = ind20,resp + exch-ind20,resp + delta HF; "
-                   "dimer-centred basis")
+    k = KCAL
+    print(f"SAPT0/{a.basis} (kcal/mol): elst {r['elst10'] * k:.4f}  exch {r['exch10'] * k:.4f}  "
+          f"ind {(r['ind20_resp'] + r['exch_ind20_resp'] + r['delta_hf']) * k:.4f}  "
+          f"disp {(r['disp20'] + r['exch_disp20']) * k:.4f}  total {r['sapt0'] * k:.4f}")
+    r_k["note"] = "complete SAPT0 (dense integrals, dimer-centred basis); induction includes exch-ind and delta HF"
     return r_k
 
 

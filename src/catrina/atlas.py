@@ -428,12 +428,12 @@ e("topology", "Conceptual DFT: condensed linear response function, Fukui potenti
   "chi symmetric to 1e-7 and rows summing to zero without imposing either, negative semidefinite; v_f+ at O = "
   "Hellmann-Feynman derivative of E(N+1)-E(N) in Z_O to 1e-7")
 e("topology", "Conceptual DFT: hardness kernel eta(r, r'), non-condensed response", "absent", "E0")
-e("topology", "SAPT terms: elst10, exch10 (S^inf), ind20,resp + exch-ind/dHF, disp20", "partial", "E3",
-  "catrina-methods sapt dimer.xyz --fragment 1-3 --basis aug-cc-pvdz", "test_sapt",
-  "Jeziorski, Moszynski & Szalewicz, Chem. Rev. 94, 1887 (1994)",
-  "elst + exch + ind = E_int(HF) to 1e-10; ind20 = finite-field second order to 0.1 %; disp20 -> -C6/R^6 (Casimir-"
-  "Polder, uncoupled HF) with the C8/R^8 approach and = supermolecular MP2 at long range; water dimer elst -8.4, "
-  "exch +7.1, ind -2.3, disp20 -2.2 kcal/mol. Missing: exch-disp20 (hence not full SAPT0)")
+e("topology", "SAPT0 (all terms: elst10, exch10 S^inf and S^2, ind20,r, exch-ind20,r, delta HF, disp20, exch-disp20)",
+  "native", "E3", "catrina-methods sapt dimer.xyz --fragment 1-3 --basis aug-cc-pvdz --frozen-core", "test_sapt",
+  "Jeziorski, Moszynski & Szalewicz, Chem. Rev. 94, 1887 (1994); formulas of Psi4NumPy (BSD-3)",
+  "water dimer/aug-cc-pVDZ against Psi4 (DF, frozen core), mEh: elst -13.3757 (-13.3754), exch 11.2131 (11.2182), "
+  "ind20 -4.5762 (-4.5753), exch-ind 2.4783 (2.4783), disp20 -3.5434 (-3.5429), exch-disp 0.6472 (0.6455), total "
+  "-8.5828 (-8.5841); disp20 -> -C6/R^6 at long range")
 e("topology", "ALMO-EDA, ETS-NOCV, exch-disp20, higher-order SAPT", "absent", "E0")
 e("topology", "Bond analysis of dimers (all AIMAll properties, Ehrenfest/Feynman forces)", "native", "E2",
   f"{S} --method rhf --bond-analysis", "test_aim_dimer")

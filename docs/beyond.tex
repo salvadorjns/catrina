@@ -166,9 +166,18 @@ CATRINA's exact spin-orbital result to $2\times10^{-6}$~Eh.
 \paragraph{Spin--orbit coupling and phosphorescence.} Breit--Pauli spin--orbit mean field (SOMF): the hydrogen 2p
 constant $\alpha^2/48$ within 1~\%, the same matrices as PyBlock2's independent assembly to $10^{-12}$, and the
 $^2$P splittings of B, F and Cl within 5~\% of experiment (Al: 17~\% low, a known Hartree--Fock limit).
-Phosphorescence rates follow from TDA singlets and triplets in first-order perturbation theory; the Mg
-3s3p\,$^3$P$_1\to$3s$^2$\,$^1$S$_0$ rate is 242~s$^{-1}$ (PBE0) against 200--480~s$^{-1}$ measured. The
-triplet-intermediate path has no independent reference yet.
+Phosphorescence rates follow from TDA singlets and triplets in first-order perturbation theory. The formula was
+checked against an independent route, exact diagonalization of CIS plus SOMF in spin-orbital determinants, which
+needs no spin adaptation and no phase convention for the triplet components. The check found two errors in the
+first version (a factor $\sqrt2$ in $\langle S_n|H_\mathrm{SO}|T_m\rangle$ and the relative sign of the two
+paths), which mattered because the singlet- and triplet-intermediate paths interfere strongly. After the fix, the
+H$_2$CO/6-31G rate is 119.2~s$^{-1}$ perturbatively and 119.0~s$^{-1}$ exactly, and H$_2$CS gives 1579 and
+1569~s$^{-1}$. SO-CIS also reproduces the J structure of Mg $^3$P: only the three $^3$P$_1$ sublevels radiate.
+The corrected Mg 3s3p\,$^3$P$_1\to$3s$^2$\,$^1$S$_0$ rate is 121~s$^{-1}$ (PBE0 TDA), against about
+220~s$^{-1}$ measured. The value of 242~s$^{-1}$ in the previous build contained the $\sqrt2$ error.
+De~Souza, Farias, Neese \& Izs\'ak (J. Chem. Theory Comput. 15, 1896 (2019)) find that for organic emitters
+full TD-DFT with B3LYP works better than TDA, and that many measured rates are vibronic (Herzberg--Teller), which
+the Franck--Condon-free formula here does not include.
 
 \paragraph{Natural bond orbitals.} Lewis-structure search on the NAO density with an order-independent
 refinement, natural hybrids, occupancy-weighted orthogonalization and second-order $E^{(2)}$: water's Lewis

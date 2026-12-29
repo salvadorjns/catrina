@@ -12,11 +12,14 @@ splitting alpha^2/32 Eh (exact, one electron), PyBlock2's independent SOMF assem
 the measured fine structure of light p^1 and p^5 atoms.
 
 Singlet-triplet coupling of a closed-shell reference with TDA amplitudes X (sum X^2 = 1):
-<T_1^M| H_SO |S_0> components V_k = sum_ia X_ia h_k,ai / sqrt(2), |SOC|^2 = sum_k |V_k|^2.
+<T_1^k| H_SO |S_0> = i V_k with V_k = -sum_ia X_ia h_k,ia / sqrt(2), |SOC|^2 = sum_k |V_k|^2, and
+<S_n|H_SO|T_m^k> = i (X^s X^t h_vv - X^s X^t h_oo)_k / 2 (Cartesian triplet components).
 Phosphorescence (first-order perturbation theory, TDA states; Vahtras, Agren, Jorgensen, Jensen, Helgaker &
 Olsen, J. Chem. Phys. 97, 9178 (1992) for the method):
 M^k(T_1) = sum_n <S0|mu|S_n><S_n|H^k|T_1>/(E_T1 - E_Sn) + sum_m <S0|H^k|T_m><T_m|mu|T_1>/(E_S0 - E_Tm), and
-A = (4/3) w^3 |M|^2 / c^3 averaged over the three sublevels."""
+A = (4/3) w^3 |M|^2 / c^3 averaged over the three sublevels. Independent check: phosphorescence_socis, exact
+diagonalization of CIS + SOMF in spin-orbital determinants (QDPT over the full singles space, cf. de Souza,
+Farias, Neese & Izsak, J. Chem. Theory Comput. 15, 1896 (2019) for the TD-DFT analogue)."""
 from __future__ import annotations
 
 import numpy as np
@@ -163,14 +166,17 @@ def tda_states(mf, nstates=10):
 
 
 def soc_s0_tn(mf, X, H=None):
-    """Components V_k = <T^k|H_SO|S0> (Eh; k = x, y, z Cartesian triplet components) of one TDA triplet."""
+    """Components V_k with <T^k|H_SO|S0> = i V_k (Eh) of one TDA triplet, for the Cartesian triplet components
+    T^x = (T_-1 - T_+1)/sqrt2, T^y = i(T_-1 + T_+1)/sqrt2, T^z = T_0 built from a_{a,s}^+ a_{i,s'} on the
+    RHF determinant (T_+1 = -sum X Phi_{i beta}^{a alpha}); checked element by element against these explicit
+    determinant vectors (tests/unit/test_soc.py)."""
     mol = mf.mol
     if H is None:
         H = somf_matrices(mol, mf.make_rdm1())
     nocc = mol.nelectron // 2
     C = mf.mo_coeff
     Hmo = np.einsum("kpq,pi,qa->kia", H, C[:, :nocc], C[:, nocc:])
-    return np.einsum("ia,kia->k", X, Hmo) / np.sqrt(2)
+    return -np.einsum("ia,kia->k", X, Hmo) / np.sqrt(2)
 
 
 def _dip_mo(mf):
@@ -182,13 +188,15 @@ def _dip_mo(mf):
 
 
 def soc_sn_tm(mf, Xs, Xt, H):
-    """<S_n|H_k|T_m> (CIS/TDA, Cartesian triplet components): (sum_ab X^s_ia X^t_ib h_ab - sum_ij X^s_ia X^t_ja
-    h_ij) / sqrt(2) up to the phase convention of the triplet components."""
+    """V_k with <S_n|H_SO|T_m^k> = i V_k (CIS/TDA, the Cartesian triplet components of soc_s0_tn):
+    V_k = (sum_ab X^s_ia X^t_ib h_ab - sum_ij X^s_ia X^t_ja h_ij) / 2, checked against explicit determinants.
+    (Versions before 2026-12-29 divided by sqrt2 and had the opposite sign in soc_s0_tn; the two paths of the
+    phosphorescence sum then interfered wrongly - found by the SO-CIS check below.)"""
     nocc = mf.mol.nelectron // 2
     C = mf.mo_coeff
     Hm = np.einsum("kpq,pi,qj->kij", H, C, C)
     hoo, hvv = Hm[:, :nocc, :nocc], Hm[:, nocc:, nocc:]
-    return (np.einsum("ia,ib,kab->k", Xs, Xt, hvv) - np.einsum("ia,ja,kji->k", Xs, Xt, hoo)) / np.sqrt(2)
+    return (np.einsum("ia,ib,kab->k", Xs, Xt, hvv) - np.einsum("ia,ja,kji->k", Xs, Xt, hoo)) / 2
 
 
 def phosphorescence(mf, nstates=20, H=None, states=None):
@@ -220,3 +228,77 @@ def phosphorescence(mf, nstates=20, H=None, states=None):
     return {"e_t1_ev": float(w * 27.211386245988), "e_s1_ev": float(es[0] * 27.211386245988),
             "soc_s0_t1_cm": float(np.linalg.norm(soc0[0]) * HARTREE_CM), "rates_sublevels_s": rates,
             "rate_mean_s": float(np.mean(rates)), "lifetime_s": 1.0 / float(np.mean(rates)) if np.mean(rates) else None}
+
+
+# ----------------------------------------------------------------- independent check: spin-orbital CIS + SOC
+def phosphorescence_socis(mf, H=None, n_sublevels=3):
+    """Spin-orbit CIS (QDPT over the complete single-excitation space): the Hamiltonian of a closed-shell RHF
+    reference in the basis {Phi_0, Phi_i^a} of spin-orbital determinants, with the SOMF operator
+    sum_k i H_k s_k added by Slater's rules and diagonalized exactly. No spin adaptation and no phase
+    convention for triplet components enter, so the result is an independent check of the perturbative
+    sum-over-states formula of phosphorescence() with HF/TDA (= CIS) states. Returns the T_1 sublevel energies
+    (relative to the perturbed ground state), radiative rates (s^-1) and the zero-field splitting (cm^-1).
+    Cost: dense diagonalization of 1 + (2 n_occ)(2 n_vir) states, for small molecules and basis sets."""
+    mol = mf.mol
+    if H is None:
+        H = somf_matrices(mol, mf.make_rdm1())
+    C, e = mf.mo_coeff, mf.mo_energy
+    n = C.shape[1]
+    nocc = mol.nelectron // 2
+    occ = [(p, s) for s in (0, 1) for p in range(nocc)]
+    vir = [(p, s) for s in (0, 1) for p in range(nocc, n)]
+    so = occ + vir
+    no, nv = len(occ), len(vir)
+    sig = np.array([[[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]]) / 2
+    Hm = np.einsum("kpq,pi,qj->kij", H, C, C)
+    V = np.zeros((2 * n, 2 * n), complex)
+    for a, (p, s) in enumerate(so):
+        for b, (q, t) in enumerate(so):
+            V[a, b] = 1j * sum(Hm[k, p, q] * sig[k, s, t] for k in range(3))
+    with mol.with_common_orig((0, 0, 0)):
+        r = mol.intor("int1e_r")
+    rm = np.einsum("kpq,pi,qj->kij", r, C, C)
+    D = np.zeros((3, 2 * n, 2 * n))
+    for a, (p, s) in enumerate(so):
+        for b, (q, t) in enumerate(so):
+            if s == t:
+                D[:, a, b] = rm[:, p, q]
+    from pyscf import ao2mo
+    g = ao2mo.restore(1, ao2mo.full(mol, C), n)                          # (pq|rs) chemists'
+    sp = np.array([p for p, _ in so])
+    ss = np.array([s for _, s in so])
+
+    def asym(i, a, j, b):                                                # <aj||ib> = (ai|jb) - (ab|ji)
+        coul = g[sp[a], sp[i], sp[j], sp[b]] * (ss[a] == ss[i]) * (ss[j] == ss[b])
+        exch = g[sp[a], sp[b], sp[j], sp[i]] * (ss[a] == ss[b]) * (ss[j] == ss[i])
+        return coul - exch
+    I = np.repeat(np.arange(no), nv)
+    A = np.tile(np.arange(no, no + nv), no)
+    N = 1 + len(I)
+    Hfull = np.zeros((N, N), complex)
+    Dfull = np.zeros((3, N, N), complex)
+    eso = e[sp]
+    tr_v = np.trace(V[:no, :no])
+    tr_d = np.trace(D[:, :no, :no], axis1=1, axis2=2)
+    Hfull[0, 0] = tr_v
+    Hfull[0, 1:] = V[I, A]
+    Hfull[1:, 0] = V[A, I]
+    Dfull[:, 0, 0] = tr_d
+    Dfull[:, 0, 1:] = D[:, I, A]
+    Dfull[:, 1:, 0] = D[:, A, I]
+    dI = (I[:, None] == I[None, :])
+    dA = (A[:, None] == A[None, :])
+    Hfull[1:, 1:] = (np.diag(eso[A] - eso[I]) + asym(I[:, None], A[:, None], I[None, :], A[None, :])
+                     + V[A[:, None], A[None, :]] * dI - V[I[None, :], I[:, None]] * dA + tr_v * dI * dA)
+    Dfull[:, 1:, 1:] = (D[:, A[:, None], A[None, :]] * dI - D[:, I[None, :], I[:, None]] * dA
+                        + tr_d[:, None, None] * (dI * dA)[None])
+    if np.max(np.abs(Hfull - Hfull.conj().T)) > 1e-10:
+        raise RuntimeError("SO-CIS Hamiltonian is not Hermitian")
+    w, U = np.linalg.eigh(Hfull)
+    mu = np.einsum("p,kpq,qn->nk", U[:, 0].conj(), Dfull, U)
+    ws = w[1:1 + n_sublevels] - w[0]
+    rates = [4.0 / 3.0 * ws[k] ** 3 * float(np.sum(np.abs(mu[1 + k]) ** 2)) / C_AU ** 3 / AU_TIME_S
+             for k in range(n_sublevels)]
+    return {"e_t1_ev": float(np.mean(ws) * 27.211386245988), "rates_sublevels_s": rates,
+            "rate_mean_s": float(np.mean(rates)), "zfs_cm": float((ws.max() - ws.min()) * HARTREE_CM),
+            "ground_shift_cm": float((w[0] - 0.0) * HARTREE_CM)}

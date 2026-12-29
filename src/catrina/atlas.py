@@ -316,11 +316,12 @@ e("spectroscopy", "Fluorescence (excited-state minimum, emission, Stokes shift, 
   "native", "E3", "catrina-methods emission mol.xyz --method rks --xc pbe0", "test_excited",
   "Furche & Ahlrichs, J. Chem. Phys. 117, 7433 (2002); Hilborn, Am. J. Phys. 50, 982 (1982)",
   "analytic TDDFT/TDA gradients = finite differences to 1e-6; w_em <= w_ad <= w_abs; Einstein A of H 2p->1s = NIST")
-e("spectroscopy", "Phosphorescence rates (SOMF couplings, TDA states, first-order perturbation)", "native", "E2",
+e("spectroscopy", "Phosphorescence rates (SOMF couplings, TDA states, first-order perturbation; SO-CIS check)", "native", "E3",
   "catrina-methods phosphorescence mol.xyz --method rks --xc pbe0", "test_soc",
   "Vahtras, Agren, Jorgensen, Jensen, Helgaker & Olsen, J. Chem. Phys. 97, 9178 (1992)",
-  "Mg 3P1 -> 1S0: 242 s-1 (PBE0) against 200-480 s-1 measured; the triplet-intermediate path is in the code "
-  "but not yet checked against an independent reference (quadratic response)")
+  "both paths checked against exact spin-orbit CIS in spin-orbital determinants (H2CO 119.2 vs 119.0 s-1, H2CS "
+  "1579 vs 1569 s-1); Mg 3P1 -> 1S0: 121 s-1 (PBE0 TDA) against ~220 s-1 measured; vibronic (Herzberg-Teller) "
+  "intensity, which dominates many organic emitters, is not included")
 e("spectroscopy", "NMR shielding (GIAO), NICS", "native", "E3", f"{S} --method rhf --nmr", "test_nmr",
   "Ditchfield, Mol. Phys. 27, 789 (1974)", "nonrelativistic closed shell")
 e("spectroscopy", "NMR spin-spin couplings", "delegated", "E1", f"{S} --method rhf --ssc all", "",

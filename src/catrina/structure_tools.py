@@ -32,7 +32,23 @@ def convert_main(argv=None):
     ap.add_argument("--molden", help="write the wave function (geometry, basis, orbitals) to this Molden file")
     ap.add_argument("--container", help="write the CATRINA source container (.json) used by the QTAIM engine")
     ap.add_argument("--json", help="write the description of the file as JSON")
+    ap.add_argument("--trexio", help="write geometry, basis, orbitals and AO integrals to this TREXIO (.h5) file; "
+                    "the SCF energy is then rebuilt from the file with the TREXIO library alone as a check")
+    ap.add_argument("--trexio-no-integrals", action="store_true", help="--trexio without the AO integrals")
+    ap.add_argument("--qcschema", help="FILE is a catrina-scf result (*_scf.json): write it as a QCSchema "
+                    "AtomicResult (validated with qcelemental when installed)")
     a = ap.parse_args(argv)
+    if a.qcschema:
+        from catrina import interop as I
+        d = I.qcschema_result(a.file)
+        try:
+            I.validate_qcschema(d)
+            note = "validated with qcelemental (MolSSI)"
+        except RuntimeError as exc:
+            note = str(exc)
+        Path(a.qcschema).write_text(json.dumps(d, indent=1))
+        print(f"QCSchema AtomicResult written: {a.qcschema} ({note})")
+        return 0
     info = describe(a.file)
     print(info["text"])
     if a.xyz:
@@ -47,6 +63,17 @@ def convert_main(argv=None):
         if a.container:
             W.container(wf, a.container)
             print(f"CATRINA source container written: {a.container}")
+    if a.trexio:
+        from catrina import interop as I
+        wf = W.wavefunction(a.file)
+        mf = I.write_trexio(wf, a.trexio, integrals=not a.trexio_no_integrals)
+        print(f"TREXIO file written: {a.trexio} (E of the orbitals {mf.e_tot:.10f} Eh)")
+        if not a.trexio_no_integrals:
+            chk = I.trexio_energy(a.trexio)
+            ok = abs(chk["e_tot"] - mf.e_tot) < 1e-8 and chk["orthonormality_error"] < 1e-8
+            print(f"  check with the TREXIO library alone: E = {chk['e_tot']:.10f} Eh, orbitals orthonormal to "
+                  f"{chk['orthonormality_error']:.1e} -> {'PASS' if ok else 'FAIL'}")
+            info["trexio_check"] = dict(chk, e_orbitals=mf.e_tot, PASS=ok)
     if a.json:
         Path(a.json).write_text(json.dumps(info, indent=1, default=str))
     return 0

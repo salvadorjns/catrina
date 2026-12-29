@@ -690,8 +690,17 @@ e("data", "Wave-function files: Molden, WFX/WFN, cube, CATRINA checkpoints", "na
   f"{S} --method rhf --wfx", "test_wfn_fields,test_wavefunction_io,test_inputfile")
 e("data", "Readers of ORCA .gbw and other programs' files", "native", "E3", "catrina-convert mol.gbw",
   "test_orca_gbw,test_wavefunction_io")
-e("data", "QCSchema input/output", "absent", "E0", note="candidate: the JSON results already carry the same fields")
-e("data", "TREXIO", "absent", "E0", note="candidate when the trexio library is available")
+e("data", "QCSchema output (AtomicResult of catrina-scf results)", "native", "E3",
+  "catrina-convert mol_rhf_scf.json --qcschema mol_qcschema.json", "test_interop",
+  "Smith et al., WIREs Comput. Mol. Sci. 11, e1491 (2021)",
+  "validated by MolSSI's qcelemental models (optional dependency); energies and nuclear repulsion carried "
+  "exactly; QCSchema input (running CATRINA from an AtomicInput) is not implemented")
+e("data", "TREXIO export of any wave function CATRINA reads", "delegated", "E3",
+  "catrina-convert mol_scf.molden --trexio mol.h5", "test_interop",
+  "Posenitskiy et al., J. Chem. Phys. 158, 174801 (2023)",
+  "written by pyscf.tools.trexio; checked by rebuilding the SCF energy from the file with the TREXIO library "
+  "alone (RHF and UHF, 1e-7 Eh) and the orthonormality of the stored orbitals; TREXIO import, CI vectors and "
+  "relativistic spinors are not exported")
 e("data", "Per-result certificate (what was checked and what was not)", "partial", "E2",
   f"{S} --method rhf --basis sto-3g", "test_audit_fixes,test_log_beauty", "",
   "the Amoxtli summary at the end of every catrina-scf .log and its HTML report: SCF energy change and gradient "

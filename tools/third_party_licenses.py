@@ -14,7 +14,7 @@ from pathlib import Path
 REQUIRED = ["numpy", "scipy", "pyscf", "zquatev", "h5py", "psutil", "threadpoolctl", "matplotlib",
             "PySide6-Essentials", "shiboken6", "scikit-image", "rdkit", "numba", "llvmlite", "basis_set_exchange",
             "jax", "jaxlib", "ml_dtypes", "opt_einsum", "cclib", "ase", "PyYAML", "pyscf-properties"]
-OPTIONAL = ["vtk", "pyvista", "pyvistaqt", "Pillow", "cupy-cuda12x", "block2", "mpi4py"]
+OPTIONAL = ["vtk", "pyvista", "pyvistaqt", "Pillow", "cupy-cuda12x", "block2", "mpi4py", "trexio", "qcelemental"]
 UPSTREAM = {"zquatev": "BSD-2-Clause (FreeBSD; upstream README, github.com/qsimulate-open/zquatev)",
             "basis_set_exchange": "BSD-3-Clause (license file of the package)",
             "scipy": "BSD-3-Clause", "matplotlib": "Matplotlib License (PSF-based, BSD-compatible)",

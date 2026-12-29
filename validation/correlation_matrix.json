@@ -1,0 +1,1520 @@
+{
+ "basis": "cc-pvdz",
+ "system": "H2, 0.74 A",
+ "cells": {
+  "rhf/nr": {
+   "fci": -1.163374489281869,
+   "seconds": 78.8,
+   "methods": {
+    "cisd": {
+     "state": "exact",
+     "dev_from_fci": 1.0094147739891923e-12,
+     "e_total": -1.1633744892808595
+    },
+    "ccsd": {
+     "state": "exact",
+     "dev_from_fci": 9.698135627900228e-10,
+     "e_total": -1.1633744902516825
+    },
+    "ccsd(t)": {
+     "state": "exact",
+     "dev_from_fci": 9.698135627900228e-10,
+     "e_total": -1.1633744902516825
+    },
+    "qcisd": {
+     "state": "exact",
+     "dev_from_fci": 9.002125711532472e-10,
+     "e_total": -1.1633744901820815
+    },
+    "qcisd(t)": {
+     "state": "exact",
+     "dev_from_fci": 9.002125711532472e-10,
+     "e_total": -1.1633744901820815
+    },
+    "bccd": {
+     "state": "exact",
+     "dev_from_fci": 4.790401408882872e-10,
+     "e_total": -1.1633744888028288
+    },
+    "bccd(t)": {
+     "state": "exact",
+     "dev_from_fci": 4.790396967990773e-10,
+     "e_total": -1.1633744888028292
+    },
+    "ccsdt": {
+     "state": "exact",
+     "dev_from_fci": 6.938896124353278e-10,
+     "e_total": -1.1633744899757585
+    },
+    "ccsdt(q)": {
+     "state": "exact",
+     "dev_from_fci": 6.938645213949712e-10,
+     "e_total": -1.1633744899757335
+    },
+    "ccsdtq": {
+     "state": "exact",
+     "dev_from_fci": 6.938645213949712e-10,
+     "e_total": -1.1633744899757335
+    },
+    "acpf": {
+     "state": "exact",
+     "dev_from_fci": 1.1731682292293044e-10,
+     "e_total": -1.163374489164552
+    },
+    "aqcc": {
+     "state": "exact",
+     "dev_from_fci": 1.1731682292293044e-10,
+     "e_total": -1.163374489164552
+    },
+    "casci": {
+     "state": "exact",
+     "dev_from_fci": 0.0,
+     "e_total": -1.163374489281869
+    },
+    "casscf": {
+     "state": "exact",
+     "dev_from_fci": 1.3322676295501878e-15,
+     "e_total": -1.1633744892818676
+    },
+    "mrcisd": {
+     "state": "exact",
+     "dev_from_fci": 1.3322676295501878e-15,
+     "e_total": -1.1633744892818676
+    },
+    "dmrg": {
+     "state": "exact",
+     "dev_from_fci": 2.637889906509372e-13,
+     "e_total": -1.1633744892816051
+    },
+    "mp2": {
+     "state": "runs",
+     "e_total": -1.1550716501635825,
+     "dev_from_fci": 0.008302839118286442
+    },
+    "scs-mp2": {
+     "state": "runs",
+     "e_total": -1.16034596168795,
+     "dev_from_fci": 0.003028527593919028
+    },
+    "sos-mp2": {
+     "state": "runs",
+     "e_total": -1.1629831174501337,
+     "dev_from_fci": 0.00039137183173520995
+    },
+    "mp2.5": {
+     "state": "runs",
+     "e_total": -1.1581489521761221,
+     "dev_from_fci": 0.0052255371057468025
+    },
+    "mp3": {
+     "state": "runs",
+     "e_total": -1.161226254187884,
+     "dev_from_fci": 0.002148235093984985
+    },
+    "mp4(dq)": {
+     "state": "runs",
+     "e_total": -1.1627275513817472,
+     "dev_from_fci": 0.0006469379001217135
+    },
+    "mp4(sdq)": {
+     "state": "runs",
+     "e_total": -1.162779960013779,
+     "dev_from_fci": 0.000594529268090005
+    },
+    "mp4": {
+     "state": "runs",
+     "e_total": -1.162779960013779,
+     "dev_from_fci": 0.000594529268090005
+    },
+    "ccd": {
+     "state": "runs",
+     "e_total": -1.1632487882216516,
+     "dev_from_fci": 0.0001257010602173647
+    },
+    "lccd": {
+     "state": "runs",
+     "e_total": -1.1638458491599557,
+     "dev_from_fci": 0.0004713598780867745
+    },
+    "lccsd": {
+     "state": "runs",
+     "e_total": -1.1639819285587258,
+     "dev_from_fci": 0.0006074392768569137
+    },
+    "cepa(1)": {
+     "state": "runs",
+     "e_total": -1.1633744891643747,
+     "dev_from_fci": 1.1749423656226554e-10
+    },
+    "cepa(3)": {
+     "state": "runs",
+     "e_total": -1.1633744891643747,
+     "dev_from_fci": 1.1749423656226554e-10
+    },
+    "cisd+q": {
+     "state": "runs",
+     "e_total": -1.1639591689214477,
+     "dev_from_fci": 0.0005846796395787557
+    },
+    "hci": {
+     "state": "runs",
+     "e_total": -1.163374489281868,
+     "dev_from_fci": 8.881784197001252e-16
+    },
+    "nevpt2": {
+     "state": "runs",
+     "e_total": -1.1575625619333707,
+     "dev_from_fci": 0.005811927348498225
+    },
+    "caspt2": {
+     "state": "runs",
+     "e_total": -1.1598762798306939,
+     "dev_from_fci": 0.0034982094511750716
+    }
+   }
+  },
+  "rhf/sfx2c1e": {
+   "fci": -1.1633783114645158,
+   "seconds": 98.0,
+   "methods": {
+    "cisd": {
+     "state": "exact",
+     "dev_from_fci": 1.0094147739891923e-12,
+     "e_total": -1.1633783114635063
+    },
+    "ccsd": {
+     "state": "exact",
+     "dev_from_fci": 9.807581413667776e-10,
+     "e_total": -1.163378312445274
+    },
+    "ccsd(t)": {
+     "state": "exact",
+     "dev_from_fci": 9.807581413667776e-10,
+     "e_total": -1.163378312445274
+    },
+    "qcisd": {
+     "state": "exact",
+     "dev_from_fci": 8.626335201711299e-10,
+     "e_total": -1.1633783123271493
+    },
+    "qcisd(t)": {
+     "state": "exact",
+     "dev_from_fci": 8.626335201711299e-10,
+     "e_total": -1.1633783123271493
+    },
+    "bccd": {
+     "state": "exact",
+     "dev_from_fci": 4.788409668776694e-10,
+     "e_total": -1.1633783109856748
+    },
+    "bccd(t)": {
+     "state": "exact",
+     "dev_from_fci": 4.788407448330645e-10,
+     "e_total": -1.163378310985675
+    },
+    "ccsdt": {
+     "state": "exact",
+     "dev_from_fci": 6.962588283698778e-10,
+     "e_total": -1.1633783121607746
+    },
+    "ccsdt(q)": {
+     "state": "exact",
+     "dev_from_fci": 6.962588283698778e-10,
+     "e_total": -1.1633783121607746
+    },
+    "ccsdtq": {
+     "state": "exact",
+     "dev_from_fci": 6.962588283698778e-10,
+     "e_total": -1.1633783121607746
+    },
+    "acpf": {
+     "state": "exact",
+     "dev_from_fci": 1.1685541423389623e-10,
+     "e_total": -1.1633783113476603
+    },
+    "aqcc": {
+     "state": "exact",
+     "dev_from_fci": 1.1685541423389623e-10,
+     "e_total": -1.1633783113476603
+    },
+    "casci": {
+     "state": "exact",
+     "dev_from_fci": 4.440892098500626e-16,
+     "e_total": -1.1633783114645153
+    },
+    "casscf": {
+     "state": "exact",
+     "dev_from_fci": 1.7763568394002505e-15,
+     "e_total": -1.163378311464514
+    },
+    "mrcisd": {
+     "state": "exact",
+     "dev_from_fci": 8.881784197001252e-16,
+     "e_total": -1.1633783114645166
+    },
+    "dmrg": {
+     "state": "exact",
+     "dev_from_fci": 2.4202861936828413e-13,
+     "e_total": -1.1633783114642737
+    },
+    "mp2": {
+     "state": "runs",
+     "e_total": -1.1550742895767856,
+     "dev_from_fci": 0.008304021887730162
+    },
+    "scs-mp2": {
+     "state": "runs",
+     "e_total": -1.1603489452917803,
+     "dev_from_fci": 0.003029366172735415
+    },
+    "sos-mp2": {
+     "state": "runs",
+     "e_total": -1.1629862731492777,
+     "dev_from_fci": 0.00039203831523804133
+    },
+    "mp2.5": {
+     "state": "runs",
+     "e_total": -1.158151965690112,
+     "dev_from_fci": 0.005226345774403729
+    },
+    "mp3": {
+     "state": "runs",
+     "e_total": -1.1612296418026613,
+     "dev_from_fci": 0.002148669661854452
+    },
+    "mp4(dq)": {
+     "state": "runs",
+     "e_total": -1.1627312037969448,
+     "dev_from_fci": 0.0006471076675709231
+    },
+    "mp4(sdq)": {
+     "state": "runs",
+     "e_total": -1.1627836225447616,
+     "dev_from_fci": 0.0005946889197541161
+    },
+    "mp4": {
+     "state": "runs",
+     "e_total": -1.1627836225447616,
+     "dev_from_fci": 0.0005946889197541161
+    },
+    "ccd": {
+     "state": "runs",
+     "e_total": -1.1632525743776048,
+     "dev_from_fci": 0.00012573708691099306
+    },
+    "lccd": {
+     "state": "runs",
+     "e_total": -1.1638497672081043,
+     "dev_from_fci": 0.0004714557435885336
+    },
+    "lccsd": {
+     "state": "runs",
+     "e_total": -1.1639858874491504,
+     "dev_from_fci": 0.0006075759846346784
+    },
+    "cepa(1)": {
+     "state": "runs",
+     "e_total": -1.1633783113459997,
+     "dev_from_fci": 1.1851608583413054e-10
+    },
+    "cepa(3)": {
+     "state": "runs",
+     "e_total": -1.1633783113459997,
+     "dev_from_fci": 1.1851608583413054e-10
+    },
+    "cisd+q": {
+     "state": "runs",
+     "e_total": -1.1639631196924936,
+     "dev_from_fci": 0.0005848082279777955
+    },
+    "hci": {
+     "state": "runs",
+     "e_total": -1.1633783114645135,
+     "dev_from_fci": 2.220446049250313e-15
+    },
+    "nevpt2": {
+     "state": "runs",
+     "e_total": -1.157565975720852,
+     "dev_from_fci": 0.005812335743663688
+    },
+    "caspt2": {
+     "state": "runs",
+     "e_total": -1.1598798668669366,
+     "dev_from_fci": 0.003498444597579198
+    }
+   }
+  },
+  "rhf/dkh2": {
+   "fci": -1.16337830978522,
+   "seconds": 80.5,
+   "methods": {
+    "cisd": {
+     "state": "exact",
+     "dev_from_fci": 1.007638417149792e-12,
+     "e_total": -1.1633783097842123
+    },
+    "ccsd": {
+     "state": "exact",
+     "dev_from_fci": 9.764999919781303e-10,
+     "e_total": -1.16337831076172
+    },
+    "ccsd(t)": {
+     "state": "exact",
+     "dev_from_fci": 9.765002140227352e-10,
+     "e_total": -1.1633783107617202
+    },
+    "qcisd": {
+     "state": "exact",
+     "dev_from_fci": 8.636149573248986e-10,
+     "e_total": -1.163378310648835
+    },
+    "qcisd(t)": {
+     "state": "exact",
+     "dev_from_fci": 8.636149573248986e-10,
+     "e_total": -1.163378310648835
+    },
+    "bccd": {
+     "state": "exact",
+     "dev_from_fci": 4.797626740327132e-10,
+     "e_total": -1.1633783093054573
+    },
+    "bccd(t)": {
+     "state": "exact",
+     "dev_from_fci": 4.797624519881083e-10,
+     "e_total": -1.1633783093054575
+    },
+    "ccsdt": {
+     "state": "exact",
+     "dev_from_fci": 6.969620436336754e-10,
+     "e_total": -1.163378310482182
+    },
+    "ccsdt(q)": {
+     "state": "exact",
+     "dev_from_fci": 6.969369525933189e-10,
+     "e_total": -1.163378310482157
+    },
+    "ccsdtq": {
+     "state": "exact",
+     "dev_from_fci": 6.969369525933189e-10,
+     "e_total": -1.163378310482157
+    },
+    "acpf": {
+     "state": "exact",
+     "dev_from_fci": 1.1723289006226878e-10,
+     "e_total": -1.163378309667987
+    },
+    "aqcc": {
+     "state": "exact",
+     "dev_from_fci": 1.1723289006226878e-10,
+     "e_total": -1.163378309667987
+    },
+    "casci": {
+     "state": "exact",
+     "dev_from_fci": 1.3322676295501878e-15,
+     "e_total": -1.1633783097852213
+    },
+    "casscf": {
+     "state": "exact",
+     "dev_from_fci": 4.440892098500626e-16,
+     "e_total": -1.1633783097852204
+    },
+    "mrcisd": {
+     "state": "exact",
+     "dev_from_fci": 8.881784197001252e-16,
+     "e_total": -1.1633783097852208
+    },
+    "dmrg": {
+     "state": "exact",
+     "dev_from_fci": 8.615330671091215e-14,
+     "e_total": -1.1633783097851338
+    },
+    "mp2": {
+     "state": "runs",
+     "e_total": -1.1550742878223286,
+     "dev_from_fci": 0.008304021962891373
+    },
+    "scs-mp2": {
+     "state": "runs",
+     "e_total": -1.1603489435580567,
+     "dev_from_fci": 0.0030293662271632105
+    },
+    "sos-mp2": {
+     "state": "runs",
+     "e_total": -1.1629862714259207,
+     "dev_from_fci": 0.00039203835929924047
+    },
+    "mp2.5": {
+     "state": "runs",
+     "e_total": -1.1581519639586202,
+     "dev_from_fci": 0.005226345826599754
+    },
+    "mp3": {
+     "state": "runs",
+     "e_total": -1.161229640094135,
+     "dev_from_fci": 0.002148669691084848
+    },
+    "mp4(dq)": {
+     "state": "runs",
+     "e_total": -1.1627312021059109,
+     "dev_from_fci": 0.0006471076793090891
+    },
+    "mp4(sdq)": {
+     "state": "runs",
+     "e_total": -1.1627836208542968,
+     "dev_from_fci": 0.0005946889309231818
+    },
+    "mp4": {
+     "state": "runs",
+     "e_total": -1.1627836208542968,
+     "dev_from_fci": 0.0005946889309231818
+    },
+    "ccd": {
+     "state": "runs",
+     "e_total": -1.1632525726989908,
+     "dev_from_fci": 0.00012573708622909407
+    },
+    "lccd": {
+     "state": "runs",
+     "e_total": -1.1638497655348945,
+     "dev_from_fci": 0.00047145574967455417
+    },
+    "lccsd": {
+     "state": "runs",
+     "e_total": -1.1639858857930783,
+     "dev_from_fci": 0.0006075760078583237
+    },
+    "cepa(1)": {
+     "state": "runs",
+     "e_total": -1.1633783096680244,
+     "dev_from_fci": 1.1719558656864137e-10
+    },
+    "cepa(3)": {
+     "state": "runs",
+     "e_total": -1.1633783096680244,
+     "dev_from_fci": 1.1719558656864137e-10
+    },
+    "cisd+q": {
+     "state": "runs",
+     "e_total": -1.163963118020965,
+     "dev_from_fci": 0.0005848082357451378
+    },
+    "hci": {
+     "state": "runs",
+     "e_total": -1.1633783097852195,
+     "dev_from_fci": 4.440892098500626e-16
+    },
+    "nevpt2": {
+     "state": "runs",
+     "e_total": -1.157565974024673,
+     "dev_from_fci": 0.0058123357605468495
+    },
+    "caspt2": {
+     "state": "runs",
+     "e_total": -1.1598798651924485,
+     "dev_from_fci": 0.003498444592771488
+    }
+   }
+  },
+  "rhf/zora": {
+   "fci": -1.1633883850398696,
+   "seconds": 140.6,
+   "methods": {
+    "cisd": {
+     "state": "exact",
+     "dev_from_fci": 1.0094147739891923e-12,
+     "e_total": -1.1633883850388602
+    },
+    "ccsd": {
+     "state": "exact",
+     "dev_from_fci": 9.541070156160458e-10,
+     "e_total": -1.1633883859939766
+    },
+    "ccsd(t)": {
+     "state": "exact",
+     "dev_from_fci": 9.541070156160458e-10,
+     "e_total": -1.1633883859939766
+    },
+    "qcisd": {
+     "state": "exact",
+     "dev_from_fci": 8.18735967911266e-10,
+     "e_total": -1.1633883858586056
+    },
+    "qcisd(t)": {
+     "state": "exact",
+     "dev_from_fci": 8.18735967911266e-10,
+     "e_total": -1.1633883858586056
+    },
+    "bccd": {
+     "state": "exact",
+     "dev_from_fci": 4.796718577892989e-10,
+     "e_total": -1.1633883845601978
+    },
+    "bccd(t)": {
+     "state": "exact",
+     "dev_from_fci": 4.796718577892989e-10,
+     "e_total": -1.1633883845601978
+    },
+    "ccsdt": {
+     "state": "exact",
+     "dev_from_fci": 6.949056885474647e-10,
+     "e_total": -1.1633883857347753
+    },
+    "ccsdt(q)": {
+     "state": "exact",
+     "dev_from_fci": 6.949054665028598e-10,
+     "e_total": -1.163388385734775
+    },
+    "ccsdtq": {
+     "state": "exact",
+     "dev_from_fci": 6.949054665028598e-10,
+     "e_total": -1.163388385734775
+    },
+    "acpf": {
+     "state": "exact",
+     "dev_from_fci": 1.1566170243781926e-10,
+     "e_total": -1.163388384924208
+    },
+    "aqcc": {
+     "state": "exact",
+     "dev_from_fci": 1.1566170243781926e-10,
+     "e_total": -1.163388384924208
+    },
+    "casci": {
+     "state": "exact",
+     "dev_from_fci": 0.0,
+     "e_total": -1.1633883850398696
+    },
+    "casscf": {
+     "state": "exact",
+     "dev_from_fci": 0.0,
+     "e_total": -1.1633883850398696
+    },
+    "mrcisd": {
+     "state": "exact",
+     "dev_from_fci": 2.220446049250313e-15,
+     "e_total": -1.1633883850398674
+    },
+    "dmrg": {
+     "state": "exact",
+     "dev_from_fci": 1.816324868286756e-13,
+     "e_total": -1.163388385039688
+    },
+    "mp2": {
+     "state": "runs",
+     "e_total": -1.1550851983541075,
+     "dev_from_fci": 0.008303186685762132
+    },
+    "scs-mp2": {
+     "state": "runs",
+     "e_total": -1.160359605143672,
+     "dev_from_fci": 0.003028779896197653
+    },
+    "sos-mp2": {
+     "state": "runs",
+     "e_total": -1.162996808538454,
+     "dev_from_fci": 0.0003915765014155248
+    },
+    "mp2.5": {
+     "state": "runs",
+     "e_total": -1.1581626095132551,
+     "dev_from_fci": 0.005225775526614518
+    },
+    "mp3": {
+     "state": "runs",
+     "e_total": -1.1612400206716245,
+     "dev_from_fci": 0.0021483643682451703
+    },
+    "mp4(dq)": {
+     "state": "runs",
+     "e_total": -1.1627413979465147,
+     "dev_from_fci": 0.0006469870933549782
+    },
+    "mp4(sdq)": {
+     "state": "runs",
+     "e_total": -1.1627938081870972,
+     "dev_from_fci": 0.0005945768527724216
+    },
+    "mp4": {
+     "state": "runs",
+     "e_total": -1.1627938081870972,
+     "dev_from_fci": 0.0005945768527724216
+    },
+    "ccd": {
+     "state": "runs",
+     "e_total": -1.1632626757992512,
+     "dev_from_fci": 0.00012570924061838795
+    },
+    "lccd": {
+     "state": "runs",
+     "e_total": -1.16385977158505,
+     "dev_from_fci": 0.0004713865451804189
+    },
+    "lccsd": {
+     "state": "runs",
+     "e_total": -1.1639958603227263,
+     "dev_from_fci": 0.000607475282856651
+    },
+    "cepa(1)": {
+     "state": "runs",
+     "e_total": -1.1633883849240803,
+     "dev_from_fci": 1.1578937808565115e-10
+    },
+    "cepa(3)": {
+     "state": "runs",
+     "e_total": -1.1633883849240803,
+     "dev_from_fci": 1.1578937808565115e-10
+    },
+    "cisd+q": {
+     "state": "runs",
+     "e_total": -1.1639730985984509,
+     "dev_from_fci": 0.0005847135585812513
+    },
+    "hci": {
+     "state": "runs",
+     "e_total": -1.1633883850398705,
+     "dev_from_fci": 8.881784197001252e-16
+    },
+    "nevpt2": {
+     "state": "runs",
+     "e_total": -1.1575763823236105,
+     "dev_from_fci": 0.005812002716259146
+    },
+    "caspt2": {
+     "state": "runs",
+     "e_total": -1.159890137980525,
+     "dev_from_fci": 0.003498247059344539
+    }
+   }
+  },
+  "uhf/nr": {
+   "fci": -1.163374489281868,
+   "seconds": 129.1,
+   "methods": {
+    "cisd": {
+     "state": "exact",
+     "dev_from_fci": 5.551115123125783e-14,
+     "e_total": -1.1633744892818125
+    },
+    "ccsd": {
+     "state": "exact",
+     "dev_from_fci": 5.691085380732375e-10,
+     "e_total": -1.1633744898509766
+    },
+    "ccsd(t)": {
+     "state": "exact",
+     "dev_from_fci": 5.691085380732375e-10,
+     "e_total": -1.1633744898509766
+    },
+    "qcisd": {
+     "state": "exact",
+     "dev_from_fci": 1.1749423656226554e-10,
+     "e_total": -1.1633744891643738
+    },
+    "qcisd(t)": {
+     "state": "exact",
+     "dev_from_fci": 1.1749423656226554e-10,
+     "e_total": -1.1633744891643738
+    },
+    "bccd": {
+     "state": "exact",
+     "dev_from_fci": 4.741955716980328e-10,
+     "e_total": -1.1633744888076725
+    },
+    "bccd(t)": {
+     "state": "exact",
+     "dev_from_fci": 4.741949055642181e-10,
+     "e_total": -1.1633744888076731
+    },
+    "ccsdt": {
+     "state": "exact",
+     "dev_from_fci": 5.113558465552615e-10,
+     "e_total": -1.1633744897932239
+    },
+    "ccsdt(q)": {
+     "state": "refused",
+     "reason": "rhf references only"
+    },
+    "ccsdtq": {
+     "state": "refused",
+     "reason": "rhf references only"
+    },
+    "acpf": {
+     "state": "exact",
+     "dev_from_fci": 1.1731682292293044e-10,
+     "e_total": -1.1633744891645512
+    },
+    "aqcc": {
+     "state": "exact",
+     "dev_from_fci": 1.1731682292293044e-10,
+     "e_total": -1.1633744891645512
+    },
+    "casci": {
+     "state": "exact",
+     "dev_from_fci": 1.1142198275138071e-12,
+     "e_total": -1.1633744892807538
+    },
+    "casscf": {
+     "state": "exact",
+     "dev_from_fci": 9.769962616701378e-15,
+     "e_total": -1.1633744892818583
+    },
+    "mrcisd": {
+     "state": "exact",
+     "dev_from_fci": 4.440892098500626e-16,
+     "e_total": -1.1633744892818676
+    },
+    "dmrg": {
+     "state": "exact",
+     "dev_from_fci": 1.412203687323199e-13,
+     "e_total": -1.1633744892817268
+    },
+    "mp2": {
+     "state": "runs",
+     "e_total": -1.1550716501635845,
+     "dev_from_fci": 0.008302839118283556
+    },
+    "scs-mp2": {
+     "state": "runs",
+     "e_total": -1.1603459616879517,
+     "dev_from_fci": 0.0030285275939163636
+    },
+    "sos-mp2": {
+     "state": "runs",
+     "e_total": -1.1629831174501355,
+     "dev_from_fci": 0.0003913718317325454
+    },
+    "mp2.5": {
+     "state": "runs",
+     "e_total": -1.158148952176121,
+     "dev_from_fci": 0.005225537105747025
+    },
+    "mp3": {
+     "state": "runs",
+     "e_total": -1.1612262541878828,
+     "dev_from_fci": 0.002148235093985207
+    },
+    "mp4(dq)": {
+     "state": "runs",
+     "e_total": -1.162727551381746,
+     "dev_from_fci": 0.0006469379001219355
+    },
+    "mp4(sdq)": {
+     "state": "runs",
+     "e_total": -1.1627799600137778,
+     "dev_from_fci": 0.000594529268090227
+    },
+    "mp4": {
+     "state": "runs",
+     "e_total": -1.1627799600137778,
+     "dev_from_fci": 0.000594529268090227
+    },
+    "ccd": {
+     "state": "runs",
+     "e_total": -1.1632487882146578,
+     "dev_from_fci": 0.00012570106721021546
+    },
+    "lccd": {
+     "state": "runs",
+     "e_total": -1.163845849159955,
+     "dev_from_fci": 0.00047135987808699653
+    },
+    "lccsd": {
+     "state": "runs",
+     "e_total": -1.163981928558725,
+     "dev_from_fci": 0.0006074392768569137
+    },
+    "cepa(1)": {
+     "state": "runs",
+     "e_total": -1.1633744891643736,
+     "dev_from_fci": 1.1749445860687047e-10
+    },
+    "cepa(3)": {
+     "state": "runs",
+     "e_total": -1.1633744891643736,
+     "dev_from_fci": 1.1749445860687047e-10
+    },
+    "cisd+q": {
+     "state": "runs",
+     "e_total": -1.1639591689214466,
+     "dev_from_fci": 0.0005846796395785336
+    },
+    "hci": {
+     "state": "runs",
+     "e_total": -1.163374489281868,
+     "dev_from_fci": 0.0
+    },
+    "nevpt2": {
+     "state": "runs",
+     "e_total": -1.1575625592619319,
+     "dev_from_fci": 0.0058119300199361845
+    },
+    "caspt2": {
+     "state": "runs",
+     "e_total": -1.1561352803519969,
+     "dev_from_fci": 0.007239208929871177
+    }
+   }
+  },
+  "uhf/sfx2c1e": {
+   "fci": -1.1633783114645162,
+   "seconds": 190.1,
+   "methods": {
+    "cisd": {
+     "state": "exact",
+     "dev_from_fci": 5.928590951498336e-14,
+     "e_total": -1.163378311464457
+    },
+    "ccsd": {
+     "state": "exact",
+     "dev_from_fci": 5.376219469610533e-10,
+     "e_total": -1.1633783120021381
+    },
+    "ccsd(t)": {
+     "state": "exact",
+     "dev_from_fci": 5.376219469610533e-10,
+     "e_total": -1.1633783120021381
+    },
+    "qcisd": {
+     "state": "exact",
+     "dev_from_fci": 1.1851519765571084e-10,
+     "e_total": -1.163378311346001
+    },
+    "qcisd(t)": {
+     "state": "exact",
+     "dev_from_fci": 1.1851519765571084e-10,
+     "e_total": -1.163378311346001
+    },
+    "bccd": {
+     "state": "exact",
+     "dev_from_fci": 4.74201122813156e-10,
+     "e_total": -1.163378310990315
+    },
+    "bccd(t)": {
+     "state": "exact",
+     "dev_from_fci": 4.74201122813156e-10,
+     "e_total": -1.163378310990315
+    },
+    "ccsdt": {
+     "state": "exact",
+     "dev_from_fci": 5.157532179111968e-10,
+     "e_total": -1.1633783119802694
+    },
+    "ccsdt(q)": {
+     "state": "refused",
+     "reason": "rhf references only"
+    },
+    "ccsdtq": {
+     "state": "refused",
+     "reason": "rhf references only"
+    },
+    "acpf": {
+     "state": "exact",
+     "dev_from_fci": 1.1685452605547653e-10,
+     "e_total": -1.1633783113476617
+    },
+    "aqcc": {
+     "state": "exact",
+     "dev_from_fci": 1.1685452605547653e-10,
+     "e_total": -1.1633783113476617
+    },
+    "casci": {
+     "state": "exact",
+     "dev_from_fci": 1.1173284519827575e-12,
+     "e_total": -1.1633783114633989
+    },
+    "casscf": {
+     "state": "exact",
+     "dev_from_fci": 1.021405182655144e-14,
+     "e_total": -1.163378311464506
+    },
+    "mrcisd": {
+     "state": "exact",
+     "dev_from_fci": 8.881784197001252e-16,
+     "e_total": -1.163378311464517
+    },
+    "dmrg": {
+     "state": "exact",
+     "dev_from_fci": 8.393286066166183e-14,
+     "e_total": -1.1633783114644323
+    },
+    "mp2": {
+     "state": "runs",
+     "e_total": -1.1550742895767847,
+     "dev_from_fci": 0.008304021887731494
+    },
+    "scs-mp2": {
+     "state": "runs",
+     "e_total": -1.1603489452917795,
+     "dev_from_fci": 0.003029366172736747
+    },
+    "sos-mp2": {
+     "state": "runs",
+     "e_total": -1.1629862731492768,
+     "dev_from_fci": 0.0003920383152393736
+    },
+    "mp2.5": {
+     "state": "runs",
+     "e_total": -1.1581519656901136,
+     "dev_from_fci": 0.005226345774402619
+    },
+    "mp3": {
+     "state": "runs",
+     "e_total": -1.1612296418026629,
+     "dev_from_fci": 0.002148669661853342
+    },
+    "mp4(dq)": {
+     "state": "runs",
+     "e_total": -1.1627312037969462,
+     "dev_from_fci": 0.0006471076675700349
+    },
+    "mp4(sdq)": {
+     "state": "runs",
+     "e_total": -1.1627836225447632,
+     "dev_from_fci": 0.0005946889197530059
+    },
+    "mp4": {
+     "state": "runs",
+     "e_total": -1.1627836225447632,
+     "dev_from_fci": 0.0005946889197530059
+    },
+    "ccd": {
+     "state": "runs",
+     "e_total": -1.1632525743776059,
+     "dev_from_fci": 0.00012573708691032692
+    },
+    "lccd": {
+     "state": "runs",
+     "e_total": -1.1638497672081054,
+     "dev_from_fci": 0.00047145574358919973
+    },
+    "lccsd": {
+     "state": "runs",
+     "e_total": -1.163985887449152,
+     "dev_from_fci": 0.0006075759846357887
+    },
+    "cepa(1)": {
+     "state": "runs",
+     "e_total": -1.163378311346001,
+     "dev_from_fci": 1.1851519765571084e-10
+    },
+    "cepa(3)": {
+     "state": "runs",
+     "e_total": -1.163378311346001,
+     "dev_from_fci": 1.1851519765571084e-10
+    },
+    "cisd+q": {
+     "state": "runs",
+     "e_total": -1.163963119692495,
+     "dev_from_fci": 0.0005848082279789057
+    },
+    "hci": {
+     "state": "runs",
+     "e_total": -1.1633783114645158,
+     "dev_from_fci": 4.440892098500626e-16
+    },
+    "nevpt2": {
+     "state": "runs",
+     "e_total": -1.1575659696955045,
+     "dev_from_fci": 0.005812341769011686
+    },
+    "caspt2": {
+     "state": "runs",
+     "e_total": -1.1561380004880002,
+     "dev_from_fci": 0.007240310976516007
+    }
+   }
+  },
+  "ghf/x2c1e": {
+   "fci": -1.1633783114663427,
+   "seconds": 114.4,
+   "methods": {
+    "cisd": {
+     "state": "exact",
+     "dev_from_fci": 8.215650382226158e-14,
+     "e_total": -1.1633783114662606
+    },
+    "ccsd": {
+     "state": "exact",
+     "dev_from_fci": 1.1615819417443163e-11,
+     "e_total": -1.163378311454727
+    },
+    "ccsd(t)": {
+     "state": "exact",
+     "dev_from_fci": 5.468199226754678e-10,
+     "e_total": -1.1633783120131627
+    },
+    "qcisd": {
+     "state": "exact",
+     "dev_from_fci": 1.157702822496276e-10,
+     "e_total": -1.1633783113505725
+    },
+    "qcisd(t)": {
+     "state": "exact",
+     "dev_from_fci": 1.157702822496276e-10,
+     "e_total": -1.1633783113505725
+    },
+    "bccd": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "bccd(t)": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "ccsdt": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "ccsdt(q)": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "ccsdtq": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "acpf": {
+     "state": "exact",
+     "dev_from_fci": 1.1685452605547653e-10,
+     "e_total": -1.1633783113494882
+    },
+    "aqcc": {
+     "state": "exact",
+     "dev_from_fci": 1.1685452605547653e-10,
+     "e_total": -1.1633783113494882
+    },
+    "casci": {
+     "state": "exact",
+     "dev_from_fci": 1.3322676295501878e-15,
+     "e_total": -1.1633783114663414
+    },
+    "casscf": {
+     "state": "exact",
+     "dev_from_fci": 0.0,
+     "e_total": -1.1633783114663427
+    },
+    "mrcisd": {
+     "state": "exact",
+     "dev_from_fci": 0.0,
+     "e_total": -1.1633783114663427
+    },
+    "dmrg": {
+     "state": "exact",
+     "dev_from_fci": 4.440892098500626e-14,
+     "e_total": -1.1633783114662983
+    },
+    "mp2": {
+     "state": "runs",
+     "e_total": -1.155074289577361,
+     "dev_from_fci": 0.008304021888981827
+    },
+    "scs-mp2": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "sos-mp2": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "mp2.5": {
+     "state": "runs",
+     "e_total": -1.1581519656902417,
+     "dev_from_fci": 0.005226345776101038
+    },
+    "mp3": {
+     "state": "runs",
+     "e_total": -1.1612296418031225,
+     "dev_from_fci": 0.0021486696632202484
+    },
+    "mp4(dq)": {
+     "state": "runs",
+     "e_total": -1.162731203798078,
+     "dev_from_fci": 0.0006471076682648125
+    },
+    "mp4(sdq)": {
+     "state": "runs",
+     "e_total": -1.162783622545894,
+     "dev_from_fci": 0.0005946889204486716
+    },
+    "mp4": {
+     "state": "runs",
+     "e_total": -1.162783622545894,
+     "dev_from_fci": 0.0005946889204486716
+    },
+    "ccd": {
+     "state": "runs",
+     "e_total": -1.1632525743811457,
+     "dev_from_fci": 0.00012573708519703075
+    },
+    "lccd": {
+     "state": "runs",
+     "e_total": -1.1638497672101025,
+     "dev_from_fci": 0.00047145574375973
+    },
+    "lccsd": {
+     "state": "runs",
+     "e_total": -1.1639858874565006,
+     "dev_from_fci": 0.0006075759901578159
+    },
+    "cepa(1)": {
+     "state": "runs",
+     "e_total": -1.16337831134741,
+     "dev_from_fci": 1.189326415129699e-10
+    },
+    "cepa(3)": {
+     "state": "runs",
+     "e_total": -1.1633783113505722,
+     "dev_from_fci": 1.1577050429423252e-10
+    },
+    "cisd+q": {
+     "state": "runs",
+     "e_total": -1.163963119694568,
+     "dev_from_fci": 0.0005848082282251532
+    },
+    "hci": {
+     "state": "runs",
+     "e_total": -1.1633783114618987,
+     "dev_from_fci": 4.444000722969577e-12
+    },
+    "nevpt2": {
+     "state": "runs",
+     "e_total": -1.1575659756102843,
+     "dev_from_fci": 0.005812335856058448
+    },
+    "caspt2": {
+     "state": "runs",
+     "e_total": -1.159879868227169,
+     "dev_from_fci": 0.0034984432391738096
+    }
+   }
+  },
+  "ghf/zora-so": {
+   "fci": -1.1633883850516535,
+   "seconds": 151.3,
+   "methods": {
+    "cisd": {
+     "state": "exact",
+     "dev_from_fci": 4.2543746303636e-13,
+     "e_total": -1.163388385051228
+    },
+    "ccsd": {
+     "state": "exact",
+     "dev_from_fci": 1.1609824213110187e-11,
+     "e_total": -1.1633883850400437
+    },
+    "ccsd(t)": {
+     "state": "exact",
+     "dev_from_fci": 5.551066273312699e-10,
+     "e_total": -1.1633883856067602
+    },
+    "qcisd": {
+     "state": "exact",
+     "dev_from_fci": 1.1656009490934593e-10,
+     "e_total": -1.1633883849350934
+    },
+    "qcisd(t)": {
+     "state": "exact",
+     "dev_from_fci": 1.1656009490934593e-10,
+     "e_total": -1.1633883849350934
+    },
+    "bccd": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "bccd(t)": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "ccsdt": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "ccsdt(q)": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "ccsdtq": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "acpf": {
+     "state": "exact",
+     "dev_from_fci": 1.176403419123062e-10,
+     "e_total": -1.1633883849340132
+    },
+    "aqcc": {
+     "state": "exact",
+     "dev_from_fci": 1.176403419123062e-10,
+     "e_total": -1.1633883849340132
+    },
+    "casci": {
+     "state": "exact",
+     "dev_from_fci": 0.0,
+     "e_total": -1.1633883850516535
+    },
+    "casscf": {
+     "state": "exact",
+     "dev_from_fci": 4.440892098500626e-16,
+     "e_total": -1.163388385051654
+    },
+    "mrcisd": {
+     "state": "exact",
+     "dev_from_fci": 4.440892098500626e-16,
+     "e_total": -1.163388385051653
+    },
+    "dmrg": {
+     "state": "exact",
+     "dev_from_fci": 3.503863865716994e-13,
+     "e_total": -1.1633883850513032
+    },
+    "mp2": {
+     "state": "runs",
+     "e_total": -1.155085198364467,
+     "dev_from_fci": 0.008303186687186548
+    },
+    "scs-mp2": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "sos-mp2": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "mp2.5": {
+     "state": "runs",
+     "e_total": -1.1581626095234,
+     "dev_from_fci": 0.005225775528253429
+    },
+    "mp3": {
+     "state": "runs",
+     "e_total": -1.1612400206823332,
+     "dev_from_fci": 0.0021483643693203103
+    },
+    "mp4(dq)": {
+     "state": "runs",
+     "e_total": -1.162741397957818,
+     "dev_from_fci": 0.0006469870938354827
+    },
+    "mp4(sdq)": {
+     "state": "runs",
+     "e_total": -1.1627938081984113,
+     "dev_from_fci": 0.0005945768532422679
+    },
+    "mp4": {
+     "state": "runs",
+     "e_total": -1.1627938081984113,
+     "dev_from_fci": 0.0005945768532422679
+    },
+    "ccd": {
+     "state": "runs",
+     "e_total": -1.1632626758066835,
+     "dev_from_fci": 0.00012570924497001812
+    },
+    "lccd": {
+     "state": "runs",
+     "e_total": -1.1638597715970262,
+     "dev_from_fci": 0.0004713865453727095
+    },
+    "lccsd": {
+     "state": "runs",
+     "e_total": -1.163995860330649,
+     "dev_from_fci": 0.0006074752789955173
+    },
+    "cepa(1)": {
+     "state": "runs",
+     "e_total": -1.1633883849350934,
+     "dev_from_fci": 1.1656009490934593e-10
+    },
+    "cepa(3)": {
+     "state": "runs",
+     "e_total": -1.1633883849350934,
+     "dev_from_fci": 1.1656009490934593e-10
+    },
+    "cisd+q": {
+     "state": "runs",
+     "e_total": -1.1639730986086414,
+     "dev_from_fci": 0.0005847135569878592
+    },
+    "hci": {
+     "state": "runs",
+     "e_total": -1.1633883850488687,
+     "dev_from_fci": 2.7848834349697427e-12
+    },
+    "nevpt2": {
+     "state": "runs",
+     "e_total": -1.1575763822418037,
+     "dev_from_fci": 0.005812002809849837
+    },
+    "caspt2": {
+     "state": "runs",
+     "e_total": -1.1598901393481114,
+     "dev_from_fci": 0.00349824570354218
+    }
+   }
+  },
+  "dhf/dc": {
+   "fci": -1.163385949878959,
+   "seconds": 94.2,
+   "methods": {
+    "cisd": {
+     "state": "exact",
+     "dev_from_fci": 1.3364864770437634e-12,
+     "e_total": -1.1633859498776224
+    },
+    "ccsd": {
+     "state": "exact",
+     "dev_from_fci": 1.1615153283628388e-11,
+     "e_total": -1.1633859498673438
+    },
+    "ccsd(t)": {
+     "state": "exact",
+     "dev_from_fci": 5.668159275273865e-10,
+     "e_total": -1.1633859504457749
+    },
+    "qcisd": {
+     "state": "exact",
+     "dev_from_fci": 1.1513545672414693e-10,
+     "e_total": -1.1633859497638235
+    },
+    "qcisd(t)": {
+     "state": "exact",
+     "dev_from_fci": 1.1513545672414693e-10,
+     "e_total": -1.1633859497638235
+    },
+    "bccd": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "bccd(t)": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "ccsdt": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "ccsdt(q)": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "ccsdtq": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "acpf": {
+     "state": "exact",
+     "dev_from_fci": 1.1798584331756956e-10,
+     "e_total": -1.163385949760973
+    },
+    "aqcc": {
+     "state": "exact",
+     "dev_from_fci": 1.1798584331756956e-10,
+     "e_total": -1.163385949760973
+    },
+    "casci": {
+     "state": "exact",
+     "dev_from_fci": 3.552713678800501e-15,
+     "e_total": -1.1633859498789625
+    },
+    "casscf": {
+     "state": "exact",
+     "dev_from_fci": 3.9968028886505635e-15,
+     "e_total": -1.163385949878963
+    },
+    "mrcisd": {
+     "state": "exact",
+     "dev_from_fci": 1.3322676295501878e-15,
+     "e_total": -1.1633859498789603
+    },
+    "dmrg": {
+     "state": "exact",
+     "dev_from_fci": 1.212363542890671e-13,
+     "e_total": -1.1633859498788377
+    },
+    "mp2": {
+     "state": "runs",
+     "e_total": -1.1550823434781368,
+     "dev_from_fci": 0.008303606400822172
+    },
+    "scs-mp2": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "sos-mp2": {
+     "state": "refused",
+     "reason": "spin-adapted solver: rhf/uhf references only"
+    },
+    "mp2.5": {
+     "state": "runs",
+     "e_total": -1.1581598456972129,
+     "dev_from_fci": 0.005226104181746072
+    },
+    "mp3": {
+     "state": "runs",
+     "e_total": -1.1612373479162885,
+     "dev_from_fci": 0.0021486019626704156
+    },
+    "mp4(dq)": {
+     "state": "runs",
+     "e_total": -1.1627388682369666,
+     "dev_from_fci": 0.000647081641992342
+    },
+    "mp4(sdq)": {
+     "state": "runs",
+     "e_total": -1.1627912754873506,
+     "dev_from_fci": 0.0005946743916083186
+    },
+    "mp4": {
+     "state": "runs",
+     "e_total": -1.1627912754873506,
+     "dev_from_fci": 0.0005946743916083186
+    },
+    "ccd": {
+     "state": "runs",
+     "e_total": -1.1632602371220757,
+     "dev_from_fci": 0.0001257127568832228
+    },
+    "lccd": {
+     "state": "runs",
+     "e_total": -1.1638573371748677,
+     "dev_from_fci": 0.00047138729590878725
+    },
+    "lccsd": {
+     "state": "runs",
+     "e_total": -1.1639934301042936,
+     "dev_from_fci": 0.0006074802253346334
+    },
+    "cepa(1)": {
+     "state": "runs",
+     "e_total": -1.1633859497638235,
+     "dev_from_fci": 1.1513545672414693e-10
+    },
+    "cepa(3)": {
+     "state": "runs",
+     "e_total": -1.1633859497638237,
+     "dev_from_fci": 1.1513523467954201e-10
+    },
+    "cisd+q": {
+     "state": "runs",
+     "e_total": -1.163970667726533,
+     "dev_from_fci": 0.0005847178475739678
+    },
+    "hci": {
+     "state": "runs",
+     "e_total": -1.1633859498766759,
+     "dev_from_fci": 2.283062627839172e-12
+    },
+    "nevpt2": {
+     "state": "runs",
+     "e_total": -1.1575739611371267,
+     "dev_from_fci": 0.005811988741832197
+    },
+    "caspt2": {
+     "state": "runs",
+     "e_total": -1.1598876412155261,
+     "dev_from_fci": 0.003498308663432814
+    }
+   }
+  }
+ }
+}

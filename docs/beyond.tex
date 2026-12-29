@@ -313,3 +313,55 @@ $\langle\Psi_0(R)|\Psi_1(R+h)\rangle/h$ within 0.3--1.4~\%. A 25-step on-the-fly
 energy within $3.4\times10^{-5}$~Eh. It takes about 75~s per step on two cores, because both gradients and the
 coupling are needed. An ensemble large enough for a population curve (a few hundred trajectories over
 ${\sim}100$~fs) is therefore a cluster job, and the scripts run one trajectory per process.
+
+
+\section{The fourth round: tunnelling, relativistic magnetic response, exchange formats}\label{sec:fourthround}
+\paragraph{Nuclear tunnelling.} \cli{catrina.tunnelling} gives the exact one-dimensional quantum transmission of
+any barrier (the outgoing wave integrated backwards with the $\cos kd$, $\sin(kd)/k$ propagator, regular at
+$k=0$ and stable deep under the barrier): it equals the Pöschl--Teller transmission to $10^{-6}$ and the analytic
+Eckart $\kappa$ to $3\cdot10^{-5}$ for $\kappa$ up to $6\cdot10^4$. The uniform semiclassical $\kappa$ equals Bell's
+parabolic result to $5\cdot10^{-4}$, and the one-dimensional ring-polymer instanton converges to the WKB action.
+\cli{catrina-tunnel eckart} prints them side by side. Along a real reaction path, \cli{catrina-vtst
+-{}-tunnelling zct,sct} computes the zero- and small-curvature (centrifugal-dominant) transmission coefficients
+from the generalized frequencies and the Page--McIver curvature $\kappa_m=-\ve L_m^{\rm T}\ve F\ve G/|\ve G|^2$.
+The first check failed: on the default second-order IRC (step 0.1) the Hessian curvature near the saddle was six
+times the curvature of the path itself, because a path slightly off the minimum-energy path sits where the
+steepest-descent field turns sharply back to it. The IRC for tunnelling is now fourth order with a growing first
+step (0.001 to 0.025\,amu$^{1/2}$bohr); the two curvatures then agree within 3\,\% (HCN$\to$HNC, RHF/STO-3G),
+and to $10^{-4}$ on a curved two-dimensional model where SCT equals ZCT at zero curvature and exceeds it otherwise.
+For HCN$\to$HNC at 300\,K: $\kappa_{\rm ZCT}=1114$, $\kappa_{\rm SCT}=2093$. There is no exact multidimensional
+reference yet, so ZCT/SCT stay at E2; LCT, $\mu$OMT and RPMD are absent.
+
+\paragraph{Electron transfer.} \cli{catrina-et rate} gives Marcus, Marcus--Levich--Jortner and the exact
+golden-rule rate of displaced oscillators (Kubo's generating function); Marcus equals its classical limit to
+$10^{-10}$ and MLJ the exact rate within $10^{-3}$. Landau--Zener transmission equals the time-dependent two-state
+Schrödinger equation to $10^{-5}$ (after projecting on the adiabatic states; the diabatic projection only gave
+$10^{-2}$), McConnell's superexchange converges to the diagonalized chain and the generalized Mulliken--Hush
+coupling is exact for two states. \cli{catrina-et coupling} computes couplings from SA-CASSCF(3,2)+NEVPT2: for the
+ethylene dimer cation of HAB11 (aug-cc-pVDZ) 513.9/273.2/143.8/73.8\,meV at 3.5/4.0/4.5/5.0\,\AA\ against the
+MRCI+Q references 519.2/270.8/137.6/68.5\,meV. Constrained DFT couplings and PCET rates are absent.
+
+\paragraph{Relativistic scattering.} \cli{catrina.dirac\_scattering} solves the one-dimensional Dirac equation
+by transfer matrices and by split-operator propagation of a packet: the Schrödinger result for $c\to\infty$
+($2\cdot10^{-5}$), Klein's step formula, $T+R=1$, resonances with $T=1$, and the time-dependent transmission equal
+to the stationary one for smooth barriers ($0.00173=0.00173$; a sharp-edged barrier disagreed until the
+discretization of its width was recognized as the cause). \cli{catrina-tunnel dirac} compares Dirac and
+Schrödinger transmissions.
+
+\paragraph{Four-component NMR shielding and current density.} \cli{catrina-scf -{}-method dhf -{}-nmr} and
+\cli{-{}-current-density} work on closed-shell Dirac--Coulomb DHF states with restricted magnetic balance and
+London spinors (Chapter on currents). The one-electron atom is the exact reference: with the electron repulsion
+switched off, the shielding equals the closed analytic Dirac formula to $2\cdot10^{-5}$ ($Z=1,10$) and $2\cdot10^{-4}$
+($Z=50$). The current density is built from the first-order spinors without any fitted sign: its Biot--Savart
+integral reproduces the shielding tensor to $10^{-9}$\,ppm, its $1/c^2$ limit is CATRINA's nonrelativistic
+current, which also confirms the signs of that older code independently.
+
+\paragraph{Clean refusals instead of crashes.} The smoke run of every atlas route found FCI on water/cc-pVDZ
+dying with a 13.5\,GB allocation and 4c CCSD(T) killed for memory: both are now refused with the numbers and a way
+out; the smoke report separates ``refused (stated reason)'' from crashes.
+
+\paragraph{Exchange formats.} \cli{catrina-convert FILE -{}-trexio out.h5} writes geometry, basis, orbitals and
+AO integrals; the SCF energy is then rebuilt from the file by the TREXIO library alone (RHF and UHF within
+$10^{-7}$\,E$_h$; the first attempt read TREXIO's physicist-notation integrals as chemist notation and was off
+by 42\,E$_h$). \cli{-{}-qcschema} turns a catrina-scf result into a QCSchema AtomicResult that MolSSI's models
+accept.

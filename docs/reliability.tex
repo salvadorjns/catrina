@@ -137,13 +137,23 @@ their references on this computer. It does not certify a method for every elemen
 size. The granularity is the test file: one file can carry the evidence of several entries, and the atlas names
 the files.
 
+\section{Correlated methods on every reference and Hamiltonian}\label{sec:corrmatrix}
+\cli{python tools/correlation\_matrix.py} runs every correlated method of \cli{-{}-correlation} on H$_2$
+(cc-pVDZ) for nine reference/Hamiltonian pairs and uses the two-electron exactness as the check: CISD, CCSD,
+QCISD, BCCD, CCSDT, ACPF, AQCC, CASCI, CASSCF, MRCISD and DMRG must equal FCI (all 125 such cells agree within
+$10^{-9}$\,E$_h$). \checkmark: equals FCI; r: runs (not exact for two electrons by construction: MP$n$, (T)-type
+corrections, SCS); --: refused with a stated reason. The JSON is \cli{validation/correlation\_matrix.json}.
+
+{\small\input{generated/correlation_matrix}}
+
 \section{What remains research}
-These are not switches to add but projects with their own theory and validation: the fully relativistic magnetic
-response (picture change of the magnetic operators, London spinors with magnetic balance, spin-orbit, four
-components); IQA beyond four-component Dirac--Coulomb DHF (X2C/DKH/ZORA, DKS, Gaunt/Breit, correlated
-relativistic densities); a frequency-dependent current density; four-component response; external (E3)
-validation of the 4c QTAIM partition against an independent program and of the definition of a relativistic atom;
-bases for $Z>118$ optimized rather than generated (the \cli{catrina-sh} sets are extrapolated from Og and flagged
-\cli{origin: generated, published: false}); and DKH beyond fifth order (refused unless
-\cli{CATRINA\_DKH\_EXPERIMENTAL=1}). ZORA runs record their model potential and quadrature in the JSON
-(\cli{zora}); converge the grid before reading differences below $10^{-5}$\,E$_h$.
+These are not switches to add but projects with their own theory and validation: two-component (X2C/ZORA with
+spin-orbit) and Dirac--Kohn--Sham magnetic response (the four-component DHF shielding and current density exist,
+Section~\ref{sec:fourthround}); correlated relativistic NMR and spin-spin couplings; IQA beyond four-component
+Dirac--Coulomb DHF (X2C/DKH/ZORA, DKS, Gaunt/Breit, correlated relativistic densities); a frequency-dependent
+current density; external (E3) validation of the 4c QTAIM partition against an independent program and of the
+definition of a relativistic atom; large-curvature and optimized multidimensional tunnelling (LCT, $\mu$OMT),
+multidimensional instantons and RPMD; bases for $Z>118$ optimized rather than generated (the \cli{catrina-sh}
+sets are extrapolated from Og and flagged \cli{origin: generated, published: false}); and DKH beyond fifth order
+(refused unless \cli{CATRINA\_DKH\_EXPERIMENTAL=1}). ZORA runs record their model potential and quadrature in the
+JSON (\cli{zora}); converge the grid before reading differences below $10^{-5}$\,E$_h$.

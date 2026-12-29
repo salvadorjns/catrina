@@ -568,9 +568,13 @@ def _current_density(args, mol, ctx, log):
     from catrina import planeio, fieldops
     s, r = ctx.get("scf"), ctx.get("result")
     rel = getattr(args, "current_relativistic", False)
-    if s is None or r is None:
+    four_c = ctx.get("dirac") is not None
+    if (s is None or r is None) and not four_c:
         raise SystemExit("--current-density needs an SCF state of catrina-scf")
-    if rel or args.hamiltonian != "nr" or getattr(s, "kind", "") not in ("r", "u"):
+    if four_c:
+        from catrina import nmr4c
+        J = nmr4c.dirac_current(mol, ctx["dirac"])
+    elif rel or args.hamiltonian != "nr" or getattr(s, "kind", "") not in ("r", "u"):
         from catrina import currents_rel
         J = currents_rel.current_density(s, r, args, log)        # refuses clearly what it cannot do
     else:
@@ -586,11 +590,15 @@ def _current_density(args, mol, ctx, log):
         f"normal {np.round(normal, 4).tolist()}")
     lab = getattr(J, "label", "GIAO, nonrelativistic")
     res = {"field_direction": field.tolist(), "gauge": "GIAO", "units": "au current density per au field",
-           "hamiltonian": args.hamiltonian, "reference": getattr(s, "kind", ""),
+           "hamiltonian": "Dirac-Coulomb (4c)" if four_c else args.hamiltonian,
+           "reference": "dhf" if four_c else getattr(s, "kind", ""),
            "model": lab,
            "scope": ("first-order current induced by a static, uniform magnetic field (omega = 0; not J(omega)); "
                      "closed- or open-shell one-determinant reference; "
-                     + ("nonrelativistic: no spin-orbit coupling, no relativistic magnetic operators"
+                     + ("four-component: j = c psi^+ alpha psi from the RMB/GIAO first-order spinors (positive- and "
+                        "negative-energy response), spin-orbit coupling to all orders; Biot-Savart of it equals "
+                        "the 4c shielding tensor" if four_c else
+                        "nonrelativistic: no spin-orbit coupling, no relativistic magnetic operators"
                         if args.hamiltonian == "nr" else
                         "scalar-relativistic orbitals and London term of the scalar-relativistic one-electron "
                         "operator; the paramagnetic/diamagnetic current operators are nonrelativistic (no "
@@ -1299,7 +1307,8 @@ def build_parser():
     p.add_argument("--polarizability", action="store_true",
                    help="static dipole polarizability: analytic response for rhf/rks, finite field otherwise")
     p.add_argument("--efg", action="store_true", help="electric field gradients and quadrupole couplings at all nuclei")
-    p.add_argument("--nmr", action="store_true", help="GIAO NMR shielding tensors (nonrelativistic rhf/rks)")
+    p.add_argument("--nmr", action="store_true", help="GIAO NMR shielding tensors (nonrelativistic rhf/rks; four-component dhf with restricted magnetic "
+                   "balance)")
     p.add_argument("--gtensor", action="store_true",
                    help="EPR g tensor of a Kramers doublet (four-component dhf/dks states)")
     p.add_argument("--ibo", action="store_true", help="intrinsic atomic/bond orbitals: IAO charges and IBO populations")
@@ -1684,6 +1693,17 @@ def _run(args, p, ctx):
                 log(f"hyperfine {mol.atom_pure_symbol(a)}{a + 1} (g_N = {gn}): A principal = "
                     + ", ".join(f"{x:.4f}" for x in hf_["principal_MHz"]) + f" MHz; along the magnetization axis "
                     f"{hf_['parallel_MHz']:.4f} MHz")
+        if args.nmr:
+            from catrina import nmr4c
+            d.e_tot = e
+            t4, chk = nmr4c.shielding(mol, d)
+            iso = [float(np.trace(x) / 3) for x in t4]
+            out["nmr_shielding_ppm"] = {"tensors": t4.tolist(), "isotropic": iso, "gauge": "GIAO",
+                                        "balance": "restricted magnetic balance", "consistency": chk,
+                                        "note": "four-component DHF, Dirac-Coulomb; response over positive- and "
+                                                "negative-energy spinors (pyscf.prop.nmr.dhf)"}
+            for i, v in enumerate(iso):
+                log(f"NMR shielding (4c DHF, RMB, GIAO) {mol.atom_pure_symbol(i)}{i + 1}: {v:.3f} ppm")
     else:
         from catrina.scf_native import NativeSCF
         env = None

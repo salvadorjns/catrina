@@ -93,13 +93,38 @@ x2c-SVPall), against a relativistic change (sfX2C-1e minus nonrelativistic) of 6
 effect is resolved for heavy atoms; for light atoms the two are comparable and the scalar-relativistic current is not
 meaningful.
 
-\paragraph{Spin--orbit and four-component (not implemented).} The four-component current density
-$\ve j=-c\,\psi^\dagger\boldsymbol\alpha\psi$ needs the magnetic balance of the small component (RMB-GIAO) and the
-linear response of the Dirac--Kohn--Sham or Dirac--Hartree--Fock equations: \cite{bast2009} computed it with DIRAC for
-heteroaromatics, and \cite{berger2015} (ReSpect, \cite{komorovsky2008}) showed that relativity changes ring currents
-mainly through spin--orbit coupling in compounds of the heaviest elements. CATRINA refuses \cli{CurrentDensity} on GHF
-(spin--orbit) and DHF states with this explanation instead of mixing relativistic orbitals with nonrelativistic
-magnetic operators.
+\paragraph{Four-component current and shielding (implemented for closed-shell DHF).}
+In a field $\ve B$ the small-component basis is magnetically balanced, $\chi^S(\ve B)=\frac1{2c}\boldsymbol\sigma\cdot
+(\ve p+\ve A)\chi$ with $\ve A=\frac12\ve B\times(\ve r-\ve O)$ (restricted magnetic balance, RMB
+\cite{komorovsky2008}); with London spinors $\chi_\mu(\ve B)=e^{-\frac i2(\ve B\times\ve R_\mu)\cdot\ve r}\chi_\mu$ the
+balance becomes $\frac1{2c}\boldsymbol\sigma\cdot(\ve p+\frac12\ve B\times(\ve r-\ve R_\mu))\chi_\mu$ times the
+phase. The probability current $\ve j=c\,\psi^\dagger\boldsymbol\alpha\psi=2c\,{\rm Re}\,\psi_L^\dagger
+\boldsymbol\sigma\psi_S$ has a field-independent operator, so its first derivative comes from the first-order
+spinors only: the coupled-perturbed DHF coefficients (over positive- \emph{and} negative-energy virtuals) and the
+field derivative of the basis,
+\[
+\frac{\partial\chi^L_\mu}{\partial B_k}=-\frac i2\big((\ve e_k\times\ve R_\mu)\cdot\ve r\big)\chi_\mu,\qquad
+\frac{\partial\chi^S_\mu}{\partial B_k}=-\frac i2\big((\ve e_k\times\ve R_\mu)\cdot\ve r\big)\frac{\boldsymbol\sigma
+\cdot\ve p}{2c}\chi_\mu+\frac1{4c}\boldsymbol\sigma\cdot\big(\ve e_k\times(\ve r-\ve R_\mu)\big)\chi_\mu .
+\]
+In the nonrelativistic limit the basis term becomes the diamagnetic and London-phase current, the coefficient
+term the paramagnetic one. The integrals, the first-order Fock matrix and the CPHF solver are PySCF's
+(\texttt{pyscf.prop.nmr.dhf}); CATRINA checks that its own DHF state is a solution of the Fock operator PySCF
+linearizes, builds the current (\texttt{catrina.nmr4c}) and validates the chain without fitted signs or factors:
+\begin{itemize}
+\item one-electron Dirac atoms (point nucleus; a $1s^2$ shell with the electron repulsion switched off): the
+shielding equals the exact closed form $\sigma=-\frac{2Z\alpha^2}{27}\frac{4\gamma^3+6\gamma^2-7\gamma-12}
+{\gamma(\gamma+1)(2\gamma-1)}$, $\gamma=\sqrt{1-(\alpha Z)^2}$, to $2\cdot10^{-5}$ for $Z=1,10$ and $2\cdot10^{-4}$
+for $Z=50$ ($1.5\cdot10^{-3}$ at $Z=80$, the Gaussian basis near a point nucleus);
+\item the Biot--Savart integral of the current at each nucleus, $\sigma_{km}=\alpha^2\int[(\ve r-\ve R)\times
+\ve j^{(k)}]_m/|\ve r-\ve R|^3$, equals the shielding tensor from the analytic integrals ($10^{-9}$\,ppm on fine
+grids), the diamagnetic and paramagnetic parts separately with a common origin and the total with London spinors;
+\item as $c$ grows the 4c shielding and current approach CATRINA's nonrelativistic GIAO results as $1/c^2$; the
+London current moves rigidly with the molecule.
+\end{itemize}
+Benzene/STO-3G gives a C--C ring current of $14.240$\,nA/T against $14.245$ nonrelativistic. Restrictions: closed
+shells, Dirac--Coulomb (no Gaunt/Breit in the first-order Fock matrix), no Kohn--Sham kernel, no two-component
+(X2C/ZORA spin--orbit) current, static field only. \cite{bast2009,berger2015} are the references for DKS currents.
 
 \section{Perturbed densities from Gaussian (not yet)}
 A Gaussian NMR calculation stores the three magnetically perturbed density matrices of a closed-shell state in the

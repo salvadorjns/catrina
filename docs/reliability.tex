@@ -71,9 +71,11 @@ The current density of CATRINA is the first-order current induced by a static, u
 response. Two routes exist: nonrelativistic (rhf, rks, uhf, uks) and scalar-relativistic (sfX2C-1e, DKH1--5),
 where the orbitals and the London derivative of the one-electron operator are scalar-relativistic but the
 paramagnetic and diamagnetic current operators keep their nonrelativistic form: no picture change of the magnetic
-operators, no spin-orbit coupling. The fully relativistic current (London spinors, magnetic balance, spin-orbit,
-four components) is not implemented; the JSON says which model was used in \cli{current\_density.model} and
-\cli{scope}.
+operators, no spin-orbit coupling. The fully relativistic current is four-component: closed-shell Dirac--Coulomb
+DHF with restricted magnetic balance and London spinors (\cli{catrina-scf --method dhf --current-density}); its
+Biot--Savart integral at each nucleus equals the four-component shielding tensor and its $1/c^2$ limit is the
+nonrelativistic current. Two-component and Dirac--Kohn--Sham currents are not implemented; the JSON says which
+model was used in \cli{current\_density.model} and \cli{scope}.
 
 The documented gauge residuals of the resolution of the identity (0.18\,\% for HBr, 0.26\,\% for AuH) are the size
 of the numerical error of the scalar-relativistic current: a relativistic change smaller than, or comparable to,

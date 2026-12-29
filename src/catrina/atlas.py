@@ -289,7 +289,10 @@ e("relativity", "Factorial decomposition of relativistic effects (SR, SO1, SO2, 
   "", "test_decomposition", "", "closure: the steps add up to P(DCB) - P(NR) exactly")
 e("relativity", "Spin-orbit in correlated and excited states", "native", "E3",
   f"{S} --method ghf --hamiltonian x2c1e --excited 5", "test_response,test_mcscf2c")
-e("relativity", "Spin-orbit in NMR shielding", "absent", "E0", note="NMR is nonrelativistic (see spectroscopy)")
+e("relativity", "Spin-orbit in NMR shielding (four-component DHF, all orders)", "delegated", "E3",
+  "catrina-scf hf.xyz --method dhf --basis cc-pvdz --nmr", "test_nmr4c", "Komorovsky et al., J. Chem. Phys. 128, 104101 (2008); Cheng, Xiao & Liu, J. Chem. Phys. 130, 144102 (2009); "
+  "Szmytkowski & Stefanska, arXiv:1102.1811 (exact Dirac one-electron shielding)",
+  "see 'Relativistic NMR shielding': spin-orbit is part of the 4c Hamiltonian; DKS, X2C/ZORA spin-orbit NMR absent")
 e("relativity", "Interfaces to DIRAC and ReSpect", "absent", "E0",
   note="candidate for independent comparisons; ORCA/Gaussian are reachable through catrina-external")
 
@@ -343,7 +346,14 @@ e("spectroscopy", "NMR spin-spin couplings", "delegated", "E3", f"{S} --method r
   "Helgaker, Jaszunski & Ruud, Chem. Rev. 99, 293 (1999)",
   "PySCF-properties; the Fermi-contact term = finite-field UHF second derivative (5e-5); PSO, DSO and SD only "
   "through the library")
-e("spectroscopy", "Relativistic NMR", "absent", "E0", note="ReSpect / DIRAC")
+e("spectroscopy", "Relativistic NMR shielding: four-component DHF, restricted magnetic balance, London orbitals",
+  "delegated", "E3", "catrina-scf hf.xyz --method dhf --basis cc-pvdz --nmr", "test_nmr4c", "Komorovsky et al., J. Chem. Phys. 128, 104101 (2008); Cheng, Xiao & Liu, J. Chem. Phys. 130, 144102 (2009); "
+  "Szmytkowski & Stefanska, arXiv:1102.1811 (exact Dirac one-electron shielding)",
+  "PySCF's RMB/GIAO response on CATRINA's DHF state (its Fock operator checked); exact Dirac one-electron "
+  "shielding to 2e-5 (Z = 1, 10) and 2e-4 (Z = 50); 1/c^2 approach to the nonrelativistic GIAO tensor; "
+  "translation invariance. Closed shells, Dirac-Coulomb only: no DKS, Gaunt/Breit, 2c or correlated NMR")
+e("spectroscopy", "Relativistic spin-spin couplings, DKS NMR, correlated relativistic NMR", "absent", "E0",
+  note="ReSpect and DIRAC are the references")
 e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E3",
   f"{S} --method dhf --multiplicity 2 --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")
 e("spectroscopy", "EPR hyperfine A tensor (four-component)", "native", "E3", f"{S} --method dhf --multiplicity 2 --hyperfine 1",
@@ -377,7 +387,15 @@ e("spectroscopy", "Current density of open shells (UHF) and its spin part", "par
   f"{S} --method uhf --current-density", "test_currents", "", "UHF current; separate spin-current maps absent")
 e("spectroscopy", "Scalar-relativistic current density (sfX2C, DKH)", "native", "E2",
   f"{S} --method rhf --hamiltonian sfx2c1e --current-density", "test_currents")
-e("spectroscopy", "Current density with spin-orbit coupling, excited states, frequency dependence", "absent", "E0",
+e("spectroscopy", "Four-component induced current density (RMB, London spinors, spin-orbit to all orders)",
+  "native", "E3", "catrina-scf bz.xyz --method dhf --basis sto-3g --current-density --ring-current 1,2@1,2,3,4,5,6",
+  "test_nmr4c", "Bast, Juselius & Saue, Chem. Phys. 356, 187 (2009); Sulzer, Olejniczak, Bast & Saue, Phys. Chem. "
+  "Chem. Phys. 13, 20682 (2011)",
+  "j = c psi^+ alpha psi from the first-order RMB/GIAO spinors (positive and negative energy); Biot-Savart of it "
+  "= the 4c shielding tensor (1e-9 at fine grids; dia and para separately with a common origin); 1/c^2 limit = "
+  "CATRINA's nonrelativistic current; translation invariant; benzene/STO-3G ring current 14.240 vs 14.245 nA/T "
+  "nonrelativistic. Closed-shell DHF only")
+e("spectroscopy", "Current density of excited states, frequency-dependent J(omega), 2c/DKS current", "absent", "E0",
   note="research frontier; GIMIC/ReSpect are the references")
 
 # ---------------------------------------------------------------------------------------------------- 2.6 topology

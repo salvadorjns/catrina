@@ -16,13 +16,12 @@ of the magnetic operators and spin-orbit coupling are not included. This capture
 of the orbitals (contraction of s and p shells, expansion of d and f), which is what changes ring currents of
 molecules with heavy atoms; it is not the fully relativistic current.
 
-What is not implemented (CATRINA refuses it with this explanation): the fully relativistic current density with
-spin-orbit coupling, four-component (Dirac-Kohn-Sham with restricted magnetic balance and London orbitals, as in
-ReSpect: Berger, Repisky & Komorovsky, Chem. Commun. 51, 13961 (2015); Komorovsky et al., J. Chem. Phys. 128,
-104101 (2008)) or with simple magnetic balance (DIRAC: Bast, Juselius & Saue, Chem. Phys. 356, 187 (2009);
-Sulzer et al., Phys. Chem. Chem. Phys. 13, 20682 (2011)). There spin-orbit coupling bends the current (cusps at
-the protons of AuH, distortions in HgH2) through the magnetically induced spin density; the magnetic balance is
-needed to describe the diamagnetic current with a finite basis.
+The fully relativistic current with spin-orbit coupling is four-component and lives in catrina.nmr4c
+(catrina-scf --method dhf --current-density): closed-shell Dirac-Coulomb DHF with restricted magnetic balance and
+London spinors (Komorovsky et al., J. Chem. Phys. 128, 104101 (2008); Bast, Juselius & Saue, Chem. Phys. 356, 187
+(2009)). Not implemented anywhere in CATRINA: the two-component (X2C/ZORA spin-orbit) current and the
+Dirac-Kohn-Sham current (ReSpect: Berger, Repisky & Komorovsky, Chem. Commun. 51, 13961 (2015)); there
+spin-orbit coupling also acts through the magnetically induced spin density of the exchange-correlation kernel.
 """
 from __future__ import annotations
 

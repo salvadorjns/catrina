@@ -1,10 +1,10 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.5",
- "serialNumber": "urn:uuid:56d4f0a3-1f45-4e3a-8598-a494c4975179",
+ "serialNumber": "urn:uuid:cbe9c670-3ea4-46bc-86a2-67a777a0a841",
  "version": 1,
  "metadata": {
-  "timestamp": "2026-12-02T19:55:49.734551+00:00",
+  "timestamp": "2026-12-29T22:34:20.714090+00:00",
   "component": {
    "type": "application",
    "name": "catrina",
@@ -54,8 +54,8 @@
   {
    "type": "library",
    "name": "pyscf",
-   "version": "2.15.0",
-   "purl": "pkg:pypi/pyscf@2.15.0",
+   "version": "2.15.1",
+   "purl": "pkg:pypi/pyscf@2.15.1",
    "licenses": [
     {
      "expression": "Apache-2.0"
@@ -156,8 +156,8 @@
   {
    "type": "library",
    "name": "PySide6-Essentials",
-   "version": "6.12.0",
-   "purl": "pkg:pypi/pyside6-essentials@6.12.0",
+   "version": "6.12.1",
+   "purl": "pkg:pypi/pyside6-essentials@6.12.1",
    "licenses": [
     {
      "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
@@ -177,8 +177,8 @@
   {
    "type": "library",
    "name": "shiboken6",
-   "version": "6.12.0",
-   "purl": "pkg:pypi/shiboken6@6.12.0",
+   "version": "6.12.1",
+   "purl": "pkg:pypi/shiboken6@6.12.1",
    "licenses": [
     {
      "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
@@ -215,8 +215,8 @@
   {
    "type": "library",
    "name": "rdkit",
-   "version": "2026.9.2",
-   "purl": "pkg:pypi/rdkit@2026.9.2",
+   "version": "2026.9.3",
+   "purl": "pkg:pypi/rdkit@2026.9.3",
    "licenses": [
     {
      "expression": "BSD-3-Clause"
@@ -350,6 +350,74 @@
   },
   {
    "type": "library",
+   "name": "cclib",
+   "version": "1.8.1",
+   "purl": "pkg:pypi/cclib@1.8.1",
+   "licenses": [
+    {
+     "expression": "BSD License"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "ase",
+   "version": "3.30.0",
+   "purl": "pkg:pypi/ase@3.30.0",
+   "licenses": [
+    {
+     "expression": "LGPL-2.1-or-later"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "PyYAML",
+   "version": "6.0.3",
+   "purl": "pkg:pypi/pyyaml@6.0.3",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pyscf-properties",
+   "version": "0.1.0",
+   "purl": "pkg:pypi/pyscf-properties@0.1.0",
+   "licenses": [
+    {
+     "expression": "not declared"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "required"
+    }
+   ]
+  },
+  {
+   "type": "library",
    "name": "vtk",
    "version": "9.7.2",
    "purl": "pkg:pypi/vtk@9.7.2",
@@ -367,43 +435,9 @@
   },
   {
    "type": "library",
-   "name": "pyvista",
-   "version": "0.49.2",
-   "purl": "pkg:pypi/pyvista@0.49.2",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "catrina:scope",
-     "value": "optional"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "pyvistaqt",
-   "version": "0.13.2",
-   "purl": "pkg:pypi/pyvistaqt@0.13.2",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ],
-   "properties": [
-    {
-     "name": "catrina:scope",
-     "value": "optional"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "Pillow",
-   "version": "12.3.0",
-   "purl": "pkg:pypi/pillow@12.3.0",
+   "version": "13.0.0.post1",
+   "purl": "pkg:pypi/pillow@13.0.0.post1",
    "licenses": [
     {
      "expression": "MIT-CMU"
@@ -443,18 +477,43 @@
   },
   {
    "type": "library",
-   "name": "PyYAML",
-   "version": "6.0.3",
-   "purl": "pkg:pypi/pyyaml@6.0.3",
+   "name": "trexio",
+   "version": "2.6.1",
+   "purl": "pkg:pypi/trexio@2.6.1",
    "licenses": [
     {
-     "expression": "MIT"
+     "expression": "BSD-3-Clause"
     }
    ],
    "properties": [
     {
      "name": "catrina:scope",
      "value": "optional"
+    },
+    {
+     "name": "catrina:note",
+     "value": "catrina-convert --trexio (extra `interop`)"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "qcelemental",
+   "version": "0.51.4",
+   "purl": "pkg:pypi/qcelemental@0.51.4",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause (LICENSE of github.com/MolSSI/QCElemental)"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    },
+    {
+     "name": "catrina:note",
+     "value": "QCSchema validation of catrina-convert --qcschema (extra `interop`)"
     }
    ]
   },

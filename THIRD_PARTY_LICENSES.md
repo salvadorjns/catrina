@@ -43,8 +43,8 @@ of an offline installer must ship each license text (the wheels contain them).
 | cupy-cuda12x | not installed | — |  |
 | block2 | 0.5.4 | GPL-3.0-only | GPL-3.0: optional DMRG backend (extra `dmrg`), never shipped with CATRINA; a distribution or wheelhouse that bundles it must follow GPL-3.0 |
 | mpi4py | not installed | — | task-level MPI of catrina-campaign (extra `mpi`) |
-| trexio | 2.6.1 | BSD-3-Clause |  |
-| qcelemental | 0.51.4 | not declared |  |
+| trexio | 2.6.1 | BSD-3-Clause | catrina-convert --trexio (extra `interop`) |
+| qcelemental | 0.51.4 | BSD-3-Clause (LICENSE of github.com/MolSSI/QCElemental) | QCSchema validation of catrina-convert --qcschema (extra `interop`) |
 
 Bundled data: Basis Set Exchange basis-set library (BSD-3-Clause); libcint and libxc are compiled into
 PySCF's wheels (libcint BSD-2-Clause, libxc MPL-2.0).

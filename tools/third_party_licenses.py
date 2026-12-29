@@ -18,13 +18,16 @@ OPTIONAL = ["vtk", "pyvista", "pyvistaqt", "Pillow", "cupy-cuda12x", "block2", "
 UPSTREAM = {"zquatev": "BSD-2-Clause (FreeBSD; upstream README, github.com/qsimulate-open/zquatev)",
             "basis_set_exchange": "BSD-3-Clause (license file of the package)",
             "scipy": "BSD-3-Clause", "matplotlib": "Matplotlib License (PSF-based, BSD-compatible)",
-            "scikit-image": "BSD-3-Clause", "numba": "BSD-2-Clause", "vtk": "BSD-3-Clause"}
+            "scikit-image": "BSD-3-Clause", "numba": "BSD-2-Clause", "vtk": "BSD-3-Clause",
+            "qcelemental": "BSD-3-Clause (LICENSE of github.com/MolSSI/QCElemental)"}
 NOTES = {"PySide6-Essentials": "LGPL-3.0 option used: dynamically linked, unmodified, replaceable by the user",
          "shiboken6": "LGPL-3.0 option used (as PySide6)",
          "block2": "GPL-3.0: optional DMRG backend (extra `dmrg`), never shipped with CATRINA; a distribution or wheelhouse "
               "that bundles it must follow GPL-3.0",
          "Pillow": "GIF export of the VTK viewer (extra `viz`)",
-         "mpi4py": "task-level MPI of catrina-campaign (extra `mpi`)"}
+         "mpi4py": "task-level MPI of catrina-campaign (extra `mpi`)",
+         "trexio": "catrina-convert --trexio (extra `interop`)",
+         "qcelemental": "QCSchema validation of catrina-convert --qcschema (extra `interop`)"}
 
 
 def row(name):

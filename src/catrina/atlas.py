@@ -435,7 +435,7 @@ e("topology", "SAPT0 (all terms: elst10, exch10 S^inf and S^2, ind20,r, exch-ind
   "water dimer/aug-cc-pVDZ against Psi4 (DF, frozen core), mEh: elst -13.3757 (-13.3754), exch 11.2131 (11.2182), "
   "ind20 -4.5762 (-4.5753), exch-ind 2.4783 (2.4783), disp20 -3.5434 (-3.5429), exch-disp 0.6472 (0.6455), total "
   "-8.5828 (-8.5841); disp20 -> -C6/R^6 at long range")
-e("topology", "ALMO-EDA, ETS-NOCV, exch-disp20, higher-order SAPT", "absent", "E0")
+e("topology", "ALMO-EDA, ETS-NOCV, higher-order SAPT (SAPT2+, open-shell SAPT)", "absent", "E0")
 e("topology", "Bond analysis of dimers (all AIMAll properties, Ehrenfest/Feynman forces)", "native", "E2",
   f"{S} --method rhf --bond-analysis", "test_aim_dimer")
 

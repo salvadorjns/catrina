@@ -10,7 +10,7 @@ WATER = "O 0 0 0.1173; H 0 0.7572 -0.4692; H 0 -0.7572 -0.4692"
 
 
 def _a(**kw):
-    d = dict(method="rhf", xc="pbe0", hamiltonian="nr", atom=1, adc_method="adc(2)", type="ip", ncvs=0, nroots=3,
+    d = dict(tda=False, ci_level="cisdt", frozen_core=False, method="rhf", xc="pbe0", hamiltonian="nr", atom=1, adc_method="adc(2)", type="ip", ncvs=0, nroots=3,
              gw_flavor="g0w0", window=3, cas="2,2", otfnal="tPBE", solvent="water", step=2e-3, check=False)
     d.update(kw)
     return argparse.Namespace(**d)
@@ -97,3 +97,43 @@ def test_smd_solvation_is_negative_for_water():
 def test_electron_phonon_analytic_equals_finite_differences():
     r = M.t_eph(_mol(WATER, "6-31g"), _a(check=True))
     assert r["max_diff_finite_difference"] < 2e-3 * r["max_coupling"] + 1e-6
+
+
+def _h2o2(sign, basis):
+    import math
+    O1, O2, d = np.array([0, 0.7, 0]), np.array([0, -0.7, 0]), math.radians(sign * 112)
+    H1 = O1 + np.array([0.93 * math.cos(d / 2), 0.17, 0.93 * math.sin(d / 2)])
+    H2 = O2 + np.array([0.93 * math.cos(-d / 2), -0.17, 0.93 * math.sin(-d / 2)])
+    from pyscf import gto
+    return gto.M(atom=[["O", O1], ["O", O2], ["H", H1], ["H", H2]], basis=basis, verbose=0)
+
+
+def test_ecd_mirror_images_and_gauge_agreement():
+    """H2O2 with dihedral +112 and -112 degrees: the rotatory strengths change sign, the energies do not; with
+    aug-cc-pVDZ the length and velocity forms agree to 20 % on the first four states."""
+    r1 = M.t_ecd(_h2o2(1, "6-31g"), _a(nroots=4))
+    r2 = M.t_ecd(_h2o2(-1, "6-31g"), _a(nroots=4))
+    assert np.allclose(r1["excitation_ev"], r2["excitation_ev"], atol=1e-6)
+    assert np.allclose(r1["R_length_cgs"], -np.array(r2["R_length_cgs"]), atol=1e-4)
+    r = M.t_ecd(_h2o2(1, "aug-cc-pvdz"), _a(nroots=4))
+    Rl, Rv = np.array(r["R_length_cgs"]), np.array(r["R_velocity_cgs"])
+    assert np.all(np.sign(Rl) == np.sign(Rv)) and np.all(np.abs(Rl - Rv) < 0.2 * np.abs(Rl) + 0.5)
+
+
+def test_truncated_ci_hierarchy():
+    """CISD equals PySCF's CISD (an independent code) to 1e-9 Eh; CISD > CISDT > CISDTQ > FCI (variational,
+    monotonic); for the four electrons of Be, CISDTQ is the full CI."""
+    from pyscf import ci, fci, mcscf, scf
+    from catrina import truncated_ci as T
+    mol = _mol(WATER, "6-31g")
+    mf = scf.RHF(mol).run(conv_tol=1e-12)
+    e = {lv: T.kernel(mf, lv, nfrozen=1)["e_tot"][0] for lv in ("cisd", "cisdt", "cisdtq")}
+    assert e["cisd"] == pytest.approx(ci.CISD(mf).set(frozen=1).run().e_tot, abs=1e-9)
+    cas = mcscf.CASCI(mf, mol.nao - 1, mol.nelectron - 2)
+    cas.verbose = 0
+    efci = cas.kernel()[0]
+    assert e["cisd"] > e["cisdt"] > e["cisdtq"] > efci
+    be = _mol("Be 0 0 0", "cc-pvdz")
+    mb = scf.RHF(be).run(conv_tol=1e-12)
+    assert T.kernel(mb, "cisdtq")["e_tot"][0] == pytest.approx(fci.FCI(mb).kernel()[0], abs=1e-9)
+    assert T.kernel(mb, "cid")["e_tot"][0] > T.kernel(mb, "cisd")["e_tot"][0]

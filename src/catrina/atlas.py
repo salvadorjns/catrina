@@ -134,7 +134,10 @@ e("correlation", "CIS", "native", "E3", f"{S} --method rhf --basis def2-svp --ex
   "Foresman, Head-Gordon, Pople & Frisch, J. Phys. Chem. 96, 135 (1992)")
 e("correlation", "CISD, CISD+Q (Davidson)", "native", "E3", f"{C} cisd+q", "test_manybody",
   "Langhoff & Davidson, Int. J. Quantum Chem. 8, 61 (1974)")
-e("correlation", "CISDT, CISDTQ (truncated CI beyond doubles)", "absent", "E0", note="use FCI or CCSDT/CCSDTQ")
+e("correlation", "Truncated CI of any level: CID, CISDT, CISDTQ, CISDTQP", "native", "E3",
+  "catrina-methods ci mol.xyz --ci-level cisdtq --frozen-core", "test_methods_extra",
+  "Knowles & Handy, Chem. Phys. Lett. 111, 315 (1984)",
+  "CISD = PySCF CISD to 1e-9 Eh; CISD > CISDT > CISDTQ > FCI; Be CISDTQ = FCI")
 e("correlation", "FCI", "native", "E3", f"{C} fci", "test_manybody,test_selected_ci",
   "Knowles & Handy, Chem. Phys. Lett. 111, 315 (1984)", "spinor FCI (own); scalar route through PySCF")
 e("correlation", "Heat-bath selected CI + PT2", "native", "E3", f"{C} hci", "test_selected_ci",
@@ -303,7 +306,10 @@ e("spectroscopy", "Zero-field splitting (spin-spin part)", "partial", "E2", "cat
   "is broken (undefined names) and is not used")
 e("spectroscopy", "Moessbauer: quadrupole splitting (EFG)", "native", "E2", f"{S} --method dhf --efg",
   "test_properties", "", "isomer shift (contact density) absent")
-e("spectroscopy", "CD, VCD, ROA", "absent", "E0")
+e("spectroscopy", "Electronic circular dichroism (rotatory strengths, length and velocity forms)", "delegated", "E2",
+  "catrina-methods ecd mol.xyz --nroots 10", "test_methods_extra", "Rosenfeld, Z. Phys. 52, 161 (1929)",
+  "mirror images give opposite R; length and velocity forms agree with aug-cc-pVDZ")
+e("spectroscopy", "VCD, ROA", "absent", "E0")
 e("spectroscopy", "XPS core binding energies (Delta-SCF/MOM, CVS-ADC(2))", "delegated", "E3", "catrina-methods xps mol.xyz --atom 1",
   "test_methods_extra", "", "water O 1s within 1.5 eV of 539.9 eV")
 e("spectroscopy", "XAS, XES (core excitation and emission spectra)", "absent", "E0")

@@ -277,6 +277,36 @@ def t_zfs(mol, a):
     return out
 
 
+@task("ci", "truncated CI of any excitation level: CIS, CID, CISD, CISDT, CISDTQ, CISDTQP")
+def t_ci(mol, a):
+    from catrina import truncated_ci as T
+    from catrina.correlation import auto_core
+    mf = mean_field(mol, "rhf" if mol.spin == 0 else "rohf", a.xc, a.hamiltonian, conv=1e-12)
+    nf = auto_core(mol) if a.frozen_core else 0
+    return T.kernel(mf, a.ci_level, nfrozen=nf, nroots=a.nroots if a.nroots > 1 else 1)
+
+
+R_CGS = 471.4436            # 10^-40 esu^2 cm^2 per atomic unit (e a0) (e hbar / m_e) of rotatory strength
+
+
+@task("ecd", "electronic circular dichroism: rotatory strengths in the length and velocity forms")
+def t_ecd(mol, a):
+    """R_n = Im(<0|mu|n>.<n|m|0>) (Rosenfeld); length form with mu = -r, velocity form with <0|nabla|n>/omega_n,
+    which is independent of the gauge origin; both should agree as the basis grows. TDHF/TDDFT (RPA) or TDA."""
+    from pyscf import tdscf
+    mf = mean_field(mol, a.method if a.method in ("rhf", "rks") else "rhf", a.xc, a.hamiltonian, conv=1e-11)
+    td = (tdscf.TDA if a.tda else tdscf.TDHF if a.method == "rhf" else tdscf.TDDFT)(mf)
+    td.nstates = a.nroots
+    td.verbose = 0
+    td.kernel()
+    mu, m, v = td.transition_dipole(), td.transition_magnetic_dipole(), td.transition_velocity_dipole()
+    Rl = np.einsum("nx,nx->n", mu, m)
+    Rv = np.einsum("nx,nx->n", v, m) / td.e
+    return {"excitation_ev": (td.e * EV).tolist(), "oscillator_strength": np.asarray(td.oscillator_strength()).tolist(),
+            "R_length_cgs": (Rl * R_CGS).tolist(), "R_velocity_cgs": (Rv * R_CGS).tolist(),
+            "units": "R in 10^-40 esu^2 cm^2"}
+
+
 def dipole_in_field(mol, F, method="rhf", xc="pbe0", hamiltonian="nr", dm0=None):
     mf = mean_field(mol, method, xc, hamiltonian, conv=1e-12, run=False)
     r = mol.intor("int1e_r")
@@ -375,6 +405,9 @@ def main(argv=None):
     ap.add_argument("--solvent", default="water")
     ap.add_argument("--step", type=float, default=2e-3, help="hyperpol: finite field (au)")
     ap.add_argument("--check", action="store_true", help="eph: also finite differences")
+    ap.add_argument("--tda", action="store_true", help="ecd: Tamm-Dancoff approximation")
+    ap.add_argument("--ci-level", default="cisdt", choices=("cis", "cid", "cisd", "cisdt", "cisdtq", "cisdtqp"))
+    ap.add_argument("--frozen-core", action="store_true", help="ci: freeze the noble-gas cores")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     if a.list or not a.task:

@@ -7,17 +7,19 @@ from PySide6.QtGui import QColor, QFont, QIcon, QPalette
 
 RESOURCES = Path(__file__).resolve().parent.parent / "resources"
 
+# the pigments of the painted books (the same palette as the manual, the .log and the HTML report): grana
+# cochinilla, gold, Maya blue, jade, over obsidian (dark) or amate bark paper (light)
 DARK = {
-    "bg0": "#15151E", "bg1": "#1D1D2A", "bg2": "#262637", "bg3": "#30304A", "border": "#3A3A55",
-    "text": "#ECEAF4", "muted": "#A9A6BF", "accent": "#FF8A1F", "accent2": "#E4007C",
-    "success": "#2FB344", "warn": "#F2C200", "error": "#E5484D", "info": "#4C9AFF",
-    "viewer_bg_top": "#20203A", "viewer_bg_bottom": "#0E0E16",
+    "bg0": "#16110E", "bg1": "#1F1813", "bg2": "#2A211B", "bg3": "#362B23", "border": "#4A3B30",
+    "text": "#F3E6CC", "muted": "#BFAE95", "accent": "#D9A62E", "accent2": "#C9384F",
+    "success": "#3FA36F", "warn": "#E0B44C", "error": "#E5484D", "info": "#3B9CC2",
+    "viewer_bg_top": "#241C16", "viewer_bg_bottom": "#0F0C0A",
 }
 LIGHT = {
-    "bg0": "#F6F4F0", "bg1": "#FFFFFF", "bg2": "#F0EEE9", "bg3": "#E6E2DA", "border": "#D3CEC4",
-    "text": "#1F1D2B", "muted": "#6B6880", "accent": "#E06A00", "accent2": "#C8006D",
-    "success": "#1E8E3E", "warn": "#B58900", "error": "#C62828", "info": "#1565C0",
-    "viewer_bg_top": "#FFFFFF", "viewer_bg_bottom": "#E9E6F2",
+    "bg0": "#F6EEDD", "bg1": "#FBF6EA", "bg2": "#F0E5CE", "bg3": "#E6D8BC", "border": "#D2C2A2",
+    "text": "#1E1714", "muted": "#6E5D4C", "accent": "#A8740F", "accent2": "#9B1B30",
+    "success": "#2E7D57", "warn": "#B58900", "error": "#C62828", "info": "#1F7A9C",
+    "viewer_bg_top": "#FFFFFF", "viewer_bg_bottom": "#EFE6D4",
 }
 
 # CP and Laplacian-CP colour codes, shared by the viewer, the maps and the legends
@@ -183,3 +185,36 @@ def colors(app=None) -> dict:
     app = app or QApplication.instance()
     c = app.property("catrina_colors") if app is not None else None
     return c if isinstance(c, dict) else DARK
+
+
+def fret_band(height=14, colour="#9B1B30", ground=None):
+    """A QLabel that repeats the xicalcoliuhqui of the .log (catrina.log_beauty._FRET_PIXELS) across its width:
+    the stepped fret of Mitla and El Tajín, the same tile as the manual and the HTML report."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QBrush, QPainter, QPixmap
+    from PySide6.QtWidgets import QLabel
+
+    from catrina.log_beauty import _FRET_PIXELS as P
+    px = max(1, height // (len(P) + 2))
+    tile = QPixmap(len(P[0]) * px, height)
+    tile.fill(QColor(ground) if ground else Qt.transparent)
+    p = QPainter(tile)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(colour))
+    y0 = (height - len(P) * px) // 2
+    for y, row in enumerate(P):
+        for x, c in enumerate(row):
+            if c == "#":
+                p.drawRect(x * px, y0 + y * px, px, px)
+    p.end()
+
+    class _Band(QLabel):
+        def paintEvent(self, _e):
+            q = QPainter(self)
+            q.fillRect(self.rect(), QBrush(tile))
+            q.end()
+
+    w = _Band()
+    w.setFixedHeight(height)
+    w.setAccessibleName("ornament: xicalcoliuhqui (stepped fret)")
+    return w

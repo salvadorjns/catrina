@@ -1,107 +1,141 @@
 % =========================================================================================================
-% design.tex -- the visual identity of the CATRINA manual (title page, part pages, chapter openers, thumb
-% tabs, ornaments, the Hecho en Mexico badge). Loaded by CATRINA_manual.tex after guide/style.tex.
-% Everything is drawn with TikZ: shadings, fadings, blurred shadows, text along paths, pics, patterns,
-% even-odd cut-outs, decorations, spy glasses, the perspective and mindmap libraries, and remember-picture
-% overlays placed on every page by eso-pic.
+% design.tex -- the visual identity of the CATRINA manual: the art of Mexico before 1519.
+%   * the xicalcoliuhqui ("twisted gourd", the stepped fret of Mitla, El Tajin and the Codex Mendoza), the same
+%     tile as the .log and the HTML report (guide/fret_tile.tex, from catrina.log_beauty);
+%   * the talud-tablero profile of Teotihuacan, the pyramid with a slope (talud) under a framed panel (tablero);
+%   * the pigments of the painted books: grana cochinilla red, Maya blue, jade, ochre, the purple of the
+%     Pacific snail (Plicopurpura pansa) used by the Mixtec dyers, carbon black on amate bark paper;
+%   * the chalchihuitl, the jade disc of the codices, sign of what is precious;
+%   * Arabic numerals everywhere (parts, chapters, sections, pages).
+% Everything is TikZ: shadings, fadings, blurred shadows, text along paths, pics, patterns, even-odd cut-outs,
+% remember-picture overlays placed on every page by eso-pic. Loaded by CATRINA_manual.tex after guide/style.tex.
 % =========================================================================================================
 \usepackage{eso-pic}
+\usepackage{pifont}
 \usepackage{titletoc}
 \usetikzlibrary{fadings,shadows.blur,decorations.text,decorations.shapes,spy,patterns.meta,mindmap,perspective,
   shapes.arrows,shapes.callouts,trees,shadows,chains}
 \newif\ifdesignpage\designpagetrue
+\input{guide/fret_tile.tex}
 
-\definecolor{ink2}{HTML}{2B2640}
-\definecolor{noche}{HTML}{14121C}
-\definecolor{papel1}{HTML}{E4007C}
-\definecolor{papel2}{HTML}{FF9F1C}
-\definecolor{papel3}{HTML}{00A6A6}
-\definecolor{papel4}{HTML}{7B1FA2}
-\definecolor{papel5}{HTML}{43A047}
-\definecolor{papel6}{HTML}{1E88E5}
+% ---------------------------------------------------------------------------------------- the codex palette
+\definecolor{grana}{HTML}{9B1B30}      % cochineal red (nocheztli: nochtli, prickly pear, and eztli, blood)
+\definecolor{maya}{HTML}{1F7A9C}       % Maya blue: indigo fixed on palygorskite clay
+\definecolor{jade}{HTML}{2E7D57}       % chalchihuitl
+\definecolor{oro}{HTML}{B8860B}        % gold of the Mixtec goldsmiths
+\definecolor{ocre}{HTML}{B5651D}       % iron-oxide ochre
+\definecolor{caracol}{HTML}{6A3D6E}    % purple of the Pacific snail
+\definecolor{amate}{HTML}{F3E6CC}      % bark paper
+\definecolor{tizatl}{HTML}{FBF6EA}     % white of lime and chalk
+\definecolor{obsidiana}{HTML}{1E1714}  % obsidian and carbon black
+% the names used by the rest of the manual, now in the codex palette
+\colorlet{ink2}{obsidiana!82!ocre}
+\colorlet{noche}{obsidiana}
+\colorlet{papel1}{grana}
+\colorlet{papel2}{ocre}
+\colorlet{papel3}{maya}
+\colorlet{papel4}{caracol}
+\colorlet{papel5}{jade}
+\colorlet{papel6}{maya!70!jade}
+\colorlet{marigold}{oro}
+\colorlet{rosa}{grana}
+\colorlet{hueso}{tizatl}
+\colorlet{ink}{obsidiana}
 \definecolor{mxverde}{HTML}{006847}
 \definecolor{mxrojo}{HTML}{CE1126}
-\definecolor{hueso}{HTML}{FFFDF8}
+
+% ---------------------------------------------------------------------------------------- Arabic numerals
+\renewcommand{\thepart}{\arabic{part}}
 
 % ---------------------------------------------------------------------------------------- the part colour
-\newcommand{\partcolor}{marigold}
+\newcommand{\partcolor}{oro}
 \newcommand{\setpartcolor}[1]{\renewcommand{\partcolor}{#1}}
 
-% ---------------------------------------------------------------------------------------- pictures (pics)
+% ---------------------------------------------------------------------------------------- ornaments
+% \fretband{south west}{width cm}{height cm}{fret colour}{ground colour}: the xicalcoliuhqui repeated along a strip
+\newcommand{\fretband}[5]{%
+  \begin{scope}
+    \clip #1 rectangle ++(#2,#3);
+    \fill[#5] #1 rectangle ++(#2,#3);
+    \pgfmathsetmacro{\fu}{#3/(\frettileh+2)}%            pixel size: one pixel of margin above and below
+    \pgfmathtruncatemacro{\fn}{ceil(#2/(\frettilew*\fu))}%
+    \foreach \k in {0,...,\fn}{
+      \fill[#4,shift={($#1+(\k*\frettilew*\fu,\fu)$)},scale=\fu] \frettilepath;}
+  \end{scope}}
+% \chevronband{south west}{width}{height}{colour a}{colour b}: the zigzag border of the painted books
+\newcommand{\chevronband}[5]{%
+  \begin{scope}
+    \clip #1 rectangle ++(#2,#3);
+    \fill[#5] #1 rectangle ++(#2,#3);
+    \pgfmathtruncatemacro{\cn}{ceil(#2/#3)}%
+    \foreach \k in {0,...,\cn}{
+      \fill[#4] ($#1+(\k*#3,0)$) -- ++(#3/2,#3) -- ++(#3/2,-#3) -- cycle;}
+  \end{scope}}
 \tikzset{
-  % a cempasuchil (Tagetes erecta): two rings of petals and a seed head
-  pics/cempa/.style={code={
-    \foreach \a in {0,24,...,336}{
-      \fill[papel2!92!yellow,draw=marigold!75!black,line width=0.25pt,rotate=\a]
-        (0,0.52) ellipse [x radius=0.15,y radius=0.40];}
-    \foreach \a in {12,36,...,348}{
-      \fill[yellow!65!papel2,draw=marigold!60!black,line width=0.15pt,rotate=\a]
-        (0,0.30) ellipse [x radius=0.10,y radius=0.24];}
-    \shade[ball color=brown!80!black] (0,0) circle (0.13);
+  % the chalchihuitl: a jade disc with a ring and a centre
+  pics/chalchihuitl/.style={code={
+    \fill[#1,draw=obsidiana,line width=0.35pt] (0,0) circle (0.5);
+    \draw[tizatl,line width=0.6pt] (0,0) circle (0.33);
+    \fill[tizatl] (0,0) circle (0.11);}},
+  pics/chalchihuitl/.default=jade,
+  % a pyramid in talud-tablero: four bodies, a stairway with ramps (alfardas) and a temple; #1 = main colour
+  pics/pyramid/.style={code={
+    \foreach \k/\w in {0/4.0,1/3.25,2/2.55,3/1.9}{
+      \pgfmathsetmacro{\y}{\k*0.62}
+      \fill[#1!78!obsidiana] (-\w,\y) -- (\w,\y) -- (\w-0.22,\y+0.24) -- (-\w+0.22,\y+0.24) -- cycle;   % talud
+      \fill[#1] (-\w+0.22,\y+0.24) rectangle (\w-0.22,\y+0.62);                                    % tablero
+      \draw[tizatl,line width=0.5pt] (-\w+0.38,\y+0.31) rectangle (\w-0.38,\y+0.55);                % its frame
+    }
+    \fill[obsidiana!80!#1] (-0.55,0) -- (0.55,0) -- (0.42,2.48) -- (-0.42,2.48) -- cycle;              % stairway
+    \foreach \s in {0.12,0.24,...,2.4}{\draw[#1!60!tizatl,line width=0.25pt] (-0.5+\s*0.05,\s) -- (0.5-\s*0.05,\s);}
+    \fill[#1!78!obsidiana] (-0.62,0) -- (-0.55,0) -- (-0.42,2.48) -- (-0.5,2.48) -- cycle;
+    \fill[#1!78!obsidiana] (0.62,0) -- (0.55,0) -- (0.42,2.48) -- (0.5,2.48) -- cycle;
+    \fill[#1] (-1.0,2.48) rectangle (1.0,3.25);                                                      % temple
+    \fill[obsidiana] (-0.28,2.48) rectangle (0.28,3.0);
+    \fill[#1!78!obsidiana] (-1.15,3.25) rectangle (1.15,3.42);
+    \foreach \x in {-0.9,-0.6,...,0.95}{\fill[#1!70!tizatl] (\x,3.42) rectangle ++(0.16,0.2);}       % cresting
   }},
-  % a pink dahlia, for variety
-  pics/dalia/.style={code={
-    \foreach \a in {0,30,...,330}{
-      \fill[papel1!85,draw=papel1!60!black,line width=0.2pt,rotate=\a] (0,0.45) ellipse [x radius=0.17,y radius=0.36];}
-    \foreach \a in {15,45,...,345}{
-      \fill[papel1!55!white,rotate=\a] (0,0.24) ellipse [x radius=0.09,y radius=0.2];}
-    \fill[yellow!80!papel2] (0,0) circle (0.1);
+  pics/pyramid/.default=grana,
+  % the sun: a disc with a ring of chalchihuites and sixteen rays
+  pics/tonatiuh/.style={code={
+    \foreach \a in {0,22.5,...,337.5}{
+      \fill[#1,rotate=\a] (-0.16,0.86) -- (0,1.3) -- (0.16,0.86) -- cycle;}
+    \fill[#1] (0,0) circle (0.88);
+    \draw[tizatl,line width=0.8pt] (0,0) circle (0.74);
+    \foreach \a in {0,30,...,330}{\fill[tizatl] (\a:0.81) circle (0.035);}
+    \fill[#1!80!obsidiana] (0,0) circle (0.62);
   }},
-  % one flag of papel picado: a sheet with a scalloped edge and cut-outs (even-odd rule), #1 = colour
-  pics/flag/.style={code={
-    \fill[#1,even odd rule,blur shadow={shadow blur steps=4,shadow xshift=0.4pt,shadow yshift=-0.6pt}]
-      (0,0) -- (1,0) -- (1,-1.05)
-      \foreach \k in {1,...,5}{ arc[start angle=0,end angle=-180,radius=0.1] }
-      -- cycle
-      (0.5,-0.42) circle (0.16)
-      (0.5,-0.42) ++(0,0.27) -- ++(0.07,0.07) -- ++(-0.07,0.07) -- ++(-0.07,-0.07) -- cycle
-      (0.2,-0.2) rectangle ++(0.08,-0.08) (0.72,-0.2) rectangle ++(0.08,-0.08)
-      (0.18,-0.75) -- ++(0.1,0.1) -- ++(0.1,-0.1) -- ++(-0.1,-0.1) -- cycle
-      (0.62,-0.75) -- ++(0.1,0.1) -- ++(0.1,-0.1) -- ++(-0.1,-0.1) -- cycle;
-  }},
-  % a small calaverita (sugar skull), geometric
-  pics/calaverita/.style={code={
-    \fill[hueso,draw=ink,line width=0.5pt] (0,0.05) circle (0.62) (-0.33,-0.45) rectangle (0.33,-0.78);
-    \fill[hueso] (-0.32,-0.3) rectangle (0.32,-0.55);
-    \foreach \x in {-0.26,0.26}{\fill[ink] (\x,0.02) circle (0.17); \fill[#1] (\x,0.02) circle (0.07);}
-    \fill[ink] (0,-0.22) -- (0.07,-0.36) -- (-0.07,-0.36) -- cycle;
-    \foreach \x in {-0.22,-0.11,0,0.11,0.22}{\draw[ink,line width=0.4pt] (\x,-0.5) -- (\x,-0.72);}
-    \draw[ink,line width=0.4pt] (-0.3,-0.61) -- (0.3,-0.61);
-    \foreach \a in {30,60,...,150}{\fill[#1] (\a:0.5) circle (0.045);}
-    \pic[scale=0.18] at (0,0.42) {cempa};
-  }},
+  pics/tonatiuh/.default=oro,
   % a critical point of the density, coloured by type
   ncp/.style={circle,fill=cdmin,inner sep=1.6pt,draw=white,line width=0.3pt},
   bcp/.style={circle,fill=bcpgreen,inner sep=1.1pt},
   rcp/.style={circle,fill=sad1,inner sep=1.1pt},
   ccp/.style={circle,fill=sad3,inner sep=1.1pt},
-  chip/.style={rounded corners=2pt,fill=#1,text=white,font=\sffamily\bfseries\footnotesize,inner sep=2.5pt},
-  chip/.default=marigold,
+  chip/.style={rounded corners=1pt,fill=#1,text=tizatl,font=\sffamily\bfseries\footnotesize,inner sep=2.5pt},
+  chip/.default=oro,
 }
-
-% a garland of papel picado between two points: \garland{(x0,y0)}{(x1,y1)}{n flags}{sag}
-\newcommand{\garland}[4]{%
-  \draw[ink!60,line width=0.5pt] #1 .. controls ($#1!0.33!#2+(0,-#4)$) and ($#1!0.66!#2+(0,-#4)$) .. #2;
-  \foreach \i [evaluate=\i as \t using (\i-0.5)/#3,evaluate=\i as \c using {int(mod(\i,6))}] in {1,...,#3}{
-    \coordinate (gtop) at ($#1!\t!#2+(0,{-#4*0.75*4*\t*(1-\t)})$);
-    \ifcase\c \def\fc{papel1}\or\def\fc{papel2}\or\def\fc{papel3}\or\def\fc{papel4}\or\def\fc{papel5}\or
-      \def\fc{papel6}\fi
-    \pic[scale=0.62,rotate={(\t-0.5)*10}] at ($(gtop)+(-0.31,0)$) {flag=\fc};
-  }}
+% amate: bark fibres, random but reproducible, over a rectangle (south west, north east)
+\newcommand{\amatefibres}[3]{%
+  \begin{scope}
+    \clip #1 rectangle #2;
+    \pgfmathsetseed{#3}
+    \foreach \i in {1,...,140}{
+      \pgfmathsetmacro{\fx}{rand}\pgfmathsetmacro{\fy}{rnd}\pgfmathsetmacro{\fl}{0.8+2.5*rnd}
+      \draw[ocre,opacity=0.10,line width=0.35pt] ($#1!\fy!#2$) ++(\fx*11,0) -- ++(\fl,0.15*rand);}
+  \end{scope}}
 
 % ---------------------------------------------------------------------------------------- the badge
-% "Hecho en Mexico": an original typographic badge drawn for CATRINA (a papel-picado banner, a cempasuchil,
-% the word MEXICO and a thin tricolour rule). It is NOT the official distinctive of the Secretaria de
-% Economia, whose use needs an authorization.
+% "Hecho en Mexico": an original typographic badge drawn for CATRINA (a pyramid in talud-tablero under the sun,
+% a xicalcoliuhqui strip, the word MEXICO and a thin tricolour rule). It is NOT the official distinctive of the
+% Secretaria de Economia, whose use needs an authorization.
 \newcommand{\hechoenmexico}[1][1]{%
   \begin{tikzpicture}[scale=#1,every node/.style={transform shape}]
-    \fill[hueso,draw=rosa,line width=1.2pt,blur shadow]
-      (0,0) -- (0,2.6) \foreach \k in {1,...,18}{ arc[start angle=180,end angle=0,radius=0.2222] } -- (8,0) -- cycle;
-    \foreach \k in {0,...,11}{\fill[rosa,opacity=0.5] (0.62+0.6*\k,2.2) -- ++(0.09,0.09) -- ++(-0.09,0.09) --
-      ++(-0.09,-0.09) -- cycle;}
-    \pic[scale=1.15] at (1.35,1.05) {cempa};
-    \node[anchor=base west,font=\sffamily\Large,text=ink] at (2.45,1.25) {H\,E\,C\,H\,O\ \ E\,N};
-    \node[anchor=base west,font=\sffamily\bfseries\fontsize{30}{30}\selectfont,text=rosa] at (2.35,0.3) {M\'EXICO};
+    \fill[tizatl,draw=grana,line width=1.2pt,blur shadow] (0,0) rectangle (8,2.75);
+    \fretband{(0.08,2.25)}{7.84}{0.42}{grana}{tizatl}
+    \pic[scale=0.34] at (1.3,1.72) {tonatiuh=oro};
+    \pic[scale=0.27] at (1.3,0.16) {pyramid=grana};
+    \node[anchor=base west,font=\sffamily\Large,text=obsidiana] at (2.45,1.25) {H\,E\,C\,H\,O\ \ E\,N};
+    \node[anchor=base west,font=\sffamily\bfseries\fontsize{30}{30}\selectfont,text=grana] at (2.35,0.3) {M\'EXICO};
     \fill[mxverde] (2.45,0.12) rectangle (4.25,0.2);
     \fill[white,draw=black!15,line width=0.2pt] (4.25,0.12) rectangle (6.05,0.2);
     \fill[mxrojo] (6.05,0.12) rectangle (7.85,0.2);
@@ -112,87 +146,93 @@
   \begin{titlepage}
   \thispagestyle{empty}
   \begin{tikzpicture}[remember picture,overlay]
-    % night sky with a radial glow behind the emblem
-    \fill[noche] (current page.south west) rectangle (current page.north east);
-    \shade[inner color=ink2!80!papel4,outer color=noche] ([yshift=-2cm]current page.center) circle (13cm);
-    % the molecular graph of the background: attractors and bond paths, fading towards the edges
-    \begin{scope}[shift={(current page.center)},opacity=0.22]
+    % a sheet of amate with its fibres
+    \fill[amate] (current page.south west) rectangle (current page.north east);
+    \amatefibres{(current page.south west)}{(current page.north east)}{1519}
+    % codex borders: fret, chevrons
+    \fretband{([yshift=-1.25cm]current page.north west)}{21.5}{1.25}{amate}{grana}
+    \chevronband{([yshift=-1.6cm]current page.north west)}{21.5}{0.35}{maya}{amate}
+    \fretband{(current page.south west)}{21.5}{1.25}{amate}{grana}
+    \chevronband{([yshift=1.25cm]current page.south west)}{21.5}{0.35}{maya}{amate}
+    % the molecular graph, faint, as a constellation over the sky of the codex
+    \begin{scope}[shift={(current page.center)},opacity=0.16]
       \pgfmathsetseed{1913}
-      \foreach \i in {1,...,34}{
-        \pgfmathsetmacro{\px}{rand*9.5}\pgfmathsetmacro{\py}{rand*13.5}
+      \foreach \i in {1,...,30}{
+        \pgfmathsetmacro{\px}{rand*9.2}\pgfmathsetmacro{\py}{4+rand*7.5}
         \coordinate (A\i) at (\px,\py);}
-      \foreach \i [evaluate=\i as \j using {int(mod(\i*7,34)+1)}] in {1,...,34}{
-        \draw[cdcyan,line width=0.5pt] (A\i) to[bend left=18] (A\j);
+      \foreach \i [evaluate=\i as \j using {int(mod(\i*7,30)+1)}] in {1,...,30}{
+        \draw[maya,line width=0.5pt] (A\i) to[bend left=18] (A\j);
         \node[bcp] at ($(A\i)!0.5!(A\j)$) {};}
-      \foreach \i in {1,...,34}{\node[ncp] at (A\i) {};}
+      \foreach \i in {1,...,30}{\node[ncp] at (A\i) {};}
     \end{scope}
-    % garlands of papel picado
-    \garland{([xshift=-1cm,yshift=-0.2cm]current page.north west)}{([xshift=1cm,yshift=-0.2cm]current page.north east)}{14}{1.1}
-    \begin{scope}[yshift=-1.55cm]
-    \garland{([xshift=-1cm]current page.north west)}{([xshift=1cm]current page.north east)}{12}{0.9}
-    \end{scope}
-    % the emblem: the program's picture in a ring of flowers, with its meaning written around it
-    \coordinate (E) at ([yshift=5.0cm]current page.center);
-    \foreach \a [count=\k] in {0,20,...,340}{
-      \ifodd\k \pic[scale=0.55,rotate=\a] at ($(E)+(\a:4.25)$) {cempa};
-      \else \pic[scale=0.42,rotate=\a] at ($(E)+(\a:4.25)$) {dalia};\fi}
-    \draw[marigold,line width=1.4pt,dash pattern=on 6pt off 3pt on 1pt off 3pt] (E) circle (3.55);
+    % the sun with the program's picture at its centre, the meaning of the name written around it
+    \coordinate (E) at ([yshift=6.0cm]current page.center);
+    \pic[scale=3.6] at (E) {tonatiuh=oro};
     \path[decorate,decoration={text along path,text align=center,
-      text={|\sffamily\small\color{white!85}|CHEMICAL ATOMS VIA TOPOLOGY}}]
-      ($(E)+(160:3.07)$) arc[start angle=160,end angle=20,radius=3.07];
+      text={|\sffamily\small\color{obsidiana}|CHEMICAL ATOMS VIA TOPOLOGY}}]
+      ($(E)+(160:5.05)$) arc[start angle=160,end angle=20,radius=5.05];
     \path[decorate,decoration={text along path,text align=center,
-      text={|\sffamily\scriptsize\color{white!85}|RELATIVISTIC INTEGRATION AND NUMERICAL ANALYSIS}}]
-      ($(E)+(197:3.22)$) arc[start angle=197,end angle=343,radius=3.22];
+      text={|\sffamily\scriptsize\color{obsidiana}|RELATIVISTIC INTEGRATION AND NUMERICAL ANALYSIS}}]
+      ($(E)+(200:5.15)$) arc[start angle=200,end angle=340,radius=5.15];
     \begin{scope}
-      \clip (E) circle (2.75);
-      \fill[hueso] (E) circle (2.75);
-      \node at (E) {\includegraphics[width=5.4cm]{../src/catrina/resources/catrina_512.png}};
+      \clip (E) circle (2.05);
+      \fill[tizatl] (E) circle (2.05);
+      \node at (E) {\includegraphics[width=4.1cm]{../src/catrina/resources/catrina_512.png}};
     \end{scope}
-    \draw[white,line width=2pt] (E) circle (2.75);
+    \draw[obsidiana,line width=1.2pt] (E) circle (2.05);
     % the name
-    \node[text=white,font=\sffamily\bfseries\fontsize{64}{64}\selectfont] (T) at ([yshift=-0.55cm]current page.center)
+    \node[text=obsidiana,font=\sffamily\bfseries\fontsize{64}{64}\selectfont] (T) at ([yshift=-0.6cm]current page.center)
       {C\,A\,T\,R\,I\,N\,A};
-    \node[text=marigold,font=\sffamily\Large,below=2mm of T] (S) {Relativistic quantum chemistry, elegantly drawn};
-    \shade[left color=noche,right color=noche,middle color=rosa] ([xshift=-7cm,yshift=-2.6mm]S.south) rectangle ([xshift=7cm,yshift=-3.4mm]S.south);
-    \node[text=white,font=\sffamily\LARGE,below=9mm of S] (M) {User manual \textbullet\ version 1.0};
-    \node[text=white!75,font=\sffamily\normalsize,align=center,below=3mm of M]
-      {Four-component Dirac--Coulomb--Breit QTAIM, transition states, global optimization,\\
+    \fretband{([xshift=-7cm,yshift=-6mm]T.south)}{14}{0.45}{grana}{amate}
+    \node[text=grana,font=\sffamily\Large,below=8mm of T] (S) {Relativistic quantum chemistry, drawn as a codex};
+    \node[text=obsidiana,font=\sffamily\LARGE,below=6mm of S] (M) {User manual \textbullet\ version 1.0};
+    \node[text=obsidiana!75,font=\sffamily\normalsize,align=center,below=3mm of M]
+      {Four-component Dirac--Coulomb--Breit QTAIM, transition states, rate constants, global optimization,\\
        docking and any batch system, with a desktop interface};
-    % the parts, as chips
-    \foreach \c/\txt [count=\k] in {papel1/I\ \ Visual guide,marigold/II\ \ The program,papel3/III\ \ Theory,
-        papel4/IV\ \ Reference}{
-      \node[chip=\c,font=\sffamily\bfseries\small,inner sep=4pt] at ([xshift={(\k-2.5)*3.9cm},yshift=-6.4cm]current page.center) {\txt};}
-    % calaveritas and the badge at the foot of the page
-    \foreach \x/\c in {-7.2/papel1,-5.6/papel3,5.6/papel4,7.2/papel5}{
-      \pic[scale=0.9] at ([xshift=\x cm,yshift=3.2cm]current page.south) {calaverita=\c};}
-    \node[anchor=south] at ([yshift=1.9cm]current page.south) {\hechoenmexico[0.42]};
-    \node[anchor=south,text=white!60,font=\sffamily\footnotesize] at ([yshift=0.9cm]current page.south)
+    % the parts, as chips, numbered 1 to 4
+    \foreach \c/\txt [count=\k] in {grana/1\ \ Visual guide,oro/2\ \ The program,maya/3\ \ Theory,
+        caracol/4\ \ Reference}{
+      \node[chip=\c,font=\sffamily\bfseries\small,inner sep=4pt] at ([xshift={(\k-2.5)*3.9cm},yshift=-6.6cm]current page.center) {\txt};}
+    % two pyramids and the badge at the foot of the page
+    \pic[scale=0.85] at ([xshift=-6.3cm,yshift=1.75cm]current page.south) {pyramid=grana};
+    \pic[scale=0.85] at ([xshift=6.3cm,yshift=1.75cm]current page.south) {pyramid=maya};
+    \node[anchor=south] at ([yshift=2.35cm]current page.south) {\hechoenmexico[0.42]};
+    \node[anchor=south,text=obsidiana!70,font=\sffamily\footnotesize] at ([yshift=1.85cm]current page.south)
       {December 2026};
   \end{tikzpicture}
   \end{titlepage}}
 
 % ---------------------------------------------------------------------------------------- part pages
+% each part opens with a difrasismo: two Nahuatl words paired into one meaning (the figure named by Angel Maria
+% Garibay); \partepigraph{nahuatl}{literal}{meaning} is set before \part
+\newcommand{\partnahuatl}{}\newcommand{\partliteral}{}\newcommand{\partmeaning}{}
+\newcommand{\partepigraph}[3]{\renewcommand{\partnahuatl}{#1}\renewcommand{\partliteral}{#2}\renewcommand{\partmeaning}{#3}}
 \titleclass{\part}{page}
 \titleformat{\part}[block]{\normalfont}{}{0pt}{\catrinapart}
 \newcommand{\partpagenumber}{-1}
 \newcommand{\catrinapart}[1]{%
   \xdef\partpagenumber{\the\value{page}}%
   \begin{tikzpicture}[remember picture,overlay]
-    \shade[top color=\partcolor!85!black,bottom color=noche] (current page.south west) rectangle (current page.north east);
-    \fill[pattern={Lines[angle=45,distance=7pt,line width=0.3pt]},pattern color=white,opacity=0.06]
+    \shade[top color=\partcolor!88!obsidiana,bottom color=obsidiana] (current page.south west) rectangle (current page.north east);
+    \fill[pattern={Lines[angle=0,distance=9pt,line width=0.3pt]},pattern color=amate,opacity=0.05]
       (current page.south west) rectangle (current page.north east);
-    \garland{([xshift=-1cm,yshift=-0.3cm]current page.north west)}{([xshift=1cm,yshift=-0.3cm]current page.north east)}{13}{1.2}
-    \coordinate (C) at ([yshift=2.5cm]current page.center);
-    \foreach \a [count=\k] in {0,15,...,345}{
-      \ifodd\k\pic[scale=0.45,rotate=\a] at ($(C)+(\a:3.6)$) {cempa};\else\pic[scale=0.35,rotate=\a] at ($(C)+(\a:3.6)$) {dalia};\fi}
-    \fill[white,opacity=0.1] (C) circle (2.9);
-    \draw[white,line width=1.6pt] (C) circle (2.9);
-    \draw[white,line width=0.6pt,dash pattern=on 2pt off 2pt] (C) circle (3.05);
-    \node[text=white,font=\sffamily\bfseries\fontsize{96}{96}\selectfont] at (C) {\thepart};
-    \node[text=white,font=\sffamily\bfseries\fontsize{30}{36}\selectfont,align=center,text width=15cm]
-      at ([yshift=-3.6cm]current page.center) {#1};
-    \pic[scale=1.6] at ([xshift=-6.5cm,yshift=3cm]current page.south) {calaverita=\partcolor};
-    \pic[scale=1.6] at ([xshift=6.5cm,yshift=3cm]current page.south) {calaverita=\partcolor};
+    \fretband{([yshift=-1.4cm]current page.north west)}{21.5}{1.4}{\partcolor}{amate}
+    \chevronband{([yshift=-1.75cm]current page.north west)}{21.5}{0.35}{amate}{obsidiana}
+    \coordinate (C) at ([yshift=3.0cm]current page.center);
+    \pic[scale=3.1] at (C) {tonatiuh=amate};
+    \fill[\partcolor!85!obsidiana] (C) circle (1.85);
+    \node[text=amate,font=\sffamily\bfseries\fontsize{96}{96}\selectfont] at (C) {\thepart};
+    \node[text=amate,font=\sffamily\bfseries\fontsize{30}{36}\selectfont,align=center,text width=15cm]
+      at ([yshift=-3.0cm]current page.center) {#1};
+    \ifx\partnahuatl\empty\else
+    \node[text=amate,font=\itshape\Large,align=center,text width=15cm] at ([yshift=-4.7cm]current page.center)
+      {\partnahuatl};
+    \node[text=amate!80,font=\sffamily\small,align=center,text width=13cm] at ([yshift=-5.6cm]current page.center)
+      {\partliteral\ \textbullet\ \partmeaning};
+    \fi
+    \pic[scale=1.0] at ([xshift=-6.8cm,yshift=1.95cm]current page.south) {pyramid=amate};
+    \pic[scale=1.0] at ([xshift=6.8cm,yshift=1.95cm]current page.south) {pyramid=amate};
+    \fretband{(current page.south west)}{21.5}{1.4}{\partcolor}{amate}
   \end{tikzpicture}}
 
 % ---------------------------------------------------------------------------------------- chapter openers
@@ -201,46 +241,49 @@
 \titlespacing*{\chapter}{0pt}{-0.6cm}{1.1cm}
 \newcommand{\catrinachapterband}[2]{%
   \begin{tikzpicture}[remember picture,overlay]
-    \shade[left color=noche,right color=ink2] (current page.north west) rectangle ([yshift=-5.0cm]current page.north east);
-    \begin{scope}[opacity=0.18]
-      \foreach \x in {0,1.2,...,22}{\draw[cdcyan,line width=0.4pt] ([xshift=\x cm,yshift=-5cm]current page.north west)
-        .. controls +(0.4,2) and +(-0.4,-2) .. ([xshift=\x cm+0.6cm,yshift=0cm]current page.north west);}
-    \end{scope}
-    \foreach \i [evaluate=\i as \c using {int(mod(\i,6))}] in {0,...,20}{
-      \ifcase\c \def\fc{papel1}\or\def\fc{papel2}\or\def\fc{papel3}\or\def\fc{papel4}\or\def\fc{papel5}\or\def\fc{papel6}\fi
-      \pic[scale=0.42] at ([xshift=\i cm,yshift=-5.0cm]current page.north west) {flag=\fc};}
-    \fill[\partcolor] ([yshift=-5.45cm]current page.north west) rectangle ([yshift=-5.53cm]current page.north east);
+    \fill[obsidiana] (current page.north west) rectangle ([yshift=-4.6cm]current page.north east);
+    \amatefibres{([yshift=-4.6cm]current page.north west)}{(current page.north east)}{7}
+    % a frieze of tableros, as on the bodies of the pyramids
+    \foreach \x in {0,2.4,...,21.6}{
+      \draw[\partcolor!55!obsidiana,line width=0.6pt] ([xshift=\x cm+0.15cm,yshift=-0.35cm]current page.north west)
+        rectangle ++(2.1,-0.7);}
+    \fretband{([yshift=-5.25cm]current page.north west)}{21.5}{0.65}{amate}{\partcolor}
+    \chevronband{([yshift=-5.5cm]current page.north west)}{21.5}{0.25}{\partcolor}{amate}
     #1
-    \node[anchor=south west,text=white,font=\sffamily\bfseries\fontsize{24}{28}\selectfont,text width=13.2cm,
+    \node[anchor=south west,text=amate,font=\sffamily\bfseries\fontsize{24}{28}\selectfont,text width=13.2cm,
       align=left] at ([xshift=2.3cm,yshift=-3.95cm]current page.north west) {#2};
   \end{tikzpicture}\par\vspace*{3.5cm}}
 \newcommand{\catrinachapter}[1]{\catrinachapterband{%
-    \coordinate (N) at ([xshift=-3.0cm,yshift=-2.55cm]current page.north east);
-    \foreach \a in {0,30,...,330}{\fill[\partcolor!70!white,rotate around={\a:(N)}] ($(N)+(0,1.55)$) ellipse [x radius=0.35,y radius=0.75];}
-    \fill[\partcolor,blur shadow] (N) circle (1.25);
-    \node[text=white,font=\sffamily\bfseries\fontsize{48}{48}\selectfont] at (N) {\thechapter};
-    \node[text=white!70,font=\sffamily\scriptsize] at ($(N)+(0,-1.05)$) {CHAPTER};}{#1}}
+    \coordinate (N) at ([xshift=-3.0cm,yshift=-2.45cm]current page.north east);
+    % the number in a stepped (tablero) frame
+    \fill[\partcolor] ($(N)+(-1.25,-1.05)$) -- ++(2.5,0) -- ++(0,1.75) -- ++(-0.3,0) -- ++(0,0.3) -- ++(-1.9,0)
+      -- ++(0,-0.3) -- ++(-0.3,0) -- cycle;
+    \draw[amate,line width=0.7pt] ($(N)+(-1.05,-0.85)$) rectangle ($(N)+(1.05,0.8)$);
+    \node[text=amate,font=\sffamily\bfseries\fontsize{48}{48}\selectfont] at ($(N)+(0,0.05)$) {\thechapter};
+    \node[text=amate!85,font=\sffamily\scriptsize] at ($(N)+(0,-1.35)$) {CHAPTER};}{#1}}
 \newcommand{\catrinachapterstar}[1]{\catrinachapterband{%
-    \pic[scale=1.3] at ([xshift=-3.0cm,yshift=-2.55cm]current page.north east) {calaverita=\partcolor};}{#1}}
+    \pic[scale=1.25] at ([xshift=-3.0cm,yshift=-2.45cm]current page.north east) {chalchihuitl=\partcolor};}{#1}}
 
 % ---------------------------------------------------------------------------------------- sections
-\titleformat{\section}{\normalfont\sffamily\Large\bfseries\color{ink}}%
+\titleformat{\section}{\normalfont\sffamily\Large\bfseries\color{obsidiana}}%
   {\tikz[baseline=(s.base)]\node[chip=\partcolor,font=\sffamily\bfseries\large,inner sep=3pt,
      blur shadow={shadow blur steps=3}] (s) {\thesection};}{0.6em}{}
-\titleformat{\subsection}{\normalfont\sffamily\large\bfseries\color{ink}}%
-  {\tikz[baseline=(s.base)]\node[draw=\partcolor,text=\partcolor,rounded corners=2pt,inner sep=2pt,
+\titleformat{\subsection}{\normalfont\sffamily\large\bfseries\color{obsidiana}}%
+  {\tikz[baseline=(s.base)]\node[draw=\partcolor,text=\partcolor,inner sep=2pt,
      font=\sffamily\bfseries\normalsize] (s) {\thesubsection};}{0.6em}{}
 
 % ---------------------------------------------------------------------------------------- every page
-% a gradient band at the top and, from the first chapter on, a thumb tab on the outer edge that moves down
-% with the chapter number and takes the colour of the part
+% a codex rule at the top (grana, ochre, Maya blue) and, from the first chapter on, a thumb tab on the outer
+% edge, stepped like a tablero, that moves down with the chapter number and takes the colour of the part
 \newcommand{\catrinapagedecoration}{%
   \begin{tikzpicture}[remember picture,overlay]
-    \shade[left color=marigold,right color=rosa] (current page.north west) rectangle ([yshift=-2.2pt]current page.north east);
+    \fill[grana] (current page.north west) rectangle ([yshift=-1.6pt]current page.north east);
+    \fill[ocre] ([yshift=-1.6pt]current page.north west) rectangle ([yshift=-2.6pt]current page.north east);
+    \fill[maya] ([yshift=-2.6pt]current page.north west) rectangle ([yshift=-3.4pt]current page.north east);
     \pgfmathtruncatemacro{\tabslot}{mod(\value{chapter}-1,14)}
-    \node[fill=\partcolor,text=white,font=\sffamily\bfseries\small,minimum width=1.1cm,minimum height=0.95cm,
-      rounded corners=3pt,anchor=east] at ([xshift=0.35cm,yshift={-2.6cm-\tabslot*1.25cm}]current page.north east)
-      {\hspace*{-0.25cm}\thechapter};
+    \coordinate (tab) at ([xshift=0.35cm,yshift={-2.6cm-\tabslot*1.25cm}]current page.north east);
+    \fill[\partcolor] ($(tab)+(-1.25,-0.47)$) -- ++(0,0.74) -- ++(0.14,0) -- ++(0,0.2) -- ++(1.11,0) -- ++(0,-0.94) -- cycle;
+    \node[text=tizatl,font=\sffamily\bfseries\small,anchor=center] at ($(tab)+(-0.78,0)$) {\thechapter};
   \end{tikzpicture}}
 \AddToShipoutPictureBG{%
   \ifdesignpage
@@ -250,22 +293,27 @@
   \fi}
 
 % ---------------------------------------------------------------------------------------- contents
-\DeclareRobustCommand{\tocpartlabel}[1]{\tikz[baseline=(p.base)]\node[chip=marigold] (p) {#1};}
-\DeclareRobustCommand{\tocchapterlabel}[1]{\tikz[baseline=(c.base)]\node[circle,fill=marigold!85!black,text=white,
+\DeclareRobustCommand{\tocpartlabel}[1]{\tikz[baseline=(p.base)]\node[chip=oro] (p) {#1};}
+\DeclareRobustCommand{\tocchapterlabel}[1]{\tikz[baseline=(c.base)]\node[fill=grana!88!black,text=tizatl,
   inner sep=1.2pt,minimum size=1.35em,font=\sffamily\bfseries\footnotesize] (c) {#1};}
-\titlecontents{part}[0pt]{\addvspace{1.2em}\sffamily\large\bfseries\color{ink}}%
+\titlecontents{part}[0pt]{\addvspace{1.2em}\sffamily\large\bfseries\color{obsidiana}}%
   {\tocpartlabel{\thecontentslabel}\ \ }{}{\hfill\contentspage}[\addvspace{0.3em}]
 \titlecontents{chapter}[2.6em]{\addvspace{0.55em}\sffamily\bfseries}%
   {\contentslabel[\tocchapterlabel{\thecontentslabel}]{2.6em}}{}{\titlerule*[0.6pc]{.}\contentspage}
 \titlecontents{section}[5.2em]{\sffamily\small}{\contentslabel{2.6em}}{}{\titlerule*[0.6pc]{.}\contentspage}
 
 % ---------------------------------------------------------------------------------------- boxes
-\newtcolorbox{program}[1]{enhanced,breakable,colback=hueso,colframe=ink,boxrule=0.5pt,arc=2.5mm,
-  fonttitle=\sffamily\bfseries,coltitle=white,title={#1},
+\newtcolorbox{program}[1]{enhanced,breakable,colback=tizatl,colframe=obsidiana,boxrule=0.5pt,arc=0.6mm,
+  fonttitle=\sffamily\bfseries,coltitle=tizatl,title={#1},
   attach boxed title to top left={xshift=4mm,yshift=-2.2mm},
-  boxed title style={colback=\partcolor,arc=1.5mm,boxrule=0pt},
+  boxed title style={colback=\partcolor,arc=0.4mm,boxrule=0pt},
   drop fuzzy shadow,top=4mm,
-  overlay={\pic[scale=0.32] at ([xshift=-5mm,yshift=-5mm]frame.north east) {cempa};}}
-\newtcolorbox{whatsnew}[1][New in this edition]{enhanced,breakable,colback=papel3!5,colframe=papel3!80!black,
-  boxrule=0.6pt,arc=2mm,fonttitle=\sffamily\bfseries,title={#1},
-  borderline west={3pt}{0pt}{papel3!80!black}}
+  overlay={\pic[scale=0.36] at ([xshift=-5mm,yshift=-5mm]frame.north east) {chalchihuitl=\partcolor};}}
+\newtcolorbox{whatsnew}[1][New in this edition]{enhanced,breakable,colback=maya!5,colframe=maya!80!black,
+  boxrule=0.6pt,arc=0.6mm,fonttitle=\sffamily\bfseries,title={#1},
+  borderline west={3pt}{0pt}{maya!80!black}}
+% a codex note: a word in Nahuatl, Maya or another language of Mexico, with its meaning and its source
+\newtcolorbox{codexnote}[1]{enhanced,breakable,colback=amate!60,colframe=ocre,boxrule=0.5pt,arc=0.4mm,
+  fonttitle=\sffamily\bfseries\small,coltitle=tizatl,title={#1},
+  attach boxed title to top left={xshift=4mm,yshift=-2.2mm},boxed title style={colback=ocre,arc=0.3mm,boxrule=0pt},
+  top=3.5mm,fontupper=\small}

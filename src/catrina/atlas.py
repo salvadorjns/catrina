@@ -413,10 +413,18 @@ e("data", "Wave-function files: Molden, WFX/WFN, cube, CATRINA checkpoints", "na
   f"{S} --method rhf --wfx", "test_wfn_fields,test_wavefunction_io,test_inputfile")
 e("data", "Readers of ORCA .gbw and other programs' files", "native", "E3", "catrina-convert mol.gbw",
   "test_orca_gbw,test_wavefunction_io")
-e("data", "QCSchema input/output", "absent", "E0", note="planned in this round (output in QCSchema layout)")
+e("data", "QCSchema input/output", "absent", "E0", note="candidate: the JSON results already carry the same fields")
 e("data", "TREXIO", "absent", "E0", note="candidate when the trexio library is available")
-e("data", "Per-result certification dossier (what was checked and what was not)", "partial", "E2", "",
-  "test_audit_fixes", "", "convergence records and reliability notes exist; the dossier is planned in this round")
+e("data", "Per-result certificate (what was checked and what was not)", "partial", "E2",
+  f"{S} --method rhf --basis sto-3g", "test_audit_fixes,test_log_beauty", "",
+  "the Amoxtli summary at the end of every catrina-scf .log and its HTML report: SCF energy change and gradient "
+  "against the thresholds, spin contamination, imaginary frequencies, correlation diagnostics (checked); basis-set "
+  "convergence, SCF stability, relativistic effects (listed as not checked, with the tool that checks them); "
+  "not yet in catrina-engine and catrina-job logs")
+e("data", "Input cards in three spellings: ORCA-style keywords, CATRINA keywords (%options), YAML/JSON", "native",
+  "E2", "catrina-job h2.cin --convert yaml", "test_card_syntaxes,test_input_editor_gui", "",
+  "the three spellings give the same commands; --convert writes one from another; the card editor of the "
+  "interface completes keywords, blocks and options and marks the faulty line")
 e("data", "Exact one-electron Dirac and QED references", "native", "E3", "", "test_qed,test_epr,test_hyperfine")
 e("data", "Benchmark sets GMTKN55, W4-11, NIST CCCBDB comparisons", "absent", "E0",
   note="candidate: a curated subset with published reference values")

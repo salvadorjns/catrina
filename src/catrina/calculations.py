@@ -78,21 +78,22 @@ class Calc:
     slow: bool = False
 
 
+# the colours of the categories are the pigments of the codices and their tints (see gui/theme.py)
 CATEGORIES = [
-    ("scf", "Ground state", "Hartree–Fock and Kohn–Sham energies and densities", "#5B5BD6"),
-    ("rel", "Relativity", "Scalar and spin–orbit Hamiltonians, finite nuclei, QED", "#E4007C"),
-    ("dirac", "Four-component", "Dirac–Hartree–Fock, Dirac–Kohn–Sham, EPR", "#7B1FA2"),
-    ("geom", "Structure", "Geometry optimization, vibrations, IR and Raman", "#00A6A6"),
-    ("spectra", "Spectra", "Excited states and UV-Vis spectra", "#FF6F00"),
-    ("props", "Properties", "Electric and magnetic response properties", "#1E88E5"),
-    ("analysis", "Bonding analysis", "Fukui, intrinsic bonds, aromaticity, ELF", "#43A047"),
-    ("iqa", "IQA", "Interacting quantum atoms energy partition", "#D81B60"),
-    ("env", "Environment", "Solvent, fields, point charges, embedding", "#6D4C41"),
-    ("md", "Dynamics", "Born–Oppenheimer molecular dynamics", "#F4511E"),
-    ("corr", "Electron correlation", "Static and dynamic correlation, benchmark matrices", "#C62828"),
-    ("qtaim", "Relativistic QTAIM", "The topological analysis engine", "#2FB344"),
+    ("scf", "Ground state", "Hartree–Fock and Kohn–Sham energies and densities", "#1F7A9C"),
+    ("rel", "Relativity", "Scalar and spin–orbit Hamiltonians, finite nuclei, QED", "#9B1B30"),
+    ("dirac", "Four-component", "Dirac–Hartree–Fock, Dirac–Kohn–Sham, EPR", "#6A3D6E"),
+    ("geom", "Structure", "Geometry optimization, vibrations, IR and Raman", "#2E7D57"),
+    ("spectra", "Spectra", "Excited states and UV-Vis spectra", "#C2571A"),
+    ("props", "Properties", "Electric and magnetic response properties", "#2C5F8A"),
+    ("analysis", "Bonding analysis", "Fukui, intrinsic bonds, aromaticity, ELF", "#5E8C3A"),
+    ("iqa", "IQA", "Interacting quantum atoms energy partition", "#B03A5B"),
+    ("env", "Environment", "Solvent, fields, point charges, embedding", "#7A5230"),
+    ("md", "Dynamics", "Born–Oppenheimer molecular dynamics", "#D07A2A"),
+    ("corr", "Electron correlation", "Static and dynamic correlation, benchmark matrices", "#7E1626"),
+    ("qtaim", "Relativistic QTAIM", "The topological analysis engine", "#2E8B57"),
     ("react", "Reactions and search", "Transition states, NEB, IRC, genetic algorithms, docking", "#B8860B"),
-    ("tools", "Figures and tools", "Plots, 3D rendering, campaigns, checks", "#546E7A"),
+    ("tools", "Figures and tools", "Plots, 3D rendering, campaigns, checks", "#5A4E44"),
 ]
 CATEGORY = {c[0]: c for c in CATEGORIES}
 

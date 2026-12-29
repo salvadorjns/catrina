@@ -22,6 +22,10 @@ sys.path.insert(0, str(ROOT / "src"))
 from catrina import examples as X  # noqa: E402
 
 OUT = ROOT / "docs" / "generated" / "examples"
+# the manual is set with pdflatex, whose fonts lack the box-drawing and block characters of the logs: the
+# programs print their ASCII design (catrina.log_beauty, CATRINA_ASCII=1) for the recorded excerpts
+import os  # noqa: E402
+os.environ.setdefault("CATRINA_ASCII", "1")
 ITER = re.compile(r"(native .* it +\d+ |^\s*it(er)? +\d+ .*E ?=|cycle +\d+ .*E=)")
 
 

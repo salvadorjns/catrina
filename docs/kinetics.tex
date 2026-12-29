@@ -1,0 +1,163 @@
+% =========================================================================================================
+% Rate constants (TST + tunnelling), basis-set limits (CBS), interaction energies (counterpoise) and the global
+% descriptors of conceptual DFT
+% =========================================================================================================
+\chapter{Rate constants, basis-set limits and interaction energies}\label{ch:kinetics}
+
+\begin{whatsnew}
+Four new tools turn single calculations into the numbers that are compared with experiment:
+\cli{catrina-rate} (transition-state theory with Wigner and Eckart tunnelling), \cli{catrina-cbs} (the
+complete-basis-set limit), \cli{catrina-cp} (counterpoise-corrected interaction energies) and the global
+descriptors of conceptual DFT printed by \cli{catrina-scf --fukui}. Each one was accepted only after it reproduced
+an independent route or an exact or experimental reference; the tests are named in every section and listed in
+the capability atlas (Chapter~\ref{ch:atlas}).
+\end{whatsnew}
+
+\begin{codexnote}{tonalpohualli, the count of the days}
+The Mexica and Maya priests kept the time of the world with two counts that turned together: the 260 days of the
+\emph{tonalpohualli} and the 365 days of the solar year, which meet again every 52 years. A rate constant is
+another way of counting: how many times per second a molecule crosses the pass between two valleys.
+\end{codexnote}
+
+\section{Transition-state theory}\label{sec:tst}
+For a reaction of molecularity $m$ with reactants R$_1$\ldots R$_m$ and a transition state TS, Eyring's
+transition-state theory \cite{eyring1935} gives
+\begin{equation}
+k(T) = \kappa(T)\,\frac{k_{\mathrm B}T}{h}\left(\frac{k_{\mathrm B}T}{p^\circ}\right)^{m-1}
+\exp\!\left(-\frac{\Delta G^{\ddagger\circ}(T)}{k_{\mathrm B}T}\right),\qquad
+\Delta G^{\ddagger\circ} = G^\circ(\mathrm{TS}) - \sum_i G^\circ(\mathrm R_i),
+\end{equation}
+with the standard state $p^\circ = 1$~bar, so that $k$ is in s$^{-1}$ for $m=1$ and in
+m$^3$\,molecule$^{-1}$\,s$^{-1}$ for $m=2$. The Gibbs energies are those of the rigid-rotor/harmonic-oscillator
+partition functions of \cli{catrina.thermo} (electronic energy, zero-point energy, thermal enthalpy and entropy, with
+the rotational symmetry numbers given by \cli{--symmetry}). The thermochemistry was checked against the JANAF
+tables: with the experimental frequencies of water, $S^\circ(298.15\,\mathrm K, 1\,\mathrm{bar}) = 188.649$
+against 188.834~J\,mol$^{-1}$\,K$^{-1}$ (test \cli{test\_kinetics\_thermo}).
+
+\paragraph{Tunnelling.} $\kappa$ is 1 in classical TST. Wigner's leading quantum correction \cite{wigner1932} is
+\begin{equation}
+\kappa_{\mathrm W} = 1 + \frac{1}{24}\left(\frac{h\,|\nu^\ddagger|}{k_{\mathrm B}T}\right)^2,
+\end{equation}
+with $\nu^\ddagger$ the imaginary frequency. It is the $\hbar^2$ term of an expansion and fails when
+$h|\nu^\ddagger| \gtrsim k_{\mathrm B}T$. The Eckart barrier \cite{eckart1930}
+\begin{equation}
+V(x) = \frac{A\,y}{1+y} + \frac{B\,y}{(1+y)^2},\qquad y = e^{2\pi x/L},\qquad
+A = V_1 - V_2,\quad B = \left(\sqrt{V_1} + \sqrt{V_2}\right)^2,
+\end{equation}
+has the forward and reverse barriers $V_1$ and $V_2$ (zero-point corrected) and its width $L$ is fixed by the
+curvature at the top, $V''(x^\ddagger) = -\mu\,\omega^{\ddagger 2}$. Its transmission probability is known in closed
+form; with $k_1 = \sqrt{2\mu E}/\hbar$, $k_2 = \sqrt{2\mu(E-A)}/\hbar$ and
+$d^2 = \mu B L^2/(2\pi^2\hbar^2) - \tfrac14$,
+\begin{equation}
+P(E) = \frac{2\sinh(k_1L)\,\sinh(k_2L)}{\cosh\bigl((k_1+k_2)L\bigr) + \cosh(2\pi d)}
+\end{equation}
+($\cos$ for $d^2<0$), the result of Landau and Lifshitz for the symmetric barrier \cite{landau1977} extended to
+$A\ne0$; it depends only on $V_1$, $V_2$ and $\nu^\ddagger$, not on the mass. CATRINA evaluates it in logarithms,
+so that neither wide barriers (cancellation) nor high energies (overflow) spoil it, and averages it over the
+Boltzmann distribution:
+\begin{equation}
+\kappa_{\mathrm E}(T) = \frac{1}{k_{\mathrm B}T}\int_{E_0}^{\infty} P(E)\,e^{-(E-V_1)/k_{\mathrm B}T}\dd E,
+\qquad E_0 = \max(0, V_1 - V_2).
+\end{equation}
+
+\begin{program}{Evidence}
+\begin{itemize}[nosep]
+\item $P(E)$ agrees to $10^{-8}$--$10^{-10}$ with an independent route: the time-independent Schrödinger equation
+integrated by fourth-order Runge--Kutta from the far side of the barrier, where only the transmitted wave exists,
+and split into incident and reflected waves on the near side (three barriers, below, at and above the top).
+\item In the limit of small $h|\nu^\ddagger|/k_{\mathrm B}T$, $\kappa_{\mathrm E}/\kappa_{\mathrm W}\to 1$, with the
+next term, $1/(\beta V_1)$, checked at four barrier heights.
+\item $k_{\mathrm B}T/h$ and the units of the bimolecular rate are checked against CODATA constants.
+\end{itemize}
+Tests: \cli{tests/unit/test\_kinetics\_thermo.py}.
+\end{program}
+
+\paragraph{Usage.} Give the JSON results of \cli{catrina-scf --frequencies} (minima) and \cli{catrina-ts} (the
+transition state), or simply the \cli{.xyz} files with the level after \cli{-{}-}: minima are then optimized with
+frequencies and the transition state is searched from the guess, in \cli{rate\_work/}.
+\begin{lstlisting}
+catrina-rate --reactant hcn.xyz --ts hcn_ts_guess.xyz --product hnc.xyz \
+             --temperatures 300,500,1000 -- --method rhf --basis sto-3g
+catrina-rate --reactant r.json --ts ts.json --product p.json --temperatures 250:450:25 \
+             --e-ts -91.71234 --e-reactant -91.80123 --e-product -91.77712   # single points, higher level
+\end{lstlisting}
+The worked example \cli{rate-hcn} (Section~\ref{ex:rate-hcn}) shows the table for HCN$\to$HNC: at RHF/STO-3G the
+Eckart factor is 1.15 at 1000~K and 10.4 at 300~K, where Wigner's 2.5 is no longer adequate. With \cli{--temperatures}
+as a range, the JSON also holds the Arrhenius parameters fitted to $\ln k$ against $1/T$.
+
+\section{The complete-basis-set limit}\label{sec:cbs}
+The correlation energy of a correlation-consistent series converges as $X^{-3}$ in the cardinal number $X$ (the
+partial-wave expansion of the electron--electron cusp) \cite{helgaker1997,halkier1998}, so that two basis sets give
+\begin{equation}
+E_{\mathrm{corr}}^{\mathrm{CBS}} = \frac{X^3E_{\mathrm{corr}}(X) - Y^3E_{\mathrm{corr}}(Y)}{X^3 - Y^3}.
+\end{equation}
+The SCF energy converges exponentially; \cli{catrina-cbs} offers $E(X) = E_{\mathrm{CBS}} + A(X+1)e^{-9\sqrt X}$
+(Karton and Martin, two points, the default) \cite{karton2006}, $E(X) = E_{\mathrm{CBS}} + Be^{-CX}$ (Feller, three
+points) \cite{feller1992} and the power law $E_{\mathrm{CBS}} + AX^{-\alpha}$. The two parts are extrapolated
+separately and added.
+
+\begin{program}{Evidence}
+For two electrons CCSD is the full CI, and the exact nonrelativistic energy of helium is known,
+$-2.903724377$~Eh (Pekeris, Drake), with the Hartree--Fock limit $-2.861679996$~Eh: the exact correlation energy is
+$-0.0420444$~Eh. With full CI in cc-pV5Z and cc-pV6Z the $X^{-3}$ limit is 0.03~mEh from it, about nine times
+closer than cc-pV6Z itself (the test demands $<5\times10^{-5}$~Eh and a factor of five); the worked example \cli{cbs-he} (cc-pVTZ, cc-pVQZ) ends 0.06~mEh from the
+exact total energy while cc-pVQZ alone misses it by 1.3~mEh. Every formula is also checked to be exact for its own
+model. Tests: \cli{tests/unit/test\_cbs\_counterpoise.py}.
+\end{program}
+
+\begin{lstlisting}
+catrina-cbs mol.xyz --family "cc-pV{X}Z" --cardinals 3,4 -- --method rhf --correlation "ccsd(t)"
+catrina-cbs mol.xyz --family "aug-cc-pV{X}Z" --cardinals 2,3,4 --scf-scheme feller -- --method rhf --correlation mp2
+catrina-cbs mol.xyz --energies "3:-76.0571:-0.2734,4:-76.0646:-0.2961"     # extrapolate given energies
+\end{lstlisting}
+Any Hamiltonian of \cli{catrina-scf} can follow \cli{-{}-} (\cli{--hamiltonian sfx2c1e} with the
+\cli{cc-pV\{X\}Z-DK} family, for instance).
+
+\section{Interaction energies and the counterpoise correction}\label{sec:cp}
+In a finite basis each monomer of a complex borrows the functions of its partner, which lowers the energy of the
+complex more than that of the separated monomers: the basis-set superposition error (BSSE). Boys and Bernardi
+\cite{boys1970} computed the monomers in the basis of the whole complex (the partner's atoms as \emph{ghosts}:
+functions without nuclei or electrons):
+\begin{align}
+\Delta E^{\mathrm{unc}} &= E_{AB}(AB) - E_A(A) - E_B(B),\\
+\Delta E^{\mathrm{CP}} &= E_{AB}(AB) - E_A(AB) - E_B(AB),\\
+\mathrm{BSSE} &= \bigl[E_A(A) - E_A(AB)\bigr] + \bigl[E_B(B) - E_B(AB)\bigr] \;\ge 0 .
+\end{align}
+\cli{catrina-cp} computes the five energies at the SCF and, with \cli{--correlation}, at the MP2, CCSD or CCSD(T)
+level, with the nr or sfx2c1e Hamiltonian. The correlation treatment freezes the noble-gas cores of the real atoms
+(\cli{--all-electron} correlates them): correlating the oxygen 1s pair in a valence basis such as aug-cc-pVDZ adds a
+spurious, basis-independent BSSE.
+
+\begin{program}{Evidence}
+The test (\cli{tests/unit/test\_cbs\_counterpoise.py}) takes the water dimer at the Hartree--Fock level in two
+bases: the BSSE is positive in both, falls by more than a factor of four when diffuse functions are added, the
+CP-corrected interaction energy changes by less than 0.2~kcal/mol while the uncorrected one changes by more than
+1.5, and the corrected value lies in the range of the HF hydrogen bond, $-3.3$ to $-4.0$~kcal/mol. At MP2 with the
+frozen core the BSSE measured 0.84~kcal/mol at aug-cc-pVDZ (worked example \cli{cp-water-dimer}) and 0.47 at
+aug-cc-pVTZ, where the corrected ($-4.69$) and uncorrected ($-5.16$~kcal/mol) values bracket the MP2 basis-set
+limit of about $-5.0$~kcal/mol.
+\end{program}
+
+\section{Global descriptors of conceptual DFT}\label{sec:cdft}
+\cli{catrina-scf --fukui} computes the $N-1$, $N$ and $N+1$ electron states with the same method and Hamiltonian;
+their energies give the vertical ionization energy $I = E(N-1) - E(N)$ and electron affinity $A = E(N) - E(N+1)$,
+and from them, by finite differences of $E(N)$, the chemical potential $\mu = \partial E/\partial N$, the hardness
+$\eta = \partial^2E/\partial N^2$, the softness and the electrophilicity index of Parr, von Szentpály and Liu
+\cite{parr1999}:
+\begin{equation}
+\mu = -\frac{I+A}{2},\qquad \eta = I - A,\qquad S = \frac1\eta,\qquad \omega = \frac{\mu^2}{2\eta},
+\qquad s^{\pm}_A = S\,f^{\pm}_A ,
+\end{equation}
+with $f^{\pm}_A$ the condensed Fukui functions; the local softness $s_A$ is printed for every atom. The absolute
+hardness of Parr and Pearson \cite{parr1983} is half of this $\eta$, $(I-A)/2$; many papers use one and many the
+other, so the JSON records the convention next to the numbers. For the hydrogen atom $I\to0.5$~Eh is recovered, and the
+identities among the descriptors are checked (\cli{tests/unit/test\_charges.py}). In the worked example
+\cli{fukui}, formaldehyde at PBE0/6-31G* has $I = 10.66$~eV, against the evaluated experimental 10.88~eV of the
+NIST WebBook.
+
+\section{Löwdin charges}
+Löwdin's symmetric orthogonalization \cite{lowdin1950} gives the populations
+$N_A = \sum_{\mu\in A}(\mathbf S^{1/2}\mathbf P\mathbf S^{1/2})_{\mu\mu}$, which are less basis-dependent than
+Mulliken's. \cli{--charges lowdin} (or \cli{all}, now eight schemes) computes them in the common layout of every
+Hamiltonian, four-component included; they agree to $2\times10^{-6}$ with an independent scalar route
+(\cli{tests/unit/test\_charges.py}).

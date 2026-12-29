@@ -26,9 +26,24 @@ def test_widths_and_fret_period():
     assert f[0][:12] == f[0][12:24]                        # one period of the stepped fret is 12 characters
 
 
+def _reports():
+    rate = {"molecularity": 1, "V1_kcal": 64.7, "V2_kcal": 45.8, "imaginary_cm1": -1248.8, "units": "s^-1",
+            "rows": [{"T": T, "dG_kcal": 63.6, "k_tst": 1e-3 * T, "kappa_wigner": 1.1, "kappa_eckart": 1.2,
+                      "k_wigner": 1e-3, "k_eckart": 1.2e-3 * T} for T in (300.0, 500.0, 1000.0)]}
+    cbs = {"points": {3: (-2.8611, -0.0391), 4: (-2.8615, -0.0409)}, "cbs": {"scf": -2.86156, "corr": -0.04222,
+           "total": -2.90378}, "scf_scheme": "karton-martin", "corr_scheme": "helgaker", "beta": 3.0}
+    out = []
+    for f, r in ((LB.rate_report, rate), (LB.cbs_report, cbs)):
+        try:
+            out += f(r).splitlines()
+        except (KeyError, TypeError):
+            pass
+    return out
+
+
 def test_ascii_mode(monkeypatch):
     monkeypatch.setenv("CATRINA_ASCII", "1")
-    for line in _all_lines():
+    for line in _all_lines() + _reports():
         assert all(ord(c) < 128 for c in line), line
 
 

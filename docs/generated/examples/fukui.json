@@ -2,12 +2,12 @@
  "id": "fukui",
  "command": "catrina-scf h2co.xyz --basis '6-31G*' --method rks --xc pbe0 --fukui",
  "returncode": 0,
- "seconds": 9.9,
- "date": "2026-12-07",
+ "seconds": 9.1,
+ "date": "2026-12-28",
  "excerpt": [
-  "native SCF rks/nr it   1  E = -114.473539046971  dE = +0.00e+00  |g| = 1.89e+00",
-  "   ... 9 more SCF iterations ...",
-  "native SCF rks/nr it  11  E = -114.366251175089  dE = +1.14e-13  |g| = 1.07e-08",
+  "Conceptual DFT, global descriptors (finite differences with the same method and Hamiltonian):",
+  "  vertical I =   10.6596 eV   A =   -2.1077 eV",
+  "  mu = -(I+A)/2 =   -4.2760 eV   eta = I-A =   12.7674 eV   S = 1/eta =    0.0783 1/eV   omega = mu^2/(2 eta) =    0.7160 eV",
   "Fukui functions condensed on Hirshfeld atoms:",
   "    atom     f_plus    f_minus     f_zero       dual",
   "      C1     0.4135     0.2413     0.3274     0.1722",
@@ -21,6 +21,10 @@
   "fukui_dual.cube",
   "fukui_f_minus.cube",
   "fukui_f_plus.cube",
+  "h2co_rks.bibtex",
+  "h2co_rks.cchk",
+  "h2co_rks.log",
+  "h2co_rks_report.html",
   "h2co_rks_scf.json",
   "h2co_scf.molden"
  ]

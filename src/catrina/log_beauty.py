@@ -465,7 +465,7 @@ def rate_report(res):
                      f"{r['kappa_wigner']:.4f}" if r.get("kappa_wigner") else "—",
                      f"{r['kappa_eckart']:.4f}" if r.get("kappa_eckart") else "—",
                      f"{r['k_eckart']:.4e}" if r.get("k_eckart") else "—"])
-    L += table(["T / K", "dG‡ kcal/mol", f"k(TST) {res['units']}", "kappa Wigner", "kappa Eckart", "k(Eckart)"], rows)
+    L += table(["T / K", ("dG(TS) kcal/mol" if ascii_mode() else "dG‡ kcal/mol"), f"k(TST) {res['units']}", "kappa Wigner", "kappa Eckart", "k(Eckart)"], rows)
     ks = [r["k_eckart"] or r["k_tst"] for r in res["rows"]]
     if len(ks) > 2:
         L.append(f"  log k against T   {sparkline(ks, 40)}")

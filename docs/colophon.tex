@@ -15,29 +15,33 @@ among many others.
 
 \begin{gnote}{About the badge}
 The badge above, in the splash screen and in the \ui{About} window is an original design drawn for CATRINA: a
-papel-picado banner, a cempasúchil and the words \emph{Hecho en México}. It is \emph{not} the official distinctive
-``Hecho en México'' of the Secretaría de Economía, a registered mark whose use needs an authorization; the
-official mark can replace it only once that authorization has been granted.
+pyramid in talud-tablero under the sun, a strip of xicalcoliuhqui and the words \emph{Hecho en México}. It is
+\emph{not} the official distinctive ``Hecho en México'' of the Secretaría de Economía, a registered mark whose use
+needs an authorization; the official mark can replace it only once that authorization has been granted.
 \end{gnote}
 
 \section*{How this manual is drawn}
-Every ornament of these pages is TikZ: the papel-picado flags are paths with even-odd cut-outs and blurred shadows
-(\cli{shadows.blur}); the cempasúchiles and dahlias are \emph{pics} of rotated ellipses; the title page writes the
-meaning of the name along a circle (\cli{decorations.text}) around the program's picture, over a molecular graph
-whose bond paths and critical points are random but reproducible (\cli{\textbackslash pgfmathsetseed}); the night
-sky is a radial shading; the rule under the subtitle fades out (\cli{fadings}); the part pages are shadings under a
-diagonal hatching (\cli{patterns.meta}); the chapter openers are bands of shading with a garland and the number in a
-flower; the thumb tabs on the outer edge of every page are \cli{remember picture} overlays placed by \cli{eso-pic};
-the map of the program is a \cli{mindmap}; the saddle point is a \cli{pgfplots} surface; the icosahedron of LJ$_{13}$
-is drawn from the coordinates CATRINA found, with ball shadings and depth-faded bonds.
+Every ornament of these pages is TikZ, after the art of Mexico before 1519. The \emph{xicalcoliuhqui} bands are one
+path per tile, the same $24\times8$ pixels that close every \cli{.log} of CATRINA and head its HTML reports
+(\cli{tools/make\_fret\_tile.py} writes them from \cli{catrina.log\_beauty}); the zigzag borders are those of the
+painted books; the pyramids are \emph{pics} in talud-tablero, four bodies with framed panels, a stairway between
+ramps and a temple with its cresting; the sun is a disc with sixteen rays and a ring of chalchihuites; the
+title page is a sheet of \emph{amate} whose fibres are random but reproducible (\cli{\textbackslash pgfmathsetseed}),
+with a molecular graph as the constellation over it and the meaning of the name written along two arcs
+(\cli{decorations.text}); the part pages are shadings from the colour of the part to obsidian; the chapter numbers
+sit in stepped frames; the thumb tabs on the outer edge of every page are \cli{remember picture} overlays placed by
+\cli{eso-pic}; the map of the program is a \cli{mindmap}; the saddle point is a \cli{pgfplots} surface; the
+icosahedron of LJ$_{13}$ is drawn from the coordinates CATRINA found, with ball shadings and depth-faded bonds.
 
 \begin{center}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
-\foreach \c/\n [count=\i] in {ink/ink,noche/noche,marigold/marigold,rosa/rosa,papel1/papel 1,papel2/papel 2,
-  papel3/papel 3,papel4/papel 4,papel5/papel 5,papel6/papel 6,cdcyan/cdcyan,bcpgreen/BCP green}{
+\foreach \c/\n [count=\i] in {grana/grana (cochineal),maya/Maya blue,jade/jade,oro/gold,ocre/ochre,
+  caracol/snail purple,amate/amate,tizatl/tizatl (lime white),obsidiana/obsidian,cdcyan/density cyan,
+  bcpgreen/BCP green,cdmin/nucleus blue}{
   \pgfmathsetmacro{\x}{mod(\i-1,6)*2.5}\pgfmathsetmacro{\y}{-int((\i-1)/6)*1.6}
-  \fill[\c,rounded corners=3pt,blur shadow] (\x,\y) rectangle ++(2.1,0.9);
+  \fill[\c,draw=obsidiana!30,line width=0.3pt,blur shadow] (\x,\y) rectangle ++(2.1,0.9);
   \node[below] at (\x+1.05,\y) {\n};}
 \end{tikzpicture}
 \end{center}
-The text is set in Palatino (\cli{mathpazo}) with Helvetica for headings, the colours are those of the interface.
+The text is set in Palatino (\cli{mathpazo}) with Helvetica for headings; the colours are the pigments of the
+codices, and the same palette colours the \cli{.log}, the HTML report and the interface.

@@ -1,0 +1,45 @@
+% The .log and the HTML report
+\chapter{The log and the report}\label{ch:logs}
+Every run of \cli{catrina-scf} writes \cli{<name>\_<method>.log}, the complete account of the run, and
+\cli{<name>\_<method>\_report.html}, the same summary as a page that opens in any browser.
+
+\section{The opening}
+The log opens with a band of \emph{xicalcoliuhqui}, the sun over a pyramid in talud-tablero, the name and a frame
+with the program, its version, the build and the level of the run (Fig.~\ref{fig:logbanner}). The art is made of
+the Unicode block and quadrant characters, so it is the same in a terminal, in \cli{less}, in an editor and on a
+cluster; \cli{CATRINA\_ASCII=1} gives the same layout in 7-bit ASCII for terminals without those characters (the
+excerpts of this manual are printed that way), and \cli{CATRINA\_LOG\_STYLE=legacy} restores the earlier banner.
+Colour is written only to a terminal (and never with \cli{NO\_COLOR}); the files hold plain text.
+\begin{figure}[h]\centering\includegraphics[width=0.78\linewidth]{figures/30_log_banner.png}
+\caption{The opening of a \cli{.log} (water, RHF/STO-3G), as a terminal shows it.}\label{fig:logbanner}\end{figure}
+
+\section{The Amoxtli: what was computed, and what was checked}
+At the end, before the citations, the log closes with the \emph{Amoxtli} (Nahuatl \emph{āmoxtli}, book or codex,
+``libro de escriptura'' in Molina's dictionary of 1571 \cite{molina1571,karttunen1992}): what was computed (system,
+method, Hamiltonian, integrals, basis), the energies, the convergence of the SCF as a bar, and a
+\emph{certificate} with three marks (Fig.~\ref{fig:amoxtli}):
+\begin{itemize}[nosep]
+\item \textcolor{jade}{\ding{51}}~checked and passed: the last energy change and the orbital gradient against their
+thresholds, the spin contamination $\langle S^2\rangle - S(S+1)$, the number of imaginary frequencies, the
+diagnostics of the correlation method;
+\item \textcolor{grana}{\ding{55}}~checked and failed, with the reason;
+\item \textcolor{oro}{$\diamond$}~not checked, with the tool that would check it: the basis-set convergence
+(\cli{catrina-cbs}), the stability of the SCF solution, the size of relativistic effects.
+\end{itemize}
+A result is never better than its certificate says: the third mark is what a careful reader should ask about.
+The certificate is tested (\cli{tests/unit/test\_log\_beauty.py}); \cli{catrina-engine} and \cli{catrina-job} logs do
+not have it yet (capability atlas, data family).
+\begin{figure}[h]\centering\includegraphics[width=0.72\linewidth]{figures/31_log_amoxtli.png}
+\caption{The Amoxtli at the end of the same \cli{.log}.}\label{fig:amoxtli}\end{figure}
+
+\section{The HTML report}
+The report repeats the Amoxtli as a page with the colours of the codices: the fret band and the pyramid as SVG, the
+energies, the convergence of the SCF as a chart of $\log_{10}|g|$ per iteration, the certificate, the time and the
+files (Fig.~\ref{fig:report}). It needs nothing but a browser and can be attached to an e-mail or a notebook.
+\begin{figure}[h]\centering\includegraphics[width=0.7\linewidth]{figures/32_html_report.png}
+\caption{The HTML report of the same run.}\label{fig:report}\end{figure}
+
+\section{The other tools}
+\cli{catrina-rate}, \cli{catrina-cbs} and \cli{catrina-cp} print their tables in the same design (box tables,
+section headers in the stepped profile of a pyramid), so that a rate constant, a basis-set limit and an interaction
+energy read like the rest of the log.

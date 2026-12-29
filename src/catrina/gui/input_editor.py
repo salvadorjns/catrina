@@ -160,6 +160,8 @@ class InputEditor(QDialog):
         self.path = Path(path) if path else None
         self.proc = None
         v = QVBoxLayout(self)
+        from catrina.gui import theme as _T
+        v.addWidget(_T.fret_band(20, _T.colors().get("accent2", "#9B1B30")))
         intro = QLabel("Write a calculation the way you would for ORCA or Gaussian: a <b>!</b> line of keywords, "
                        "<b>%</b>blocks, the molecule between <b>*</b> lines, and <b>$new_job</b> to chain steps "
                        "(the next step reads the geometry and orbitals of the previous one). Every step writes a "

@@ -16,7 +16,7 @@ SCF energy:
                                                                            cc-pVDZ/TZ pair)
 The evidence is the helium atom: with full CI in cc-pV5Z and cc-pV6Z the X^-3 extrapolation recovers the exact
 correlation energy (-0.0420444 Eh, from the exact nonrelativistic energy -2.903724377 Eh of Pekeris/Drake and
-the Hartree-Fock limit -2.861679996 Eh) ten times better than the largest basis
+the Hartree-Fock limit -2.861679996 Eh) to 0.03 mEh, nine times better than the largest basis
 (tests/unit/test_cbs_counterpoise.py).
 
     catrina-cbs mol.xyz --family "cc-pV{X}Z" --cardinals 3,4 -- --method rhf --correlation "ccsd(t)"

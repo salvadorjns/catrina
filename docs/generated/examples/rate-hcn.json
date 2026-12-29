@@ -1,0 +1,31 @@
+{
+ "id": "rate-hcn",
+ "command": "catrina-rate --reactant hcn.xyz --ts hcn_ts_guess.xyz --product hnc.xyz --temperatures 300,500,1000 -- --method rhf --basis sto-3g",
+ "returncode": 0,
+ "seconds": 7.4,
+ "date": "2026-12-28",
+ "excerpt": [
+  "catrina-rate: optimization + frequencies of hcn.xyz ...",
+  "            -> rate_work/r_hcn/hcn_rhf_scf.json",
+  "catrina-rate: transition-state search of hcn_ts_guess.xyz ...",
+  "            -> rate_work/ts_hcn_ts_guess/hcn_ts_guess_ts.json",
+  "catrina-rate: optimization + frequencies of hnc.xyz ...",
+  "            -> rate_work/p_hnc/hnc_rhf_scf.json",
+  "_/============================================================================\\_",
+  "                  | RATE CONSTANTS (TRANSITION-STATE THEORY) |",
+  " \\============================================================================/",
+  "  molecularity 1   barrier (ZPE corrected) V1 = 64.695 kcal/mol   reverse V2 = 45.804   imaginary frequency 1248.8i cm-1",
+  " +---------+-----------------+-------------+--------------+--------------+------------+",
+  " | T / K   | dG(TS) kcal/mol | k(TST) s^-1 | kappa Wigner | kappa Eckart |  k(Eckart) |",
+  " +---------+-----------------+-------------+--------------+--------------+------------+",
+  " | 300.00  |          63.602 |  2.9045e-34 |       2.4946 |      10.4397 | 3.0322e-33 |",
+  " | 500.00  |          62.729 |  3.9748e-15 |       1.5381 |       1.8338 | 7.2891e-15 |",
+  " | 1000.00 |          60.916 |  1.0137e+00 |       1.1345 |       1.1525 | 1.1683e+00 |",
+  " +---------+-----------------+-------------+--------------+--------------+------------+",
+  "  log k against T   _+@"
+ ],
+ "shown": {},
+ "produced": [
+  "rate_work"
+ ]
+}

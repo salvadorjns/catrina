@@ -156,6 +156,82 @@ wavefunction cas}), \cli{\%md} (\cli{steps dt temperature thermostat tau}) & as 
 \end{tabularx}
 \end{center}
 
+\section{Three spellings of one card}\label{sec:spellings}
+The same calculation can be written in three ways, and all three give the same commands, step by step
+(\cli{catrina-job file --check} prints them; \cli{tests/unit/test\_card\_syntaxes.py} checks that they agree):
+\begin{enumerate}[nosep]
+\item \textbf{ORCA style}: the \cli{!} line of keywords, as in the rest of this chapter;
+\item \textbf{CATRINA keywords}: the options of \cli{catrina-scf} themselves, one per line in \cli{\%options}
+(\cli{catrina-scf --help} lists them). \cli{--method}, \cli{--xc}, \cli{--basis} and \cli{--hamiltonian} there take
+the place of the \cli{!} line, so a card may have no \cli{!} line at all;
+\item \textbf{YAML or JSON} (\cli{.cin.yaml}, \cli{.cin.json}): every key is one line of the card.
+\end{enumerate}
+\begin{center}
+\begin{minipage}[t]{0.31\linewidth}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+! PBE0 cc-pVDZ Opt
+%pal nprocs 4 end
+%options
+  --charges lowdin
+end
+* xyz 0 1
+  H 0 0 0
+  H 0 0 0.74
+*
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\linewidth}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+%pal nprocs 4 end
+%options
+  --method rks
+  --xc pbe0
+  --basis cc-pVDZ
+  --optimize
+  --charges lowdin
+end
+* xyz 0 1
+  H 0 0 0
+  H 0 0 0.74
+*
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.33\linewidth}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+pal: 4
+steps:
+  - keywords: PBE0 cc-pVDZ Opt
+    options: {charges: lowdin}
+    geometry:
+      charge: 0
+      multiplicity: 1
+      xyz: ["H 0 0 0",
+            "H 0 0 0.74"]
+\end{lstlisting}
+\end{minipage}
+\end{center}
+A YAML/JSON card has \cli{steps} (a list; each step has \cli{keywords} as a string or a list, \cli{options} as a
+mapping, \cli{blocks} as a mapping of block names to their keys, and \cli{geometry} with \cli{xyz}, \cli{file},
+\cli{smiles} or the word \cli{read}) and, at the top, \cli{pal} and \cli{maxcore}. A misspelt key is answered with
+the closest valid one (``unknown key `keywords\_' (did you mean `keywords'?)''). One spelling is turned into another
+with
+\begin{lstlisting}
+catrina-job h2.cin --convert yaml > h2.cin.yaml
+catrina-job h2.cin.yaml --convert json > h2.cin.json
+catrina-job h2.cin.json --convert cin
+\end{lstlisting}
+and \cli{catrina h2.cin.yaml}, \cli{catrina-job h2.cin.json} and \cli{catrina-submit h2.cin.yaml --cluster nibi}
+run them like any card.
+
+\paragraph{Writing aids in the interface.} The card window (\ui{File \textrightarrow{} New input file}) has a
+\ui{Spelling} selector that converts the text between the three spellings, templates for the common calculations
+(single point, optimization and frequencies, chained steps, relativity with QED and correlation, charges and
+reactivity, the same job in CATRINA keywords, a cluster job), and completion that follows the context:
+\cli{Ctrl+Space}, or two letters, offers the keywords of the \cli{!} line, the blocks after \cli{\%}, the keys of
+the block the cursor is in, and the options of \cli{catrina-scf} inside \cli{\%options}. Only keys the reader of the
+card accepts are offered (a test resolves every one). The card is checked as you type; the line named in an error is
+marked, and \ui{What CATRINA will run} shows the commands.
+
 \section{Relativity, QED and correlation in one input}\label{sec:relcorr}
 Scalar relativistic methods (DKH, ZORA, X2C) are everywhere. What CATRINA chains in a single input, on the
 same molecule and with the same keywords, is the rest of the ladder: two-component spin--orbit references

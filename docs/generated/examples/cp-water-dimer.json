@@ -1,0 +1,25 @@
+{
+ "id": "cp-water-dimer",
+ "command": "catrina-cp water_dimer.xyz --fragments 1-3,4-6 --basis aug-cc-pvdz --correlation mp2",
+ "returncode": 0,
+ "seconds": 1.4,
+ "date": "2026-12-28",
+ "excerpt": [
+  "counterpoise: E_AB(AB)",
+  "counterpoise: E_A(AB), E_B(AB) (ghost partners)",
+  "counterpoise: E_A(A), E_B(B) (own basis)",
+  "_/============================================================================\\_",
+  "               | INTERACTION ENERGY AND COUNTERPOISE CORRECTION |",
+  " \\============================================================================/",
+  "  water_dimer.xyz   fragments 1-3,4-6   RHF/aug-cc-pvdz + mp2   frozen core 2",
+  " +-------+----------------+-----------------+-------+",
+  " | level | dE uncorrected | dE counterpoise |  BSSE |",
+  " +-------+----------------+-----------------+-------+",
+  " | scf   |         -3.816 |          -3.568 | 0.248 |",
+  " | total |         -5.210 |          -4.366 | 0.844 |",
+  " +-------+----------------+-----------------+-------+",
+  "  kcal/mol; BSSE = [E_A(A) - E_A(AB)] + [E_B(B) - E_B(AB)] (Boys & Bernardi 1970)"
+ ],
+ "shown": {},
+ "produced": []
+}

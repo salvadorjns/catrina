@@ -282,6 +282,8 @@ class CalculationsHub(QDialog):
         p0 = QWidget()
         v0 = QVBoxLayout(p0)
         v0.setContentsMargins(6, 0, 0, 0)
+        from catrina.gui import theme as _T
+        v0.addWidget(_T.fret_band(20, _T.colors().get("accent2", "#9B1B30")))
         v0.addWidget(_label("<b>What do you want to calculate?</b>", size=16))
         v0.addWidget(_label("Pick a calculation. A form asks for the molecule or files it needs (with the formats "
                             "accepted), the important options come prefilled, and the exact command is shown before "

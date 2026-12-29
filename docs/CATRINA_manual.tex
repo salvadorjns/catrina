@@ -86,7 +86,8 @@
 \input{glance}
 
 % ==========================================================================================
-\setpartcolor{papel1}
+\setpartcolor{grana}
+\partepigraph{in tlilli, in tlapalli}{the black ink, the red ink}{the knowledge written in the painted books}
 \part{Visual guide}\label{part:guide}
 \input{guide/01_onepage}
 \input{guide/02_install}
@@ -99,8 +100,9 @@
 \input{guide/09_wrong}
 
 % ==========================================================================================
-\setpartcolor{marigold}
-\part{The CATRINA program}
+\setpartcolor{oro}
+\partepigraph{in xochitl, in cuicatl}{the flower, the song}{the work of art, and every craft done well}
+\part{The CATRINA program}\label{part:program}
 
 \chapter{What CATRINA is}
 
@@ -124,7 +126,7 @@ The program has two parts:
 \item the \textbf{engine} (\cli{catrina-engine}), a command-line program that performs the
 calculation. It is the program formerly distributed as \cli{qtaim\_soc.py}, revision 118.2.2,
 with the additions described in this manual. Its theory, algorithms, numerical certificates and
-output files are described in Part~II;
+output files are described in Part~\ref{part:program};
 \item the \textbf{interface} (\cli{catrina}), a desktop application in the spirit of AIMAll
 \cite{aimall} that prepares wavefunctions, runs the engine on one or many files, shows the
 progress of every stage and lets you explore the results in 3D, on planes and as isosurfaces.
@@ -150,11 +152,32 @@ and the dress in which she is known today when he painted her at the centre of h
 \emph{Sueño de una tarde dominical en la Alameda Central} (1947), holding the arm of Posada
 himself. She is now part of every Day of the Dead.
 
+The skull is older than the Catrina. In the religion of the Mexica the dead went to Mictlan, ruled by
+Mictlantecuhtli and Mictecacihuatl, the Lord and the Lady of the Dead, both shown as skeletons; the festivals of the
+dead that they presided over joined the Christian All Souls' Day after 1521 and became the Day of the Dead. In
+the account of the creation of the present humanity, Quetzalcoatl went down to Mictlan for the bones of the people
+of the previous Sun, and from those bones the new people were made.
+
 A molecular graph is the skeleton of a molecule: nuclei joined by bond paths. CATRINA dresses that
 skeleton with the full relativistic electron density, and the logo says it literally: the eyes of
 the calavera are two nuclei joined by a bond path with its bond critical point (green), crowned
-with \emph{cempasúchil} (marigold) petals and a flower in \emph{rosa mexicano}, the two colours
-of the interface.
+with \emph{cempasúchil} (marigold, \emph{cempohualxochitl}, ``twenty flower'' in Nahuatl) petals.
+
+\begin{codexnote}{The ornaments of this manual}
+The pages of this manual are drawn after the art of Mexico before 1519. The band at the head of every
+part and chapter is the \emph{xicalcoliuhqui} (``twisted gourd'': \emph{xical-}, gourd bowl, and \emph{coliuhqui},
+twisted), the stepped fret of three or more steps joined to a hook that covers the stone mosaics of Mitla
+(Zapotec, Oaxaca), flanks the stairway of the Pyramid of the Niches at El Tajín and fills the shields of the Codex
+Mendoza; the same tile closes every \cli{.log} of CATRINA and heads its HTML reports. The pyramids are built in
+\emph{talud-tablero}, the slope under a framed panel of Teotihuacan. The colours are the pigments of the painted
+books: the red of the cochineal (\emph{grana}), Maya blue, jade, ochre, the purple of the Pacific snail of the
+Mixtec dyers, and carbon black on \emph{amate}, the bark paper. The jade disc in the boxes is the
+\emph{chalchihuitl}, sign of what is precious. Each part opens with a \emph{difrasismo}, two Nahuatl words paired
+into one meaning (the figure named by Ángel María Garibay): \emph{in tlilli, in tlapalli}, the black ink and the
+red ink, is the wisdom of the ancestors written in the painted books; \emph{in xochitl, in cuicatl}, the flower and
+the song, is any work of art. All numbers are Arabic numerals. The calaveritas of the Day of the Dead stay in the
+interface, where each one honours a Mexican scientist (Section~\ref{sec:calaveritas}).
+\end{codexnote}
 
 \section{What is new in version 1.0}
 \begin{itemize}[nosep]
@@ -354,6 +377,7 @@ Part~\ref{part:examples} of this manual walks through all of them.
 % ------------------------------------------------------------------------------------------
 \input{blender}
 \input{reactions}
+\input{kinetics}
 
 % ------------------------------------------------------------------------------------------
 \chapter{Calculations without ORCA}\label{ch:native}
@@ -1292,8 +1316,8 @@ identities of $K$, $V$, $H$ and $L$, ELF in $[0,1]$; the in-plane gradient compo
 grid against the analytic gradient; a cube file written and read back; the Laplacian critical points
 of oxygen (two mirror-symmetric nonbonded CCs between 0.45 and 0.85 bohr, every point a zero of
 $\nabla L$ by an independent finite-difference check, the Hessian signature equal to the type); and
-the merging of a degenerate ring of $L$. The engine tests of earlier revisions are described in
-Part~II.
+the merging of a degenerate ring of $L$. What every test checks, and what no test checks, is collected in
+Chapter~\ref{ch:reliability}.
 
 \section{Every calculation on one file}\label{sec:matrix}
 \cli{python tools/h2\_matrix.py -{}-gbw validation/h2.gbw -{}-out h2\_matrix} runs every calculation that CATRINA offers
@@ -1339,7 +1363,8 @@ whole package is checked to compile with Python 3.10.
 \input{generated/examples_part}
 
 % ==========================================================================================
-\setpartcolor{papel3}
+\setpartcolor{maya}
+\partepigraph{tlamatini}{the one who knows things}{the sage, who held the painted books and read them}
 \part{Theory: what CATRINA computes, and how}\label{part:theory}
 \input{theory/00_intro}
 \input{theory/01_units}
@@ -1369,11 +1394,14 @@ whole package is checked to compile with Python 3.10.
 \input{theory/24_magnetic_wfn}
 
 % ==========================================================================================
-\setpartcolor{papel4}
+\setpartcolor{caracol}
+\partepigraph{amoxtli}{the book}{the codex folded as a screen, painted on amate or deerskin}
 \part{Reference}\label{part:reference}
 \input{reference/catalog}
 \input{reference/files}
 \input{reference/cli}
+\input{reference/logs}
+\input{reference/atlas}
 
 \appendix
 \input{generated/scientists}

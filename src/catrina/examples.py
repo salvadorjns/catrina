@@ -354,8 +354,13 @@ EXAMPLES = [
       "Szentpaly & Liu 1999): I, A, chemical potential mu = -(I+A)/2, hardness eta = I-A, softness S = 1/eta, "
       "electrophilicity omega = mu^2/(2 eta), and the local softness s = S f on every atom.",
       "The atom with the largest condensed f+ is the most electrophilic site (the carbonyl carbon of "
-      "formaldehyde); f- points to the nucleophilic site (oxygen). fukui.global holds the descriptors in eV.",
-      (("h2co_rks_scf.json", "condensed Fukui indices"), ("h2co_fukui_*.cube", "Fukui functions on a grid"))),
+      "formaldehyde); f- points to the nucleophilic site (oxygen). The vertical ionization energy, 10.66 eV at "
+      "PBE0/6-31G*, compares with the evaluated experimental 10.88 +/- 0.01 eV of the NIST WebBook; the negative "
+      "vertical electron affinity says that the anion is not bound in this basis. fukui.global holds the "
+      "descriptors in Eh, the log prints them in eV.",
+      (("h2co_rks_scf.json", "condensed Fukui indices"), ("h2co_fukui_*.cube", "Fukui functions on a grid")),
+      keep=(r"Conceptual DFT", r"vertical I", r"mu = ", r"Fukui functions condensed", r"atom +f_plus",
+            r"^\s+[CHO]\d\s+-?\d", r"^E = ")),
     E("ibo", "analysis", "Intrinsic atomic and bond orbitals", "catrina-scf",
       ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "rks", "--xc", "b3lyp", "--ibo"), ("h2o.xyz",),
       "IAO charges and intrinsic bond orbitals (Knizia): localized orbitals whose populations on the atoms show "

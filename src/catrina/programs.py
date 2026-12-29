@@ -32,6 +32,7 @@ ENTRY = {
     "catrina-rt": ("catrina.rt_tddft", "main"),
     "catrina-methods": ("catrina.methods_extra", "main"),
     "catrina-periodic": ("catrina.periodic", "main"),
+    "catrina-network": ("catrina.network", "main"),
     "catrina-gbw": ("catrina.orca_gbw", "main"),
     "catrina-convert": ("catrina.convert_cli", "main"),
     "catrina-qb": ("catrina.launchers", "qb"),

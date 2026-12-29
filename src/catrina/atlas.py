@@ -414,7 +414,11 @@ e("dynamics", "NEB with climbing image (QST2/QST3)", "native", "E2", "catrina-ts
   "test_ts", "Henkelman, Uberuaga & Jonsson, J. Chem. Phys. 113, 9901 (2000)")
 e("dynamics", "Intrinsic reaction coordinate", "native", "E2", "catrina-ts guess.xyz --irc 20", "test_ts",
   "Fukui, Acc. Chem. Res. 14, 363 (1981)")
-e("dynamics", "Growing-string method, reaction networks, kinetic Monte Carlo, master equation", "absent", "E0")
+e("dynamics", "Reaction networks: master equation (exact), rate equations, kinetic Monte Carlo, time scales",
+  "native", "E3", "catrina-network net.yaml --kmc 200", "test_network",
+  "Gillespie, J. Phys. Chem. 81, 2340 (1977)",
+  "A<->B and A->B->C equal the analytic solutions to 1e-12; 2A->B to 1e-7; KMC mean within 4 standard errors")
+e("dynamics", "Growing-string method, variational TST", "absent", "E0")
 e("dynamics", "Transition-state theory rate constants; Wigner and Eckart tunnelling", "native", "E3",
   "catrina-rate --reactant R.json --ts TS.json --product P.json", "test_kinetics_thermo",
   "Eyring, J. Chem. Phys. 3, 107 (1935); Wigner, Z. Phys. Chem. B 19, 203 (1932); Eckart, Phys. Rev. 35, 1303 (1930)",
@@ -459,7 +463,10 @@ e("properties", "Geometry optimization (any level)", "native", "E2", f"{S} --met
 e("properties", "Thermochemistry (ZPE, H, S, G; RRHO)", "native", "E3", f"{S} --method rhf --frequencies",
   "test_kinetics_thermo", "McQuarrie, Statistical Mechanics (1976); NIST-JANAF table H-064 (water)",
   "S(298.15 K) of H2O within 0.2 J/(mol K) of JANAF with experimental frequencies")
-e("properties", "Equilibrium constants, solubility", "absent", "E0")
+e("properties", "Equilibrium constants K_p, K_c from thermochemistry", "native", "E2",
+  "catrina-network --equilibrium --reactants a.json --products b.json", "test_network", "",
+  "K = kf/kb of TST through one transition state exactly; K_c = K_p (cRT/p)^-dn")
+e("properties", "Solubility", "absent", "E0")
 e("properties", "Natural orbitals and occupations", "native", "E2", f"{S} --method rhf --natural-orbitals ccsd",
   "test_inputfile")
 

@@ -1150,8 +1150,8 @@ def build_parser():
     p.add_argument("--dispersion-xc", default=None, metavar="NAME",
                    help="functional whose damping parameters --dispersion uses (default: --xc), e.g. b3lyp, pbe0")
     p.add_argument("--charges", nargs="?", const="all", default=None, metavar="SCHEMES",
-                   help="atomic charges by mulliken, lowdin, npa, hirshfeld, vdd, chelpg, msk, aim (comma list; no value or "
-                        "'all' = the eight): every method, scalar, X2C and four-component (see the manual)")
+                   help="atomic charges by mulliken, lowdin, npa, hirshfeld, cm5, vdd, chelpg, msk, aim (comma list; no "
+                        "value or 'all' = the nine): every method, scalar, X2C and four-component (see the manual)")
     p.add_argument("--estimate", action="store_true",
                    help="print the memory and rough cost of every stage (and the algorithm chosen) and stop")
     p.add_argument("--guess", default=None, choices=["minao", "sap", "huckel", "atom"],

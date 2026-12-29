@@ -351,8 +351,12 @@ e("topology", "Charges: Mulliken, NPA, Hirshfeld, VDD, CHELPG, MSK, QTAIM", "nat
   f"{S} --method rhf --charges all", "test_charges", "Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024)")
 e("topology", "Loewdin charges (all Hamiltonians, 4c layout)", "native", "E3", f"{S} --method dhf --charges lowdin",
   "test_charges", "Loewdin, J. Chem. Phys. 18, 365 (1950)", "agrees with an independent scalar route")
-e("topology", "Iterative Hirshfeld (Hirshfeld-I), CM5", "absent", "E0",
-  note="CM5 needs the parameter table of Marenich et al. (2012, CM5PAC); not implemented from memory")
+e("topology", "CM5 charges (Hirshfeld mapped by Charge Model 5)", "native", "E3",
+  "catrina-scf mol.xyz --method rks --xc b3lyp --charges cm5", "test_charges",
+  "Marenich, Jerome, Cramer & Truhlar, J. Chem. Theory Comput. 8, 527 (2012)",
+  "parameters checked against two independent implementations; charge dipoles of H2O, NH3, HF, H2CO, HCN closer "
+  "to experiment than Hirshfeld's by more than a factor 2")
+e("topology", "Iterative Hirshfeld (Hirshfeld-I)", "absent", "E0", note="candidate: needs ionic pro-atom densities")
 e("topology", "Becke fuzzy-atom populations", "partial", "E2", "", "test_chemical_indices", "Becke, J. Chem. Phys. 88, 2547 (1988)",
   "Becke cells used for indices and IQA; not a --charges scheme")
 e("topology", "Conceptual DFT: Fukui functions (condensed, on a grid)", "native", "E2", f"{S} --method rks --fukui",

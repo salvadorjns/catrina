@@ -1,4 +1,4 @@
-"""Atomic charges of one electronic state by eight population schemes, for scalar, two-component and
+"""Atomic charges of one electronic state by nine population schemes, for scalar, two-component and
 four-component states alike (the seven of Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024), and Loewdin's):
 
     mulliken   Mulliken (1955): q_A = Z_A - sum_{mu in A} (D S)_mu,mu, in the common 4c layout (large and small
@@ -30,7 +30,45 @@ from __future__ import annotations
 import numpy as np
 
 BOHR = 0.52917721092
-SCHEMES = ("mulliken", "lowdin", "npa", "hirshfeld", "vdd", "chelpg", "msk", "aim")
+SCHEMES = ("mulliken", "lowdin", "npa", "hirshfeld", "cm5", "vdd", "chelpg", "msk", "aim")
+
+# CM5 (Marenich, Jerome, Cramer & Truhlar, J. Chem. Theory Comput. 8, 527 (2012)): alpha, the element
+# parameters D_Z, the six pair parameters D_kk' and the radii R_Z (CRC Handbook, 91st ed.: the mean of the CSD and
+# Pyykko covalent radii for Z <= 96, Pyykko's for Z > 96). The D values were transcribed from two independent
+# implementations that agree to the last digit (Multiwfn population.f90 and LigParGen Orca2CM5charges.py).
+CM5_ALPHA = 2.474
+CM5_D = {1: 0.0056, 2: -0.1543, 4: 0.0333, 5: -0.1030, 6: -0.0446, 7: -0.1072, 8: -0.0802, 9: -0.0629,
+         10: -0.1088, 11: 0.0184, 13: -0.0726, 14: -0.0790, 15: -0.0756, 16: -0.0565, 17: -0.0444, 18: -0.0767,
+         19: 0.0130, 31: -0.0512, 32: -0.0557, 33: -0.0533, 34: -0.0399, 35: -0.0313, 36: -0.0541, 37: 0.0092,
+         49: -0.0361, 50: -0.0393, 51: -0.0376, 52: -0.0281, 53: -0.0220, 54: -0.0381, 55: 0.0065,
+         81: -0.0255, 82: -0.0277, 83: -0.0265, 84: -0.0198, 85: -0.0155, 86: -0.0269, 87: 0.0046,
+         113: -0.0179, 114: -0.0195, 115: -0.0187, 116: -0.0140, 117: -0.0110, 118: -0.0189}
+CM5_PAIR = {(1, 6): 0.0502, (1, 7): 0.1747, (1, 8): 0.1671, (6, 7): 0.0556, (6, 8): 0.0234, (7, 8): -0.0346}
+CM5_R = [0.32, 0.37, 1.30, 0.99, 0.84, 0.75, 0.71, 0.64, 0.60, 0.62, 1.60, 1.40, 1.24, 1.14, 1.09, 1.04, 1.00,
+         1.01, 2.00, 1.74, 1.59, 1.48, 1.44, 1.30, 1.29, 1.24, 1.18, 1.17, 1.22, 1.20, 1.23, 1.20, 1.20, 1.18, 1.17,
+         1.16, 2.15, 1.90, 1.76, 1.64, 1.56, 1.46, 1.38, 1.36, 1.34, 1.30, 1.36, 1.40, 1.42, 1.40, 1.40, 1.37, 1.36,
+         1.36, 2.38, 2.06, 1.94, 1.84, 1.90, 1.88, 1.86, 1.85, 1.83, 1.82, 1.81, 1.80, 1.79, 1.77, 1.77, 1.78, 1.74,
+         1.64, 1.58, 1.50, 1.41, 1.36, 1.32, 1.30, 1.30, 1.32, 1.44, 1.45, 1.50, 1.42, 1.48, 1.46, 2.42, 2.11, 2.01,
+         1.90, 1.84, 1.83, 1.80, 1.80, 1.73, 1.68, 1.68, 1.68, 1.65, 1.67, 1.73, 1.76, 1.61, 1.57, 1.49, 1.43, 1.41,
+         1.34, 1.29, 1.28, 1.21, 1.22, 1.36, 1.43, 1.62, 1.75, 1.65, 1.57]
+
+
+def cm5_from_hirshfeld(mol, q_hirshfeld):
+    """q_k(CM5) = q_k(Hirshfeld) + sum_k' T_kk' exp[-alpha (r_kk' - R_k - R_k')], T_kk' = D_k - D_k' or the pair
+    value (antisymmetric: the total charge is unchanged)."""
+    from pyscf.data import elements
+    Z = [int(elements.charge(mol.atom_pure_symbol(i))) for i in range(mol.natm)]
+    X = mol.atom_coords() * 0.529177210903
+    q = np.array(q_hirshfeld, float).copy()
+    for i in range(mol.natm):
+        for j in range(mol.natm):
+            if i == j or Z[i] == Z[j]:
+                continue
+            a, b = Z[i], Z[j]
+            T = CM5_PAIR.get((a, b), -CM5_PAIR[(b, a)] if (b, a) in CM5_PAIR else CM5_D.get(a, 0.0) - CM5_D.get(b, 0.0))
+            r = float(np.linalg.norm(X[i] - X[j]))
+            q[i] += T * np.exp(-CM5_ALPHA * (r - CM5_R[a - 1] - CM5_R[b - 1]))
+    return q
 
 # UFF van der Waals distances x_i (A), Rappe et al., JACS 114, 10024 (1992), as in Open Babel 3.1 UFF.prm
 _UFF_X = {"H": 2.886, "He": 2.362, "Li": 2.451, "Be": 2.745, "B": 4.083, "C": 3.851, "N": 3.660, "O": 3.500,
@@ -320,14 +358,17 @@ def compute(mol, C4, occ, schemes=SCHEMES, grid_level=3, aim_exact=None, log=Non
                           if st.small else "natural population analysis of the spin-summed density")
         except Exception as exc:
             det["npa"] = f"not available: {type(exc).__name__}: {exc}"
-    need_grid = any(s in schemes for s in ("hirshfeld", "vdd")) or ("aim" in schemes and aim_exact is None)
+    need_grid = any(s in schemes for s in ("hirshfeld", "vdd", "cm5")) or ("aim" in schemes and aim_exact is None)
     if need_grid:
         P, w = _grid(mol, grid_level)
         rho = st.rho(P)
-        if "hirshfeld" in schemes or "vdd" in schemes:
+        if "hirshfeld" in schemes or "vdd" in schemes or "cm5" in schemes:
             qh, qv, info = hirshfeld_vdd(st, P, w, rho)
             if "hirshfeld" in schemes:
                 out["hirshfeld"] = qh.tolist()
+            if "cm5" in schemes:
+                out["cm5"] = cm5_from_hirshfeld(mol, qh).tolist()
+                det["cm5"] = "Hirshfeld charges mapped by CM5 (Marenich et al. 2012), parameters of the paper"
             if "vdd" in schemes:
                 out["vdd"] = qv.tolist()
             det["grid"] = info
@@ -354,7 +395,7 @@ def compute(mol, C4, occ, schemes=SCHEMES, grid_level=3, aim_exact=None, log=Non
 def report_lines(mol, res):
     lab = [mol.atom_pure_symbol(a) + str(a + 1) for a in range(mol.natm)]
     cols = [s for s in SCHEMES if s in res]
-    lines = ["ATOMIC CHARGES (eight population schemes)", "  atom  " + "".join("%11s" % c for c in cols)]
+    lines = ["ATOMIC CHARGES (nine population schemes)", "  atom  " + "".join("%11s" % c for c in cols)]
     for a, l in enumerate(lab):
         lines.append("  %-5s " % l + "".join("%11.5f" % res[c][a] for c in cols))
     lines.append("  sum   " + "".join("%11.5f" % float(np.sum(res[c])) for c in cols))

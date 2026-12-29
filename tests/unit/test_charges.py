@@ -74,3 +74,32 @@ def test_conceptual_dft_globals():
     assert g["mu"] == pytest.approx(-(I + A) / 2)
     assert g["eta"] == pytest.approx(I - A)
     assert g["omega"] == pytest.approx((I + A) ** 2 / (8 * (I - A)))        # Parr, Szentpaly & Liu (1999)
+
+
+CM5_SET = {   # experimental dipole moments (D), NIST CCCBDB
+    "H2O": ("O 0 0 0.1173; H 0 0.7572 -0.4692; H 0 -0.7572 -0.4692", 1.855),
+    "NH3": ("N 0 0 0.1162; H 0 0.9377 -0.2711; H 0.8121 -0.4689 -0.2711; H -0.8121 -0.4689 -0.2711", 1.47),
+    "HF": ("F 0 0 0; H 0 0 0.9168", 1.82),
+    "H2CO": ("C 0 0 0; O 0 0 1.205; H 0 0.943 -0.587; H 0 -0.943 -0.587", 2.33),
+    "HCN": ("H 0 0 -1.065; C 0 0 0; N 0 0 1.153", 2.98),
+}
+
+
+def test_cm5_charges_conserve_the_charge_and_improve_charge_dipoles():
+    """CM5 (Marenich et al. 2012) was fitted so that the dipole of the point charges reproduces molecular dipoles:
+    for five polar molecules at B3LYP/def2-SVP the mean error of the CM5 charge dipole is far below Hirshfeld's,
+    and the total charge is unchanged (antisymmetric corrections)."""
+    from pyscf import gto
+    from catrina import charges
+    err = {"hirshfeld": [], "cm5": []}
+    for name, (atom, mu_exp) in CM5_SET.items():
+        mol = gto.M(atom=atom, basis="def2-svp", verbose=0)
+        C4, occ, _ = _state(mol, "rks", xc="b3lyp")
+        res = charges.compute(mol, C4, occ, schemes=("hirshfeld", "cm5"))
+        assert abs(sum(res["cm5"]) - sum(res["hirshfeld"])) < 1e-12
+        X = mol.atom_coords()
+        for s in err:
+            q = np.array(res[s])
+            err[s].append(abs(np.linalg.norm(q @ X) * 2.541746 - mu_exp))
+    assert np.mean(err["cm5"]) < 0.5 * np.mean(err["hirshfeld"])
+    assert np.mean(err["cm5"]) < 0.35

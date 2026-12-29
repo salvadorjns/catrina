@@ -1,0 +1,403 @@
+"""catrina-methods: methods that CATRINA runs through PySCF inside its own workflow (delegated), each one with the
+check that admits it: restricted open-shell SCF, maximum-overlap core holes (XPS), ADC, GW and GW-BSE, RPA,
+AGF2, MC-PDFT, zero-field splitting, hyperpolarizabilities, SMD solvation and electron-phonon couplings.
+
+    catrina-methods TASK structure --basis B [--charge Q --multiplicity M --method rhf|uhf|rks|uks --xc F
+                                               --hamiltonian nr|sfx2c1e] [task options]
+
+Tasks (catrina-methods --list):
+    rohf, roks        restricted open-shell HF / KS (Roothaan 1960): <S^2> = S(S+1) exactly, E >= E(UHF)
+    xps               core ionization by Delta-SCF with the maximum-overlap method (Gilbert, Besley & Gill,
+                      J. Phys. Chem. A 112, 13164 (2008)), with the Koopmans value and CVS-ADC for comparison
+    adc               algebraic diagrammatic construction ADC(2), ADC(2)-X, ADC(3): IP, EA, EE, CVS-IP
+                      (Schirmer, Phys. Rev. A 26, 2395 (1982); Banerjee & Sokolov)
+    gw                G0W0 / evGW quasiparticle energies (Hedin 1965; Zhu & Chan, JCTC 17, 727 (2021))
+    bse               GW-BSE excitation energies
+    rpa               direct RPA correlation energy, checked against CATRINA's own plasmon formula
+    agf2              auxiliary second-order Green's function (Backhouse, Nusspickel & Booth, JCTC 16, 1090 (2020))
+    mcpdft            multiconfiguration pair-density functional theory (Li Manni, Carlson, Luo, Ma, Olsen,
+                      Truhlar & Gagliardi, JCTC 10, 3669 (2014))
+    zfs               spin-spin zero-field splitting tensor D, E (UHF; Sinnecker & Neese 2006)
+    hyperpol          static first hyperpolarizability beta (analytic CPHF) checked against finite fields
+    smd               SMD solvation free energy (Marenich, Cramer & Truhlar, J. Phys. Chem. B 113, 6378 (2009))
+    eph               electron-phonon coupling matrices (analytic, checked against finite differences)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import warnings
+
+warnings.filterwarnings("ignore", message="Module .* (under testing|not fully tested)")
+
+EV = 27.211386245988
+KCAL = 627.509474
+TASKS = {}
+
+
+def task(name, help_):
+    def deco(f):
+        TASKS[name] = (f, help_)
+        return f
+    return deco
+
+
+# ------------------------------------------------------------------------------------------------ building blocks
+def build_mol(structure, basis, charge=0, multiplicity=1):
+    from catrina import molecule as MOL, native
+    m = MOL.load(structure, charge, multiplicity)
+    mol = native.build_pyscf_molecule(m, basis)[0]
+    mol.verbose = 0
+    return mol
+
+
+def mean_field(mol, method="rhf", xc="pbe0", hamiltonian="nr", conv=1e-10, run=True):
+    from pyscf import dft, scf
+    cls = {"rhf": scf.RHF, "uhf": scf.UHF, "rohf": scf.ROHF, "rks": dft.RKS, "uks": dft.UKS,
+           "roks": dft.ROKS}[method]
+    mf = cls(mol)
+    if method.endswith("ks"):
+        mf.xc = xc
+    if hamiltonian == "sfx2c1e":
+        mf = mf.x2c()
+    elif hamiltonian != "nr":
+        raise SystemExit("catrina-methods: --hamiltonian nr or sfx2c1e")
+    mf.conv_tol = conv
+    mf.verbose = 0
+    if run:
+        mf.kernel()
+        if not mf.converged:
+            mf = mf.newton().run()
+        if not mf.converged:
+            raise SystemExit(f"{method}: the SCF did not converge")
+    return mf
+
+
+# ------------------------------------------------------------------------------------------------ tasks
+@task("rohf", "restricted open-shell Hartree-Fock")
+def t_rohf(mol, a):
+    return _ro(mol, a, "rohf")
+
+
+@task("roks", "restricted open-shell Kohn-Sham")
+def t_roks(mol, a):
+    return _ro(mol, a, "roks")
+
+
+def _ro(mol, a, m):
+    mf = mean_field(mol, m, a.xc, a.hamiltonian)
+    s2, mult = mf.spin_square()
+    u = mean_field(mol, "uhf" if m == "rohf" else "uks", a.xc, a.hamiltonian)
+    S = mol.spin / 2
+    return {"e_tot": float(mf.e_tot), "s2": float(s2), "s2_exact": S * (S + 1), "e_unrestricted": float(u.e_tot),
+            "s2_unrestricted": float(u.spin_square()[0]),
+            "mo_energy": np.asarray(mf.mo_energy).tolist(),
+            "check": {"s2_is_exact": abs(s2 - S * (S + 1)) < 1e-8,
+                      "variational_order": bool(mf.e_tot >= u.e_tot - 1e-8)}}
+
+
+@task("xps", "core ionization energy by Delta-SCF with the maximum-overlap method")
+def t_xps(mol, a):
+    from pyscf import scf
+    from pyscf.scf import addons
+    atom = a.atom - 1
+    # the core orbital: the lowest MO with most weight on the atom
+    g = mean_field(mol, "uhf", a.xc, a.hamiltonian)
+    S = mol.intor("int1e_ovlp")
+    ao_on = np.array([lab[0] == atom for lab in mol.ao_labels(fmt=False)])
+    C = g.mo_coeff[0]
+    pops = [(C[:, i] @ S[:, ao_on] @ C[ao_on, i]) for i in range(int(g.nelec[0]))]
+    core = int(np.argmax(np.array(pops) > 0.9)) if max(pops) > 0.9 else int(np.argmax(pops))
+    occ = [np.array(g.mo_occ[0], float), np.array(g.mo_occ[1], float)]
+    occ[0][core] = 0.0
+    m2 = mol.copy()
+    m2.charge, m2.spin = mol.charge + 1, mol.spin + 1
+    m2.build(False, False)
+    h = scf.UHF(m2) if a.method in ("rhf", "uhf") else __import__("pyscf.dft", fromlist=["UKS"]).UKS(m2)
+    if hasattr(h, "xc"):
+        h.xc = a.xc
+    if a.hamiltonian == "sfx2c1e":
+        h = h.x2c()
+    h.verbose, h.conv_tol, h.max_cycle = 0, 1e-9, 200
+    dm0 = h.make_rdm1(g.mo_coeff, occ)
+    h = addons.mom_occ(h, g.mo_coeff, occ)
+    h.kernel(dm0)
+    ie = float(h.e_tot - g.e_tot)
+    hole = float(h.mo_occ[0][core])
+    out = {"atom": a.atom, "core_orbital": core + 1, "ie_delta_scf_ev": ie * EV,
+           "ie_koopmans_ev": float(-g.mo_energy[0][core] * EV), "core_hole_kept": hole < 0.5,
+           "e_ground": float(g.e_tot), "e_core_hole": float(h.e_tot), "converged": bool(h.converged)}
+    if a.method == "rhf" and mol.spin == 0:
+        try:
+            from pyscf import adc
+            r = mean_field(mol, "rhf", a.xc, a.hamiltonian)
+            ad = adc.ADC(r)
+            ad.method, ad.method_type, ad.ncvs = "adc(2)", "ip", core + 1
+            e = ad.kernel(nroots=1)[0]
+            out["ie_cvs_adc2_ev"] = float(np.atleast_1d(e)[0] * EV)
+        except Exception as exc:                 # CVS-ADC is a comparison, not the result
+            out["cvs_adc_note"] = str(exc)[:200]
+    return out
+
+
+@task("adc", "ADC(2), ADC(2)-X, ADC(3): IP, EA, EE or CVS-IP")
+def t_adc(mol, a):
+    from pyscf import adc
+    mf = mean_field(mol, "rhf" if mol.spin == 0 else "uhf", a.xc, a.hamiltonian)
+    ad = adc.ADC(mf)
+    ad.method = a.adc_method
+    ad.method_type = a.type
+    if a.ncvs:
+        ad.ncvs = a.ncvs
+    res = ad.kernel(nroots=a.nroots)
+    e, spec = np.atleast_1d(res[0]), np.atleast_1d(res[1]) if len(res) > 1 else None
+    # ip: E(N-1) - E(N); ea: E(N+1) - E(N) (= -EA); ee: excitation energies
+    return {"method": a.adc_method, "type": a.type, "energies_ev": (e * EV).tolist(),
+            "spectroscopic_factors": None if spec is None else np.asarray(spec).tolist(),
+            "e_corr_ground": float(ad.e_corr)}
+
+
+@task("gw", "G0W0 or evGW quasiparticle energies")
+def t_gw(mol, a):
+    from pyscf import gw as GW
+    mf = mean_field(mol, a.method if a.method in ("rhf", "rks") else "rhf", a.xc, a.hamiltonian)
+    nocc = mol.nelectron // 2
+    lo, hi = max(0, nocc - a.window), min(mf.mo_energy.size, nocc + a.window)
+    orbs = list(range(lo, hi))
+    g = GW.evGW(mf) if a.gw_flavor == "evgw" else GW.GW(mf, freq_int="ac")
+    g.orbs = orbs
+    g.verbose = 0
+    g.kernel()
+    qp = np.asarray(g.mo_energy)
+    return {"flavor": a.gw_flavor, "reference": mf.__class__.__name__, "orbitals": [o + 1 for o in orbs],
+            "qp_energies_ev": [float(qp[o] * EV) for o in orbs],
+            "mf_energies_ev": [float(mf.mo_energy[o] * EV) for o in orbs],
+            "ip_ev": float(-qp[nocc - 1] * EV), "ea_ev": float(-qp[nocc] * EV)}
+
+
+@task("bse", "GW-BSE excitation energies (singlets)")
+def t_bse(mol, a):
+    from pyscf import gw as GW
+    from pyscf.gw.bse import BSE
+    mf = mean_field(mol, a.method if a.method in ("rhf", "rks") else "rhf", a.xc, a.hamiltonian)
+    g = GW.GW(mf, freq_int="ac")
+    g.kernel()
+    b = BSE(g)
+    b.multi, b.nroot = "s", a.nroots
+    b.kernel()
+    return {"excitations_ev": (np.asarray(b.exci)[:a.nroots] * EV).tolist()}
+
+
+def drpa_plasmon(mf):
+    """Direct RPA correlation energy from the plasmon formula, E_c = (sum omega - tr A)/2 with
+    A = De + 2 (ia|jb), B = 2 (ia|jb) (closed shell, no exchange), from exact four-index integrals."""
+    from pyscf import ao2mo
+    mol = mf.mol
+    nocc = mol.nelectron // 2
+    C = mf.mo_coeff
+    o, v = C[:, :nocc], C[:, nocc:]
+    nv = v.shape[1]
+    eri = ao2mo.general(mol, (o, v, o, v), compact=False).reshape(nocc * nv, nocc * nv)
+    de = (mf.mo_energy[nocc:][None, :] - mf.mo_energy[:nocc][:, None]).reshape(-1)
+    A = np.diag(de) + 2 * eri
+    B = 2 * eri
+    w, U = np.linalg.eigh(A - B)
+    sq = U @ np.diag(np.sqrt(w)) @ U.T
+    om = np.sqrt(np.linalg.eigvalsh(sq @ (A + B) @ sq))
+    return float(0.5 * (om.sum() - np.trace(A)))
+
+
+@task("rpa", "direct RPA correlation energy (PySCF, frequency integration) and CATRINA's plasmon formula")
+def t_rpa(mol, a):
+    from pyscf.gw import rpa
+    mf = mean_field(mol, a.method if a.method in ("rhf", "rks") else "rhf", a.xc, a.hamiltonian)
+    r = rpa.RPA(mf)
+    r.verbose = 0
+    r.kernel()
+    ep = drpa_plasmon(mf) if mol.nao_nr() <= 120 else None
+    return {"e_corr_rpa": float(r.e_corr), "e_corr_plasmon": ep, "e_tot_rpa": float(r.e_tot),
+            "difference": None if ep is None else float(r.e_corr - ep)}
+
+
+@task("agf2", "auxiliary second-order Green's function: IP and EA")
+def t_agf2(mol, a):
+    from pyscf import agf2
+    mf = mean_field(mol, "rhf", a.xc, a.hamiltonian)
+    g = agf2.AGF2(mf)
+    g.verbose = 0
+    g.conv_tol = 1e-7
+    g.kernel()
+    ip = np.atleast_1d(g.ipagf2(nroots=a.nroots)[0])
+    ea = np.atleast_1d(g.eaagf2(nroots=a.nroots)[0])
+    return {"e_corr": float(g.e_corr), "ip_ev": (ip * EV).tolist(),
+            "attachment_energies_ev": (ea * EV).tolist(),             # E(N+1) - E(N) of each state = -EA
+            "converged": bool(g.converged)}
+
+
+@task("mcpdft", "MC-PDFT on a CASSCF reference")
+def t_mcpdft(mol, a):
+    from pyscf import mcpdft
+    mf = mean_field(mol, "rhf" if mol.spin == 0 else "rohf", a.xc, a.hamiltonian)
+    nel, norb = (int(x) for x in a.cas.split(","))
+    mc = mcpdft.CASSCF(mf, a.otfnal, norb, nel)
+    mc.verbose = 0
+    mc.kernel()
+    return {"otfnal": a.otfnal, "cas": [nel, norb], "e_mcpdft": float(mc.e_tot), "e_casscf": float(mc.e_mcscf),
+            "converged": bool(mc.converged)}
+
+
+@task("zfs", "zero-field splitting D, E: the spin-spin part (UHF)")
+def t_zfs(mol, a):
+    from pyscf.prop.zfs import uhf as Z
+    mf = mean_field(mol, "uhf", a.xc, a.hamiltonian)
+    z = Z.ZFS(mf)
+    z.verbose = 0
+    ss = np.asarray(Z.direct_spin_spin(z, mol, mf.make_rdm1()))
+    # the spin-orbit part (Z.make_soc) is broken in PySCF 2.15 (undefined names in make_soc/solve_mo1): it is not
+    # used, and the result is the spin-spin part only
+    cm = 219474.6313705
+
+    def DE(T):
+        w = np.linalg.eigvalsh(T) - np.trace(T) / 3
+        k = int(np.argmax(np.abs(w)))
+        D = 1.5 * w[k]
+        rest = w + D / 3
+        rest[k] = 0
+        return float(D * cm), float(np.abs(rest).max() * cm)
+    out = {}
+    for name, T in (("spin_spin", ss),):
+        D, E = DE(T)
+        out[name] = {"D_cm1": D, "E_cm1": E, "tensor_cm1": (T * cm).tolist(),
+                     "symmetric": bool(np.allclose(T, T.T, atol=1e-10))}
+    out["note"] = "spin-spin part only; the spin-orbit part is not included"
+    return out
+
+
+def dipole_in_field(mol, F, method="rhf", xc="pbe0", hamiltonian="nr", dm0=None):
+    mf = mean_field(mol, method, xc, hamiltonian, conv=1e-12, run=False)
+    r = mol.intor("int1e_r")
+    h0 = mf.get_hcore()
+    mf.get_hcore = lambda *args: h0 + np.einsum("x,xij->ij", F, r)
+    mf.conv_tol_grad = 1e-10                    # dipoles to ~1e-10: second differences need them
+    mf.kernel(dm0)
+    dm = mf.make_rdm1()
+    return mol.atom_charges() @ mol.atom_coords() - np.einsum("xij,ji->x", r, dm), dm
+
+
+@task("hyperpol", "static first hyperpolarizability beta: analytic (CPHF) and finite fields")
+def t_hyperpol(mol, a):
+    from pyscf.prop.polarizability import rhf as P
+    if a.method != "rhf":
+        raise SystemExit("hyperpol: --method rhf (the analytic CPHF route of PySCF is RHF)")
+    mf = mean_field(mol, "rhf", a.xc, a.hamiltonian, conv=1e-12)
+    pol = P.Polarizability(mf)
+    alpha = np.asarray(pol.polarizability())
+    beta = np.asarray(pol.hyper_polarizability())
+    h = a.step
+    mu0, dm = dipole_in_field(mol, np.zeros(3), dm0=None)
+    beta_ff = np.zeros((3, 3, 3))
+    alpha_ff = np.zeros((3, 3))
+    for j in range(3):
+        e = np.zeros(3); e[j] = h
+        mp, _ = dipole_in_field(mol, e, dm0=dm)
+        mm, _ = dipole_in_field(mol, -e, dm0=dm)
+        alpha_ff[:, j] = (mp - mm) / (2 * h)
+        beta_ff[:, j, j] = (mp - 2 * mu0 + mm) / h ** 2
+        for k in range(j + 1, 3):
+            f = np.zeros(3); f[j] = h; f[k] = h
+            pp, _ = dipole_in_field(mol, f, dm0=dm)
+            f[k] = -h; pm, _ = dipole_in_field(mol, f, dm0=dm)
+            f[j] = -h; mm2, _ = dipole_in_field(mol, f, dm0=dm)
+            f[k] = h; mp2, _ = dipole_in_field(mol, f, dm0=dm)
+            beta_ff[:, j, k] = beta_ff[:, k, j] = (pp - pm - mp2 + mm2) / (4 * h * h)
+    # sign convention: mu(F) = mu0 + alpha F + beta F F / 2 (the field enters as +F.r for electrons, i.e. E = -mu.F)
+    return {"alpha": alpha.tolist(), "alpha_finite_field": alpha_ff.tolist(), "beta": beta.tolist(),
+            "beta_finite_field": beta_ff.tolist(),
+            "max_diff_alpha": float(np.abs(alpha - alpha_ff).max()),
+            "max_diff_beta": float(np.abs(beta - beta_ff).max()),
+            "beta_parallel_z": float(sum(beta[2, i, i] + beta[i, 2, i] + beta[i, i, 2] for i in range(3)) / 5)}
+
+
+@task("smd", "SMD solvation free energy")
+def t_smd(mol, a):
+    mf = mean_field(mol, a.method, a.xc, a.hamiltonian)
+    s = mean_field(mol, a.method, a.xc, a.hamiltonian, run=False).SMD()
+    s.with_solvent.solvent = a.solvent
+    s.verbose = 0
+    s.conv_tol = 1e-10
+    s.kernel()
+    return {"solvent": a.solvent, "e_gas": float(mf.e_tot), "e_solution": float(s.e_tot),
+            "dG_solv_kcal": float((s.e_tot - mf.e_tot) * KCAL)}
+
+
+@task("eph", "electron-phonon coupling matrices (analytic and finite differences)")
+def t_eph(mol, a):
+    from pyscf import eph
+    mf = mean_field(mol, a.method if a.method in ("rhf", "rks") else "rhf", a.xc, a.hamiltonian, conv=1e-12)
+    cls = eph.EPH if a.method == "rhf" else eph.rks.EPH
+    e = cls(mf)
+    mat, omega = e.kernel()
+    out = {"phonon_frequencies_cm1": (np.asarray(omega) * 219474.6313705).tolist(),
+           "coupling_shape": list(np.asarray(mat).shape), "max_coupling": float(np.abs(mat).max())}
+    if a.check:
+        from pyscf.eph import eph_fd
+        fd, ofd = eph_fd.kernel(mf, disp=1e-4)
+        out["max_diff_finite_difference"] = float(np.min([np.abs(np.abs(mat) - np.abs(fd)).max()]))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ CLI
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="catrina-methods", description=__doc__.split("\n\n")[0],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
+    ap.add_argument("task", nargs="?", choices=sorted(TASKS))
+    ap.add_argument("structure", nargs="?")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--basis", default="def2-svp")
+    ap.add_argument("--charge", type=int, default=0)
+    ap.add_argument("--multiplicity", type=int, default=None)
+    ap.add_argument("--method", default="rhf", choices=("rhf", "uhf", "rks", "uks"))
+    ap.add_argument("--xc", default="pbe0")
+    ap.add_argument("--hamiltonian", default="nr", choices=("nr", "sfx2c1e"))
+    ap.add_argument("--atom", type=int, default=1, help="xps: the atom (1-based) whose core is ionized")
+    ap.add_argument("--adc-method", default="adc(2)", choices=("adc(2)", "adc(2)-x", "adc(3)"))
+    ap.add_argument("--type", default="ip", choices=("ip", "ea", "ee"))
+    ap.add_argument("--ncvs", type=int, default=0, help="adc: core-valence separation (number of core orbitals)")
+    ap.add_argument("--nroots", type=int, default=3)
+    ap.add_argument("--gw-flavor", default="g0w0", choices=("g0w0", "evgw"))
+    ap.add_argument("--window", type=int, default=3, help="gw: orbitals around the gap")
+    ap.add_argument("--cas", default="2,2", help="mcpdft: electrons,orbitals")
+    ap.add_argument("--otfnal", default="tPBE")
+    ap.add_argument("--solvent", default="water")
+    ap.add_argument("--step", type=float, default=2e-3, help="hyperpol: finite field (au)")
+    ap.add_argument("--check", action="store_true", help="eph: also finite differences")
+    ap.add_argument("--json", default="")
+    a = ap.parse_args(argv)
+    if a.list or not a.task:
+        for k, (_f, h) in sorted(TASKS.items()):
+            print(f"  {k:<10} {h}")
+        return 0
+    if not a.structure:
+        ap.error("give the structure")
+    mult = a.multiplicity
+    mol = build_mol(a.structure, a.basis, a.charge, mult)
+    res = TASKS[a.task][0](mol, a)
+    res = {"task": a.task, "basis": a.basis, "method": a.method, "hamiltonian": a.hamiltonian, **res}
+    from catrina import log_beauty as LB
+    print("\n".join(LB.section(f"catrina-methods {a.task}")))
+    for k, v in res.items():
+        if isinstance(v, list) and len(v) > 12:
+            v = f"[{len(v)} values]"
+        print(f"  {k:<28} {v}")
+    path = Path(a.json) if a.json else Path(f"{Path(a.structure).stem}_{a.task}.json")
+    path.write_text(json.dumps(res, indent=1, default=float))
+    print(f"written: {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

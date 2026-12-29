@@ -1,0 +1,28 @@
+{
+ "id": "rt-water-pulse",
+ "command": "catrina-rt h2o.xyz --basis sto-3g --method rhf --field 0.01 --omega 0.6123 --cycles 6 --axis z --dt 0.2 --steps 500",
+ "returncode": 0,
+ "seconds": 1.2,
+ "date": "2026-12-28",
+ "excerpt": [
+  "catrina-rt: ground state E = -74.9630231629 Eh (rhf/sto-3g); 500 steps of 0.2 au = 2.419 fs",
+  "  t =     10.00 au (  0.242 fs)  E = -74.9630163817  mu_z = -0.683208",
+  "  t =     20.00 au (  0.484 fs)  E = -74.9628948596  mu_z = -0.694548",
+  "  t =     30.00 au (  0.726 fs)  E = -74.9623434843  mu_z = -0.711424",
+  "  t =     40.00 au (  0.968 fs)  E = -74.9614404404  mu_z = -0.720576",
+  "  t =     50.00 au (  1.209 fs)  E = -74.9607976734  mu_z = -0.714790",
+  "  t =     60.00 au (  1.451 fs)  E = -74.9606565908  mu_z = -0.705632",
+  "  t =     70.00 au (  1.693 fs)  E = -74.9606561633  mu_z = -0.701453",
+  "  t =     80.00 au (  1.935 fs)  E = -74.9606561633  mu_z = -0.694581",
+  "  t =     90.00 au (  2.177 fs)  E = -74.9606561633  mu_z = -0.686709",
+  "  t =    100.00 au (  2.419 fs)  E = -74.9606561632  mu_z = -0.681387",
+  "  energy drift after the perturbation: nan Eh; trace error 9.4e-12; idempotency 8.3e-12",
+  "  Loewdin charges: start -0.2530 +0.1265 +0.1265   end -0.2546 +0.1273 +0.1273",
+  "  mu_K(t): 2.7558 .. 3.0582 eV   eta_K(t): 26.8322 .. 27.3917 eV",
+  "written: h2o_rhf_rt.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf_rt.json"
+ ]
+}

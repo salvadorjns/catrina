@@ -1,0 +1,108 @@
+% =========================================================================================================
+% Chemical reactivity theory: conceptual DFT, the reaction path and real-time electron dynamics
+% =========================================================================================================
+\chapter{Chemical reactivity: conceptual DFT, the reaction path and real time}\label{ch:reactivity}
+
+\begin{whatsnew}
+\cli{catrina-scf --fukui} now gives the complete set of global and local descriptors of conceptual DFT;
+\cli{catrina-reactivity} follows them along the reaction path of \cli{catrina-ts} (reaction force, electronic flux,
+reaction works); \cli{catrina-rt} propagates the electrons in time (RT-TDHF and RT-TDDFT) and records how charges,
+populations and the frontier descriptors change while a pulse drives the molecule.
+\end{whatsnew}
+
+\begin{codexnote}{tlamatiliztli, knowledge}
+Much of conceptual DFT was built in Mexico: the electrodonating and electroaccepting powers come from José Luis
+Gázquez (Universidad Autónoma Metropolitana, Iztapalapa), Andrés Cedillo and Alberto Vela (Cinvestav)
+\cite{gazquez2007}, the school that has taught the theory of chemical reactivity to generations of Mexican chemists.
+\end{codexnote}
+
+\section{Global descriptors}
+From the energies of the $N-1$, $N$ and $N+1$ electron states at the same geometry, with the same method and
+Hamiltonian ($I = E(N-1)-E(N)$, $A = E(N)-E(N+1)$, $\eta = I-A$):
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}\toprule
+descriptor & formula & reference\\\midrule
+chemical potential, electronegativity & $\mu = -\chi = -(I+A)/2$ & Parr \emph{et al.} (1978)\\
+hardness, softness & $\eta = I - A$, $S = 1/\eta$ & Parr and Yang \cite{parr1984}\\
+electrophilicity, maximum charge uptake & $\omega = \mu^2/2\eta$, $\Delta N_{\max} = -\mu/\eta$ & \cite{parr1999}\\
+electrodonating, electroaccepting powers & $\omega^- = \frac{(3I+A)^2}{16(I-A)}$, $\omega^+ = \frac{(I+3A)^2}{16(I-A)}$ & \cite{gazquez2007}\\
+nucleofugality, electrofugality & $\Delta E_n = -A + \omega$, $\Delta E_e = I + \omega$ & \cite{ayers2005}\\\bottomrule
+\end{tabular}\end{center}
+The same quantities with $I\approx-\varepsilon_{\mathrm{HOMO}}$ and $A\approx-\varepsilon_{\mathrm{LUMO}}$ (Koopmans)
+are printed beside them. Where $I \le A$ the parabolic model of $E(N)$ is not convex and the descriptors that depend
+on it are left out with a warning. The identities $\omega^- - \omega^+ = \chi$, $\Delta E_n - \Delta E_e = 2\mu$
+and $\omega = -\mu\,\Delta N_{\max}/2$ are tested (\cli{tests/unit/test\_reactivity.py}).
+
+\section{Local descriptors}
+On a molecular grid and condensed on Hirshfeld atoms: the Fukui functions $f^+$, $f^-$, $f^0$ \cite{parr1984}, the
+dual descriptor $\Delta f = f^+ - f^-$ \cite{morell2005}, the local softnesses $s^\pm = Sf^\pm$, the philicities
+$\omega^\pm_k = \omega f^\pm_k$ \cite{chattaraj2003}, the relative electrophilicity $s^+_k/s^-_k$, the Parr functions
+$P^-$ and $P^+$, the spin densities of the radical cation and anion \cite{domingo2013}, and the frontier-orbital
+Fukui functions $|\phi_{\mathrm{LUMO}}|^2$ and $|\phi_{\mathrm{HOMO}}|^2$. For formaldehyde every one of them makes the
+carbonyl carbon the electrophilic site and the oxygen the nucleophilic one; $f^\pm$, $f^0$ and $P^\pm$ integrate to
+1 and $\Delta f$ to 0 within $2\times10^{-3}$ (test). Parr functions need a collinear spin density (\cli{uhf},
+\cli{uks}, nonrelativistic or scalar); for GHF and the four-component states the magnetization is a vector and they
+are not given. The cube files \cli{fukui\_f\_plus.cube}, \cli{fukui\_f\_minus.cube}, \cli{fukui\_dual.cube} open in the
+3D viewer.
+
+\section{Reactivity along the reaction path}
+The reaction force of Toro-Labbé \cite{toro1999},
+$F(\xi) = -\mathrm dE/\mathrm d\xi$, along the intrinsic reaction coordinate $\xi$ (the mass-weighted arc length of
+\cli{catrina-ts}, in amu$^{1/2}$\,bohr) has a minimum $\xi_1$ before the transition state and a maximum $\xi_2$
+after it. They split the path into a reactant region, mostly structural (bonds stretch and angles bend), a transition
+region where the electrons reorganize, and a product region, and the reaction works
+\begin{equation}
+W_1 = -\!\int_{\xi_R}^{\xi_1}\!F\dd\xi,\quad W_2 = -\!\int_{\xi_1}^{\xi_{TS}}\!F\dd\xi,\quad
+W_3 = -\!\int_{\xi_{TS}}^{\xi_2}\!F\dd\xi,\quad W_4 = -\!\int_{\xi_2}^{\xi_P}\!F\dd\xi
+\end{equation}
+add up to the barrier, $W_1 + W_2 = E(TS) - E(R)$, and to the reaction energy. The reaction electronic flux
+$J(\xi) = -\mathrm d\mu/\mathrm d\xi$ \cite{echegaray2008} says where the electronic activity happens: $J>0$ is a
+spontaneous rearrangement of the electron density (bond forming), $J<0$ a non-spontaneous one (bond weakening).
+\cli{catrina-reactivity} computes $E$, $F$, $\mu$, $\eta$, $\omega$, $J$, the Hirshfeld charges and the condensed
+Fukui functions at every point (or every $k$-th), from the $N\pm1$ states (\cli{--descriptors delta-scf}) or the
+frontier orbitals (\cli{koopmans}, one SCF per point), and draws $E$, $F$, $\mu$ and $J$ against $\xi$.
+\begin{lstlisting}
+catrina-ts hcn_ts_guess.xyz --method rhf --basis sto-3g --irc 25
+catrina-reactivity hcn_ts_guess_ts.json --every 3 -- --method rhf --basis sto-3g
+\end{lstlisting}
+
+\begin{program}{Evidence}
+For the analytic barrier $E = V_0\,\mathrm{sech}^2(\xi/L)$ the numerical $F$ agrees with the analytic one to
+$10^{-5}$, its extrema fall at $\xi = \mp L\,\mathrm{artanh}(1/\sqrt3)$, $W_1 = 2V_0/3$, and the integrated works equal
+the energy differences; on the IRC of HCN$\to$HNC $F$ changes sign at the transition state and $W_1 + W_2$ is the
+barrier to $10^{-10}$~Eh (\cli{tests/unit/test\_reactivity.py}; worked example \cli{reactivity-hcn}).
+\end{program}
+
+\section{Electrons in real time}
+\cli{catrina-rt} propagates the one-electron density matrix of a closed-shell Hartree--Fock or Kohn--Sham state
+(any functional of libxc except range-separated hybrids) with the von Neumann equation
+$\mathrm i\,\dot{\mathbf D}' = [\mathbf F'(t), \mathbf D']$ in the Löwdin-orthonormal basis, by the exponential
+midpoint rule $\mathbf D'(t+\Delta t) = \mathbf U\mathbf D'(t)\mathbf U^\dagger$,
+$\mathbf U = \exp[-\mathrm i\,\mathbf F'(t+\Delta t/2)\Delta t]$, with the midpoint Fock matrix made
+self-consistent \cite{castro2004}. The nuclei are fixed (this is not Ehrenfest dynamics).
+\begin{itemize}[nosep]
+\item \textbf{Spectra.} A weak $\delta$ kick $\mathbf D' \to e^{-\mathrm i\kappa\,\mathbf r'}\mathbf D'e^{\mathrm
+i\kappa\,\mathbf r'}$ excites every state at once; the Fourier transform of the induced dipole gives the absorption
+spectrum $S(\omega) = (2\omega/\pi)\,\mathrm{Im}\,\alpha(\omega)$ \cite{yabana1996}.
+\item \textbf{Pulses.} $E(t) = E_0\sin(\omega t)\sin^2(\pi t/T)$ drives the electrons.
+\item \textbf{Reactivity in time.} At every step: the Löwdin charges $q_A(t)$, the populations $n_i(t)$ of the
+ground-state orbitals, the dipole, and $\mu_K(t) = (\varepsilon_H+\varepsilon_L)/2$, $\eta_K(t) =
+\varepsilon_L-\varepsilon_H$ and $\omega_K(t)$ of the instantaneous Fock matrix. These are the frontier-orbital
+(Koopmans) descriptors of the driven molecule; they are labelled as such, because the finite-difference $I$ and $A$
+of a time-dependent state are not defined in the same way.
+\end{itemize}
+
+\begin{program}{Evidence}
+\begin{itemize}[nosep]
+\item Water, RHF/STO-3G, kick along $z$: the three peaks below 2~Eh, 0.6128, 1.0473 and 1.4634~Eh at
+$\Delta t = 0.1$~au, are the three $z$-bright linear-response TDHF excitations (0.6123, 1.0466, 1.4617) to
+$2\times10^{-3}$~Eh; halving $\Delta t$ divides the error by four (second order), as the Magnus rule should.
+With PBE and B3LYP the peaks agree with linear-response TDDFT to the same accuracy (0.5191/0.519, 0.9760/0.9767,
+1.3401/1.3425 for PBE; 0.5334/0.5331, 0.9871/0.9873, 1.3550/1.3561 for B3LYP, measured at $\Delta t = 0.2$).
+\item After the kick the energy is conserved to $10^{-9}$~Eh and the trace and idempotency of $\mathbf D$ to
+$10^{-10}$; $E(t=0)$ is the SCF energy to $10^{-10}$ for HF and hybrids.
+\item A pulse at the first bright excitation absorbs about 2000 times more energy than one at 0.30~Eh, and the
+absorbed energy equals the number of electrons promoted to the virtual orbitals times the excitation energy (5\%).
+\end{itemize}
+Tests: \cli{tests/unit/test\_rt\_tddft.py}; worked examples \cli{rt-water-kick} and \cli{rt-water-pulse}.
+\end{program}

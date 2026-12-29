@@ -359,7 +359,8 @@ EXAMPLES = [
       "vertical electron affinity says that the anion is not bound in this basis. fukui.global holds the "
       "descriptors in Eh, the log prints them in eV.",
       (("h2co_rks_scf.json", "condensed Fukui indices"), ("h2co_fukui_*.cube", "Fukui functions on a grid")),
-      keep=(r"Conceptual DFT", r"vertical I", r"mu = ", r"Fukui functions condensed", r"atom +f_plus",
+      keep=(r"Conceptual DFT", r"vertical I", r"mu = ", r"dN_max", r"nucleofugality", r"Koopmans",
+            r"Fukui functions condensed", r"atom +f_plus", r"frontier-orbital Fukui",
             r"^\s+[CHO]\d\s+-?\d", r"^E = ")),
     E("ibo", "analysis", "Intrinsic atomic and bond orbitals", "catrina-scf",
       ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "rks", "--xc", "b3lyp", "--ibo"), ("h2o.xyz",),
@@ -980,6 +981,40 @@ EXAMPLES = [
       "0 problems means that every route in the table is accepted by the program and every E2/E3 claim has a "
       "test. --absent lists what CATRINA does not do yet; --latex writes the manual's table.",
       ()),
+    E("reactivity-hcn", "react", "Reactivity along the IRC of HCN -> HNC: reaction force, electronic flux, works",
+      "catrina-reactivity", ("../ts-hcn/hcn_ts_guess_ts.json", "--descriptors", "delta-scf", "--every", "3",
+                             "--json", "hcn_reactivity.json", "--plot", "hcn_reactivity.png", "--", "--method",
+                             "rhf", "--basis", "sto-3g"), (),
+      "Every third point of the IRC of catrina-ts (run first: catrina-ts hcn_ts_guess.xyz --method rhf --basis "
+      "sto-3g --irc 25) is analysed with the N-1, N and N+1 states: E, the reaction force F = -dE/dxi, the "
+      "chemical potential mu, the hardness eta, the electrophilicity omega, the reaction electronic flux "
+      "J = -dmu/dxi (Toro-Labbe), the Hirshfeld charges and the condensed Fukui functions. The minimum and the "
+      "maximum of F split the path into the reactant, transition and product regions, and the reaction works "
+      "W1..W4 add up to the barrier (W1 + W2) and the reaction energy.",
+      "W1 + W2 reproduces E(TS) - E(R) exactly and the integral of -F agrees with it to the resolution of the "
+      "points; J changes sign along the path where the electronic reorganization (C-H breaking, N-H forming) "
+      "takes place. The PNG shows E, F, mu and J against xi.",
+      (("hcn_reactivity.json", "every profile"), ("hcn_reactivity.png", "E, F, mu, J")),
+      needs=("ts-hcn",)),
+    E("rt-water-kick", "spectra", "Real-time TDHF: the absorption spectrum of water from a delta kick",
+      "catrina-rt", ("h2o.xyz", "--basis", "sto-3g", "--method", "rhf", "--kick", "1e-4", "--axis", "z", "--dt",
+                     "0.1", "--steps", "5000"), ("h2o.xyz",),
+      "The density matrix is propagated in time (exponential-midpoint Magnus rule, self-consistent midpoint Fock) "
+      "after a weak delta kick along z; the Fourier transform of the induced dipole gives the absorption spectrum. "
+      "In the linear regime the peaks are the TDHF (RPA) excitation energies with a z transition dipole.",
+      "The peaks, 0.6128, 1.0473 and 1.4634 Eh, agree with linear-response TDHF (0.6123, 1.0466, 1.4617) to "
+      "2e-3 Eh, and the error falls four times when dt is halved (second order). The energy, the trace and the "
+      "idempotency of D are conserved to 1e-10 after the kick.",
+      (("h2o_rhf_rt.json", "dipole, energy, charges, occupations and descriptors at every step"),)),
+    E("rt-water-pulse", "spectra", "Driven electron dynamics: a resonant laser pulse and the reactivity in time",
+      "catrina-rt", ("h2o.xyz", "--basis", "sto-3g", "--method", "rhf", "--field", "0.01", "--omega", "0.6123",
+                     "--cycles", "6", "--axis", "z", "--dt", "0.2", "--steps", "500"), ("h2o.xyz",),
+      "A sin^2 pulse of 6 cycles at the first z-bright excitation drives the electrons. At every step: the Loewdin "
+      "charges q_A(t), the populations of the ground-state orbitals, the dipole and the frontier-orbital "
+      "descriptors of the instantaneous Fock matrix, mu_K(t), eta_K(t) and omega_K(t).",
+      "On resonance the absorbed energy equals the electrons promoted to the virtual orbitals times the excitation "
+      "energy, and it is about 2000 times larger than for an off-resonant pulse of the same strength.",
+      (("h2o_rhf_rt.json", "the time series"),)),
 ]
 del E
 
@@ -990,7 +1025,8 @@ MODULE = {"catrina-scf": "catrina.scf_cli", "catrina-engine": "catrina.engine.co
           "catrina-benchmark": "catrina.benchmark", "catrina-field": "catrina.fieldops", "catrina-ts": "catrina.ts",
           "catrina-ga": "catrina.ga", "catrina-dock": "catrina.dock",
           "catrina-rate": "catrina.kinetics", "catrina-cbs": "catrina.cbs", "catrina-cp": "catrina.counterpoise",
-          "catrina-atlas": "catrina.atlas"}
+          "catrina-atlas": "catrina.atlas", "catrina-reactivity": "catrina.reaction_path",
+          "catrina-rt": "catrina.rt_tddft"}
 
 
 def by_category():

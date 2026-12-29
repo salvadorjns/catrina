@@ -1,0 +1,99 @@
+"""Delegated methods of catrina-methods, each with the check that admits it."""
+import argparse
+
+import numpy as np
+import pytest
+
+from catrina import methods_extra as M
+
+WATER = "O 0 0 0.1173; H 0 0.7572 -0.4692; H 0 -0.7572 -0.4692"
+
+
+def _a(**kw):
+    d = dict(method="rhf", xc="pbe0", hamiltonian="nr", atom=1, adc_method="adc(2)", type="ip", ncvs=0, nroots=3,
+             gw_flavor="g0w0", window=3, cas="2,2", otfnal="tPBE", solvent="water", step=2e-3, check=False)
+    d.update(kw)
+    return argparse.Namespace(**d)
+
+
+def _mol(atom, basis, spin=0, charge=0):
+    from pyscf import gto
+    return gto.M(atom=atom, basis=basis, spin=spin, charge=charge, verbose=0)
+
+
+def test_rohf_spin_is_exact_and_variational_order():
+    r = M.t_rohf(_mol("O 0 0 0; O 0 0 1.2075", "6-31g", spin=2), _a())
+    assert r["check"]["s2_is_exact"] and r["s2"] == pytest.approx(2.0, abs=1e-10)
+    assert r["e_tot"] > r["e_unrestricted"] and r["s2_unrestricted"] > 2.0
+
+
+def test_rpa_equals_the_plasmon_formula():
+    r = M.t_rpa(_mol(WATER, "6-31g"), _a())
+    assert abs(r["difference"]) < 2e-4                # PySCF: density fitting + frequency integration
+    assert r["e_corr_rpa"] < 0
+
+
+def test_hyperpolarizability_analytic_equals_finite_field():
+    r = M.t_hyperpol(_mol(WATER, "6-31g"), _a())
+    assert r["max_diff_alpha"] < 1e-3 and r["max_diff_beta"] < 1e-2
+    b = np.array(r["beta"])
+    assert abs(b[0, 0, 0]) < 1e-8 and abs(b[1, 1, 1]) < 1e-8     # C2v, molecule in the yz plane, axis z
+    assert np.allclose(b, b.transpose(1, 0, 2)) and np.allclose(b, b.transpose(0, 2, 1))
+
+
+def test_xps_core_ionization_of_water():
+    """Delta-SCF with MOM keeps the O 1s hole and lands within 1.5 eV of the gas-phase O 1s binding energy
+    (539.9 eV); Koopmans' theorem is about 20 eV too high (no relaxation)."""
+    r = M.t_xps(_mol(WATER, {"O": "cc-pcvdz", "H": "cc-pvdz"}), _a())
+    assert r["core_hole_kept"] and r["converged"]
+    assert abs(r["ie_delta_scf_ev"] - 539.9) < 1.5
+    assert r["ie_koopmans_ev"] > r["ie_delta_scf_ev"] + 15
+
+
+def test_gw_improves_the_ionization_energy_of_water():
+    from pyscf import scf
+    mol = _mol(WATER, "cc-pvdz")
+    r = M.t_gw(mol, _a())
+    hf = scf.RHF(mol).run()
+    ip_hf = -hf.mo_energy[mol.nelectron // 2 - 1] * M.EV
+    assert abs(r["ip_ev"] - 12.62) < abs(ip_hf - 12.62)          # vertical IE of water, 12.62 eV
+
+
+def test_adc_brackets_eom_ip_ccsd_and_agf2_is_close():
+    from pyscf import cc, scf
+    mol = _mol(WATER, "6-31g")
+    mf = scf.RHF(mol).run()
+    mycc = cc.CCSD(mf).run()
+    eom = mycc.ipccsd(nroots=1)[0] * M.EV
+    adc2 = M.t_adc(mol, _a(adc_method="adc(2)", nroots=1))["energies_ev"][0]
+    adc3 = M.t_adc(mol, _a(adc_method="adc(3)", nroots=1))["energies_ev"][0]
+    agf2 = M.t_agf2(mol, _a(nroots=1))["ip_ev"][0]
+    assert adc2 < eom < adc3            # ADC(2) underestimates and ADC(3) overestimates valence IPs
+    assert abs(agf2 - eom) < 0.5
+
+
+def test_zfs_spin_spin_of_triplet_o2():
+    r = M.t_zfs(_mol("O 0 0 0; O 0 0 1.2075", "6-31g", spin=2), _a(method="uhf"))["spin_spin"]
+    T = np.array(r["tensor_cm1"])
+    assert r["symmetric"] and abs(np.trace(T)) < 1e-8 and r["E_cm1"] < 1e-6 and r["D_cm1"] > 0   # linear: E = 0
+
+
+def test_mcpdft_dissociates_h2_correctly():
+    """At 6 A, tPBE on CAS(2,2) gives twice the PBE energy of a hydrogen atom, where restricted PBE fails."""
+    from pyscf import dft
+    mol = _mol("H 0 0 0; H 0 0 6.0", "cc-pvdz")
+    e = M.t_mcpdft(mol, _a())["e_mcpdft"]
+    h = _mol("H 0 0 0", "cc-pvdz", spin=1)
+    eh = dft.UKS(h).set(xc="pbe").run().e_tot
+    rks = dft.RKS(mol).set(xc="pbe").run().e_tot
+    assert abs(e - 2 * eh) < 5e-3 and abs(rks - 2 * eh) > 0.05
+
+
+def test_smd_solvation_is_negative_for_water():
+    r = M.t_smd(_mol(WATER, "6-31g*"), _a(method="rks", xc="b3lyp"))
+    assert r["dG_solv_kcal"] < -3
+
+
+def test_electron_phonon_analytic_equals_finite_differences():
+    r = M.t_eph(_mol(WATER, "6-31g"), _a(check=True))
+    assert r["max_diff_finite_difference"] < 2e-3 * r["max_coupling"] + 1e-6

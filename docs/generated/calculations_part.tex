@@ -6,7 +6,7 @@ Everything CATRINA computes is one click away from the button \ui{Calculate} ---
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/20_calculate_form.png}\caption{The form of a calculation (IQA of a Hartree--Fock density), filled with the worked example.}\label{fig:hubform}\end{figure}
 \paragraph{QTAIM calculations} (group \emph{Relativistic QTAIM}) ask for the structures or \cli{.gbw} files and continue in the \ui{Run QTAIM} dialog (Chapter~\ref{ch:native}) with the right options already set (other SCF states, post-HF densities, Laplacian and cube files); there every engine option can be changed, and the runs join the queue of the progress window.
 \section{All the calculations}
-Table~\ref{tab:hub} lists the 64 entries of the hub, the program that runs each one and what its form asks for.
+Table~\ref{tab:hub} lists the 66 entries of the hub, the program that runs each one and what its form asks for.
 {\small\begin{longtable}{@{}p{0.27\linewidth}p{0.17\linewidth}p{0.50\linewidth}@{}}
 \caption{The calculations of the hub (menu \ui{Calculate}).}\label{tab:hub}\\\toprule
 Calculation & Program & The form asks for\\\midrule\endfirsthead
@@ -35,6 +35,7 @@ Raman spectrum & \cli{catrina-scf} & Molecule (structure, or file of another pro
 \addlinespace
 \multicolumn{3}{@{}l}{\textbf{Spectra} --- \emph{Excited states and UV-Vis spectra}}\\
 Excited states and UV-Vis & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set; Number of states\\
+Real-time electron dynamics (RT-TDHF / RT-TDDFT): spectrum or a laser pulse & \cli{catrina-rt} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
 \addlinespace
 \multicolumn{3}{@{}l}{\textbf{Properties} --- \emph{Electric and magnetic response properties}}\\
 Dipole polarizability & \cli{catrina-scf} & Molecule (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Basis set\\
@@ -87,6 +88,7 @@ Transition state from reactant and product (NEB-CI + P-RFO, like QST2 / NEB-TS) 
 Global minimum of a cluster (genetic algorithm) & \cli{catrina-ga} & Composition (Au8, Au4Ag4, LJ13)\\
 Docking of a ligand to a host, with quantum rescoring & \cli{catrina-dock} & Host / receptor (structure, or file of another program, Chapter~\ref{ch:otherprograms}); Ligand (structure, or file of another program, Chapter~\ref{ch:otherprograms})\\
 Rate constant: transition-state theory with tunnelling (Wigner, Eckart) & \cli{catrina-rate} & Reactant (.json or .xyz) (*.xyz *.mol *.sdf *.pdb *.mol2 *.cube *.gbw *.fchk *.fch *.chk *.molden *.molden.input *.wfx *.wfn *.log *.out *.dat *.gjf *.com *.inp *.nw);;CATRINA results ); Transition state (.json or .xyz guess) (*.xyz *.mol *.sdf *.pdb *.mol2 *.cube *.gbw *.fchk *.fch *.chk *.molden *.molden.input *.wfx *.wfn *.log *.out *.dat *.gjf *.com *.inp *.nw);;CATRINA results ); Product (optional: asymmetric Eckart) (*.xyz *.mol *.sdf *.pdb *.mol2 *.cube *.gbw *.fchk *.fch *.chk *.molden *.molden.input *.wfx *.wfn *.log *.out *.dat *.gjf *.com *.inp *.nw);;CATRINA results )\\
+Reactivity along a reaction path (reaction force, electronic flux, works) & \cli{catrina-reactivity} & IRC (catrina-ts JSON or .xyz frames) (*\_scf.json *.json);;Structures )\\
 \addlinespace
 \multicolumn{3}{@{}l}{\textbf{Figures and tools} --- \emph{Plots, 3D rendering, campaigns, checks}}\\
 Publication figure of a spectrum & \cli{catrina-plot} & Result files (*\_scf.json *.json); Figure file (*.pdf *.png *.svg)\\

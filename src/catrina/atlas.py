@@ -70,8 +70,8 @@ e("scf", "RHF", "native", "E3", f"{S} --method rhf --basis def2-svp", "test_scf_
   "Roothaan, Rev. Mod. Phys. 23, 69 (1951)", "own SCF (scf_native); agrees with PySCF to 1e-10 Eh")
 e("scf", "UHF", "native", "E3", f"{S} --method uhf --basis def2-svp", "test_scf_native",
   "Pople & Nesbet, J. Chem. Phys. 22, 571 (1954)")
-e("scf", "ROHF", "partial", "E1", "", "", "Roothaan, Rev. Mod. Phys. 32, 179 (1960)",
-  "used internally (PySCF ROHF: reference of frozen-core NEVPT2, ORCA-free set-up); not a --method choice")
+e("scf", "ROHF", "delegated", "E2", "catrina-methods rohf mol.xyz --multiplicity 3", "test_methods_extra",
+  "Roothaan, Rev. Mod. Phys. 32, 179 (1960)", "PySCF ROHF (nr, sfx2c1e): <S^2> = S(S+1) exactly, E(ROHF) > E(UHF)")
 e("scf", "GHF (generalized, spinor)", "native", "E3", f"{S} --method ghf --basis def2-svp", "test_scf_native",
   "Jimenez-Hoyos, Henderson & Scuseria, J. Chem. Theory Comput. 7, 2667 (2011)")
 e("scf", "DHF (four-component Dirac-Hartree-Fock)", "native", "E3", f"{S} --method dhf --basis dyall-v2z",
@@ -82,7 +82,8 @@ e("scf", "RKS / UKS / GKS", "native", "E3", f"{S} --method rks --xc pbe0 --basis
   "Kohn & Sham, Phys. Rev. 140, A1133 (1965)", "functionals from libxc through PySCF's numint")
 e("scf", "DKS (four-component Kohn-Sham)", "native", "E2", f"{S} --method dks --xc pbe0 --basis dyall-v2z",
   "test_scf_native,test_hamiltonians", "Saue & Helgaker, J. Comput. Chem. 23, 814 (2002)")
-e("scf", "ROKS", "absent", "E0", note="use uks (spin-unrestricted) or ghf")
+e("scf", "ROKS", "delegated", "E2", "catrina-methods roks mol.xyz --multiplicity 3 --xc pbe0", "test_methods_extra", "",
+  "PySCF ROKS; the same checks as ROHF")
 e("scf", "LDA, GGA, meta-GGA, hybrids, range-separated hybrids", "delegated", "E3", f"{S} --method rks --xc wb97x",
   "test_scf_native,test_response", "Lehtola, Steigemann, Oliveira & Marques, SoftwareX 7, 1 (2018) (libxc)",
   "libxc through PySCF numint, in CATRINA's own SCF")
@@ -94,8 +95,10 @@ e("scf", "Dispersion D3(0/BJ/M/OP, ATM), D4", "delegated", "E1", f"{S} --method 
 e("scf", "Spin-DFT", "native", "E3", f"{S} --method uks --xc pbe0", "test_scf_native", "", "= UKS")
 e("scf", "Current-DFT, ensemble DFT", "absent", "E0")
 e("scf", "Orbital-free DFT", "absent", "E0", note="kinetic-energy functionals are not planned: CATRINA is orbital-based")
-e("scf", "Orbital-optimized / maximum-overlap / constrained HF", "absent", "E0",
-  note="MOM for core-excited states is a candidate (needed for XPS/XAS by delta-SCF)")
+e("scf", "Maximum-overlap method (core holes, Delta-SCF)", "delegated", "E3", "catrina-methods xps mol.xyz --atom 1",
+  "test_methods_extra", "Gilbert, Besley & Gill, J. Phys. Chem. A 112, 13164 (2008)",
+  "water O 1s: Delta-SCF 538.9 eV against 539.9 eV gas phase; Koopmans 559 eV")
+e("scf", "Orbital-optimized and constrained HF", "absent", "E0")
 e("scf", "Semiempirical MNDO, AM1, PM3, PM6, PM7", "absent", "E0", note="use MOPAC; not planned")
 e("scf", "GFN-xTB", "absent", "E0", note="candidate: delegation to tblite for prescreening (GA, conformers)")
 e("scf", "RDMFT, multicomponent DFT", "absent", "E0")
@@ -181,10 +184,24 @@ e("correlation", "Automatic active-space selection", "partial", "E1",
 e("correlation", "FCIQMC, AFQMC, VMC, DMC, RMC, stochastic CC", "absent", "E0",
   note="stochastic methods are not planned; QMCPACK/NECI are the references")
 e("correlation", "Geminals: AGP, AP1roG, DOCI; NOFT; DMFT (density-matrix functionals)", "absent", "E0")
-e("correlation", "RPA correlation energy, SOSEX", "absent", "E0", note="candidate (PySCF gw/rpa)")
-e("correlation", "GW, GW-BSE, self-consistent GW", "absent", "E0", note="candidate: delegation to PySCF gw")
-e("correlation", "ADC(2), ADC(3)", "absent", "E0", note="candidate: delegation to PySCF adc")
-e("correlation", "AGF2, second Born, pp/ph-RPA", "absent", "E0")
+e("correlation", "Multiconfiguration pair-density functional theory (MC-PDFT)", "delegated", "E2",
+  "catrina-methods mcpdft mol.xyz --cas 2,2", "test_methods_extra",
+  "Li Manni et al., J. Chem. Theory Comput. 10, 3669 (2014)",
+  "H2 at 6 A: tPBE/CAS(2,2) = 2 E(H, PBE) within 5 mEh where restricted PBE fails")
+e("correlation", "Direct RPA correlation energy", "delegated", "E2", "catrina-methods rpa mol.xyz", "test_methods_extra", "",
+  "PySCF (density fitting, frequency integration) = CATRINA's plasmon formula with exact integrals to 2e-4 Eh")
+e("correlation", "SOSEX", "absent", "E0")
+e("correlation", "G0W0 and evGW quasiparticle energies", "delegated", "E2", "catrina-methods gw mol.xyz", "test_methods_extra",
+  "Hedin, Phys. Rev. 139, A796 (1965)", "water: the GW IE is closer to the experimental 12.62 eV than Koopmans")
+e("correlation", "GW-BSE excitations, self-consistent GW", "delegated", "E1", "catrina-methods bse mol.xyz", "", "",
+  "BSE runs (PySCF); no comparison test yet")
+e("correlation", "ADC(2), ADC(2)-X, ADC(3): IP, EA, EE, CVS-IP", "delegated", "E2", "catrina-methods adc mol.xyz --type ip",
+  "test_methods_extra", "Schirmer, Phys. Rev. A 26, 2395 (1982)",
+  "water: ADC(2) < EOM-IP-CCSD < ADC(3), the known bracketing")
+e("correlation", "AGF2 (auxiliary second-order Green's function)", "delegated", "E2", "catrina-methods agf2 mol.xyz",
+  "test_methods_extra", "Backhouse, Nusspickel & Booth, J. Chem. Theory Comput. 16, 1090 (2020)",
+  "IP within 0.5 eV of EOM-IP-CCSD")
+e("correlation", "Second Born, pp/ph-RPA", "absent", "E0")
 e("correlation", "Dynamical mean-field theory", "absent", "E0")
 e("correlation", "Static/dynamic correlation diagnostics (T1, D1, D2, NOON)", "native", "E2",
   f"{C} ccsd", "test_manybody", "Lee & Taylor, Int. J. Quantum Chem. 36, 199 (1989); "
@@ -281,11 +298,15 @@ e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E
   f"{S} --method dhf --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")
 e("spectroscopy", "EPR hyperfine A tensor (four-component)", "native", "E3", f"{S} --method dhf --hyperfine 1",
   "test_hyperfine", "Breit, Phys. Rev. 35, 1447 (1930)")
-e("spectroscopy", "Zero-field splitting", "absent", "E0")
+e("spectroscopy", "Zero-field splitting (spin-spin part)", "partial", "E2", "catrina-methods zfs mol.xyz --multiplicity 3 --method uhf",
+  "test_methods_extra", "", "tensor symmetric and traceless, E = 0 for linear O2; the spin-orbit part of PySCF 2.15 "
+  "is broken (undefined names) and is not used")
 e("spectroscopy", "Moessbauer: quadrupole splitting (EFG)", "native", "E2", f"{S} --method dhf --efg",
   "test_properties", "", "isomer shift (contact density) absent")
 e("spectroscopy", "CD, VCD, ROA", "absent", "E0")
-e("spectroscopy", "XAS, XPS, XES (core spectroscopy)", "absent", "E0", note="candidate: delta-SCF with MOM, CVS-EOM")
+e("spectroscopy", "XPS core binding energies (Delta-SCF/MOM, CVS-ADC(2))", "delegated", "E3", "catrina-methods xps mol.xyz --atom 1",
+  "test_methods_extra", "", "water O 1s within 1.5 eV of 539.9 eV")
+e("spectroscopy", "XAS, XES (core excitation and emission spectra)", "absent", "E0")
 e("spectroscopy", "PES: ionization energies (EOM-IP, delta-SCF)", "native", "E3", "", "test_eom_ip_ea")
 e("spectroscopy", "EELS, THz", "absent", "E0")
 e("spectroscopy", "Rotational constants", "native", "E1", f"{S} --method rhf --frequencies", "",
@@ -334,6 +355,18 @@ e("topology", "Conceptual DFT: chemical potential, hardness, softness, electroph
   "E2", f"{S} --method rks --xc pbe0 --fukui", "test_charges",
   "Parr & Yang (1989); Parr, Szentpaly & Liu, J. Am. Chem. Soc. 121, 1922 (1999)",
   "vertical I and A by delta-SCF with the same method and Hamiltonian; eta = I - A")
+e("topology", "Conceptual DFT: dN_max, electrodonating/electroaccepting powers, nucleofugality, electrofugality",
+  "native", "E2", f"{S} --method rks --xc pbe0 --fukui", "test_reactivity",
+  "Gazquez, Cedillo & Vela, J. Phys. Chem. A 111, 1966 (2007); Ayers, Anderson, Rodriguez & Jawed, Phys. Chem. "
+  "Chem. Phys. 7, 1918 (2005)", "identities w- - w+ = chi, dE_n - dE_e = 2 mu, omega = -mu dN_max/2 checked")
+e("topology", "Conceptual DFT: dual descriptor, philicity, relative electro/nucleophilicity, Parr functions, "
+  "frontier-orbital Fukui, Koopmans variants", "native", "E2", f"{S} --method rhf --fukui", "test_reactivity",
+  "Morell, Grand & Toro-Labbe, J. Phys. Chem. A 109, 205 (2005); Chattaraj, Maiti & Sarkar, J. Phys. Chem. A 107, "
+  "4973 (2003); Domingo, Perez & Saez, RSC Adv. 3, 1486 (2013)",
+  "f+-, f0 and the Parr functions integrate to 1 and the dual descriptor to 0; carbonyl C electrophilic, O "
+  "nucleophilic in all of them; Parr functions for collinear spin only")
+e("topology", "Conceptual DFT: linear response function, hardness kernel, Fukui potential", "absent", "E0",
+  note="candidate (finite-field condensed response)")
 e("topology", "EDA, SAPT, ALMO-EDA, ETS-NOCV", "absent", "E0", note="Psi4 (SAPT), Q-Chem (ALMO); not planned")
 e("topology", "Bond analysis of dimers (all AIMAll properties, Ehrenfest/Feynman forces)", "native", "E2",
   f"{S} --method rhf --bond-analysis", "test_aim_dimer")
@@ -351,6 +384,17 @@ e("dynamics", "Born-Oppenheimer MD (velocity Verlet), Bussi and Berendsen thermo
 e("dynamics", "Car-Parrinello, Ehrenfest, surface hopping, nonadiabatic MD", "absent", "E0",
   note="needs nonadiabatic couplings; SHARC/Newton-X are the references")
 e("dynamics", "Path-integral and ring-polymer MD, MCTDH", "absent", "E0")
+e("dynamics", "Reactivity along the reaction path: reaction force, reaction electronic flux, reaction works, "
+  "profiles of mu, eta, omega, charges and Fukui functions", "native", "E2",
+  "catrina-reactivity ts.json --descriptors koopmans", "test_reactivity",
+  "Toro-Labbe, J. Phys. Chem. A 103, 4398 (1999); Echegaray & Toro-Labbe, J. Phys. Chem. A 112, 11801 (2008)",
+  "F against an analytic barrier (extrema at -+L atanh(1/sqrt 3)); W1 + W2 = barrier exactly; HCN -> HNC IRC")
+e("dynamics", "Real-time TDHF/TDDFT (fixed nuclei): kick spectra, laser pulses, time-dependent charges, "
+  "populations and frontier descriptors", "native", "E3",
+  "catrina-rt mol.xyz --basis sto-3g --kick 1e-4", "test_rt_tddft",
+  "Castro, Marques & Rubio, J. Chem. Phys. 121, 3425 (2004); Yabana & Bertsch, Phys. Rev. B 54, 4484 (1996)",
+  "peaks = linear-response TDHF to 2e-3 Eh with second-order convergence in dt; energy, trace, idempotency "
+  "conserved; absorbed energy = promoted electrons x excitation energy; closed shell, no range-separated hybrids")
 e("dynamics", "Molecular mechanics, classical MD, enhanced sampling, FEP/TI", "absent", "E0",
   note="OpenMM/GROMACS; CATRINA uses UFF only inside catrina-dock")
 e("dynamics", "Transition-state search (P-RFO, Bofill)", "native", "E3", "catrina-ts guess.xyz --method rhf",
@@ -374,7 +418,10 @@ e("dynamics", "Docking (Lamarckian GA, quantum rescoring)", "native", "E2", "cat
 # ---------------------------------------------------------------------------------------------------- 2.9 environment
 e("environment", "C-PCM, COSMO, IEF-PCM, SS(V)PE", "native", "E3", f"{S} --method rhf --pcm IEF-PCM --solvent water",
   "test_solvation", "Tomasi, Mennucci & Cammi, Chem. Rev. 105, 2999 (2005)")
-e("environment", "SMD, COSMO-RS", "absent", "E0")
+e("environment", "SMD solvation free energies", "delegated", "E1", "catrina-methods smd mol.xyz --method rks --xc m06-2x",
+  "test_methods_extra", "Marenich, Cramer & Truhlar, J. Phys. Chem. B 113, 6378 (2009)",
+  "PySCF SMD; water in water at M06-2X/6-31G* gives -8.7 kcal/mol against the experimental -6.3: not yet validated")
+e("environment", "COSMO-RS", "absent", "E0")
 e("environment", "Electrostatic embedding (point charges, QM/MM without the MM part)", "native", "E2",
   f"{S} --method rhf --point-charges q.txt", "test_properties")
 e("environment", "ONIOM, full QM/MM with a force field", "absent", "E0")
@@ -389,7 +436,10 @@ e("properties", "Dipole moment (finite field, all Hamiltonians)", "native", "E3"
   "test_properties")
 e("properties", "Static polarizability (analytic and finite field)", "native", "E3", f"{S} --method rhf --polarizability",
   "test_properties")
-e("properties", "Hyperpolarizability", "absent", "E0", note="candidate: finite differences of the polarizability")
+e("properties", "Static first hyperpolarizability beta", "delegated", "E2", "catrina-methods hyperpol mol.xyz",
+  "test_methods_extra", "", "analytic CPHF (PySCF) = CATRINA's finite-field second derivatives of the dipole (1e-2 au)")
+e("properties", "Molecular electron-phonon couplings", "delegated", "E2", "catrina-methods eph mol.xyz --check", "test_methods_extra",
+  "", "analytic = finite differences; needs an optimized geometry (rotations otherwise mix in)")
 e("properties", "Electric field gradients (NR, X2C, 4c)", "native", "E2", f"{S} --method dhf --efg", "test_properties")
 e("properties", "Magnetizability (GIAO)", "delegated", "E1", f"{S} --method rhf --magnetizability", "",
   "", "PySCF-properties; no comparison test yet")

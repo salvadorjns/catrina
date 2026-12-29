@@ -1,0 +1,27 @@
+{
+ "id": "rt-water-kick",
+ "command": "catrina-rt h2o.xyz --basis sto-3g --method rhf --kick 1e-4 --axis z --dt 0.1 --steps 5000",
+ "returncode": 0,
+ "seconds": 6.3,
+ "date": "2026-12-28",
+ "excerpt": [
+  "catrina-rt: ground state E = -74.9630231629 Eh (rhf/sto-3g); 5000 steps of 0.1 au = 12.094 fs",
+  "  t =     50.00 au (  1.209 fs)  E = -74.9630231519  mu_z = -0.678681",
+  "  t =    100.00 au (  2.419 fs)  E = -74.9630231519  mu_z = -0.678948",
+  "  t =    150.00 au (  3.628 fs)  E = -74.9630231519  mu_z = -0.678814",
+  "  t =    200.00 au (  4.838 fs)  E = -74.9630231519  mu_z = -0.678655",
+  "  t =    250.00 au (  6.047 fs)  E = -74.9630231518  mu_z = -0.678892",
+  "  t =    300.00 au (  7.257 fs)  E = -74.9630231518  mu_z = -0.678761",
+  "  t =    350.00 au (  8.466 fs)  E = -74.9630231518  mu_z = -0.678628",
+  "  t =    400.00 au (  9.676 fs)  E = -74.9630231518  mu_z = -0.678916",
+  "  t =    450.00 au ( 10.885 fs)  E = -74.9630231517  mu_z = -0.678818",
+  "  t =    500.00 au ( 12.094 fs)  E = -74.9630231516  mu_z = -0.678680",
+  "  energy drift after the perturbation: 3.13e-10 Eh; trace error 1.6e-11; idempotency 1.5e-11",
+  "  absorption peaks (eV): 16.674, 28.498, 39.821",
+  "written: h2o_rhf_rt.json"
+ ],
+ "shown": {},
+ "produced": [
+  "h2o_rhf_rt.json"
+ ]
+}

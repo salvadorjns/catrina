@@ -337,7 +337,8 @@ e("spectroscopy", "XAS (CVS-TDA/TDDFT) and XES (core-hole ground-state-orbital m
   "catrina-methods xas mol.xyz --method rks --xc bhandhlyp --atom 1; catrina-methods xes ...", "test_xray",
   "Besley & Asmuruf, PCCP 12, 12024 (2010); Besley, Chem. Phys. Lett. 542, 42 (2012)",
   "CVS without separation = TDA to 1e-8; CVS core roots = full-TDA core roots within 0.05 eV; water XES lines "
-  "within 1.5 eV of experiment; absolute TDDFT K edges: PBE0 -13 eV, BHandHLYP -2 eV (water)")
+  "within 1.5 eV of experiment; the absolute edge comes from spin-purified Delta-SCF (MOM): water O 1s -> 4a1 "
+  "533.9 eV and -> 2b2 535.5 eV with B3LYP/sfX2C (exp. 534.0, 535.9); CVS-TDDFT alone is 13 eV low with PBE0")
 e("spectroscopy", "PES: ionization energies (EOM-IP, delta-SCF)", "native", "E3", "", "test_eom_ip_ea")
 e("spectroscopy", "EELS, THz", "absent", "E0")
 e("spectroscopy", "Rotational constants", "native", "E1", f"{S} --method rhf --frequencies", "",

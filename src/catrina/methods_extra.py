@@ -311,15 +311,23 @@ def t_chi(mol, a):
     return RX.condensed_linear_response(factory, mol)
 
 
-@task("xas", "X-ray absorption: CVS-TDA/TDDFT core excitations of one atom (closed shell)")
+@task("xas", "X-ray absorption: CVS-TDA/TDDFT core excitations, edge placed by spin-purified Delta-SCF")
 def t_xas(mol, a):
     from catrina import xray as XR
     mf = mean_field(mol, "rks" if a.method in ("rks", "uks") else "rhf", a.xc, a.hamiltonian)
     core = XR.core_orbitals(mf, a.atom - 1)
     r = XR.cvs_tda(mf, core, a.nroots)
-    return {"atom": a.atom, "core_orbitals": [c + 1 for c in core], "energies_ev": (r["energies"] * EV).tolist(),
-            "oscillator_strengths": r["oscillator"].tolist(),
-            "transitions": [f"{i + 1}->{j + 1}" for i, j in r["dominant"]], "cvs_dimension": r["dimension"]}
+    out = {"atom": a.atom, "core_orbitals": [c + 1 for c in core], "energies_ev": (r["energies"] * EV).tolist(),
+           "oscillator_strengths": r["oscillator"].tolist(),
+           "transitions": [f"{i + 1}->{j + 1}" for i, j in r["dominant"]], "cvs_dimension": r["dimension"]}
+    if not a.no_delta_scf:
+        xc = None if a.method in ("rhf", "uhf") else a.xc
+        d = XR.delta_scf_core_excitation(mf, a.atom - 1, 0, xc, x2c=a.hamiltonian == "sfx2c1e")
+        out.update(delta_scf_first_singlet_ev=d["singlet_ev"], delta_scf_triplet_ev=d["triplet_ev"],
+                   delta_scf_hole_kept=d["hole_kept"],
+                   energies_shifted_ev=XR.shifted_spectrum(r, d).tolist(),
+                   shift_ev=d["singlet_ev"] - float(r["energies"][0] * EV))
+    return out
 
 
 @task("xes", "X-ray emission: valence-to-core lines of the relaxed core hole (ground-state-orbital model)")
@@ -512,6 +520,7 @@ def main(argv=None):
     ap.add_argument("--step", type=float, default=2e-3, help="hyperpol: finite field (au)")
     ap.add_argument("--check", action="store_true", help="eph: also finite differences; pprpa: also ladder CCD; pccd: also DOCI")
     ap.add_argument("--tda", action="store_true", help="ecd, emission: Tamm-Dancoff approximation")
+    ap.add_argument("--no-delta-scf", action="store_true", help="xas: CVS-TDDFT only, no Delta-SCF edge")
     ap.add_argument("--state", type=int, default=1, help="emission: excited state (1 = lowest)")
     ap.add_argument("--triplet", action="store_true", help="emission: triplet state (phosphorescence energy)")
     ap.add_argument("--ci-level", default="cisdt", choices=("cis", "cid", "cisd", "cisdt", "cisdtq", "cisdtqp"))

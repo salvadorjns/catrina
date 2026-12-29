@@ -38,3 +38,23 @@ def test_xes_lines_of_water():
     # 1b1, 3a1, 1b2 near the measured 527.0, 525.1, 521.1 eV (6-31G*, PBE0: within 1.5 eV)
     for got, exp in zip(e[:3], (527.0, 525.1, 521.1)):
         assert abs(got - exp) < 1.5
+
+
+def test_delta_scf_places_the_water_k_edge():
+    """Spin-purified Delta-SCF (B3LYP, sfX2C-1e, aug-cc-pCVTZ on O): O 1s -> 4a1 within 0.5 eV of the measured
+    534.0 eV and O 1s -> 2b2 within 0.8 eV of 535.9 eV; the singlet lies above the triplet; the shifted CVS
+    spectrum keeps the linear-response spacings."""
+    from pyscf import dft, gto
+    from catrina import xray as XR
+    mol = gto.M(atom="O 0 0 0.1173; H 0 0.7572 -0.4692; H 0 -0.7572 -0.4692",
+                basis={"O": "aug-cc-pcvtz", "H": "aug-cc-pvdz"}, verbose=0)
+    mf = dft.RKS(mol, xc="b3lyp").x2c()
+    mf.grids.level = 4
+    mf.run(conv_tol=1e-11)
+    d1 = XR.delta_scf_core_excitation(mf, 0, 0, "b3lyp", x2c=True)
+    d2 = XR.delta_scf_core_excitation(mf, 0, 1, "b3lyp", x2c=True)
+    assert d1["hole_kept"] and d1["converged"] and d1["singlet_ev"] > d1["triplet_ev"]
+    assert abs(d1["singlet_ev"] - 534.0) < 0.5 and abs(d2["singlet_ev"] - 535.9) < 0.8
+    c = XR.cvs_tda(mf, XR.core_orbitals(mf, 0), 3)
+    sh = XR.shifted_spectrum(c, d1)
+    assert sh[0] == pytest.approx(d1["singlet_ev"]) and np.allclose(np.diff(sh), np.diff(c["energies"]) * 27.211386245988)

@@ -107,3 +107,58 @@ def xes(mf_ground, atom, xc=None):
         lines.append({"orbital": int(v) + 1, "energy_ev": float(w * EV), "f": float(2 / 3 * w * d @ d)})
     return {"core_orbital": c + 1, "ie_delta_scf_ev": float((h.e_tot - mf_ground.e_tot) * EV),
             "lines": sorted(lines, key=lambda x: -x["energy_ev"]), "converged": bool(h.converged)}
+
+
+def _mom_state(mol, mf_ground, occ, xc, charge=0, spin=0, x2c=False):
+    from pyscf import dft, scf
+    from pyscf.scf import addons
+    m = mol.copy()
+    m.charge, m.spin = charge, spin
+    m.build(False, False)
+    h = scf.UHF(m) if xc in (None, "hf") else dft.UKS(m)
+    if xc not in (None, "hf"):
+        h.xc = xc
+        h.grids.level = 4
+    if x2c:
+        h = h.x2c()                            # spin-free X2C: the scalar relativistic shift of 1s levels
+    h.verbose, h.conv_tol, h.max_cycle = 0, 1e-10, 400
+    C = mf_ground.mo_coeff
+    C = (C, C) if getattr(C, "ndim", 0) == 2 else C
+    dm0 = h.make_rdm1(C, occ)
+    h = addons.mom_occ(h, C, occ)
+    h.kernel(dm0)
+    return h
+
+
+def delta_scf_core_excitation(mf_ground, atom, target=0, xc=None, x2c=False):
+    """Singlet core excitation core(atom) -> the (target)-th virtual by Delta-SCF with MOM and spin purification
+    (Ziegler, Rauk & Baerends, Theor. Chim. Acta 43, 261 (1977); for core states Besley, Gilbert & Gill,
+    J. Chem. Phys. 130, 124308 (2009)): E_S = 2 E(mixed, M_S = 0) - E(triplet, M_S = 1) - E(ground).
+    Returns the singlet and triplet excitation energies (eV) and the states' convergence."""
+    mol = mf_ground.mol
+    c = core_orbitals(mf_ground, atom)[0]
+    nocc = mol.nelectron // 2
+    v = nocc + target
+    n = mf_ground.mo_coeff.shape[1]
+    base = np.zeros(n)
+    base[:nocc] = 1.0
+    oa, ob = base.copy(), base.copy()
+    oa[c], oa[v] = 0.0, 1.0                    # alpha core -> alpha virtual: mixed M_S = 0
+    mixed = _mom_state(mol, mf_ground, [oa, ob], xc, x2c=x2c)
+    ta, tb = base.copy(), base.copy()
+    tb[c] = 0.0
+    ta[v] = 1.0                                # beta core removed, alpha virtual added: M_S = 1 triplet
+    trip = _mom_state(mol, mf_ground, [ta, tb], xc, spin=2, x2c=x2c)
+    e0 = float(mf_ground.e_tot)
+    ok = all(float(st.mo_occ[k][c]) < 0.5 for st, k in ((mixed, 0), (trip, 1)))
+    return {"core_orbital": c + 1, "target_orbital": v + 1,
+            "singlet_ev": float((2 * mixed.e_tot - trip.e_tot - e0) * EV),
+            "triplet_ev": float((trip.e_tot - e0) * EV), "mixed_ev": float((mixed.e_tot - e0) * EV),
+            "hole_kept": ok, "converged": bool(mixed.converged and trip.converged)}
+
+
+def shifted_spectrum(cvs, delta):
+    """CVS-TDDFT roots shifted rigidly so the first one equals the Delta-SCF singlet (eV): absolute edge from
+    Delta-SCF, relative positions and intensities from linear response."""
+    e = np.asarray(cvs["energies"]) * EV
+    return e + (delta["singlet_ev"] - e[0])

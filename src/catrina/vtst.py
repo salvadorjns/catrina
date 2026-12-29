@@ -50,10 +50,9 @@ def projected_frequencies(H, x, masses_u, g=None, mode=None):
 
 def path_points(irc_result, every=1):
     """IRC points ordered by s (backward branch reversed, the saddle point once)."""
-    bw = irc_result["backward"][1:][::-1]
-    fw = irc_result["forward"]
-    pts = bw + fw
-    return pts[::every] if every > 1 else pts
+    bw = irc_result["backward"][1:][::-1][::-1][::every][::-1] if every > 1 else irc_result["backward"][1:][::-1]
+    fw = irc_result["forward"][:1] + (irc_result["forward"][1:][::every] if every > 1 else irc_result["forward"][1:])
+    return bw + fw                                  # the saddle point (s = 0) is always included
 
 
 def cvt(surface, irc_result, ts_mode, masses_u, reactants, temperatures, multiplicity=1, sigma=1, every=1,
@@ -88,3 +87,43 @@ def cvt(surface, irc_result, ts_mode, masses_u, reactants, temperatures, multipl
         out.append({"T": T, "k_tst": float(kgt[i0]), "k_cvt": float(kgt[imin]), "s_star": rows[imin]["s"],
                     "ratio_cvt_tst": float(kgt[imin] / kgt[i0]), "k_gt": kgt.tolist()})
     return {"points": rows, "rates": out}
+
+
+def main(argv=None):
+    """catrina-vtst: canonical variational TST from a catrina-ts JSON with an IRC and catrina-scf (or catrina-ts)
+    JSONs of the reactants (with frequencies)."""
+    import argparse
+    import json
+    from pathlib import Path
+    from catrina import kinetics as K
+    ap = argparse.ArgumentParser(prog="catrina-vtst", description=main.__doc__)
+    ap.add_argument("ts_json")
+    ap.add_argument("--reactant", action="append", required=True)
+    ap.add_argument("--temperatures", default="300,500,1000")
+    ap.add_argument("--every", type=int, default=1, help="use every n-th IRC point (the saddle point always)")
+    ap.add_argument("--xc", default=None)
+    ap.add_argument("--json", default="")
+    a = ap.parse_args(argv)
+    r = json.loads(Path(a.ts_json).read_text())
+    if "irc" not in r:
+        ap.error("the TS JSON has no IRC: run catrina-ts with --irc N")
+    surf = TS.AnalyticSurface(r["symbols"], r["basis"], r["method"], a.xc, r.get("hamiltonian", "nr"))
+    reacts = [K.load_state(p) for p in a.reactant]
+    x0 = np.array(r["irc"]["forward"][0]["coords_bohr"]).ravel()
+    mode = np.array(r["irc"]["forward"][1]["coords_bohr"]).ravel() - x0
+    Ts = [float(t) for t in a.temperatures.split(",")]
+    res = cvt(surf, r["irc"], mode, r["masses_u"], reacts, Ts, every=a.every, log=print)
+    from catrina import log_beauty as LB
+    print("\n".join(LB.section("Canonical variational TST")))
+    print(f"  {'T/K':>8} {'k_TST':>12} {'k_CVT':>12} {'k_CVT/k_TST':>12} {'s* (amu^1/2 bohr)':>18}")
+    for row in res["rates"]:
+        print(f"  {row['T']:8.1f} {row['k_tst']:12.4e} {row['k_cvt']:12.4e} {row['ratio_cvt_tst']:12.5f} "
+              f"{row['s_star']:18.3f}")
+    p = Path(a.json) if a.json else Path(Path(a.ts_json).stem + "_vtst.json")
+    p.write_text(json.dumps(res, default=float))
+    print(f"written: {p}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

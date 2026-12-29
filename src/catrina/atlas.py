@@ -471,7 +471,12 @@ e("dynamics", "Reaction networks: master equation (exact), rate equations, kinet
   "native", "E3", "catrina-network net.yaml --kmc 200", "test_network",
   "Gillespie, J. Phys. Chem. 81, 2340 (1977)",
   "A<->B and A->B->C equal the analytic solutions to 1e-12; 2A->B to 1e-7; KMC mean within 4 standard errors")
-e("dynamics", "Growing-string method, variational TST", "absent", "E0")
+e("dynamics", "Canonical variational TST along the IRC (projected Hessians)", "native", "E3",
+  "catrina-vtst ts.json --reactant r_scf.json", "test_vtst",
+  "Miller, Handy & Adams, J. Chem. Phys. 72, 99 (1980); Truhlar & Garrett, Annu. Rev. Phys. Chem. 35, 159 (1984)",
+  "HCN <-> HNC: projected frequencies at s = 0 = saddle-point frequencies within 2 cm-1; k_GT(0) = catrina-rate "
+  "TST; k_CVT <= k_TST")
+e("dynamics", "Growing-string method; small-curvature tunnelling", "absent", "E0", note="NEB-CI and Eckart are available")
 e("dynamics", "Transition-state theory rate constants; Wigner and Eckart tunnelling", "native", "E3",
   "catrina-rate --reactant R.json --ts TS.json --product P.json", "test_kinetics_thermo",
   "Eyring, J. Chem. Phys. 3, 107 (1935); Wigner, Z. Phys. Chem. B 19, 203 (1932); Eckart, Phys. Rev. 35, 1303 (1930)",

@@ -37,6 +37,7 @@ ENTRY = {
     "catrina-qdyn": ("catrina.qdynamics", "main"),
     "catrina-ml": ("catrina.ml_potential", "main"),
     "catrina-multiscale": ("catrina.multiscale", "main"),
+    "catrina-vtst": ("catrina.vtst", "main"),
     "catrina-gbw": ("catrina.orca_gbw", "main"),
     "catrina-convert": ("catrina.convert_cli", "main"),
     "catrina-qb": ("catrina.launchers", "qb"),

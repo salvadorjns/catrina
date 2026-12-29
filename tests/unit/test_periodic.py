@@ -41,15 +41,16 @@ def test_silicon_lda_band_structure(tmp_path):
 
 
 def test_kpoint_hf_and_mp2_equal_the_supercell():
-    """Translational symmetry: KRHF and KMP2 on a 1x1x2 mesh = Gamma-point RHF/MP2 of the doubled cell / 2."""
+    """Translational symmetry: KRHF, KMP2 and KCCSD on a 1x1x2 mesh = Gamma-point RHF/MP2 of the doubled cell / 2."""
     import numpy as np
     from pyscf.pbc import gto
     from catrina import periodic as PB
     cell = gto.M(atom="H 0 0 0; H 0 0 0.74", a=np.diag([6.0, 6.0, 1.8]), basis="sto-3g", verbose=0,
                  precision=1e-10)
-    r = PB.supercell_check(cell, (1, 1, 2))
+    r = PB.supercell_check(cell, (1, 1, 2), with_cc=True)
     assert abs(r["e_scf_kpts"] - r["e_scf_supercell_per_cell"]) < 1e-8
     assert r["e_mp2_kpts"] < 0 and abs(r["e_mp2_kpts"] - r["e_mp2_supercell_per_cell"]) < 1e-8
+    assert r["e_ccsd_kpts"] < r["e_mp2_kpts"] and abs(r["e_ccsd_kpts"] - r["e_ccsd_supercell_per_cell"]) < 1e-8
 
 
 def test_dft_plus_u_reduces_to_ks_and_obeys_hellmann_feynman():

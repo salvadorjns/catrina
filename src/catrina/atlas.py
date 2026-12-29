@@ -452,7 +452,10 @@ e("extended", "Periodic MP2 (k points) and DFT+U", "delegated", "E3", "catrina-p
   "test_periodic", "Liechtenstein, Anisimov & Zaanen, Phys. Rev. B 52, R5467 (1995); McClain et al., JCTC 13, 1209 (2017)",
   "KRHF/KMP2 on a 1x1x2 mesh = Gamma-point supercell / 2 to 1e-11; DFT+U: U = 0 is KS and dE/dU = E_U/U (Hellmann-"
   "Feynman) to 1e-9")
-e("extended", "Periodic CC, periodic GW/BSE", "absent", "E0")
+e("extended", "Periodic CCSD (k points)", "delegated", "E3", "catrina-periodic --preset ... --method rhf --ccsd",
+  "test_periodic", "McClain, Sun, Chan & Berkelbach, J. Chem. Theory Comput. 13, 1209 (2017)",
+  "KCCSD on a 1x1x2 mesh = Gamma-point CCSD of the doubled cell / 2 to 1e-10 Eh")
+e("extended", "Periodic GW/BSE, periodic EOM-CC", "absent", "E0")
 
 # ---------------------------------------------------------------------------------------------------- 2.8 dynamics
 e("dynamics", "Born-Oppenheimer MD (velocity Verlet), Bussi and Berendsen thermostats", "native", "E3",

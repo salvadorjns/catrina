@@ -102,7 +102,17 @@ def kmp2(mf):
     return float(m.e_corr)
 
 
-def supercell_check(cell, kmesh, method="rhf", xc="lda,vwn"):
+def kccsd(mf, conv=1e-9):
+    """Periodic CCSD with k points (PySCF KRCCSD), correlation energy per cell."""
+    from pyscf.pbc import cc
+    c = cc.KRCCSD(mf)
+    c.verbose = 0
+    c.conv_tol = conv
+    c.kernel()
+    return float(c.e_corr)
+
+
+def supercell_check(cell, kmesh, method="rhf", xc="lda,vwn", with_cc=False):
     """Translational symmetry: the k-mesh energy per cell equals the Gamma-point energy of the matching
     supercell divided by the number of cells (HF and MP2; exxdiv=None in both so they are comparable)."""
     from pyscf.pbc import mp, scf, tools
@@ -120,6 +130,12 @@ def supercell_check(cell, kmesh, method="rhf", xc="lda,vwn"):
         sm.verbose = 0
         sm.kernel()
         out.update(e_mp2_kpts=kmp2(mf), e_mp2_supercell_per_cell=float(sm.e_corr / nc))
+        if with_cc:
+            from pyscf.pbc import cc
+            sc_cc = cc.RCCSD(ms)
+            sc_cc.verbose, sc_cc.conv_tol = 0, 1e-10
+            sc_cc.kernel()
+            out.update(e_ccsd_kpts=kccsd(mf, 1e-10), e_ccsd_supercell_per_cell=float(sc_cc.e_corr / nc))
     return out
 
 
@@ -232,6 +248,7 @@ def main(argv=None):
     ap.add_argument("--npoints", type=int, default=60)
     ap.add_argument("--dos", action="store_true")
     ap.add_argument("--mp2", action="store_true", help="periodic MP2 on the k-point RHF (needs --method rhf)")
+    ap.add_argument("--ccsd", action="store_true", help="periodic CCSD on the k-point RHF (needs --method rhf)")
     ap.add_argument("--hubbard", default="", help="DFT+U, e.g. 'Ni 3d=6.0' (eV; MINAO local orbitals)")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
@@ -258,6 +275,11 @@ def main(argv=None):
             ap.error("--mp2 needs --method rhf")
         res["e_corr_mp2"] = kmp2(mf)
         res["e_cell_mp2"] = float(mf.e_tot + res["e_corr_mp2"])
+    if a.ccsd:
+        if a.method != "rhf":
+            ap.error("--ccsd needs --method rhf")
+        res["e_corr_ccsd"] = kccsd(mf)
+        res["e_cell_ccsd"] = float(mf.e_tot + res["e_corr_ccsd"])
     eigs = np.asarray(mf.mo_energy_kpts)
     res["edges_kmesh"] = band_edges(eigs, nocc)
     res["edges"] = res["edges_kmesh"]
@@ -273,6 +295,8 @@ def main(argv=None):
     from catrina import log_beauty as LB
     print("\n".join(LB.section("Periodic system")))
     print(f"  E(cell) = {mf.e_tot:.10f} Eh    electrons per cell {cell.nelectron}")
+    if a.ccsd:
+        print(f"  E(CCSD) correlation per cell = {res['e_corr_ccsd']:.10f} Eh")
     if a.mp2:
         print(f"  E(MP2) correlation per cell = {res['e_corr_mp2']:.10f} Eh   E(cell, MP2) = {res['e_cell_mp2']:.10f} Eh")
     print(f"  band gap {ed['gap'] * EV:.4f} eV ({'indirect' if ed['indirect'] else 'direct'}), smallest direct gap "

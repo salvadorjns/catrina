@@ -333,7 +333,11 @@ e("spectroscopy", "Electronic circular dichroism (rotatory strengths, length and
 e("spectroscopy", "VCD, ROA", "absent", "E0")
 e("spectroscopy", "XPS core binding energies (Delta-SCF/MOM, CVS-ADC(2))", "delegated", "E3", "catrina-methods xps mol.xyz --atom 1",
   "test_methods_extra", "", "water O 1s within 1.5 eV of 539.9 eV")
-e("spectroscopy", "XAS, XES (core excitation and emission spectra)", "absent", "E0")
+e("spectroscopy", "XAS (CVS-TDA/TDDFT) and XES (core-hole ground-state-orbital model)", "native", "E3",
+  "catrina-methods xas mol.xyz --method rks --xc bhandhlyp --atom 1; catrina-methods xes ...", "test_xray",
+  "Besley & Asmuruf, PCCP 12, 12024 (2010); Besley, Chem. Phys. Lett. 542, 42 (2012)",
+  "CVS without separation = TDA to 1e-8; CVS core roots = full-TDA core roots within 0.05 eV; water XES lines "
+  "within 1.5 eV of experiment; absolute TDDFT K edges: PBE0 -13 eV, BHandHLYP -2 eV (water)")
 e("spectroscopy", "PES: ionization energies (EOM-IP, delta-SCF)", "native", "E3", "", "test_eom_ip_ea")
 e("spectroscopy", "EELS, THz", "absent", "E0")
 e("spectroscopy", "Rotational constants", "native", "E1", f"{S} --method rhf --frequencies", "",

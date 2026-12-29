@@ -311,6 +311,24 @@ def t_chi(mol, a):
     return RX.condensed_linear_response(factory, mol)
 
 
+@task("xas", "X-ray absorption: CVS-TDA/TDDFT core excitations of one atom (closed shell)")
+def t_xas(mol, a):
+    from catrina import xray as XR
+    mf = mean_field(mol, "rks" if a.method in ("rks", "uks") else "rhf", a.xc, a.hamiltonian)
+    core = XR.core_orbitals(mf, a.atom - 1)
+    r = XR.cvs_tda(mf, core, a.nroots)
+    return {"atom": a.atom, "core_orbitals": [c + 1 for c in core], "energies_ev": (r["energies"] * EV).tolist(),
+            "oscillator_strengths": r["oscillator"].tolist(),
+            "transitions": [f"{i + 1}->{j + 1}" for i, j in r["dominant"]], "cvs_dimension": r["dimension"]}
+
+
+@task("xes", "X-ray emission: valence-to-core lines of the relaxed core hole (ground-state-orbital model)")
+def t_xes(mol, a):
+    from catrina import xray as XR
+    mf = mean_field(mol, "rks" if a.method in ("rks", "uks") else "rhf", a.xc, a.hamiltonian)
+    return XR.xes(mf, a.atom - 1, xc=None if a.method in ("rhf", "uhf") else a.xc)
+
+
 @task("agf2", "auxiliary second-order Green's function: IP and EA")
 def t_agf2(mol, a):
     from pyscf import agf2
@@ -481,7 +499,7 @@ def main(argv=None):
     ap.add_argument("--method", default="rhf", choices=("rhf", "uhf", "rks", "uks"))
     ap.add_argument("--xc", default="pbe0")
     ap.add_argument("--hamiltonian", default="nr", choices=("nr", "sfx2c1e"))
-    ap.add_argument("--atom", type=int, default=1, help="xps: the atom (1-based) whose core is ionized")
+    ap.add_argument("--atom", type=int, default=1, help="xps, xas, xes: the atom (1-based) whose core is ionized or excited")
     ap.add_argument("--adc-method", default="adc(2)", choices=("adc(2)", "adc(2)-x", "adc(3)"))
     ap.add_argument("--type", default="ip", choices=("ip", "ea", "ee"))
     ap.add_argument("--ncvs", type=int, default=0, help="adc: core-valence separation (number of core orbitals)")

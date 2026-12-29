@@ -12,7 +12,8 @@ reactions, environment, properties, machine learning and quantum computing, data
             partial    part of the family exists; ``note`` says which part
             absent     not in CATRINA (``note`` says what to use instead, or why it is not planned)
   evidence  E0 none, E1 runs and gives finite numbers, E2 internal consistency (sum rules, limits, invariances,
-            two internal routes agree), E3 agreement with an independent program or a published/exact reference
+            two internal routes agree), E3 agreement with an independent program or a published/exact reference,
+            E4 an E3 entry with a reproducible benchmark campaign over >= 10 systems (``benchmark``: the tool)
   route     the command that runs it (checked: the program exists and parses these options)
   tests     the test files whose assertions are the evidence (checked: they exist; ``--run-tests`` runs them)
   refs      the original literature
@@ -38,7 +39,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 STATUSES = ("native", "delegated", "external", "partial", "absent")
 EVIDENCE = {"E0": "no evidence", "E1": "runs, finite numbers", "E2": "internal consistency",
-            "E3": "independent program or published/exact reference"}
+            "E3": "independent program or published/exact reference",
+            "E4": "benchmark campaign: >= 10 systems with statistics against references, reproducible by a shipped tool"}
+# E4 entries: the tool that reproduces the campaign (relative to the source root) and its systems
+BENCHMARKS = {}
 
 FAMILIES = [
     ("scf", "Electronic-structure foundations: Hartree-Fock, Kohn-Sham, DFT"),
@@ -59,10 +63,10 @@ S = "catrina-scf mol.xyz"
 A = []
 
 
-def e(fam, item, status, ev, route="", tests="", refs="", note=""):
+def e(fam, item, status, ev, route="", tests="", refs="", note="", bench=None):
     A.append({"family": fam, "item": item, "status": status, "evidence": ev, "route": route,
               "tests": [t.strip() for t in tests.split(",") if t.strip()],
-              "refs": [r.strip() for r in refs.split(";") if r.strip()], "note": note})
+              "refs": [r.strip() for r in refs.split(";") if r.strip()], "note": note, "benchmark": bench})
 
 
 # ---------------------------------------------------------------------------------------------------- 2.1 SCF
@@ -540,9 +544,21 @@ e("dynamics", "Double-ended growing-string method with climbing node", "native",
 e("dynamics", "Multidimensional nuclear tunnelling: small- and large-curvature (SCT, LCT, muOMT), ring-polymer and "
   "quantum instantons", "absent", "E0",
   note="only one-dimensional corrections exist (Wigner; Eckart, checked against the 1D Schroedinger equation)")
-e("dynamics", "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, superexchange, Landau-Zener; diabatic "
-  "couplings (CDFT, GMH); PCET", "absent", "E0",
-  note="FSSH/Ehrenfest propagate given surfaces; they are not an electron-transfer rate theory")
+e("dynamics", "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, exact golden rule of displaced oscillators, "
+  "Landau-Zener transmission and adiabaticity, McConnell superexchange", "native", "E3",
+  "catrina-et rate --model mlj --coupling 10 --dG -0.4 --reorganization 0.2 --mode 1500,1.0",
+  "test_electron_transfer", "Marcus, J. Chem. Phys. 24, 966 (1956); Jortner, J. Chem. Phys. 64, 4860 (1976); "
+  "Newton & Sutin, Annu. Rev. Phys. Chem. 35, 437 (1984); McConnell, J. Chem. Phys. 35, 508 (1961)",
+  "Marcus = classical limit of the exact golden rule (1e-12 with a classical bath); MLJ = exact golden rule "
+  "within the thermal population of the quantum mode; Landau-Zener = time-dependent Schroedinger equation "
+  "(1e-5); McConnell -> exact chain diagonalization; four-point reorganization from given energies only")
+e("dynamics", "Electronic couplings: two-state splitting and generalized Mulliken-Hush from SA-CASSCF/NEVPT2",
+  "native", "E3", "catrina-et coupling dimer.xyz --charge 1 --basis aug-cc-pvdz", "test_electron_transfer",
+  "Cave & Newton, Chem. Phys. Lett. 249, 15 (1996); Kubas et al., J. Chem. Phys. 140, 104105 (2014) (HAB11)",
+  "ethylene dimer cation (HAB11, MRCI+Q): 513.9/273.2/143.8/73.8 meV at 3.5/4.0/4.5/5.0 A against "
+  "519.2/270.8/137.6/68.5; GMH = exact for two-state models")
+e("dynamics", "CDFT/FODFT couplings, PCET rates, spin-vibronic and SOC-mediated electron transfer", "absent", "E0",
+  note="couplings come from multireference states (catrina-et coupling); no constrained DFT")
 e("dynamics", "Relativistic scattering and tunnelling: time-dependent or stationary Dirac equation for barriers "
   "(transmission, Klein regime)", "absent", "E0",
   note="DHF/DKS give bound molecular states; there is no Dirac scattering solver")
@@ -560,16 +576,21 @@ e("dynamics", "Docking (Lamarckian GA, quantum rescoring)", "native", "E2", "cat
 # ---------------------------------------------------------------------------------------------------- 2.9 environment
 e("environment", "C-PCM, COSMO, IEF-PCM, SS(V)PE", "native", "E3", f"{S} --method rhf --pcm IEF-PCM --solvent water",
   "test_solvation", "Tomasi, Mennucci & Cammi, Chem. Rev. 105, 2999 (2005)")
-e("environment", "SMD solvation free energies", "delegated", "E3", "catrina-methods smd mol.xyz --method rks --xc m05-2x --basis 6-31g*",
+e("environment", "SMD solvation free energies", "delegated", "E4", "catrina-methods smd mol.xyz --method rks --xc m05-2x --basis 6-31g*",
   "test_methods_extra", "Marenich, Cramer & Truhlar, J. Phys. Chem. B 113, 6378 (2009)",
   "15 neutral solutes in water at M05-2X/6-31G* (tools/smd_validation.py): MSE -0.16, MUE 0.47 kcal/mol against "
-  "the Minnesota Solvation Database; water itself is the one outlier (-8.9 vs -6.3 kcal/mol), and Q-Chem's independent SMD gives -8.75 (M06-2X/6-31G*): a property of SMD, not of the implementation")
-e("environment", "COSMO-RS family: COSMO-SAC 2002 and COSMO-SAC-dsp activity coefficients", "native", "E3",
+  "the Minnesota Solvation Database; water itself is the one outlier (-8.9 vs -6.3 kcal/mol), and Q-Chem's independent SMD gives -8.75 (M06-2X/6-31G*): a property of SMD, not of the implementation",
+  bench={"tool": "tools/smd_validation.py", "systems": 15, "statistic": "MSE -0.16, MUE 0.47 kcal/mol",
+         "reference": "Minnesota Solvation Database"})
+e("environment", "COSMO-RS family: COSMO-SAC 2002 and COSMO-SAC-dsp activity coefficients", "native", "E4",
   "catrina-methods cosmosac solute.xyz --solvent water.xyz --basis def2-tzvp", "test_cosmosac",
   "Hsieh, Lin & Vrabec, Fluid Phase Equilib. 367, 109 (2014); Bell et al., J. Chem. Theory Comput. 16, 2635 (2020)",
   "dsp model = NIST reference values to 4e-5 in ln gamma (300 mixtures, tools/cosmosac_bell_check.py); ln gamma_inf "
   "on CATRINA's own surfaces MAE 0.66 over 9 pairs, as with the DMol3 profiles the parameters were fitted to (0.64); "
-  "water in n-hexane ~6 too high with either surface (a model limit); 2002 model MAE 1.6")
+  "water in n-hexane ~6 too high with either surface (a model limit); 2002 model MAE 1.6",
+  bench={"tool": "tools/cosmosac_validation.py", "systems": 10,
+         "statistic": "ln gamma_inf MAE 1.19 (dsp, 10 pairs), 0.66 without water in n-hexane",
+         "reference": "experimental infinite-dilution activity coefficients (DECHEMA; IUPAC-NIST SDS 81)"})
 e("environment", "Electrostatic embedding (point charges, QM/MM without the MM part)", "native", "E2",
   f"{S} --method rhf --point-charges q.txt", "test_properties")
 e("environment", "ONIOM2 with hydrogen link atoms (any two PySCF levels)", "native", "E3",
@@ -691,7 +712,11 @@ def verify(entries=None, run_tests=False, log=print):
             problems.append(f"{tag}: unknown status/evidence")
         if x["status"] == "absent" and (x["route"] or x["evidence"] != "E0"):
             problems.append(f"{tag}: absent but with a route or evidence")
-        if x["status"] in ("native", "delegated") and x["evidence"] in ("E2", "E3") and not x["tests"]:
+        if x["evidence"] == "E4":
+            b = x.get("benchmark") or {}
+            if not b.get("tool") or not (root / b["tool"]).exists() or int(b.get("systems", 0)) < 10:
+                problems.append(f"{tag}: E4 needs a shipped benchmark tool over >= 10 systems")
+        if x["status"] in ("native", "delegated") and x["evidence"] in ("E2", "E3", "E4") and not x["tests"]:
             problems.append(f"{tag}: evidence {x['evidence']} without a test")
         for t in x["tests"]:
             if not ((tests_dir / "unit" / f"{t}.py").exists() or (tests_dir / f"{t}.py").exists()):
@@ -742,7 +767,8 @@ def summary(entries=None):
     for fam, _t in FAMILIES:
         xs = [x for x in entries if x["family"] == fam]
         out[fam] = {s: sum(1 for x in xs if x["status"] == s) for s in STATUSES}
-        out[fam]["E3"] = sum(1 for x in xs if x["evidence"] == "E3")
+        out[fam]["E3"] = sum(1 for x in xs if x["evidence"] in ("E3", "E4"))      # at least E3
+        out[fam]["E4"] = sum(1 for x in xs if x["evidence"] == "E4")
         out[fam]["total"] = len(xs)
     return out
 
@@ -772,15 +798,16 @@ def latex(entries=None):
     col = {"native": "okgreen", "delegated": "papel3", "external": "papel6", "partial": "marigold", "absent": "black!35"}
     L = ["% generated by catrina-atlas --latex (catrina/atlas.py): do not edit"]
     sm = summary(entries)
-    L.append(r"\begin{center}\small\begin{tabular}{@{}l" + "r" * 7 + r"@{}}\toprule")
+    L.append(r"\begin{center}\small\begin{tabular}{@{}l" + "r" * 8 + r"@{}}\toprule")
     L.append(r"\bfseries family & \bfseries native & \bfseries delegated & \bfseries external & \bfseries partial & "
-             r"\bfseries absent & \bfseries E3 & \bfseries total\\\midrule")
+             r"\bfseries absent & \bfseries $\ge$E3 & \bfseries E4 & \bfseries total\\\midrule")
     for fam, title in FAMILIES:
         s = sm[fam]
         L.append(f"{esc(title.split(':')[0])} & {s['native']} & {s['delegated']} & {s['external']} & {s['partial']} & "
-                 f"{s['absent']} & {s['E3']} & {s['total']}\\\\")
-    tot = {k: sum(sm[f][k] for f, _ in FAMILIES) for k in list(STATUSES) + ["E3", "total"]}
-    L.append(r"\midrule\bfseries all & " + " & ".join(str(tot[k]) for k in list(STATUSES) + ["E3", "total"]) + r"\\")
+                 f"{s['absent']} & {s['E3']} & {s['E4']} & {s['total']}\\\\")
+    tot = {k: sum(sm[f][k] for f, _ in FAMILIES) for k in list(STATUSES) + ["E3", "E4", "total"]}
+    L.append(r"\midrule\bfseries all & " + " & ".join(str(tot[k]) for k in list(STATUSES) + ["E3", "E4", "total"])
+             + r"\\")
     L.append(r"\bottomrule\end{tabular}\end{center}")
     for fam, title in FAMILIES:
         xs = [x for x in entries if x["family"] == fam]
@@ -815,8 +842,23 @@ def main(argv=None):
     ap.add_argument("--run-tests", action="store_true", help="with --verify: run the tests that are the evidence")
     ap.add_argument("--json", default="", metavar="FILE")
     ap.add_argument("--latex", default="", metavar="FILE")
+    ap.add_argument("--dossier", default="", metavar="FILE.md", help="audit dossier of every entry (and FILE.json)")
+    ap.add_argument("--report", default="", metavar="DIR", help="with --dossier: a catrina-validate report folder "
+                    "(report.json, smoke.json) whose measured state goes into the dossier")
     a = ap.parse_args(argv)
     xs = [x for x in A if not a.family or x["family"] == a.family]
+    if a.dossier:
+        import json as _json
+        val = smk = None
+        if a.report:
+            rp = Path(a.report)
+            val = _json.loads((rp / "report.json").read_text()) if (rp / "report.json").exists() else None
+            smk = _json.loads((rp / "smoke.json").read_text()) if (rp / "smoke.json").exists() else None
+        d = dossier(xs, val, smk)
+        Path(a.dossier).write_text(dossier_markdown(d, (val or smk or {}).get("environment")))
+        Path(a.dossier).with_suffix(".json").write_text(_json.dumps(d, indent=1))
+        print(f"dossier of {len(d)} entries: {a.dossier}")
+        return 0
     only = ("absent",) if a.absent else tuple(s for s in a.status.split(",") if s) or None
     sm = summary(xs)
     print("CATRINA Scientific Capability Atlas")
@@ -840,6 +882,158 @@ def main(argv=None):
     if a.latex:
         Path(a.latex).write_text(latex(xs), encoding="utf-8")
     return rc
+
+
+
+
+# ------------------------------------------------------------------------------------------ audit dossier
+THIRD_PARTY = ("pyscf.prop", "pyscf.dispersion", "pyscf.pbc", "pyblock2", "block2", "ase", "rdkit", "cclib", "jax",
+               "numba", "cupy", "gpu4pyscf", "mpi4py", "yaml", "vtk", "zquatev", "basis_set_exchange", "pyscf")
+
+
+def _modules_of(root, entry):
+    """CATRINA modules behind an entry: the program of its route and the modules its tests import."""
+    import re
+    from catrina import programs
+    mods = []
+    if entry["route"]:
+        argv = shlex.split(entry["route"])
+        if argv[0] in programs.ENTRY:
+            mods.append(programs.ENTRY[argv[0]][0])
+        opt_mod = {"--correlation": "catrina.correlation", "--iqa": "catrina.iqa", "--current-density":
+                   "catrina.currents", "--aim-all": "catrina.aim_dimer", "--charges": "catrina.charges",
+                   "--excited": "catrina.excited", "--frequencies": "catrina.geometry"}
+        mods += [m for o, m in opt_mod.items() if o in argv]
+    for t in entry["tests"]:
+        f = root / "tests" / "unit" / f"{t}.py"
+        f = f if f.exists() else root / "tests" / f"{t}.py"
+        if f.exists():
+            src = f.read_text(errors="replace")
+            for m in re.findall(r"from catrina(?:\.([\w.]+))? import ([\w, ]+)", src):
+                if m[0]:
+                    mods.append("catrina." + m[0])
+                else:
+                    mods += ["catrina." + n.strip().split(" as ")[0] for n in m[1].split(",") if n.strip()]
+            mods += ["catrina." + m for m in re.findall(r"catrina\.([a-z_][\w]*)", src)]
+    out = []
+    for m in mods:
+        if m not in out and (root / "src" / (m.replace(".", "/") + ".py")).exists():
+            out.append(m)
+    return out
+
+
+OPTION_DEPS = {"--magnetizability": "pyscf.prop", "--ssc": "pyscf.prop", "--nmr": "pyscf.prop",
+               "--hyperfine": "pyscf.prop", "--nics": "pyscf.prop", "--dispersion": "pyscf.dispersion",
+               "dmrg": "block2", "--gpu": "cupy", "--wfx": "", "--pcm": "pyscf.solvent"}
+CLI_MODULES = ("catrina.scf_cli", "catrina.methods_extra", "catrina.programs")
+
+
+def _task_source(root, task):
+    """The source of the catrina-methods task function registered as @task(task, ...)."""
+    import re
+    src = (root / "src" / "catrina" / "methods_extra.py").read_text(errors="replace")
+    m = re.search(rf'@task\("{re.escape(task)}".*?\n(def .*?)(?=\n@task\(|\ndef [a-z_]+\(|\Z)', src, re.S)
+    return m.group(1) if m else ""
+
+
+def _deps_of(root, mods, route=""):
+    import re
+    found = {"pyscf"} if route else set()
+    argv = shlex.split(route) if route else []
+    for t in argv[1:]:
+        for k, lib_ in OPTION_DEPS.items():
+            if lib_ and (t == k or t.split(",")[0] == k or (not k.startswith("-") and k in t.split(","))):
+                found.add(lib_)
+    if argv and argv[0] == "catrina-methods" and len(argv) > 1:
+        body = _task_source(root, argv[1])
+        for lib_ in THIRD_PARTY:
+            if re.search(rf"(from|import)\s+{re.escape(lib_)}\b", body):
+                found.add(lib_)
+    for m in mods:
+        if m in CLI_MODULES:
+            continue
+        src = (root / "src" / (m.replace(".", "/") + ".py")).read_text(errors="replace")
+        for lib_ in THIRD_PARTY:
+            if re.search(rf"(?m)^\s*(from|import)\s+{re.escape(lib_)}\b", src):
+                found.add(lib_)
+    if "pyscf.prop" in found or "pyscf.dispersion" in found or "pyscf.pbc" in found:
+        found.add("pyscf")
+    return sorted(found)
+
+
+def repair_needed(x, verdict=None, smoke_state=None):
+    if verdict and verdict.startswith("FAILED"):
+        return "FAILED on the validation run: fix before anything else"
+    if smoke_state and smoke_state.startswith(("FAILED", "timeout")):
+        return f"the route does not run to the end ({smoke_state}): fix the route or the code"
+    st, ev = x["status"], x["evidence"]
+    if st == "absent":
+        return "not implemented: design, implement and validate (or integrate a mature external engine)"
+    if ev in ("E0", "E1"):
+        return "needs a test against an independent or exact reference"
+    if ev == "E2":
+        return "only internal identities: needs an independent program or published reference (E3)"
+    if st == "partial":
+        return "the missing part (see the restrictions) is not implemented"
+    if ev == "E3":
+        return "for E4: a benchmark campaign over >= 10 systems, sizes and electronic states"
+    return "none known (E4)"
+
+
+def dossier(entries=None, validation=None, smoke=None):
+    """One record per atlas entry, as an independent audit asked: code path, command, dependencies,
+    restrictions, evidence, reproducible tests, real state on the last validation and smoke runs, repair."""
+    from catrina import capabilities
+    from catrina.validation_suite import source_root
+    entries = entries if entries is not None else A
+    root = source_root() or ROOT
+    v = {e["item"]: e for e in (validation or {}).get("entries", [])}
+    sm = (smoke or {}).get("routes", {})
+    gate = {}
+    for key, c in capabilities.CAPABILITIES.items():
+        gate[c["option"]] = f"accepted: {', '.join(c['methods'])} with {', '.join(c['hamiltonians'])}; {c['reason']}"
+    out = []
+    for x in entries:
+        mods = _modules_of(root, x)
+        route_opts = shlex.split(x["route"])[1:] if x["route"] else []
+        restr = [x["note"]] if x["note"] else []
+        restr += [f"{o}: {gate[o]}" for o in route_opts if o in gate]
+        ver = v.get(x["item"], {}).get("verdict")
+        sst = sm.get(x["item"], {}).get("state")
+        out.append({"family": x["family"], "item": x["item"], "status": x["status"], "evidence": x["evidence"],
+                    "evidence_meaning": EVIDENCE[x["evidence"]], "command": x["route"] or None,
+                    "code": [str(Path("src") / (m.replace(".", "/") + ".py")) for m in mods],
+                    "dependencies": _deps_of(root, mods, x["route"]), "restrictions": restr, "tests": x["tests"],
+                    "references": x["refs"], "benchmark": x.get("benchmark"),
+                    "validation_verdict": ver, "smoke": sst, "repair": repair_needed(x, ver, sst)})
+    return out
+
+
+def dossier_markdown(d, env=None):
+    L = ["# CATRINA capability dossier", "",
+         "One record per atlas entry: where the code is, how it is run, what it needs, where it stops, what evidence "
+         "it has, the state measured on the last validation run on an installation, and what has to be done.", ""]
+    if env:
+        L += [f"Measured on: {env.get('catrina')} / {env.get('platform')} / Python {env.get('python')}", ""]
+    from collections import Counter
+    rep = Counter(r["repair"].split(":")[0] for r in d)
+    L += ["## Repairs by kind", ""] + [f"- {k}: {n}" for k, n in rep.most_common()] + [""]
+    fam = None
+    for r in d:
+        if r["family"] != fam:
+            fam = r["family"]
+            L += [f"## {dict(FAMILIES)[fam]}", ""]
+        L += [f"### {r['item']}", "",
+              f"- status / evidence: **{r['status']} / {r['evidence']}** ({r['evidence_meaning']})",
+              f"- command: `{r['command']}`" if r["command"] else "- command: none",
+              f"- code: {', '.join(r['code']) or '-'}", f"- dependencies: {', '.join(r['dependencies']) or '-'}",
+              f"- restrictions: {' | '.join(r['restrictions']) or '-'}",
+              f"- tests: {', '.join(r['tests']) or 'none'}",
+              f"- benchmark: {r['benchmark']['tool']} ({r['benchmark']['systems']} systems; "
+              f"{r['benchmark']['statistic']})" if r["benchmark"] else "- benchmark: none",
+              f"- measured: validation {r['validation_verdict'] or 'not run'}; smoke {r['smoke'] or 'not run'}",
+              f"- repair: {r['repair']}", ""]
+    return "\n".join(L) + "\n"
 
 
 if __name__ == "__main__":

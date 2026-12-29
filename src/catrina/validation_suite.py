@@ -32,7 +32,63 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-LEVEL_TEXT = {"E0": "no evidence", "E1": "runs", "E2": "internal identity", "E3": "independent reference"}
+SMOKE_FILES = {
+    "mol.xyz": "3\nwater\nO 0 0 0.117\nH 0 0.757 -0.467\nH 0 -0.757 -0.467\n",
+    "mol_m2.xyz": "2\nOH radical\nO 0 0 0\nH 0 0 0.97\n",
+    "mol_m3.xyz": "2\nO2 triplet\nO 0 0 0\nO 0 0 1.21\n",
+    "h2.xyz": "2\nH2\nH 0 0 0\nH 0 0 0.74\n",
+    "cl.xyz": "1\nCl atom\nCl 0 0 0\n",
+    "dimer.xyz": "6\nwater dimer\nO -1.551 -0.115 0\nH -1.934 0.763 0\nH -0.600 0.041 0\n"
+                 "O 1.351 0.111 0\nH 1.680 -0.374 -0.759\nH 1.680 -0.374 0.759\n",
+    "water.xyz": "3\nwater\nO 0 0 0.117\nH 0 0.757 -0.467\nH 0 -0.757 -0.467\n",
+    "solute.xyz": "6\nmethanol\nC -0.046 0.663 0\nO -0.046 -0.756 0\nH -1.087 0.975 0\nH 0.433 1.070 0.890\n"
+                  "H 0.433 1.070 -0.890\nH 0.869 -1.053 0\n",
+    "h2.cin": "! RHF STO-3G\n* xyz 0 1\nH 0 0 0\nH 0 0 0.74\n*\n",
+}
+
+
+def smoke(entries, out, timeout=900, log=print):
+    """Run every atlas route on small molecules (water; OH or O2 for doublet/triplet routes; H2; a Cl atom; the
+    water dimer; methanol in water): the 'it runs to the end' level. Routes that need outputs of earlier runs
+    (.gbw, ts.json, ...) are listed as not smoke-tested."""
+    import shlex
+    import time
+    work = out / "smoke"
+    work.mkdir(parents=True, exist_ok=True)
+    res = {}
+    for x in entries:
+        if not x["route"] or x["status"] == "absent" or x["route"].startswith("catrina-validate"):
+            continue
+        argv = shlex.split(x["route"].replace("...", "mol.xyz"))
+        files = [t for t in argv[1:] if "." in t and not t.startswith("-") and t.split(".")[-1] in
+                 ("xyz", "cin", "json", "yaml", "gbw", "txt")]
+        mult = argv[argv.index("--multiplicity") + 1] if "--multiplicity" in argv else "1"
+        if any(f not in SMOKE_FILES for f in files):
+            res[x["item"]] = {"state": "needs prepared inputs", "inputs": files}
+            continue
+        d = work / f"e{len(res):03d}"
+        d.mkdir(exist_ok=True)
+        for f in files:
+            key = {"2": "mol_m2.xyz", "3": "mol_m3.xyz"}.get(mult, f) if f == "mol.xyz" else f
+            (d / f).write_text(SMOKE_FILES[key])
+        exe = Path(sys.executable).with_name(argv[0])
+        cmd = ([str(exe)] if exe.exists() else [sys.executable, "-m", "catrina.programs", argv[0]]) + argv[1:]
+        t0 = time.time()
+        try:
+            r = subprocess.run(cmd, cwd=d, capture_output=True, text=True, timeout=timeout,
+                               env=dict(os.environ, MPLBACKEND="Agg", QT_QPA_PLATFORM="offscreen"))
+            state = "ran" if r.returncode == 0 else f"FAILED (exit {r.returncode})"
+            tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
+        except subprocess.TimeoutExpired:
+            state, tail = f"timeout ({timeout} s)", []
+        res[x["item"]] = {"state": state, "seconds": round(time.time() - t0, 1), "command": " ".join(argv),
+                          "tail": tail if not state == "ran" else []}
+        log(f"  {state:22s} {time.time() - t0:7.1f} s  {x['route'][:90]}")
+    return res
+
+
+LEVEL_TEXT = {"E0": "no evidence", "E1": "runs", "E2": "internal identity", "E3": "independent reference",
+              "E4": "independent reference; the benchmark campaign is a separate tool"}
 
 
 def source_root():
@@ -140,7 +196,7 @@ def judge(entry, files, results, route_ok):
     skipped = sum(r["skipped"] for r in rs)
     ok = failed == 0 and passed > 0
     v = {"command": route_ok, "ran": failed == 0 and passed > 0,
-         "identity": ok if ev in ("E2", "E3") else None, "reference": ok if ev == "E3" else None,
+         "identity": ok if ev in ("E2", "E3", "E4") else None, "reference": ok if ev in ("E3", "E4") else None,
          "passed": passed, "failed": failed, "skipped": skipped,
          "skip_reasons": sorted({s for r in rs for s in r["skips"]}),
          "failures": [f for r in rs for f in r["failures"]]}
@@ -192,6 +248,9 @@ def main(argv=None):
     ap.add_argument("--entry", default="", help="only atlas entries whose item contains this text")
     ap.add_argument("--out", default="catrina-validation", help="report folder")
     ap.add_argument("--list", action="store_true", help="show which test files would run, and stop")
+    ap.add_argument("--smoke", action="store_true", help="instead of the tests: run every atlas route on small "
+                    "molecules ('runs to the end' level; about an hour)")
+    ap.add_argument("--timeout", type=int, default=900, help="seconds per route in --smoke")
     a = ap.parse_args(argv)
     from catrina import atlas
     root = source_root()
@@ -208,6 +267,25 @@ def main(argv=None):
     if a.list:
         print("\n".join(run))
         return 0
+    if a.smoke:
+        out = Path(a.out).resolve()
+        res = smoke(entries, out, a.timeout)
+        summ = {}
+        for v in res.values():
+            k = v["state"].split(" (")[0]
+            summ[k] = summ.get(k, 0) + 1
+        (out / "smoke.json").write_text(json.dumps({"environment": environment(root), "summary": summ,
+                                                     "routes": res}, indent=1))
+        L = ["# CATRINA smoke run: every atlas route on small molecules", "", f"- {environment(root)['catrina']}", ""]
+        L += [f"- {k}: {v}" for k, v in summ.items()] + ["", "| entry | state | s | command |", "|---|---|---|---|"]
+        L += [f"| {k} | {v['state']} | {v.get('seconds', '')} | `{v.get('command', ', '.join(v.get('inputs', [])))}` |"
+              for k, v in res.items()]
+        bad = {k: v for k, v in res.items() if v["state"].startswith(("FAILED", "timeout"))}
+        if bad:
+            L += ["", "## Failures", ""] + [f"- {k}: " + " / ".join(v["tail"]) for k, v in bad.items()]
+        (out / "smoke.md").write_text("\n".join(L) + "\n")
+        print("\nSmoke summary:", summ, f"\nReport: {out / 'smoke.md'}")
+        return 0 if not bad else 1
     try:
         import pytest  # noqa: F401
     except ImportError:

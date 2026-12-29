@@ -18,3 +18,5 @@ dist/
 
 # test data of other programs (outputs of ORCA, Gaussian, ... end in .log/.out)
 !tests/data/**
+/*.whl
+/*.tar.gz

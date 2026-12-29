@@ -109,6 +109,30 @@ store checks the SHA-256 of every vector chunk, AO and MO, when it reads it, and
 geometry, charges, basis, Cartesian or spherical functions, nuclear model, ECPs, number of AOs and the PySCF
 version.
 
+\section{Reproducing the evidence on your installation}\label{sec:validate}
+Every installer (desktop, Windows, cluster) carries the test suite and its reference data (about 0.7~MB), so the
+evidence levels of the capability atlas can be checked on the computer where CATRINA runs, against the installed
+package:
+\begin{verbatim}
+catrina-atlas --verify                  every entry: its command parses and passes the option gate,
+                                        its test files exist (seconds, no calculation)
+catrina-validate                        runs every test file named in the atlas (about 1.5 h on 2 cores)
+catrina-validate --family spectroscopy  or --entry phosph : only some entries
+catrina-validate --full                 also the slow end-to-end engine runs (hours)
+\end{verbatim}
+\cli{catrina-validate} writes \cli{report.md} and \cli{report.json}. For each entry it keeps four questions
+apart: does the \emph{command} exist and parse; did its tests \emph{run}; did the \emph{internal identities} pass
+(E2 claims); did the comparisons with an \emph{independent} program, published value or exact solution pass (E3
+claims). An entry counts as \emph{reproduced} only if every test of its files passed. A skipped test (an optional
+program that is missing, the slow mark, data that may not be redistributed) makes it \emph{partly reproduced},
+and the reason is written down. The report also lists the platform, Python, the build and every library whose
+version differs from \cli{constraints/tested-versions.txt}.
+
+What a reproduced entry means: the named tests, with their molecules, basis sets and Hamiltonians, agreed with
+their references on this computer. It does not certify a method for every element, spin state, Hamiltonian or
+size. The granularity is the test file: one file can carry the evidence of several entries, and the atlas names
+the files.
+
 \section{What remains research}
 These are not switches to add but projects with their own theory and validation: the fully relativistic magnetic
 response (picture change of the magnetic operators, London spinors with magnetic balance, spin-orbit, four

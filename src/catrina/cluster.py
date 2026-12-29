@@ -203,7 +203,7 @@ def _is_input_file(path):
     p = Path(path)
     if not p.is_file() or p.suffix.lower() == ".cjob":
         return False
-    if p.suffix.lower() == ".cin":
+    if p.suffix.lower() == ".cin" or p.name.lower().endswith((".cin.yaml", ".cin.yml", ".cin.json")):
         return True
     try:
         return any(l.lstrip().startswith("!") for l in p.read_text(errors="replace").splitlines()[:200])
@@ -214,7 +214,7 @@ def _is_input_file(path):
 def _input_defaults(path: Path):
     """Cores, memory, cluster settings and the extra files of a CATRINA input file."""
     from catrina import inputfile
-    steps = inputfile.parse(path.read_text(errors="replace"), path.name)
+    steps = inputfile.parse(inputfile.card_text(path), path.name)
     r = inputfile.resolve(steps, path.parent.resolve(), path.stem)
     files = []
     for st in steps:
@@ -254,7 +254,7 @@ class _JobParser:
         f = Path(a.input)
         if f.is_file():
             try:
-                steps = inputfile.parse(f.read_text(errors="replace"), f.name)
+                steps = inputfile.parse(inputfile.card_text(f), f.name)
                 inputfile.resolve(steps, f.parent.resolve(), f.stem)
             except inputfile.InputError as exc:
                 print(f"catrina-job: {exc}", file=sys.stderr)

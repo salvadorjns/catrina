@@ -44,7 +44,7 @@ def _install_excepthook():
 def main(argv=None) -> int:
     argv = list(sys.argv if argv is None else argv)
     # 'catrina h2.cin' runs a CATRINA input file (like 'orca h2.inp'); 'catrina --edit h2.cin' opens it in the window
-    if len(argv) >= 2 and argv[1].lower().endswith(".cin") and "--edit" not in argv:
+    if len(argv) >= 2 and argv[1].lower().endswith((".cin", ".cin.yaml", ".cin.yml", ".cin.json")) and "--edit" not in argv:
         from catrina import inputfile
         return inputfile.main(argv[1:])
     from PySide6.QtCore import QTimer

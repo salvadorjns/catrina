@@ -49,7 +49,7 @@ ENTRY = {
 BATCH = [k for k in ENTRY if k not in ("catrina", "catrina-studio", "catrina-view", "catrina-submit", "catrina-pack")]
 
 
-INPUT_SUFFIXES = (".cin", ".inp", ".in", ".com", ".gjf", ".txt")
+INPUT_SUFFIXES = (".cin", ".inp", ".in", ".com", ".gjf", ".txt", ".cin.yaml", ".cin.yml", ".cin.json")
 
 
 def catrina_main():

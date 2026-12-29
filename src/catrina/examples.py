@@ -53,6 +53,11 @@ FILES = {
                    "H -1.934259 0.762503 0.000000\nH -0.599677 0.040712 0.000000\n",
     "water_b.xyz": "3\nwater dimer, acceptor (environment)\nO 1.350625 0.111469 0.000000\n"
                    "H 1.680398 -0.373741 -0.758561\nH 1.680398 -0.373741 0.758561\n",
+    "water_dimer.xyz": "6\nwater dimer (donor O1 H2 H3, acceptor O4 H5 H6), the geometry of water_a.xyz + water_b.xyz\n"
+                       "O -1.551007 -0.114520 0.000000\nH -1.934259 0.762503 0.000000\n"
+                       "H -0.599677 0.040712 0.000000\nO 1.350625 0.111469 0.000000\n"
+                       "H 1.680398 -0.373741 -0.758561\nH 1.680398 -0.373741 0.758561\n",
+    "he.xyz": "1\nhelium atom\nHe 0.0 0.0 0.0\n",
     "tip3p_water.pc": "# a TIP3P water 3 A from the oxygen of h2o.xyz along -z: q x y z (Angstrom)\n"
                       "-0.834 0.000000 0.000000 -2.900000\n0.417 0.000000 0.757200 -3.486000\n"
                       "0.417 0.000000 -0.757200 -3.486000\n",
@@ -344,9 +349,12 @@ EXAMPLES = [
     E("fukui", "analysis", "Fukui functions (reactivity)", "catrina-scf",
       ("h2co.xyz", "--basis", "6-31G*", "--method", "rks", "--xc", "pbe0", "--fukui"), ("h2co.xyz",),
       "The Fukui functions f+ (nucleophilic attack), f- (electrophilic attack) and f0 by finite differences "
-      "of the N+1, N and N-1 electron densities, condensed on Hirshfeld atoms and written as cube files.",
+      "of the N+1, N and N-1 electron densities, condensed on Hirshfeld atoms and written as cube files; the "
+      "same three energies give the global descriptors of conceptual DFT (Parr & Yang 1989; Parr, von "
+      "Szentpaly & Liu 1999): I, A, chemical potential mu = -(I+A)/2, hardness eta = I-A, softness S = 1/eta, "
+      "electrophilicity omega = mu^2/(2 eta), and the local softness s = S f on every atom.",
       "The atom with the largest condensed f+ is the most electrophilic site (the carbonyl carbon of "
-      "formaldehyde); f- points to the nucleophilic site (oxygen).",
+      "formaldehyde); f- points to the nucleophilic site (oxygen). fukui.global holds the descriptors in eV.",
       (("h2co_rks_scf.json", "condensed Fukui indices"), ("h2co_fukui_*.cube", "Fukui functions on a grid"))),
     E("ibo", "analysis", "Intrinsic atomic and bond orbitals", "catrina-scf",
       ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "rks", "--xc", "b3lyp", "--ibo"), ("h2o.xyz",),
@@ -401,10 +409,11 @@ EXAMPLES = [
       "integrals of the correlation step come from Cholesky vectors (--corr-eri cd, threshold --cd-tau).",
       "Different guesses can lead an open shell to different SCF solutions: compare their energies.",
       (("h2o_ghf_scf.json", "correlation"),)),
-    E("charges7", "rel", "Seven population schemes on a four-component Kohn-Sham density", "catrina-scf",
+    E("charges7", "rel", "Eight population schemes on a four-component Kohn-Sham density", "catrina-scf",
       ("auh.xyz", "--basis", "dyall-v2z", "--method", "dks", "--xc", "pbe0", "--charges", "all"), ("auh.xyz",),
-      "Mulliken, NPA, Hirshfeld, Voronoi deformation density, CHELPG, Merz-Singh-Kollman and QTAIM charges of the "
-      "same Dirac-Kohn-Sham density (the seven schemes of Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024)). "
+      "Mulliken, Lowdin, NPA, Hirshfeld, Voronoi deformation density, CHELPG, Merz-Singh-Kollman and QTAIM charges "
+      "of the same Dirac-Kohn-Sham density (the seven schemes of Barrera & Anderson, J. Comput. Chem. 45, 1152 "
+      "(2024), plus Lowdin's symmetric orthogonalization, diag(S^1/2 P S^1/2), Lowdin 1950). "
       "The same option works on scalar and X2C states.",
       "charges.details says how each one was obtained (ESP points and fit RMS, traced QTAIM paths, the "
       "relativistic NPA definition).", (("auh_dks_scf.json", "charges"),)),
@@ -919,6 +928,53 @@ EXAMPLES = [
       "larger basis sets for absolute binding energies).",
       (("smiles_na_ion_dock_poses.xyz", "host + ligand, one frame per pose"),
        ("smiles_na_ion_dock.json", "scores, terms, quantum interaction energies"))),
+    E("rate-hcn", "react", "Rate constant of HCN -> HNC: Eyring TST with Wigner and Eckart tunnelling",
+      "catrina-rate", ("--reactant", "hcn.xyz", "--ts", "hcn_ts_guess.xyz", "--product", "hnc.xyz",
+                       "--temperatures", "300,500,1000", "--", "--method", "rhf", "--basis", "sto-3g"),
+      ("hcn.xyz", "hcn_ts_guess.xyz", "hnc.xyz"),
+      "From three .xyz files: HCN and HNC are optimized with frequencies, the transition state is searched from "
+      "the guess (catrina-ts), and the rate is k = kappa (kB T/h) exp(-dG/RT) (Eyring 1935, standard state 1 bar) "
+      "with the Gibbs energies of the rigid-rotor/harmonic-oscillator partition functions. kappa is Wigner's "
+      "(1932) 1 + (h nu/kB T)^2/24 or the exact transmission of the asymmetric Eckart (1930) barrier fitted to "
+      "the forward and reverse ZPE-corrected barriers and the imaginary frequency, Boltzmann-averaged. Give "
+      "JSON files (catrina-scf --frequencies, catrina-ts) instead to reuse calculations, and --e-ts/--e-reactant "
+      "for single points at a higher level.",
+      "At RHF/STO-3G V1 = 64.7 kcal/mol and V2 = 45.8 kcal/mol (HNC lies 18.9 kcal/mol above HCN), 1248.8i cm-1; "
+      "k(TST) is 1.0 s^-1 at 1000 K, and the Eckart factor grows from 1.15 at 1000 K to 10.4 at 300 K, where "
+      "Wigner's correction (2.5) is no longer adequate. Quantitative barriers need correlated levels (about "
+      "48 kcal/mol for HCN -> HNC).",
+      (("rate_work/ts_hcn_ts_guess/hcn_ts_guess_ts.json", "the transition state"),)),
+    E("cbs-he", "corr", "Complete-basis-set limit of the helium atom (Karton-Martin and Helgaker X^-3)",
+      "catrina-cbs", ("he.xyz", "--family", "cc-pV{X}Z", "--cardinals", "3,4", "--", "--method", "rhf",
+                      "--correlation", "ccsd"), ("he.xyz",),
+      "catrina-scf runs once per basis of the series; the SCF energies are extrapolated with Karton & Martin "
+      "(2006), E(X) = E_CBS + A (X+1) exp(-9 sqrt X), and the correlation energies with Helgaker et al. (1997), "
+      "E(X) = E_CBS + B X^-3. For two electrons CCSD is the full CI, so the limit can be compared with the exact "
+      "nonrelativistic energy of He, -2.903724377 Eh (Drake), and the HF limit -2.861679996 Eh.",
+      "The extrapolated total, -2.903783 Eh, lies 0.06 mEh from the exact energy, while cc-pVQZ alone misses it "
+      "by 1.3 mEh (the increment over the largest basis is -0.86 kcal/mol). The SCF part ends 0.12 mEh above the "
+      "HF limit; the correlation part, -0.042223 Eh, is within 0.2 mEh of the exact -0.042044 Eh.",
+      ()),
+    E("cp-water-dimer", "corr", "Counterpoise-corrected interaction energy of the water dimer (Boys-Bernardi)",
+      "catrina-cp", ("water_dimer.xyz", "--fragments", "1-3,4-6", "--basis", "aug-cc-pvdz", "--correlation",
+                     "mp2"), ("water_dimer.xyz",),
+      "The interaction energy E(AB) - E(A) - E(B) with each monomer computed in its own basis and in the basis of "
+      "the whole dimer (ghost atoms), so the basis-set superposition error BSSE is the difference (Boys & "
+      "Bernardi 1970). MP2 freezes the oxygen 1s cores (--all-electron correlates them).",
+      "The MP2 interaction energy is about -4.4 kcal/mol after correction, with a BSSE near 0.8 kcal/mol at "
+      "aug-cc-pVDZ that falls to about 0.5 at aug-cc-pVTZ; the corrected and uncorrected values bracket the "
+      "basis-set limit (about -5.0 kcal/mol at MP2).",
+      ()),
+    E("atlas", "tools", "The capability atlas: every method, its route and its evidence", "catrina-atlas",
+      ("--verify",), (),
+      "The atlas lists every family of methods (SCF and DFT, correlation, relativity, bases, spectroscopy, "
+      "topology, periodic systems, dynamics, environment, properties, kinetics and thermochemistry, machine "
+      "learning) with its status (native, delegated, external, partial, absent) and its level of evidence: E0 "
+      "none, E1 runs, E2 checked against an independent route, E3 against a reference value. --verify parses "
+      "every route with the real parsers and checks that every claimed test exists; --run-tests runs them.",
+      "0 problems means that every route in the table is accepted by the program and every E2/E3 claim has a "
+      "test. --absent lists what CATRINA does not do yet; --latex writes the manual's table.",
+      ()),
 ]
 del E
 
@@ -927,7 +983,9 @@ MODULE = {"catrina-scf": "catrina.scf_cli", "catrina-engine": "catrina.engine.co
           "catrina.plot_studio", "catrina-view": "catrina.viewer_vtk", "catrina-campaign": "catrina.campaign",
           "catrina-geom": "catrina.geom_cli", "catrina-convert": "catrina.convert_cli",
           "catrina-benchmark": "catrina.benchmark", "catrina-field": "catrina.fieldops", "catrina-ts": "catrina.ts",
-          "catrina-ga": "catrina.ga", "catrina-dock": "catrina.dock"}
+          "catrina-ga": "catrina.ga", "catrina-dock": "catrina.dock",
+          "catrina-rate": "catrina.kinetics", "catrina-cbs": "catrina.cbs", "catrina-cp": "catrina.counterpoise",
+          "catrina-atlas": "catrina.atlas"}
 
 
 def by_category():

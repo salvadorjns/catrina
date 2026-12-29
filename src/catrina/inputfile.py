@@ -19,6 +19,23 @@ An input file::
     ! HF MP2 NatOrbs QTAIM cc-pVTZ
     * read
 
+Three spellings of the same card, which give the same commands (``catrina-job x --check``):
+
+* ORCA style, the ``!`` line above;
+* CATRINA keywords, the catrina-scf options themselves, one per line in ``%options`` (``conv 1e-9``,
+  ``charges lowdin``; the option names of ``catrina-scf --help`` without the dashes, or with them);
+* YAML or JSON (``.yaml``, ``.yml``, ``.json``; ``catrina-job x.cin --convert yaml`` writes it)::
+
+    pal: 2
+    maxcore: 1000
+    steps:
+      - keywords: PBE0 cc-pVDZ Opt Freq TightSCF
+        options: {charges: lowdin}
+        geometry: {charge: 0, multiplicity: 1, xyz: ["H 0 0 0", "H 0 0 0.74"]}
+      - keywords: [HF, MP2, NatOrbs, QTAIM, cc-pVTZ]
+        blocks: {qtaim: {integration: promega1}}
+        geometry: read
+
 Lines: ``!`` keywords (any order, any case), ``%block ... end`` (or one line: ``%maxcore 2000``,
 ``%moinp "x.cchk"``), geometry ``* xyz C M`` ... ``*``, ``* xyzfile C M file`` (any structure or file of another
 program), ``* smiles C M CCO``, ``* read [C M]`` (previous step). ``#`` starts a comment. Every step writes a
@@ -302,6 +319,259 @@ def parse(text, origin="input"):
     return steps
 
 
+# ------------------------------------------------------------------------------------- writing aids
+COMMON_FUNCTIONALS = ("PBE", "PBE0", "B3LYP", "BLYP", "BP86", "TPSS", "TPSSh", "SCAN", "r2SCAN", "M06", "M06-2X",
+                      "CAM-B3LYP", "wB97X", "wB97X-D", "LC-wPBE", "B2PLYP", "PWPB95", "HSE06")
+COMMON_BASES = ("STO-3G", "6-31G*", "6-311G**", "def2-SVP", "def2-TZVP", "def2-QZVP", "cc-pVDZ", "cc-pVTZ",
+                "cc-pVQZ", "aug-cc-pVDZ", "aug-cc-pVTZ", "cc-pVTZ-DK", "x2c-SVPall", "x2c-TZVPall", "dyall-v2z",
+                "dyall-v3z", "ANO-RCC")
+# what the keys of the common blocks mean (shown by the completer and the tooltips of the card editor)
+BLOCK_KEYS = {
+    "pal": ("nprocs",),
+    "scf": ("maxiter", "conv", "hamiltonian", "guess", "interaction", "nucleus", "eri", "cdtau", "grid"),
+    "tddft": ("nroots", "tda", "triplets", "fwhm"),
+    "freq": ("isotopes", "raman", "temperature", "pressure", "symmetrynumber"),
+    "corr": ("method", "cas", "nel", "norb", "frozencore", "nroots", "bonddim", "natorbs", "casguess", "hcieps1"),
+    "qtaim": ("quality", "integration", "correlated", "cas", "roots", "frozen", "interaction", "cubes", "plane",
+              "planes", "planegrid", "spacing", "stopafter", "states", "laplacian"),
+    "cluster": ("cluster", "account", "queue", "partition", "time", "email", "name", "cores", "memory"),
+    "resources": ("cores", "memory"),
+    "cpcm": ("model", "solvent", "epsilon"),
+    "fde": ("environment", "charge", "kinetic", "xc", "freezethaw"),
+}
+
+
+def completion_words():
+    """Every word the card understands, by kind: keywords of the '!' line, blocks, catrina-scf options."""
+    kw = set()
+    for d in (METHOD_KEYS, HAMILTONIAN_KEYS, ERI_KEYS, SCF_CONV, FLAGS, FLAG_VALUES, CORRELATED, QED_FLAGS):
+        kw.update(d)
+    pretty = {k: k.upper() if len(k) <= 4 or k in CORRELATED else k for k in kw}
+    for k, v in {"tightscf": "TightSCF", "verytightscf": "VeryTightSCF", "loosescf": "LooseSCF",
+                 "natorbs": "NatOrbs", "frozencore": "FrozenCore", "opt": "Opt", "freq": "Freq",
+                 "qtaim": "QTAIM", "raman": "Raman", "fukui": "Fukui", "recoil": "Recoil", "gaunt": "Gaunt",
+                 "breit": "Breit", "fermi": "Fermi", "decontract": "Decontract", "rijcosx": "RIJCOSX"}.items():
+        pretty[k] = v
+    words = sorted(set(pretty.values()) | set(COMMON_FUNCTIONALS) | set(COMMON_BASES)
+                   | {"CASSCF(2,2)", "NEVPT2(2,2)", "MRCISD(2,2)", "TD(10)", "CPCM(water)", "DefGrid3"},
+                   key=str.lower)
+    try:
+        from catrina import scf_cli
+        opts = sorted({o for a in scf_cli.build_parser()._actions for o in a.option_strings
+                       if o.startswith("--") and o != "--help"})
+    except Exception:
+        opts = []
+    return {"keywords": words, "blocks": ["%" + b for b in KNOWN_BLOCKS], "options": opts,
+            "geometry": ["* xyz 0 1", "* xyzfile 0 1 ", "* smiles 0 1 ", "* read"], "steps": ["$new_job"]}
+
+
+def suggestions(text, line_no, prefix=""):
+    """Words to offer at ``line_no`` (0-based) of a .cin card that start with ``prefix`` (case-insensitive):
+    '!' line -> keywords; '%' at the start -> blocks; inside %options -> catrina-scf options; inside another
+    block -> its keys; '*' -> geometry lines."""
+    W = completion_words()
+    lines = text.splitlines()
+    cur = lines[line_no] if 0 <= line_no < len(lines) else ""
+    s = cur.lstrip()
+    block = None
+    for l in lines[:line_no]:
+        t = _strip(l).strip()
+        tl = t.lower()
+        if tl.startswith("%") and not tl.endswith(" end") and t[1:].split()[:1] and \
+                t[1:].split()[0].lower() not in ("maxcore", "moinp", "pointcharges"):
+            block = t[1:].split()[0].lower()
+        elif tl == "end":
+            block = None
+    if s.startswith("!"):
+        pool = W["keywords"]
+    elif s.startswith("%") or (not s and block is None and prefix.startswith("%")):
+        pool = W["blocks"]
+    elif s.startswith("*"):
+        pool = W["geometry"]
+    elif block == "options":
+        pool = W["options"]
+    elif block is not None:
+        pool = list(BLOCK_KEYS.get(block, ())) + ["end"]
+    else:
+        pool = W["keywords"] + W["blocks"] + W["steps"]
+    p = prefix.lower()
+    return [w for w in pool if w.lower().startswith(p)]
+
+
+# ------------------------------------------------------------------------------------- structured cards
+STRUCTURED_SUFFIXES = (".yaml", ".yml", ".json")
+
+
+def _scalar(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (list, tuple)):
+        return ",".join(_scalar(x) for x in v)
+    s_ = str(v)
+    return shlex.quote(s_) if (not s_ or any(c.isspace() for c in s_) or "#" in s_) else s_
+
+
+def _option_lines(opts, origin, n):
+    if isinstance(opts, str):
+        return [opts]
+    if isinstance(opts, (list, tuple)):
+        return [str(x) for x in opts]
+    if not isinstance(opts, dict):
+        raise InputError(f"{origin}, step {n}: 'options' must be a mapping (option: value), a list or a string")
+    out = []
+    for k, v in opts.items():
+        key = str(k) if str(k).startswith("-") else "--" + str(k).replace("_", "-")
+        if v is True or v is None:
+            out.append(key)
+        elif v is False:
+            continue
+        else:
+            out.append(f"{key} {_scalar(v)}")
+    return out
+
+
+def structured_to_text(data, origin="input"):
+    """A YAML/JSON card (a mapping with 'steps', or one step) -> the text of the equivalent .cin card. Every
+    key maps onto one line of the card, so both spellings are read by the same parser and resolver."""
+    if isinstance(data, list):
+        data = {"steps": data}
+    if not isinstance(data, dict):
+        raise InputError(f"{origin}: a YAML/JSON card is a mapping with 'steps' (or the keys of one step)")
+    known_top = {"steps", "title", "pal", "nprocs", "cores", "maxcore", "memory_per_core_mb"}
+    steps = data.get("steps")
+    if steps is None:
+        steps = [{k: v for k, v in data.items() if k not in known_top}]
+    known_step = {"keywords", "options", "blocks", "geometry", "orca", "gaussian"}
+    L = []
+    if data.get("title"):
+        L.append(f"# {data['title']}")
+    for k, st in enumerate(steps, 1):
+        if not isinstance(st, dict):
+            raise InputError(f"{origin}: step {k} is not a mapping")
+        bad = set(st) - known_step
+        if bad:
+            close = difflib.get_close_matches(sorted(bad)[0], sorted(known_step), 1)
+            raise InputError(f"{origin}, step {k}: unknown key '{sorted(bad)[0]}'"
+                             + (f" (did you mean '{close[0]}'?)" if close else
+                                f"; keys: {', '.join(sorted(known_step))}"))
+        if k > 1:
+            L.append("$new_job")
+        elif any(data.get(x) for x in ("pal", "nprocs", "cores")):
+            L.append(f"%pal nprocs {int(data.get('pal') or data.get('nprocs') or data.get('cores'))} end")
+        if k == 1 and (data.get("maxcore") or data.get("memory_per_core_mb")):
+            L.append(f"%maxcore {int(data.get('maxcore') or data.get('memory_per_core_mb'))}")
+        kw = st.get("keywords", "")
+        kw = " ".join(str(x) for x in kw) if isinstance(kw, (list, tuple)) else str(kw)
+        if kw.strip():
+            L.append("! " + kw.strip().lstrip("!").strip())
+        for name, body in (st.get("blocks") or {}).items():
+            name = str(name).lower().lstrip("%")
+            if name not in KNOWN_BLOCKS:
+                close = difflib.get_close_matches(name, KNOWN_BLOCKS, 1)
+                raise InputError(f"{origin}, step {k}: unknown block '{name}'"
+                                 + (f" (did you mean '{close[0]}'?)" if close else ""))
+            L.append(f"%{name}")
+            if isinstance(body, dict):
+                L += [f"  {kk} {_scalar(vv)}" for kk, vv in body.items()]
+            elif isinstance(body, (list, tuple)):
+                L += [f"  {x}" for x in body]
+            elif body not in (None, ""):
+                L += [f"  {x}" for x in str(body).splitlines()]
+            L.append("end")
+        if st.get("options"):
+            L.append("%options")
+            L += [f"  {x}" for x in _option_lines(st["options"], origin, k)]
+            L.append("end")
+        for raw in ("orca", "gaussian"):
+            if st.get(raw):
+                L += [f"%{raw}"] + [f"  {x}" for x in str(st[raw]).splitlines()] + ["end"]
+        g = st.get("geometry")
+        if g is None:
+            continue
+        if isinstance(g, str):
+            if g.strip().lower() in ("read", "previous"):
+                L.append("* read")
+                continue
+            g = {"file": g}
+        q, m = int(g.get("charge", 0)), int(g.get("multiplicity", g.get("mult", 1)))
+        if g.get("read"):
+            L.append(f"* read {q} {m}" if ("charge" in g or "multiplicity" in g) else "* read")
+        elif g.get("smiles"):
+            L.append(f"* smiles {q} {m} {g['smiles']}")
+        elif g.get("file"):
+            L.append(f"* xyzfile {q} {m} {g['file']}")
+        elif g.get("xyz") or g.get("atoms"):
+            atoms = g.get("xyz") or g.get("atoms")
+            if isinstance(atoms, str):
+                atoms = [a for a in atoms.splitlines() if a.strip()]
+            L.append(f"* xyz {q} {m}")
+            for a in atoms:
+                L.append("  " + (" ".join(str(x) for x in a) if isinstance(a, (list, tuple)) else str(a)))
+            L.append("*")
+        else:
+            raise InputError(f"{origin}, step {k}: geometry needs xyz/atoms, file, smiles or read")
+    return "\n".join(L) + "\n"
+
+
+def load_structured(text, origin="input"):
+    t = text.lstrip()
+    if t.startswith("{") or t.startswith("["):
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise InputError(f"{origin}: JSON error at line {exc.lineno}: {exc.msg}")
+    else:
+        import yaml
+        try:
+            data = yaml.safe_load(text)
+        except yaml.YAMLError as exc:
+            raise InputError(f"{origin}: YAML error: {exc}")
+    return structured_to_text(data, origin)
+
+
+def card_text(path):
+    """Text of a card in the .cin syntax, whatever the spelling of the file."""
+    p = Path(path)
+    text = p.read_text(errors="replace")
+    if p.suffix.lower() in STRUCTURED_SUFFIXES:
+        return load_structured(text, p.name)
+    return text
+
+
+def steps_to_structured(steps, res=None):
+    """The parsed steps of a .cin card -> the equivalent YAML/JSON card (for --convert)."""
+    out = {}
+    if res and res.get("cores"):
+        out["pal"] = int(res["cores"])
+    if res and res.get("maxcore_mb"):
+        out["maxcore"] = int(res["maxcore_mb"])
+    S = []
+    for st in steps:
+        d = {}
+        if st.keywords:
+            d["keywords"] = " ".join(t for t, _ in st.keywords)
+        blocks = {k: v for k, v in st.blocks.items() if k not in ("pal", "maxcore", "options")}
+        if blocks:
+            d["blocks"] = {k: list(v) for k, v in blocks.items()}
+        if st.blocks.get("options"):
+            d["options"] = list(st.blocks["options"])
+        g = st.geometry
+        if g:
+            if g["kind"] == "read":
+                d["geometry"] = "read" if "charge" not in g else {"read": True, "charge": g["charge"],
+                                                                  "multiplicity": g["mult"]}
+            elif g["kind"] == "xyz":
+                d["geometry"] = {"charge": g["charge"], "multiplicity": g["mult"],
+                                 "xyz": [f"{a[0]} {a[1]:.8f} {a[2]:.8f} {a[3]:.8f}" for a in g["atoms"]]}
+            elif g["kind"] == "file":
+                d["geometry"] = {"charge": g["charge"], "multiplicity": g["mult"], "file": g["file"]}
+            elif g["kind"] == "smiles":
+                d["geometry"] = {"charge": g["charge"], "multiplicity": g["mult"], "smiles": g["smiles"]}
+        S.append(d)
+    out["steps"] = S
+    return out
+
+
 def _kv(lines):
     """'key value' lines of a block -> list of (key, value)."""
     out = []
@@ -537,6 +807,34 @@ def resolve(steps, base: Path, name: str):
                         per[normalize_symbol(k)] = v if not Path(v).suffix else f"file:{(base / v)}"
                     except Exception:
                         raise InputError(f"%basis: '{k}' is not an element or a keyword (basis, auxjk, newgto)")
+        # CATRINA keywords: the catrina-scf options in %options may carry the level itself (--method, --xc,
+        # --basis, --hamiltonian); they then play the role of the '!' keywords
+        if B.get("options"):
+            toks, keep = [], []
+            for l in B["options"]:
+                toks += shlex.split(l)
+            j = 0
+            while j < len(toks):
+                t_ = toks[j]
+                k_, v_ = (t_.split("=", 1) + [None])[:2] if t_.startswith("--") and "=" in t_ else (t_, None)
+                if k_ in ("--basis", "--method", "--xc", "--hamiltonian") and (v_ is not None or j + 1 < len(toks)):
+                    if v_ is None:
+                        v_ = toks[j + 1]
+                        j += 1
+                    if k_ == "--basis" and basis is None:
+                        basis = v_
+                    elif k_ == "--method" and method is None:
+                        method = METHOD_KEYS.get(v_.lower(), v_.lower())
+                    elif k_ == "--xc" and xc is None:
+                        xc = v_
+                    elif k_ == "--hamiltonian" and ham is None:
+                        ham = HAMILTONIAN_KEYS.get(v_.lower(), v_.lower())
+                    else:
+                        keep += [k_, v_]
+                else:
+                    keep.append(t_)
+                j += 1
+            B["options"] = [" ".join(shlex.quote(x) for x in keep)] if keep else []
         if basis is None:
             basis = prev.basis.split(";")[0] if prev is not None else None
         if basis is None and not per:
@@ -589,8 +887,9 @@ def resolve(steps, base: Path, name: str):
                 args += ["--corr-roots", v]
             elif k in ("bonddim", "maxm", "bond_dim"):
                 args += ["--dmrg-bond-dim", v]
-            elif k == "natorbs" and _truthy(v):
-                natflag = True
+            elif k == "natorbs":
+                if _truthy(v):
+                    natflag = True
             elif k in ("casguess", "guess"):
                 args += ["--cas-guess", v.lower()]
             elif k in ("hcieps1", "eps1"):
@@ -646,10 +945,12 @@ def resolve(steps, base: Path, name: str):
         for k, v in _kv(B.get("tddft", [])):
             if k == "nroots":
                 a += ["--excited", v]
-            elif k == "tda" and _truthy(v):
-                a.append("--tda")
-            elif k == "triplets" and _truthy(v):
-                a.append("--triplets")
+            elif k == "tda":
+                if _truthy(v):
+                    a.append("--tda")
+            elif k == "triplets":
+                if _truthy(v):
+                    a.append("--triplets")
             elif k == "fwhm":
                 a += ["--fwhm", v]
             else:
@@ -657,8 +958,9 @@ def resolve(steps, base: Path, name: str):
         for k, v in _kv(B.get("freq", [])):
             if k == "isotopes":
                 a += ["--isotopes", v]
-            elif k == "raman" and _truthy(v):
-                a.append("--raman")
+            elif k == "raman":
+                if _truthy(v):
+                    a.append("--raman")
             elif k in ("temp", "temperature"):
                 a += ["--thermo-temperature", v]
             elif k == "pressure":
@@ -672,21 +974,26 @@ def resolve(steps, base: Path, name: str):
                 elif k in ("ssc", "spinspin", "jcoupling"):
                     a += ["--ssc", "all" if v.strip().lower() in ("", "true", "yes", "on", "all")
                           else ",".join(v.replace(",", " ").split())]
-                elif k in ("magnetizability", "chi") and _truthy(v):
-                    a.append("--magnetizability")
-                elif k == "nmr" and _truthy(v):
-                    a.append("--nmr")
+                elif k in ("magnetizability", "chi"):
+                    if _truthy(v):
+                        a.append("--magnetizability")
+                elif k == "nmr":
+                    if _truthy(v):
+                        a.append("--nmr")
                 elif k in ("gnuclear", "g_nuclear"):
                     a += ["--g-nuclear", v]
-                elif k == "gtensor" and _truthy(v):
-                    a.append("--gtensor")
+                elif k == "gtensor":
+                    if _truthy(v):
+                        a.append("--gtensor")
         for k, v in _kv(B.get("elprop", [])):
             if k in ("field", "efield"):
                 a += ["--field", v]
-            elif k in ("polar", "polarizability") and _truthy(v):
-                a.append("--polarizability")
-            elif k == "efg" and _truthy(v):
-                a.append("--efg")
+            elif k in ("polar", "polarizability"):
+                if _truthy(v):
+                    a.append("--polarizability")
+            elif k == "efg":
+                if _truthy(v):
+                    a.append("--efg")
         for blk in ("cpcm", "solvation"):
             for k, v in _kv(B.get(blk, [])):
                 opt = {"model": "--pcm", "solvent": "--solvent", "epsilon": "--eps", "eps": "--eps"}.get(k)
@@ -745,10 +1052,12 @@ def resolve(steps, base: Path, name: str):
                 a += ["--bond-analysis", v.replace(" ", ",").replace(",,", ",")]
             elif k == "scan":
                 a += ["--scan", v.replace(" ", "")]
-            elif k in ("aim", "aimproperties") and _truthy(v):
-                a.append("--aim-properties")
-            elif k in ("ehrenfest", "feynman", "ias", "ids", "all") and _truthy(v):
-                a.append(f"--aim-{k}")
+            elif k in ("aim", "aimproperties"):
+                if _truthy(v):
+                    a.append("--aim-properties")
+            elif k in ("ehrenfest", "feynman", "ias", "ids", "all"):
+                if _truthy(v):
+                    a.append(f"--aim-{k}")
             else:
                 raise InputError(f"%bond: unknown key '{k}' (atoms, scan, aim, ehrenfest, feynman, ias, ids, all)")
         if any(x in a for x in ("--aim-properties", "--aim-all", "--aim-ehrenfest", "--aim-feynman", "--aim-ias",
@@ -801,10 +1110,12 @@ def resolve(steps, base: Path, name: str):
             for k, v in _kv(B.get(blk, [])):
                 if k in ("model", "nucleus"):
                     a += ["--point-nucleus"] if v.lower() == "point" else ["--nucleus", v.lower()]
-                elif k in ("uehling", "vp") and _truthy(v):
-                    a.append("--uehling")
-                elif k == "qed" and _truthy(v):
-                    a.append("--qed")
+                elif k in ("uehling", "vp"):
+                    if _truthy(v):
+                        a.append("--uehling")
+                elif k == "qed":
+                    if _truthy(v):
+                        a.append("--qed")
                 elif k in ("selfenergy", "se"):
                     if v.lower() in ("fg", "flambaum", "flambaum-ginges", "true", "yes", "on"):
                         a += ["--self-energy", "fg"]
@@ -812,12 +1123,14 @@ def resolve(steps, base: Path, name: str):
                         a += ["--self-energy", "pz"]
                     elif not v.lower() in ("false", "no", "off", "none"):
                         raise InputError(f"%{blk}: selfenergy must be fg or pz, not {v!r}")
-                elif k in ("wichmannkroll", "wk") and _truthy(v):
-                    a.append("--wichmann-kroll")
+                elif k in ("wichmannkroll", "wk"):
+                    if _truthy(v):
+                        a.append("--wichmann-kroll")
                 elif k in ("magnetic", "semagnetic") and not _truthy(v):
                     a.append("--no-se-magnetic")
-                elif k in ("recoil", "massshift") and _truthy(v):
-                    a.append("--recoil")
+                elif k in ("recoil", "massshift"):
+                    if _truthy(v):
+                        a.append("--recoil")
                 elif k in ("masses", "massnumbers", "isotopes"):
                     a += ["--nuclear-mass-numbers", v]
                 elif k == "interaction":
@@ -980,7 +1293,9 @@ def run(path, *, check=False, nprocs=None, memory=None, log_path=None, fresh=Fal
     from catrina import log_art, resources
     p = Path(path).resolve()
     base, name = p.parent, p.stem
-    text = p.read_text(errors="replace")
+    if p.suffix.lower() in STRUCTURED_SUFFIXES and name.lower().endswith(".cin"):
+        name = name[:-4]
+    text = card_text(p)
     steps = parse(text, p.name)
     res = resolve(steps, base, name)
     from catrina.resources import parse_memory
@@ -1333,10 +1648,30 @@ def main(argv=None):
                     help="compute every step again (by default steps that already finished with the same input are "
                          "reused and an interrupted optimization continues from its last geometry)")
     ap.add_argument("--example", action="store_true", help="print an example input and exit")
+    ap.add_argument("--convert", choices=("cin", "yaml", "json"), default=None,
+                    help="print the card in another spelling (.cin with ! keywords, YAML or JSON) and exit")
     a = ap.parse_args(argv)
     if a.example:
         print(EXAMPLE)
         return 0
+    if a.convert and a.input:
+        try:
+            text = card_text(a.input)
+            steps = parse(text, Path(a.input).name)
+            if a.convert == "cin":
+                print(text, end="")
+                return 0
+            res = resolve(parse(text, Path(a.input).name), Path(a.input).resolve().parent, Path(a.input).stem)
+            data = steps_to_structured(steps, res)
+            if a.convert == "json":
+                print(json.dumps(data, indent=2))
+            else:
+                import yaml
+                print(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), end="")
+            return 0
+        except InputError as exc:
+            print(f"catrina-job: {exc}", file=sys.stderr)
+            return 2
     if not a.input:
         ap.error("give an input file (catrina-job --example prints one)")
     try:

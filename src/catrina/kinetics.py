@@ -27,6 +27,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import json
 import math
 from pathlib import Path
@@ -200,6 +201,34 @@ def load_state(path, symmetry=None):
     return st
 
 
+def compute_state(path, kind, scf_argv, workdir, log=print):
+    """An .xyz given to catrina-rate: a minimum is optimized with frequencies (catrina-scf --optimize
+    --frequencies), a transition state is searched from the guess (catrina-ts, which ends with the frequencies);
+    returns the path of the JSON that load_state reads."""
+    import subprocess
+    import sys
+    src = Path(path).resolve()
+    out = Path(workdir) / f"{kind}_{src.stem}"
+    out.mkdir(parents=True, exist_ok=True)
+    if kind == "ts":
+        cmd = [sys.executable, "-m", "catrina.ts", str(src), "--outdir", str(out)] + list(scf_argv)
+        pattern = "*_ts.json"
+    else:
+        cmd = [sys.executable, "-m", "catrina.scf_cli", str(src), "--optimize", "--frequencies",
+               "--outdir", str(out)] + list(scf_argv)
+        pattern = "*_scf.json"
+    log(f"catrina-rate: {'transition-state search' if kind == 'ts' else 'optimization + frequencies'} "
+        f"of {src.name} ...")
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    js = sorted(out.glob(pattern))
+    if not js or r.returncode not in (0, 2):
+        raise SystemExit(f"{' '.join(cmd)} failed:\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
+    if kind == "ts" and r.returncode == 2:
+        raise SystemExit(f"{src.name}: the stationary point found is not a first-order saddle point")
+    log(f"            -> {js[0]}")
+    return js[0]
+
+
 def thermo_of(st, T):
     from catrina import thermo
     return thermo.thermochemistry(st["freqs"], st["masses_u"], st["coords_bohr"], st["e"], st["multiplicity"],
@@ -245,10 +274,20 @@ def arrhenius(rows, key="k_tst"):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="catrina-rate", description=__doc__.split("\n\n")[0])
-    ap.add_argument("--reactant", action="append", required=True, help="JSON of a reactant (repeat for two)")
-    ap.add_argument("--ts", required=True, help="JSON of the transition state (catrina-ts or catrina-scf)")
-    ap.add_argument("--product", default=None, help="JSON of the product (asymmetric Eckart barrier)")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    scf_argv = []
+    if "--" in argv:
+        i = argv.index("--")
+        argv, scf_argv = argv[:i], argv[i + 1:]
+    ap = argparse.ArgumentParser(prog="catrina-rate", description=__doc__.split("\n\n")[0],
+                                 epilog="An .xyz instead of a JSON is computed first at the catrina-scf level "
+                                        "given after '--' (minima: --optimize --frequencies; the transition "
+                                        "state: catrina-ts from the guess).")
+    ap.add_argument("--reactant", action="append", required=True,
+                    help="JSON (catrina-scf --frequencies) or .xyz of a reactant (repeat for two)")
+    ap.add_argument("--ts", required=True, help="JSON of the transition state (catrina-ts or catrina-scf) or .xyz guess")
+    ap.add_argument("--product", default=None, help="JSON or .xyz of the product (asymmetric Eckart barrier)")
+    ap.add_argument("--workdir", default="rate_work", help="where the .xyz inputs are computed")
     ap.add_argument("--temperatures", default="298.15", help="T list or range a:b:step (K)")
     ap.add_argument("--symmetry", default="", help="rotational symmetry numbers, e.g. 'r1=2,ts=1,p=1'")
     ap.add_argument("--e-ts", type=float, default=None, help="electronic energy of the TS (Eh), e.g. a single point")
@@ -257,6 +296,14 @@ def main(argv=None):
     ap.add_argument("--json", default="", help="write the results here")
     a = ap.parse_args(argv)
     sym = dict(x.split("=") for x in a.symmetry.split(",") if "=" in x)
+    xyz = [p for p in a.reactant + [a.ts] + ([a.product] if a.product else []) if str(p).endswith(".xyz")]
+    if xyz and not scf_argv:
+        raise SystemExit("catrina-rate: .xyz inputs need the level after '--', e.g. -- --method rhf --basis sto-3g")
+    a.reactant = [compute_state(p, "r", scf_argv, a.workdir) if p.endswith(".xyz") else p for p in a.reactant]
+    if a.ts.endswith(".xyz"):
+        a.ts = compute_state(a.ts, "ts", scf_argv, a.workdir)
+    if a.product and a.product.endswith(".xyz"):
+        a.product = compute_state(a.product, "p", scf_argv, a.workdir)
     rs = [load_state(p, sym.get(f"r{i + 1}")) for i, p in enumerate(a.reactant)]
     ts = load_state(a.ts, sym.get("ts"))
     pr = load_state(a.product, sym.get("p")) if a.product else None

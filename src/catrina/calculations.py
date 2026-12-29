@@ -42,7 +42,8 @@ class Field:
     """One entry of a form.
 
     key: the option ("--basis") or, for positional arguments, a name without dashes.
-    kind: file | files | save | choice | int | float | bool | text | smiles
+    kind: file | files | save | choice | int | float | bool | text | smiles | level (catrina-scf options
+          passed after '--' to the programs that run catrina-scf themselves: catrina-rate, -cbs, -ga, -dock)
     """
     key: str
     kind: str
@@ -634,6 +635,57 @@ CALCS: list[Calc] = [
                           Field("--rescore", "int", "Quantum rescoring of the K best poses", 0, omit_if=0)),
          example="dock-na-benzene", start="host and ligand structures (files or smiles:...)",
          outputs="<host>_<ligand>_dock_poses.xyz, _dock.json"),
+    Calc("react-rate", "react", "Rate constant: transition-state theory with tunnelling (Wigner, Eckart)",
+         "k(T) = kappa (kB T/h) exp(-dG/RT) from the Gibbs energies of the reactants and the transition state "
+         "(rigid rotor, harmonic oscillator, 1 bar); kappa by Wigner or the exact asymmetric Eckart barrier. "
+         "Give JSON results (catrina-scf --frequencies, catrina-ts) or .xyz files: these are computed first at "
+         "the level below (minima optimized with frequencies, the transition state searched from the guess).",
+         "catrina-rate", (Field("--reactant", "file", "Reactant (.json or .xyz)", required=True,
+                                filter=STRUCTURES + ";;" + JSON),
+                          Field("--ts", "file", "Transition state (.json or .xyz guess)", required=True,
+                                filter=STRUCTURES + ";;" + JSON),
+                          Field("--product", "file", "Product (optional: asymmetric Eckart)",
+                                filter=STRUCTURES + ";;" + JSON),
+                          Field("--temperatures", "text", "Temperatures (K): list or a:b:step", "298.15"),
+                          Field("--e-ts", "float", "Single-point energy of the TS (Eh, optional)", None),
+                          Field("level", "level", "Level for .xyz inputs (catrina-scf options)",
+                                "--method rhf --basis def2-SVP")),
+         example="rate-hcn", start="reactant, transition state and product: results or structures",
+         outputs="the rate table in the log; --json for the numbers"),
+    Calc("corr-cbs", "corr", "Complete-basis-set limit (Helgaker X^-3, Karton-Martin)",
+         "catrina-scf once per basis of a correlation-consistent series, then the SCF and correlation energies "
+         "extrapolated separately to the basis-set limit.",
+         "catrina-cbs", (STRUCT, Field("--family", "text", "Basis family ({X} = cardinal letter)", "cc-pV{X}Z"),
+                         Field("--cardinals", "text", "Cardinal numbers", "3,4"),
+                         Field("--scf-scheme", "choice", "SCF extrapolation", "karton-martin",
+                               choices=("karton-martin", "feller", "power", "none")),
+                         Field("--corr-scheme", "choice", "Correlation extrapolation", "helgaker",
+                               choices=("helgaker", "power")),
+                         Field("level", "level", "Level (catrina-scf options, with --correlation)",
+                               "--method rhf --correlation ccsd(t)")),
+         example="cbs-he", start="a structure", outputs="the extrapolation table in the log"),
+    Calc("corr-cp", "corr", "Interaction energy with counterpoise correction (Boys-Bernardi)",
+         "E(AB) - E(A) - E(B) with every monomer also in the basis of the whole complex (ghost atoms): the "
+         "basis-set superposition error and the corrected interaction energy at SCF and correlated levels.",
+         "catrina-cp", (Field("structure", "file", "Complex", required=True, filter=STRUCTURES),
+                        Field("--fragments", "text", "Fragments: two 1-based atom ranges", "1-3,4-6", required=True),
+                        Field("--method", "choice", "Method", "rhf", choices=("rhf", "uhf", "rks", "uks")),
+                        Field("--xc", "text", "Functional", "pbe0"),
+                        Field("--basis", "text", "Basis set", "aug-cc-pVDZ", required=True),
+                        Field("--correlation", "choice", "Correlation", "", choices=("", "mp2", "ccsd", "ccsd(t)")),
+                        Field("--hamiltonian", "choice", "Hamiltonian", "nr", choices=("nr", "sfx2c1e")),
+                        Field("--all-electron", "bool", "Correlate the cores too", False)),
+         example="cp-water-dimer", start="the complex (the fragments are atom ranges)",
+         outputs="the interaction-energy table in the log"),
+    Calc("tools-atlas", "tools", "Capability atlas: what CATRINA does and with what evidence",
+         "Every method family with its status (native, delegated, external, partial, absent), the command that "
+         "runs it and the level of evidence (E0-E3); Verify checks the table against the program itself.",
+         "catrina-atlas", (Field("--verify", "bool", "Verify every route and test", True),
+                           Field("--absent", "bool", "Only what is missing", False),
+                           Field("--family", "choice", "Family", "", choices=("", "scf", "correlation",
+                                 "relativity", "basis", "spectroscopy", "topology", "extended", "dynamics",
+                                 "environment", "properties", "ml", "data"))),
+         example="atlas", start="nothing", outputs="the atlas in the log"),
     # ------------------------------------------------------------------ windows of the interface
     Calc("win-generate", "tools", "Build or draw a molecule",
          "Draw a molecule, paste XYZ or SMILES, and write CATRINA or ORCA inputs.", "", action="generate"),
@@ -727,10 +779,62 @@ def validate(calc: Calc, values: dict) -> list[str]:
     return errs
 
 
+def example_values(calc: Calc, args, folder) -> tuple[dict, list]:
+    """Form values of a worked example (catrina.examples) and the arguments left for Extra options; the part
+    after '--' goes to the calculation's level field when it has one."""
+    folder = Path(folder)
+    args = list(args)
+    keys = {f.key: f for f in calc.fields}
+    lvl_key = next((f.key for f in calc.fields if f.kind == "level"), None)
+    vals, tail = {}, []
+    if "--" in args and lvl_key:
+        i = args.index("--")
+        args, tail = args[:i], args[i + 1:]
+        vals[lvl_key] = " ".join(shlex.quote(t) for t in tail)
+    pos = [k for k, f in keys.items() if f.positional]
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            break
+        if a.startswith("--"):
+            f = keys.get(a)
+            if f is not None and f.kind == "bool":
+                vals[a] = True
+                i += 1
+                continue
+            if f is not None and i + 1 < len(args):
+                vals[a] = args[i + 1]
+            i += 2 if (i + 1 < len(args) and not args[i + 1].startswith("--")) else 1
+        else:
+            if pos:
+                k = pos.pop(0)
+                f = keys[k]
+                if f.kind == "smiles":
+                    vals[k] = a.split(":", 1)[1]
+                elif f.kind == "files":
+                    vals[k] = [str((folder / a).resolve())]
+                else:
+                    vals[k] = str((folder / a).resolve()) if (folder / a).exists() else a
+            i += 1
+    rest, i = [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            rest += args[i:]
+            break
+        if a.startswith("--") and a not in vals and a not in calc.fixed:
+            rest.append(a)
+            if i + 1 < len(args) and not args[i + 1].startswith("--"):
+                rest.append(args[i + 1]); i += 1
+        i += 1
+    return vals, rest
+
+
 def build_argv(calc: Calc, values: dict, extra: str = "", folder=None) -> list[str]:
     """Program arguments (without the program name). Files to be copied into ``folder`` are referred to by
     name when ``folder`` is given (the caller copies them, see ``inputs_to_copy``)."""
-    pos, opt = [], []
+    pos, opt, level = [], [], []
     meth = str(values.get("--method", dict(zip(calc.fixed[::2], calc.fixed[1::2])).get("--method", "")))
     for f in calc.fields:
         v = values.get(f.key, f.default)
@@ -739,6 +843,9 @@ def build_argv(calc: Calc, values: dict, extra: str = "", folder=None) -> list[s
         if f.kind == "bool":
             if v:
                 opt.append(f.key)
+            continue
+        if f.kind == "level":
+            level = shlex.split(str(v or ""))
             continue
         if f.key == "--guess-from" and v == "auto":
             continue
@@ -763,6 +870,8 @@ def build_argv(calc: Calc, values: dict, extra: str = "", folder=None) -> list[s
         args += ["--outdir", "."]
     if extra.strip():
         args += shlex.split(extra)
+    if level:
+        args += ["--"] + level
     return args
 
 

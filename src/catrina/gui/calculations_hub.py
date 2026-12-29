@@ -118,7 +118,7 @@ class FieldEditor(QWidget):
         h = QHBoxLayout(self)
         h.setContentsMargins(0, 0, 0, 0)
         k = f.kind
-        if k in ("file", "save", "text", "smiles", "float"):
+        if k in ("file", "save", "text", "smiles", "float", "level"):
             self.w = QLineEdit()
             self.w.textChanged.connect(self.changed)
             if k == "float":
@@ -566,33 +566,8 @@ class CalculationsHub(QDialog):
             return
         folder = Path(self.folder.text())
         X.write_inputs(ex, folder)
-        args = list(ex.args)
-        vals = {}
+        vals, rest = K.example_values(self.calc, ex.args, folder)
         keys = {f.key: f for f in self.calc.fields}
-        pos = [k for k, f in keys.items() if f.positional]
-        i = 0
-        while i < len(args):
-            a = args[i]
-            if a.startswith("--"):
-                f = keys.get(a)
-                if f is not None and f.kind == "bool":
-                    vals[a] = True
-                    i += 1
-                    continue
-                if f is not None and i + 1 < len(args):
-                    vals[a] = args[i + 1]
-                i += 2 if (i + 1 < len(args) and not args[i + 1].startswith("--")) else 1
-            else:
-                if pos:
-                    k = pos.pop(0)
-                    f = keys[k]
-                    if f.kind == "smiles":
-                        vals[k] = a.split(":", 1)[1]
-                    elif f.kind == "files":
-                        vals[k] = [str((folder / a).resolve())]
-                    else:
-                        vals[k] = str((folder / a).resolve()) if (folder / a).exists() else a
-                i += 1
         for k, v in vals.items():
             f = keys[k]
             if f.kind == "int":
@@ -602,15 +577,6 @@ class CalculationsHub(QDialog):
             elif f.kind == "file" and not Path(v).is_absolute():
                 v = str((folder / v).resolve())
             self.editors[k].set_value(v)
-        known = set(vals)
-        rest, i = [], 0
-        while i < len(args):
-            a = args[i]
-            if a.startswith("--") and a not in known and a not in self.calc.fixed:
-                rest.append(a)
-                if i + 1 < len(args) and not args[i + 1].startswith("--"):
-                    rest.append(args[i + 1]); i += 1
-            i += 1
         self.extra.setText(" ".join(rest))
         if rest:
             self.more.setChecked(True)

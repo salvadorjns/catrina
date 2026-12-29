@@ -8,10 +8,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, QRegularExpression, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QSyntaxHighlighter, QTextCharFormat
-from PySide6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox,
-                               QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtCore import QProcess, QRegularExpression, QStringListModel, Qt, QTimer
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QSyntaxHighlighter, QTextCharFormat, QTextCursor
+from PySide6.QtWidgets import (QComboBox, QCompleter, QDialog, QFileDialog, QHBoxLayout, QLabel, QListWidget,
+                               QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QTabWidget,
+                               QTextEdit, QVBoxLayout, QWidget)
 
 H2 = "* xyz 0 1\n  H   0.000000   0.000000   0.000000\n  H   0.000000   0.000000   0.740000\n*\n"
 
@@ -42,6 +43,14 @@ TEMPLATES = [
                                  "%tddft\n  nroots 10\nend\n\n" + H2),
     ("Restart from a checkpoint", "# geometry and starting orbitals from a .cchk of a previous run\n"
                                   "! PBE0 cc-pVTZ NMR\n%moinp \"h2_step1_rks.cchk\"\n* xyzfile 0 1 h2_step1_rks.cchk\n"),
+    ("Charges and reactivity: Lowdin, Hirshfeld, Fukui + global descriptors",
+     "# eight population schemes (--charges all) and the conceptual-DFT descriptors of --fukui:\n"
+     "# I, A, mu = -(I+A)/2, eta = I - A, S = 1/eta, omega = mu^2/(2 eta), local softness s = S f\n"
+     "! PBE0 def2-SVP Fukui\n%options\n  --charges lowdin,hirshfeld,mulliken\nend\n\n" + H2),
+    ("The same job in CATRINA keywords (catrina-scf options)",
+     "# no '!' line: the catrina-scf options themselves, one per line (catrina-scf --help lists them)\n"
+     "%options\n  --method rks\n  --xc pbe0\n  --basis cc-pVDZ\n  --optimize\n  --frequencies\nend\n%pal nprocs 4 end\n\n"
+     + H2),
     ("Job for a cluster (Nibi)", "# catrina-submit h2.cin   (the %cluster block sets the job)\n! PBE0 cc-pVDZ Opt\n"
                                  "%pal nprocs 16 end\n%maxcore 3000\n%cluster\n  cluster  nibi\n"
                                  "  account  def-yourpi\n  time     12:00:00\nend\n\n" + H2),
@@ -77,6 +86,70 @@ class Highlighter(QSyntaxHighlighter):
             while it.hasNext():
                 m = it.next()
                 self.setFormat(m.capturedStart(), m.capturedLength(), fmt)
+
+
+class CardEdit(QPlainTextEdit):
+    """The card text with context completion: '!' keywords, %blocks, the keys of each block and the catrina-scf
+    options inside %options (Ctrl+Space, or after two letters)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.completer = QCompleter(self)
+        self.completer.setModel(QStringListModel([], self.completer))
+        self.completer.setCaseSensitivity(Qt.CaseInsensitive)
+        self.completer.setCompletionMode(QCompleter.PopupCompletion)
+        self.completer.setWidget(self)
+        self.completer.activated.connect(self._insert)
+        self.yaml_mode = False
+
+    def _prefix(self):
+        c = self.textCursor()
+        line = c.block().text()[:c.positionInBlock()]
+        m = re.search(r"([%$*!]?[-\w().,+*/]*)$", line)
+        p = m.group(1) if m else ""
+        return p[1:] if p.startswith("!") else p
+
+    def _insert(self, word):
+        c = self.textCursor()
+        for _ in range(len(self._prefix())):
+            c.deletePreviousChar()
+        c.insertText(word)
+        self.setTextCursor(c)
+
+    def offer(self, force=False):
+        from catrina import inputfile as IF
+        if self.yaml_mode:
+            return
+        p = self._prefix()
+        if not force and len(p) < 2:
+            self.completer.popup().hide()
+            return
+        words = IF.suggestions(self.toPlainText(), self.textCursor().blockNumber(), p)
+        if not words or (len(words) == 1 and words[0].lower() == p.lower()):
+            self.completer.popup().hide()
+            return
+        self.completer.model().setStringList(words[:60])
+        self.completer.setCompletionPrefix(p)
+        r = self.cursorRect()
+        r.setWidth(max(260, self.completer.popup().sizeHintForColumn(0) + 30))
+        self.completer.complete(r)
+
+    def keyPressEvent(self, e):
+        pop = self.completer.popup()
+        if pop.isVisible() and e.key() in (Qt.Key_Enter, Qt.Key_Return, Qt.Key_Tab, Qt.Key_Escape):
+            e.ignore()
+            return
+        if e.key() == Qt.Key_Space and e.modifiers() & Qt.ControlModifier:
+            self.offer(force=True)
+            return
+        super().keyPressEvent(e)
+        if e.text() and (e.text().isalnum() or e.text() in "-%(*"):
+            self.offer()
+        elif pop.isVisible():
+            pop.hide()
+
+
+SYNTAXES = (("ORCA style  (! keywords, .cin)", "cin"), ("YAML  (.cin.yaml)", "yaml"), ("JSON  (.cin.json)", "json"))
 
 
 class InputEditor(QDialog):
@@ -117,7 +190,21 @@ class InputEditor(QDialog):
         lv.addWidget(kw)
         sp.addWidget(left)
         mid = QWidget(); mv = QVBoxLayout(mid); mv.setContentsMargins(0, 0, 0, 0)
-        self.edit = QPlainTextEdit()
+        srow = QHBoxLayout()
+        srow.addWidget(QLabel("<b>Spelling</b>"))
+        self.syntax = QComboBox()
+        for label, key in SYNTAXES:
+            self.syntax.addItem(label, key)
+        self.syntax.setToolTip("The same calculation written three ways; switching converts the text. All three "
+                               "give the same commands (see 'What CATRINA will run').")
+        self.syntax.currentIndexChanged.connect(self._switch_syntax)
+        self._syntax = "cin"
+        srow.addWidget(self.syntax)
+        srow.addWidget(QLabel("<span style='color:#7a6a58'>Ctrl+Space completes keywords, blocks and options; "
+                              "the card is checked as you type.</span>"))
+        srow.addStretch(1)
+        mv.addLayout(srow)
+        self.edit = CardEdit()
         f = QFont("DejaVu Sans Mono"); f.setStyleHint(QFont.Monospace); f.setPointSize(11)
         self.edit.setFont(f)
         self.edit.setLineWrapMode(QPlainTextEdit.NoWrap)
@@ -158,32 +245,88 @@ class InputEditor(QDialog):
         self.timer.timeout.connect(self.check)
         self.edit.textChanged.connect(self.timer.start)
         if self.path and self.path.exists():
-            self.edit.setPlainText(self.path.read_text(errors="replace"))
+            self.load(self.path)
         else:
             self.edit.setPlainText(TEMPLATES[2][1])
         self.check()
 
     # ---------------------------------------------------------------------------------------- helpers
     def _template(self, it):
+        self.syntax.blockSignals(True)
+        self.syntax.setCurrentIndex(0)
+        self.syntax.blockSignals(False)
+        self._syntax = "cin"
+        self.edit.yaml_mode = False
         self.edit.setPlainText(it.data(Qt.UserRole))
 
     def _base(self):
         return self.path.parent if self.path else Path(tempfile.gettempdir())
 
-    def check(self):
+    def cin_text(self):
+        """The card in the .cin spelling, whatever the editor shows."""
         from catrina import inputfile as IF
         text = self.edit.toPlainText()
-        name = self.path.stem if self.path else "job"
+        return IF.load_structured(text, "card") if self._syntax in ("yaml", "json") else text
+
+    def _switch_syntax(self, _i):
+        from catrina import inputfile as IF
+        new = self.syntax.currentData()
+        if new == self._syntax:
+            return
         try:
+            cin = self.cin_text()
+            if new == "cin":
+                out = cin
+            else:
+                steps = IF.parse(cin, "card")
+                res = IF.resolve(IF.parse(cin, "card"), self._base(), "job")
+                data = IF.steps_to_structured(steps, res)
+                if new == "json":
+                    import json
+                    out = json.dumps(data, indent=2) + "\n"
+                else:
+                    import yaml
+                    out = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+        except Exception as exc:
+            self.syntax.blockSignals(True)
+            self.syntax.setCurrentIndex([k for _l, k in SYNTAXES].index(self._syntax))
+            self.syntax.blockSignals(False)
+            self.status.setText(f"<span style='color:#9B1B30'><b>✘</b> fix the card before converting: {exc}</span>")
+            return
+        self._syntax = new
+        self.edit.yaml_mode = new != "cin"
+        self.edit.setPlainText(out)
+
+    def _mark_error(self, exc):
+        """Underline the line named in the message ('line N')."""
+        m = re.search(r"line (\d+)", str(exc))
+        sel = []
+        if m and self._syntax == "cin":
+            blk = self.edit.document().findBlockByNumber(int(m.group(1)) - 1)
+            if blk.isValid():
+                es = QTextEdit.ExtraSelection()
+                es.format.setBackground(QColor("#F6D7D2"))
+                es.format.setProperty(QTextCharFormat.FullWidthSelection, True)
+                es.cursor = QTextCursor(blk)
+                sel.append(es)
+        self.edit.setExtraSelections(sel)
+
+    def check(self):
+        from catrina import inputfile as IF
+        name = self.path.name.split(".")[0] if self.path else "job"
+        try:
+            text = self.cin_text()
             steps = IF.parse(text, self.path.name if self.path else "input")
             res = IF.resolve(steps, self._base(), name)
             cmds = IF.commands(steps, self._base(), name, nprocs=res.get("cores"), memory_mb=res.get("memory_mb"))
             IF._validate(cmds)
         except Exception as exc:
             self.ok = False
-            self.status.setText(f"<span style='color:#c0392b'><b>✘</b> {exc}</span>")
+            self.status.setText(f"<span style='color:#9B1B30'><b>✘</b> {exc}</span>")
+            self._mark_error(exc)
             self.b_run.setEnabled(False)
             return False
+        self.edit.setExtraSelections([])
         self.ok = True
         self.status.setText(f"<span style='color:#1f7a4d'><b>✔</b> {len(steps)} step(s) - "
                             + "; ".join(f"step {s.number}: {s.method}{'/' + s.xc if s.xc else ''} {s.basis}"
@@ -193,30 +336,43 @@ class InputEditor(QDialog):
         for st, cs in zip(steps, cmds):
             lines.append(f"# step {st.number}")
             lines += [" ".join(shlex.quote(x) for x in c) for c in cs]
-        lines += ["", "# in a terminal:", f"catrina-job {name}.cin",
+        ext = {"cin": ".cin", "yaml": ".cin.yaml", "json": ".cin.json"}[self._syntax]
+        lines += ["", "# in a terminal:", f"catrina-job {name}{ext}",
                   "# on a cluster (resources from %pal / %maxcore / %cluster, or give them):",
-                  f"catrina-submit {name}.cin --cluster nibi --account def-yourpi --time 24:00:00"]
+                  f"catrina-submit {name}{ext} --cluster nibi --account def-yourpi --time 24:00:00"]
         self.preview.setPlainText("\n".join(lines))
         self.b_run.setEnabled(self.proc is None)
         return True
 
     def open_file(self):
         f, _ = QFileDialog.getOpenFileName(self, "Open a CATRINA input", str(self._base()),
-                                           "CATRINA inputs (*.cin *.inp);;All files (*)")
+                                           "CATRINA inputs (*.cin *.inp *.cin.yaml *.cin.yml *.cin.json);;All files (*)")
         if f:
             self.path = Path(f)
-            self.edit.setPlainText(self.path.read_text(errors="replace"))
+            self.load(self.path)
             self.setWindowTitle(f"CATRINA input file - {self.path.name}")
 
+    def load(self, path):
+        key = "json" if path.name.lower().endswith(".json") else \
+            "yaml" if path.name.lower().endswith((".yaml", ".yml")) else "cin"
+        self.syntax.blockSignals(True)
+        self.syntax.setCurrentIndex([k for _l, k in SYNTAXES].index(key))
+        self.syntax.blockSignals(False)
+        self._syntax = key
+        self.edit.yaml_mode = key != "cin"
+        self.edit.setPlainText(path.read_text(errors="replace"))
+
     def save_as(self):
-        f, _ = QFileDialog.getSaveFileName(self, "Save the input", str(self.path or (self._base() / "job.cin")),
-                                           "CATRINA inputs (*.cin)")
+        ext = {"cin": ".cin", "yaml": ".cin.yaml", "json": ".cin.json"}[self._syntax]
+        f, _ = QFileDialog.getSaveFileName(self, "Save the input", str(self.path or (self._base() / f"job{ext}")),
+                                           f"CATRINA inputs (*{ext})")
         if f:
             self.save(Path(f))
 
     def save(self, path):
-        if path.suffix == "":
-            path = path.with_suffix(".cin")
+        ext = {"cin": ".cin", "yaml": ".cin.yaml", "json": ".cin.json"}[self._syntax]
+        if not path.name.lower().endswith(ext):
+            path = path.with_name(path.name.split(".")[0] + ext)
         path.write_text(self.edit.toPlainText().rstrip() + "\n")
         self.path = path
         self.setWindowTitle(f"CATRINA input file - {path.name}")
@@ -238,6 +394,9 @@ class InputEditor(QDialog):
         block = f"* xyz {m.charge} {m.multiplicity}\n" + "".join(
             f"  {s:<3s}{x:14.8f}{y:14.8f}{z:14.8f}\n" for s, (x, y, z) in zip(m.symbols, xyz)) + "*\n"
         text = self.edit.toPlainText()
+        if self._syntax != "cin":
+            self.syntax.setCurrentIndex(0)
+            text = self.edit.toPlainText()
         new = re.sub(r"(?ms)^\s*\*\s*xyz\b.*?^\s*\*\s*$\n?", block, text, count=1)
         self.edit.setPlainText(new if new != text else text.rstrip() + "\n\n" + block)
 
@@ -273,7 +432,7 @@ class InputEditor(QDialog):
 
     def _finished(self, code, _status):
         self.output.appendPlainText(f"\n{'✔ finished' if code == 0 else '✘ failed'} (return code {code}); "
-                                    f"output {self.path.with_suffix('.out').name}")
+                                    f"output {self.path.name.split('.')[0]}.out")
         self.last_rc = code
         self.proc = None
         self.b_run.setEnabled(True)

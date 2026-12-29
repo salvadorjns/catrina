@@ -366,7 +366,7 @@ def certificate_items(out, args=None):
 def amoxtli(out, args=None, files=(), timings=(), warnings=()):
     """The final summary of a catrina-scf run: the codex of what happened."""
     L = section("Amoxtli: the codex of this calculation")
-    L.append("  amoxtli (Nahuatl): the painted book in which the tlahcuiloque recorded knowledge")
+    L.append("  amoxtli (Nahuatl): the painted book of the tlahcuiloque, the painter-scribes")
     L.append("")
     mol = out.get("molecule") or {}
     syms = mol.get("symbols") or []

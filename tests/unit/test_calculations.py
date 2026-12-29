@@ -122,3 +122,31 @@ def test_benchmark_forms_build_valid_commands(cid, tmp_path):
         assert (tmp_path / "bench" / "campaign.json").exists()
     else:
         assert args[0] == "--report"
+
+
+def test_example_round_trip_through_the_form(tmp_path):
+    """Every form with a worked example rebuilds the example's command: the options it names keep their values
+    and the catrina-scf level after '--' survives (rate, CBS, GA, docking)."""
+    import os
+    from catrina import calculations as K, examples as X
+    for c in K.CALCS:
+        ex = X.BY_ID.get(c.example)
+        if ex is None or c.program != ex.program:
+            continue
+        d = tmp_path / c.id
+        X.write_inputs(ex, d)
+        vals, rest = K.example_values(c, ex.args, d)
+        full = {f.key: f.default for f in c.fields}
+        full.update(vals)
+        argv = [os.path.basename(t) if os.path.isabs(t) else t for t in K.build_argv(c, full, " ".join(rest))]
+        want = list(ex.args)
+        if "--" in want:
+            i = want.index("--")
+            assert argv[argv.index("--"):] == want[i:], c.id
+            want = want[:i]
+        for j, a in enumerate(want):
+            if a.startswith("--") and j + 1 < len(want) and not want[j + 1].startswith("--"):
+                k = argv.index(a)
+                assert argv[k + 1] == want[j + 1], (c.id, a)
+            elif a.startswith("--"):
+                assert a in argv, (c.id, a)

@@ -227,8 +227,20 @@ def t_rpa(mol, a):
 def t_pprpa(mol, a):
     from catrina import pprpa as R
     mf = mean_field(mol, a.method, a.xc, a.hamiltonian)
+    nso = 2 * mol.nao_nr()
+    npair = (nso - mol.nelectron) * (nso - mol.nelectron - 1) // 2
+    big = npair > 3000 and mol.spin == 0 and a.method in ("rhf", "rks")
+    if big or a.engine == "pyscf":                 # spin-adapted, density-fitted (PySCF pprpa)
+        from pyscf.pprpa.rpprpa_direct import RppRPADirect
+        p = RppRPADirect(mf, auxbasis=a.auxbasis or None)
+        p.verbose = 0
+        ec = float(p.get_correlation())
+        return {"engine": "pyscf pprpa (singlet + 3 x triplet, density fitting)", "e_corr_pprpa": ec,
+                "e_corr_singlet": float(p.ec_s), "e_corr_triplet": float(p.ec_t),
+                "e_tot_pprpa": float(mf.e_tot + ec)}
     r = R.pprpa(mf)
-    out = {"e_corr_pprpa": r["e_corr"], "e_tot_pprpa": float(mf.e_tot + r["e_corr"]),
+    out = {"engine": "catrina spin-orbital (exact integrals)", "e_corr_pprpa": r["e_corr"],
+           "e_tot_pprpa": float(mf.e_tot + r["e_corr"]),
            "double_addition_ev": (r["addition"][:a.nroots] * EV).tolist(),
            "double_ionization_ev": (r["removal"][:a.nroots] * EV).tolist(),
            "dim_pp": r["dim_pp"], "dim_hh": r["dim_hh"]}
@@ -255,19 +267,31 @@ def t_romp2(mol, a):
             "e_singles": own["e_singles"], "e_corr_catrina": own["e_corr"], "difference": float(p.e_corr - own["e_corr"])}
 
 
-@task("omp2", "orbital-optimized MP2 (spin orbitals, exact orbital gradient; small molecules)")
+@task("omp2", "orbital-optimized MP2 (closed shell: density-fitted; open shell: spin orbitals, small molecules)")
 def t_omp2(mol, a):
-    from pyscf import mp, scf
+    from pyscf import scf
     from catrina import oomp2 as O
-    mf = (scf.RHF if mol.spin == 0 and a.method in ("rhf", "rks") else scf.UHF)(mol)
+    if mol.spin == 0 and a.engine != "spin-orbital":
+        from catrina import dfomp2 as D
+        mf = scf.RHF(mol).density_fit(auxbasis=a.auxbasis or None)
+        mf.verbose, mf.conv_tol = 0, 1e-11
+        mf.kernel()
+        d = D.DFOMP2(mf, a.auxbasis or None)
+        e_mp2 = d.energy(mf.mo_coeff)["e_tot"]
+        r = d.run()
+        return {"engine": "DF-OMP2 (closed shell)", "auxbasis": str(d.auxbasis), "e_scf": float(mf.e_tot),
+                "e_mp2": e_mp2, "e_omp2": r["e_tot"], "e_ref_omp2": r["e_ref"], "lowering": r["e_tot"] - e_mp2,
+                "iterations": r["iterations"], "final_gradient": r["history"][-1][1]}
+    mf = scf.UHF(mol) if mol.spin else scf.RHF(mol)
     mf.verbose = 0
     mf.conv_tol = 1e-11
     mf.kernel()
     so = O.from_mf(mf)
     e_mp2 = so.energy(*so.C0)["e_tot"]
     r = so.omp2()
-    return {"e_scf": float(mf.e_tot), "e_mp2": e_mp2, "e_omp2": r["e_tot"], "e_ref_omp2": r["e_ref"],
-            "lowering": r["e_tot"] - e_mp2, "iterations": r["iterations"], "final_gradient": r["history"][-1][1]}
+    return {"engine": "spin-orbital OMP2 (exact integrals)", "e_scf": float(mf.e_tot), "e_mp2": e_mp2,
+            "e_omp2": r["e_tot"], "e_ref_omp2": r["e_ref"], "lowering": r["e_tot"] - e_mp2,
+            "iterations": r["iterations"], "final_gradient": r["history"][-1][1]}
 
 
 @task("pccd", "pair coupled-cluster doubles (pCCD/AP1roG) and doubly occupied CI (DOCI)")
@@ -525,6 +549,9 @@ def main(argv=None):
     ap.add_argument("--triplet", action="store_true", help="emission: triplet state (phosphorescence energy)")
     ap.add_argument("--ci-level", default="cisdt", choices=("cis", "cid", "cisd", "cisdt", "cisdtq", "cisdtqp"))
     ap.add_argument("--frozen-core", action="store_true", help="ci: freeze the noble-gas cores")
+    ap.add_argument("--engine", default="auto", choices=("auto", "pyscf", "spin-orbital"),
+                    help="pprpa/omp2: which implementation (auto: by size and spin)")
+    ap.add_argument("--auxbasis", default="", help="density-fitting basis (default: the MP2-fit/RI basis)")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     if a.list or not a.task:

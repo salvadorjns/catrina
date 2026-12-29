@@ -174,7 +174,8 @@ e("correlation", "EOM-CCSDT", "absent", "E0")
 e("correlation", "Orbital-optimized MP2 (OMP2)", "native", "E3", "catrina-methods omp2 mol.xyz", "test_oomp2",
   "Bozkaya, Turney, Yamaguchi, Schaefer & Sherrill, J. Chem. Phys. 135, 104103 (2011)",
   "exact analytic orbital gradient (= finite differences to 1e-9); MP2 at the HF orbitals; E(OMP2) < E(MP2); "
-  "same minimum from two starts. Spin-orbital code: small molecules only")
+  "same minimum from two starts; closed shells by DF-OMP2 (Bozkaya 2014): = spin-orbital OMP2 up to the DF error "
+  "(1e-6 Eh after removing it), gradient = finite differences to 1e-8, benzene/cc-pVDZ in 13 s")
 e("correlation", "Pair CC (pCCD/AP1roG) and DOCI", "native", "E3", "catrina-methods pccd mol.xyz --check", "test_pccd",
   "Limacher et al., J. Chem. Theory Comput. 9, 1394 (2013)",
   "DOCI = seniority-zero-masked FCI to 1e-13 Eh; pCCD = DOCI for H2 and within 0.3 mEh for H2O/6-31G; canonical "
@@ -217,7 +218,8 @@ e("correlation", "AGF2 (auxiliary second-order Green's function)", "delegated", 
 e("correlation", "Particle-particle RPA (correlation, double ionization/addition, excitations from N-2)", "native",
   "E3", "catrina-methods pprpa mol.xyz --check", "test_pprpa",
   "van Aggelen, Yang & Yang, Phys. Rev. A 88, 030501 (2013); Peng et al., J. Chem. Phys. 139, 104112 (2013)",
-  "E_c = ladder CCD (solved independently) to 1e-10 Eh for H2O and N2; two electrons from the bare nuclei = FCI")
+  "E_c = ladder CCD (solved independently) to 1e-10 Eh for H2O and N2; two electrons from the bare nuclei = FCI; "
+  "large closed shells through PySCF's spin-adapted DF pp-RPA, = CATRINA's exact route to 2e-6 Eh")
 e("correlation", "RPA + SOSEX (ring CCD)", "native", "E3", "catrina-methods sosex mol.xyz", "test_sosex",
   "Gruneis, Marsman, Harl, Schimka & Kresse, J. Chem. Phys. 131, 154115 (2009)",
   "ring-CCD dRPA = plasmon formula to 1e-12; RPA+SOSEX = 0 for the H atom; second-order limit = MP2")

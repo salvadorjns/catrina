@@ -154,3 +154,61 @@ class MullerBrown:
     def gradient(self, p):
         dx, dy, t = self._t(p)
         return np.array([np.sum(t * (2 * self.a * dx + self.b * dy)), np.sum(t * (self.b * dx + 2 * self.c * dy))])
+
+
+def main(argv=None):
+    """catrina-gsm reactant.xyz product.xyz: growing string, climbing node, P-RFO polish and frequencies."""
+    import argparse
+    import json
+    from pathlib import Path
+    from catrina import ts as TS
+    from catrina.geometry import masses as _masses
+    ap = argparse.ArgumentParser(prog="catrina-gsm", description=main.__doc__)
+    ap.add_argument("reactant")
+    ap.add_argument("product")
+    ap.add_argument("--method", default="rhf", choices=("rhf", "uhf", "rks", "uks"))
+    ap.add_argument("--xc", default="pbe0")
+    ap.add_argument("--basis", default="def2-svp")
+    ap.add_argument("--charge", type=int, default=0)
+    ap.add_argument("--spin", type=int, default=0)
+    ap.add_argument("--nodes", type=int, default=11)
+    ap.add_argument("--step", type=float, default=0.5, help="string step (bohr^2/Eh times the force)")
+    ap.add_argument("--max-iter", type=int, default=400)
+    ap.add_argument("--json", default="")
+    a = ap.parse_args(argv)
+
+    def read(p):
+        L = Path(p).read_text().split("\n")
+        n = int(L[0].split()[0])
+        rows = [l.split() for l in L[2:2 + n]]
+        return [r[0] for r in rows], np.array([[float(v) for v in r[1:4]] for r in rows]) / 0.529177210903
+    sa, xa = read(a.reactant)
+    sb, xb = read(a.product)
+    if sa != sb:
+        ap.error("reactant and product must list the same atoms in the same order")
+    xb = TS.kabsch_align(xa, xb)
+    surf = TS.AnalyticSurface(sa, a.basis, a.method, a.xc, charge=a.charge, spin=a.spin)
+    X = grow(surf, xa.ravel(), np.asarray(xb).ravel(), nodes=a.nodes, step=a.step, log=print)
+    r = optimize_string(surf, X, max_iter=a.max_iter, step=a.step, ftol=2e-3, log=print)
+    p = TS.prfo(surf, r["ts_guess"], mode=0)
+    x = p["coords_bohr"].ravel()
+    from pyscf import gto
+    mol = gto.M(atom=[(s, tuple(v)) for s, v in zip(sa, x.reshape(-1, 3))], unit="Bohr", basis=a.basis,
+                charge=a.charge, spin=a.spin, verbose=0)
+    m = _masses(mol)
+    f, _ = TS.frequencies(TS.hessian(surf, x), x, m, surf.active)
+    nimag = int(np.sum(f < -20))
+    res = {"string_energies": r["energies"].tolist(), "string_converged": r["converged"],
+           "ts_energy": p["energy"], "ts_coords_bohr": x.reshape(-1, 3).tolist(), "frequencies_cm1": f.tolist(),
+           "n_imaginary": nimag, "is_transition_state": bool(p["converged"] and nimag == 1),
+           "barrier_kcal": (p["energy"] - r["energies"][0]) * 627.509474, "gradient_calls": surf.calls}
+    print(f"catrina-gsm: TS E = {p['energy']:.10f} Eh, {nimag} imaginary frequency"
+          f"{'' if nimag == 1 else ' (not a first-order saddle point)'}, barrier {res['barrier_kcal']:.2f} kcal/mol")
+    out = Path(a.json) if a.json else Path(Path(a.reactant).stem + "_gsm.json")
+    out.write_text(json.dumps(res))
+    print(f"written: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

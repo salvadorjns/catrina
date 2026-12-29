@@ -509,7 +509,11 @@ e("dynamics", "Canonical variational TST along the IRC (projected Hessians)", "n
   "Miller, Handy & Adams, J. Chem. Phys. 72, 99 (1980); Truhlar & Garrett, Annu. Rev. Phys. Chem. 35, 159 (1984)",
   "HCN <-> HNC: projected frequencies at s = 0 = saddle-point frequencies within 2 cm-1; k_GT(0) = catrina-rate "
   "TST; k_CVT <= k_TST")
-e("dynamics", "Growing-string method; small-curvature tunnelling", "absent", "E0", note="NEB-CI and Eckart are available")
+e("dynamics", "Double-ended growing-string method with climbing node", "native", "E2", "catrina-gsm r.xyz p.xyz",
+  "test_gsm", "Peters, Heyden, Bell & Chakraborty, J. Chem. Phys. 120, 7877 (2004)",
+  "Mueller-Brown: saddle point (-0.8220, 0.6243), E = -40.665, the intermediate minimum and second saddle on the "
+  "path; molecular runs end with P-RFO and a Hessian certificate")
+e("dynamics", "Small-curvature tunnelling", "absent", "E0", note="Wigner and Eckart corrections are available")
 e("dynamics", "Transition-state theory rate constants; Wigner and Eckart tunnelling", "native", "E3",
   "catrina-rate --reactant R.json --ts TS.json --product P.json", "test_kinetics_thermo",
   "Eyring, J. Chem. Phys. 3, 107 (1935); Wigner, Z. Phys. Chem. B 19, 203 (1932); Eckart, Phys. Rev. 35, 1303 (1930)",

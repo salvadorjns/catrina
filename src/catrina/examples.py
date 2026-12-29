@@ -1078,7 +1078,7 @@ MODULE = {"catrina-scf": "catrina.scf_cli", "catrina-engine": "catrina.engine.co
           "catrina-rt": "catrina.rt_tddft", "catrina-methods": "catrina.methods_extra",
           "catrina-periodic": "catrina.periodic", "catrina-network": "catrina.network",
           "catrina-quantum": "catrina.quantum", "catrina-qdyn": "catrina.qdynamics", "catrina-ml": "catrina.ml_potential",
-          "catrina-multiscale": "catrina.multiscale", "catrina-vtst": "catrina.vtst"}
+          "catrina-multiscale": "catrina.multiscale", "catrina-vtst": "catrina.vtst", "catrina-gsm": "catrina.gsm"}
 
 
 def by_category():

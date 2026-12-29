@@ -13,13 +13,17 @@ def test_hydrogen_2p_and_pyblock2():
     ex = [0.02 * 2.2 ** k for k in range(16)]
     mol = gto.M(atom="H 0 0 0", basis={"H": [[1, [e, 1.0]] for e in ex]}, spin=1, verbose=0)
     h = mol.intor("int1e_kin") + mol.intor("int1e_nuc")
-    w, C = eigh(h, mol.intor("int1e_ovlp"))
+    s = mol.intor("int1e_ovlp")
     lab = mol.ao_labels(fmt=False)
-    px = [i for i, l in enumerate(lab) if l[3] == "x"]
-    py = [i for i, l in enumerate(lab) if l[3] == "y"]
-    ix = [k for k in range(len(w)) if np.sum(C[px, k] ** 2) > 0.5 * np.sum(C[:, k] ** 2)][0]
-    iy = [k for k in range(len(w)) if np.sum(C[py, k] ** 2) > 0.5 * np.sum(C[:, k] ** 2)][0]
-    z = abs(C[:, ix] @ S.somf_matrices(mol, np.zeros_like(h))[2] @ C[:, iy])
+    # 2p_x and 2p_y from their own blocks: the full eigenproblem is degenerate (2p_x, 2p_y, 2p_z), and LAPACK may
+    # return any rotation of the three (a clean installation with another BLAS did: zeta came out 8 % low)
+    orb = {}
+    for ax in "xy":
+        idx = [i for i, l in enumerate(lab) if l[3] == ax]
+        w, c = eigh(h[np.ix_(idx, idx)], s[np.ix_(idx, idx)])
+        orb[ax] = np.zeros(mol.nao)
+        orb[ax][idx] = c[:, 0]
+    z = abs(orb["x"] @ S.somf_matrices(mol, np.zeros_like(h))[2] @ orb["y"])
     assert z == pytest.approx(S.ALPHA ** 2 / 48, rel=1e-2)          # zeta(2p) = alpha^2 <1/r^3>/2, <1/r^3> = 1/24
     try:
         from pyblock2._pyscf.ao2mo import soc_integrals as SI

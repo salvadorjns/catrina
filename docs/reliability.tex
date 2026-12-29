@@ -119,6 +119,8 @@ catrina-atlas --verify                  every entry: its command parses and pass
 catrina-validate                        runs every test file named in the atlas (about 1.5 h on 2 cores)
 catrina-validate --family spectroscopy  or --entry phosph : only some entries
 catrina-validate --full                 also the slow end-to-end engine runs (hours)
+catrina-engine --self-test              the engine's own contracts: SCF, CCSD, 59 QTAIM checks
+                                        (about 3 min on 2 cores; ends with PASS_SELF_TEST)
 \end{verbatim}
 \cli{catrina-validate} writes \cli{report.md} and \cli{report.json}. For each entry it keeps four questions
 apart: does the \emph{command} exist and parse; did its tests \emph{run}; did the \emph{internal identities} pass

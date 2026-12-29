@@ -135,7 +135,7 @@ def test_f04_f16_every_example_is_accepted_by_the_registry():
 def test_f04_iqa_example_text_matches_registry():
     from catrina import examples
     txt = " ".join(str(x) for x in examples.EXAMPLES if "iqa" in str(x).lower()).lower()
-    assert "iqa is nonrelativistic only" in txt or "nonrelativistic only" in txt
+    assert "four-component dirac-coulomb dhf" in txt and "refuses x2c, dkh, zora, dks" in txt
 
 
 def test_f16_registry_refusals_match_cli():
@@ -143,7 +143,8 @@ def test_f16_registry_refusals_match_cli():
     from catrina.scf_cli import build_parser, main
     p = build_parser()
     a = p.parse_args(["h2.xyz", "--method", "rhf", "--hamiltonian", "x2c1e", "--iqa", "qtaim"])
-    assert "relativistic IQA is not implemented" in capabilities.check(a)
+    msg = capabilities.check(a)
+    assert "not for X2C/DKH/ZORA" in msg and "accepted: methods rhf, uhf, rks, uks, dhf" in msg
     a = p.parse_args(["h2.xyz", "--method", "uhf", "--nmr"])
     assert capabilities.check(a).startswith("--nmr")
     a = p.parse_args(["h2.xyz", "--method", "rhf", "--hamiltonian", "x2c1e", "--current-density"])

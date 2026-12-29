@@ -471,7 +471,7 @@ EXAMPLES = [
       ("h2o.xyz", "--basis", "6-31G", "--method", "rhf", "--iqa", "qtaim"), ("h2o.xyz",),
       "The interacting quantum atoms partition: the energy split into atomic self energies and pair "
       "interaction energies (classical electrostatics and exchange-correlation), over QTAIM basins, with the "
-      "closure and its checks (nonrelativistic only).",
+      "closure and its checks (nonrelativistic states here; four-component DHF with --method dhf).",
       "E_self of each atom is its energy in the molecule; E_int of a pair is its interaction (negative = "
       "attractive), V_cl its ionic and V_xc its covalent part. The closure error (sum minus SCF energy) should "
       "be about 1e-5 Eh; |L| measures the quality of the basins.",
@@ -725,8 +725,8 @@ EXAMPLES = [
       "forces, basin- and surface-integrated Ehrenfest forces and virials; the interatomic-surface integrals and "
       "areas, the 0.0004/0.001/0.002 isodensity surfaces with every ESP statistic, volumes and populations; and "
       "with --iqa the IQA energy tables. The QTAIM property set works for every Hamiltonian (X2C, DKH, Dirac: it "
-      "is computed from the 4c spinors); IQA is nonrelativistic only (rhf/uhf/rks/uks with --hamiltonian nr) and "
-      "refuses any other Hamiltonian.",
+      "is computed from the 4c spinors); IQA covers nonrelativistic rhf/uhf/rks/uks "
+      "states and four-component Dirac-Coulomb DHF (--method dhf), and refuses X2C, DKH, ZORA, DKS and Gaunt/Breit.",
       "The Checks block at the end gives the internal consistency: N(A)+N(B) against N, L(A), the basin and surface "
       "Ehrenfest forces (equal by Gauss's theorem), the two routes to the surface virial and the zero flux through "
       "the mid-plane.",

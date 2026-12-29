@@ -26,3 +26,5 @@ pillow==13.0.0.post1
 PyYAML==6.0.3
 block2==0.5.4
 imageio-ffmpeg==0.6.0
+ase==3.30.0
+pyscf-properties==0.1.0

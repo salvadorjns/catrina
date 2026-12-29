@@ -29,7 +29,7 @@ PY = "3.12"
 CORE = ["numpy>=1.24,<3", "scipy>=1.10,<2", "pyscf>=2.5,<2.16", "h5py>=3.8,<4", "psutil>=5.9,<8",
         "threadpoolctl>=3.1,<4", "matplotlib>=3.7,<4", "scikit-image>=0.20,<0.27", "rdkit>=2023.3",
         "numba>=0.59,<0.69", "basis_set_exchange>=0.11,<0.13", "jax>=0.4.30,<0.13", "cclib>=1.8,<2",
-        "scipy-openblas32", "PyYAML>=6,<7",
+        "scipy-openblas32", "PyYAML>=6,<7", "ase>=3.22,<4", "pytest>=7",
         "pyscf-dispersion>=1.0,<2", "imageio-ffmpeg>=0.4,<0.8"]
 EXTRA = ["block2>=0.5.3,<0.6", "mkl==2024.2.2", "tbb>=2021,<2022", "intel-openmp>=2024,<2025"]
 P2014 = ["--platform", "manylinux2014_x86_64", "--platform", "manylinux_2_17_x86_64"]
@@ -182,7 +182,8 @@ NEEDS = [("numpy", "numpy>=1.24,<3", True), ("scipy", "scipy>=1.10,<2", True), (
          ("scipy_openblas32", "scipy-openblas32", True),
          ("pyscf.dispersion", "pyscf-dispersion>=1.0,<2", False),
          ("jax", "jax>=0.4.30,<0.13", False), ("block2", "block2>=0.5.3,<0.6", False), ("rdkit", "rdkit>=2023.3", False),
-         ("imageio_ffmpeg", "imageio-ffmpeg>=0.4,<0.8", False)]
+         ("imageio_ffmpeg", "imageio-ffmpeg>=0.4,<0.8", False), ("ase", "ase>=3.22,<4", True),
+         ("pytest", "pytest>=7", False)]
 # modules to look for, in order of preference (the first one of each group that loads is used)
 MODULE_GROUPS = [["python/3.12", "python/3.11", "python/3.13", "python/3.10"],     # the interpreter
                  ["scipy-stack"],                                                  # Alliance: numpy/scipy/matplotlib
@@ -548,6 +549,8 @@ def _main(argv=None):
     run(pip + ["--no-deps", "--find-links", wh / "extra"] + EXTRA)
     zq = src / "installer" / "wheels" / "zquatev-0.2.2-py3-none-manylinux2014_x86_64.whl"
     run(pip + ["--no-deps", zq])
+    for w in sorted((src / "installer" / "wheels").glob("pyscf_properties-*.whl"))[-1:]:
+        run(pip + ["--no-deps", w])                                 # NMR, magnetizability, hyperfine (offline)
     # CATRINA itself: the package is copied (no build tools needed on this computer)
     site = next((dest / "python" / "lib").glob("python3*/site-packages"))
     shutil.copytree(src / "src" / "catrina", site / "catrina", dirs_exist_ok=True,

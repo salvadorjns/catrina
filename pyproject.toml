@@ -43,6 +43,10 @@ dependencies = [
     "cclib>=1.8,<2",                             # outputs of Gaussian, GAMESS, ORCA, Psi4, NWChem, ... (BSD-3-Clause)
     "pyscf-dispersion>=1.0,<2; sys_platform == 'linux'",   # --dispersion: simple-dftd3 / dftd4 (Apache-2.0, LGPL-3.0)
     "imageio-ffmpeg>=0.4,<0.8",                  # FFmpeg binary for the films (current density, Blender frames)
+    # required by features the atlas lists as available (a clean installation without them failed their tests):
+    "ase>=3.22,<4",                              # periodic cells, TIP3P water and QM/MM (LGPL-2.1)
+    "PyYAML>=6,<7",                              # YAML input cards and campaign files (MIT)
+    "pyscf-properties>=0.1,<0.2",                # NMR, magnetizability, spin-spin, hyperfine, beta (Apache-2.0)
 ]
 
 [project.optional-dependencies]
@@ -53,7 +57,7 @@ dmrg = ["block2>=0.5.3,<0.6"]                   # relativistic DMRG; GPL-3.0, in
 viz = ["vtk>=9.2,<10", "Pillow>=9,<13"]          # VTK viewer, GIF export (BSD-3, HPND)
 mpi = ["mpi4py>=3.1,<5"]                        # campaign jobs over MPI ranks (BSD-2; task level only)
 yaml = ["PyYAML>=6,<7"]                         # YAML campaign files
-formats = ["ase>=3.22,<4", "openbabel-wheel>=3.1,<4"]   # extra structure formats (LGPL-2.1, GPL-2.0)
+formats = ["openbabel-wheel>=3.1,<4"]           # extra structure formats (GPL-2.0)
 
 [project.gui-scripts]
 catrina = "catrina.programs:catrina_main"

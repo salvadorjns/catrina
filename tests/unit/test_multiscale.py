@@ -56,3 +56,34 @@ def test_rigid_tip3p_dynamics():
     nve = MS.tip3p_md(box, 300, 1.0, 1000, "nve")
     E = np.array(nve["e_total_ev"])
     assert abs(E[-1] - E[0]) < 5e-3 and E.std() < 2e-3
+
+
+def test_mmff_surface_and_dynamics():
+    """MMFF94 through RDKit: gradient = finite differences after an energy call elsewhere (RDKit keeps the last
+    positions), n-butane gauche - anti 0.78 kcal/mol (MMFF94: about 0.8; experiment 0.67), NVE drift small."""
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+    from rdkit.Chem import rdMolTransforms as T
+    from scipy.optimize import minimize
+    from catrina import multiscale as MS
+    m = Chem.AddHs(Chem.MolFromSmiles("CCCC"))
+    AllChem.EmbedMolecule(m, randomSeed=3)
+    AllChem.MMFFOptimizeMolecule(m)
+    s = MS.ForceFieldSurface(m)
+    x = m.GetConformer().GetPositions().ravel() / MS.ANG + 0.03 * np.random.default_rng(0).normal(size=42)
+    s.energy(x + 0.1)
+    g = s.gradient(x)
+    fd = np.array([(s.energy(x + d) - s.energy(x - d)) / 2e-5 for d in np.eye(42)[:8] * 1e-5])
+    assert np.max(np.abs(g[:8] - fd)) < 1e-8
+
+    def opt(phi):
+        mm = Chem.Mol(m)
+        T.SetDihedralDeg(mm.GetConformer(), 0, 1, 2, 3, phi)
+        r = minimize(s.energy, mm.GetConformer().GetPositions().ravel() / MS.ANG, jac=s.gradient, method="BFGS",
+                     options={"gtol": 1e-7})
+        return r.fun * MS.KCAL
+    assert opt(65.0) - opt(180.0) == pytest.approx(0.78, abs=0.05)
+    x0 = m.GetConformer().GetPositions().ravel() / MS.ANG
+    rec = MS.ff_md(s, x0, [a.GetMass() for a in m.GetAtoms()], 300, 0.5, 4000, "nve")
+    E = np.array(rec["e_total"]) * MS.KCAL
+    assert abs(E[-1] - E[0]) < 0.1 and E.std() < 0.05

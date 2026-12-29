@@ -487,8 +487,13 @@ e("dynamics", "Classical MD of rigid TIP3P water (RATTLE, NVE / stochastic veloc
   "E3", "catrina-multiscale md --n-side 4", "test_multiscale",
   "Jorgensen et al., J. Chem. Phys. 79, 926 (1983); Bussi, Donadio & Parrinello, JCP 126, 014101 (2007)",
   "constraints to 1e-12 A; NVE drift < 1 meV/ps for 64 waters; <T> = 300 K; first g_OO peak 2.71 A (TIP3P 2.77)")
-e("dynamics", "General force fields (proteins, organics), enhanced sampling, FEP/TI", "absent", "E0",
-  note="OpenMM/GROMACS; CATRINA uses UFF only inside catrina-dock")
+e("dynamics", "General force fields for organic molecules (MMFF94/94s, UFF) and their MD", "delegated", "E3",
+  "catrina.multiscale.ForceFieldSurface / ff_md", "test_multiscale",
+  "Halgren, J. Comput. Chem. 17, 490 (1996); RDKit implementation",
+  "gradients = finite differences (an RDKit position-caching quirk found by the energy test and worked around); "
+  "n-butane gauche - anti 0.78 kcal/mol; NVE drift < 0.03 kcal/mol over 4 ps; thermostat at 300 K")
+e("dynamics", "Biomolecular force fields (AMBER/CHARMM), PME, enhanced sampling, FEP/TI", "absent", "E0",
+  note="OpenMM/GROMACS")
 e("dynamics", "Transition-state search (P-RFO, Bofill)", "native", "E3", "catrina-ts guess.xyz --method rhf",
   "test_ts", "Baker, J. Comput. Chem. 7, 385 (1986); Bofill, J. Comput. Chem. 15, 1 (1994)")
 e("dynamics", "NEB with climbing image (QST2/QST3)", "native", "E2", "catrina-ts --reactant R.xyz --product P.xyz",

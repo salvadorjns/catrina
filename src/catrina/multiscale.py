@@ -392,3 +392,87 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# ------------------------------------------------------------------------------------ general force fields
+class ForceFieldSurface:
+    """MMFF94 / MMFF94s or UFF energies and analytic gradients of any organic molecule (RDKit's implementations,
+    validated by RDKit against the MMFF94 validation suite of Halgren, J. Comput. Chem. 17, 490 (1996)).
+    Coordinates in bohr, energies in Eh, like the quantum surfaces of catrina.ts."""
+
+    def __init__(self, rdmol, field="mmff94"):
+        from rdkit.Chem import AllChem
+        self.mol = rdmol
+        self.field = field.lower()
+        if self.field.startswith("mmff"):
+            props = AllChem.MMFFGetMoleculeProperties(rdmol, mmffVariant="MMFF94s" if self.field == "mmff94s" else "MMFF94")
+            if props is None:
+                raise ValueError("MMFF94 parameters are missing for this molecule")
+            self.ff = AllChem.MMFFGetMoleculeForceField(rdmol, props, nonBondedThresh=100.0)
+        elif self.field == "uff":
+            self.ff = AllChem.UFFGetMoleculeForceField(rdmol)
+        else:
+            raise ValueError("field: mmff94, mmff94s or uff")
+        n = rdmol.GetNumAtoms()
+        self.active = list(range(3 * n))
+        self.symbols = [a.GetSymbol() for a in rdmol.GetAtoms()]
+        self.calls = 0
+        self.log = lambda s: None
+
+    def energy(self, x):
+        self.calls += 1
+        return self.ff.CalcEnergy(list(np.asarray(x, float).ravel() * ANG)) / KCAL
+
+    def gradient(self, x):
+        pos = list(np.asarray(x, float).ravel() * ANG)
+        # RDKit's CalcGrad(pos) can return the gradient of the positions of the previous CalcEnergy call (found
+        # by the energy-conservation test): set the positions with CalcEnergy first
+        self.ff.CalcEnergy(pos)
+        g = np.array(self.ff.CalcGrad(pos))                                            # kcal/mol/A
+        return g * ANG / KCAL
+
+
+def ff_md(surface, x0_bohr, masses_u, temperature=300.0, dt_fs=0.5, steps=4000, ensemble="nve", tau_fs=100.0,
+          seed=1, record_every=10):
+    """Velocity-Verlet MD (NVE, or stochastic velocity rescaling) on any surface with energy/gradient in bohr/Eh."""
+    AMU = 1822.888486209
+    FS = 41.341373335
+    rng = np.random.default_rng(seed)
+    m = np.repeat(np.asarray(masses_u, float) * AMU, 3)
+    kB = 3.166811563e-6
+    x = np.asarray(x0_bohr, float).ravel().copy()
+    v = rng.normal(size=x.size) * np.sqrt(kB * temperature / m)
+    P = (m * v).reshape(-1, 3).sum(0) / m.reshape(-1, 3)[:, 0].sum()
+    v = (v.reshape(-1, 3) - P).ravel()
+    ndf = x.size - 3
+    dt = dt_fs * FS
+    g = surface.gradient(x)
+    e = surface.energy(x)
+    rec = {"t_fs": [], "e_total": [], "e_pot": [], "temperature": [], "e_thermostat": []}
+    bath = 0.0
+    for step in range(steps + 1):
+        if step % record_every == 0:
+            ek = 0.5 * float(np.sum(m * v * v))
+            rec["t_fs"].append(step * dt_fs)
+            rec["e_total"].append(ek + e)
+            rec["e_pot"].append(e)
+            rec["temperature"].append(2 * ek / (ndf * kB))
+            rec["e_thermostat"].append(bath)
+        if step == steps:
+            break
+        v -= 0.5 * dt * g / m
+        x += dt * v
+        g = surface.gradient(x)
+        e = surface.energy(x)
+        v -= 0.5 * dt * g / m
+        if ensemble == "csvr":
+            K = 0.5 * float(np.sum(m * v * v))
+            Kt = 0.5 * ndf * kB * temperature
+            c = np.exp(-dt_fs / tau_fs)
+            R1 = rng.normal()
+            S = rng.chisquare(ndf - 1)
+            K2 = K * c + Kt / ndf * (1 - c) * (R1 * R1 + S) + 2 * R1 * np.sqrt(c * (1 - c) * Kt * K / ndf)
+            v *= np.sqrt(K2 / K)
+            bath += K - K2
+    rec["final_coords_bohr"] = x.reshape(-1, 3)
+    return rec

@@ -431,8 +431,17 @@ e("spectroscopy", "Relativistic NMR shielding: four-component DHF, restricted ma
   "Szmytkowski & Stefanska, arXiv:1102.1811 (exact Dirac one-electron shielding)",
   "PySCF's RMB/GIAO response on CATRINA's DHF state (its Fock operator checked); exact Dirac one-electron "
   "shielding to 2e-5 (Z = 1, 10) and 2e-4 (Z = 50); 1/c^2 approach to the nonrelativistic GIAO tensor; "
-  "translation invariance. Closed shells, Dirac-Coulomb only: no DKS, Gaunt/Breit, 2c or correlated NMR")
-e("spectroscopy", "Relativistic spin-spin couplings, DKS NMR, correlated relativistic NMR", "absent", "E0",
+  "translation invariance. Closed shells, Dirac-Coulomb only; DKS: see the next entry")
+e("spectroscopy", "Four-component DKS NMR shielding (London orbitals, RMB, XC basis terms, multicollinear kernel)",
+  "native", "E2", "catrina-scf hf.xyz --method dks --xc pbe --basis 6-31g --nmr", "test_nmr4c_dks",
+  "Komorovsky, Repisky, Malkina, Malkin, Malkin Ondik & Kaupp, J. Chem. Phys. 128, 104101 (2008); Li, Pu, Zhang "
+  "& Truhlar (multicollinear kernel, mcfun)",
+  "DHF limit = pyscf.prop.nmr.dhf to 1e-12 ppm; LDA and PBE -> nonrelativistic GIAO RKS as 1/c^2 (HF/6-31G: 1.59 "
+  "-> 0.030 -> 2.7e-4 ppm); translation invariance 1.4e-7 ppm; Ne isotropic; grid conventions of the London and "
+  "magnetic-balance basis derivatives = libcint integrals to 1e-10. No independent 4c DKS program to compare "
+  "with here (DIRAC, open source, is on gitlab.com, not reachable), hence E2; no range-separated hybrids")
+e("spectroscopy", "Relativistic spin-spin couplings, Gaunt/Breit and two-component NMR, correlated relativistic NMR",
+  "absent", "E0",
   note="ReSpect and DIRAC are the references")
 e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E3",
   f"{S} --method dhf --multiplicity 2 --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")

@@ -1798,10 +1798,13 @@ def _run(args, p, ctx):
             iso = [float(np.trace(x) / 3) for x in t4]
             out["nmr_shielding_ppm"] = {"tensors": t4.tolist(), "isotropic": iso, "gauge": "GIAO",
                                         "balance": "restricted magnetic balance", "consistency": chk,
-                                        "note": "four-component DHF, Dirac-Coulomb; response over positive- and "
-                                                "negative-energy spinors (pyscf.prop.nmr.dhf)"}
+                                        "note": ("four-component DKS, Dirac-Coulomb; XC terms of the London/RMB "
+                                                 "basis and multicollinear kernel (catrina.nmr4c_dks)")
+                                        if getattr(d, "xc", None) else
+                                        "four-component DHF, Dirac-Coulomb; response over positive- and "
+                                        "negative-energy spinors (pyscf.prop.nmr.dhf)"}
             for i, v in enumerate(iso):
-                log(f"NMR shielding (4c DHF, RMB, GIAO) {mol.atom_pure_symbol(i)}{i + 1}: {v:.3f} ppm")
+                log(f"NMR shielding (4c {'DKS' if getattr(d, 'xc', None) else 'DHF'}, RMB, GIAO) {mol.atom_pure_symbol(i)}{i + 1}: {v:.3f} ppm")
     else:
         from catrina.scf_native import NativeSCF
         env = None

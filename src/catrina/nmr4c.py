@@ -58,11 +58,18 @@ def shielding_pyscf(mf, gauge="giao", nuclei=None, noninteracting=False, mb="RMB
         N._call_rmb_vhf1, N._call_giao_vhf1, N.gen_vind = saved
 
 
-def _pyscf_dhf_from(mol, d, tol=1e-6):
-    """A PySCF DHF object carrying CATRINA's converged DHF spinors, after checking that PySCF's Dirac-Coulomb
+def _pyscf_dhf_from(mol, d, tol=1e-6, xc=None, grid_level=None):
+    """A PySCF DHF (or, with xc, DKS) object carrying CATRINA's converged spinors, after checking that PySCF's
     Fock operator (the one its NMR code linearizes) is diagonal in them with CATRINA's orbital energies."""
     from pyscf import scf
-    mf = scf.DHF(mol)
+    if xc:
+        from pyscf.dft import dks
+        mf = dks.RDKS(mol)
+        mf.xc = xc
+        if grid_level is not None:
+            mf.grids.level = grid_level
+    else:
+        mf = scf.DHF(mol)
     mf.verbose = 0
     mf.with_ssss = True
     C = np.asarray(d.mo_coeff)
@@ -87,9 +94,6 @@ def _pyscf_dhf_from(mol, d, tol=1e-6):
 def shielding(mol, d, gauge="giao", nuclei=None):
     """--nmr with --method dhf: shielding tensors (ppm) of CATRINA's DHF state. Refuses what PySCF's response
     does not include."""
-    if getattr(d, "xc", None):
-        raise SystemExit("4c NMR shielding is implemented for Dirac-Hartree-Fock only (no Kohn-Sham kernel "
-                         "with RMB London orbitals here); use --method dhf")
     if getattr(d, "interaction", "coulomb") != "coulomb":
         raise SystemExit("4c NMR shielding: Dirac-Coulomb only (the Gaunt/Breit terms of the first-order Fock "
                          "matrix are not implemented)")
@@ -101,6 +105,18 @@ def shielding(mol, d, gauge="giao", nuclei=None):
     if mol.nelectron % 2:
         raise SystemExit("4c NMR shielding: closed shells only (an odd number of electrons has a Kramers-doublet "
                          "ground state; the shielding then belongs with the EPR parameters)")
+    xc = getattr(d, "xc", None)
+    if xc:
+        if gauge != "giao":
+            raise SystemExit("4c DKS NMR shielding: London orbitals (GIAO) only")
+        from catrina import nmr4c_dks as DK
+        mf, chk = _pyscf_dhf_from(mol, d, tol=1e-5, xc=xc, grid_level=getattr(getattr(d, "grids", None), "level", None))
+        mf.collinear = "mcol"           # multicollinear kernel: the response magnetization in every direction
+        t = np.asarray(DK.DKSNMR(mf).shielding())
+        if nuclei is not None:
+            t = t[list(nuclei)]
+        chk["kernel"] = "multicollinear (mcfun)"
+        return t, chk
     mf, chk = _pyscf_dhf_from(mol, d)
     t = shielding_pyscf(mf, gauge, nuclei)
     return t, chk

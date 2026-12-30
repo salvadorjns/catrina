@@ -646,6 +646,14 @@ def main(argv=None):
     ap.add_argument("--afqmc-timestep", type=float, default=0.005)
     ap.add_argument("--afqmc-blocks", type=int, default=200, help="afqmc: blocks of 25 steps")
     ap.add_argument("--afqmc-seed", type=int, default=7)
+    ap.add_argument("--qmc-steps", type=int, default=40000, help="fciqmc: imaginary-time steps; dmc: steps per timestep")
+    ap.add_argument("--qmc-target", type=int, default=20000, help="fciqmc: walkers at which the shift starts to vary; "
+                                                                  "dmc: target walkers")
+    ap.add_argument("--qmc-timestep", type=float, default=0.0, help="fciqmc: tau (0 = automatic); dmc: the smallest "
+                                                                    "timestep of the extrapolation")
+    ap.add_argument("--qmc-seed", type=int, default=7)
+    ap.add_argument("--fciqmc-initiator", type=float, default=3.0,
+                    help="fciqmc: initiator threshold n_add (0 = the original, unbiased FCIQMC)")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     if a.list or not a.task:
@@ -733,6 +741,38 @@ def t_afqmc(mol, a):
             "equilibration_blocks": skip, "walkers": int(a.afqmc_walkers), "timestep": float(a.afqmc_timestep),
             "trial": "UHF" if mol.spin else "RHF",
             "note": "phaseless AFQMC: statistical, biased by the phaseless constraint and the timestep"}
+
+
+@task("fciqmc", "initiator FCIQMC (CATRINA's own, numba): projected energy and shift with blocking error bars")
+def t_fciqmc(mol, a):
+    from pyscf import mcscf
+    from catrina import fciqmc as Q
+    from catrina.correlation import auto_core
+    mf = mean_field(mol, "rhf" if not mol.spin else "rohf", a.xc, a.hamiltonian)
+    nf = auto_core(mol) if a.frozen_core else 0
+    n = mf.mo_coeff.shape[1] - nf
+    ne = (mol.nelec[0] - nf, mol.nelec[1] - nf)
+    cas = mcscf.CASCI(mf, n, ne)
+    h1, ec = cas.get_h1eff()
+    q = Q.FCIQMC(h1, cas.get_h2eff(), n, ne, ecore=ec, tau=a.qmc_timestep or None, target=a.qmc_target,
+                 n_add=a.fciqmc_initiator, seed=a.qmc_seed, log=print)
+    q.kernel(a.qmc_steps)
+    return {"e_scf": float(mf.e_tot), "e_fciqmc_projected": q.e_proj, "e_fciqmc_projected_error": q.e_proj_error,
+            "e_fciqmc_shift": q.e_shift, "e_fciqmc_shift_error": q.e_shift_error, "determinants": int(q.dim),
+            "walkers": q.walkers, "tau": q.tau, "initiator": q.n_add, "frozen_core_orbitals": nf,
+            "note": "statistical; the initiator approximation vanishes as the walker number grows (n_add 0: exact)"}
+
+
+@task("dmc", "fixed-node diffusion Monte Carlo, Slater-Jastrow trial (CATRINA's own): VMC, DMC at 3 timesteps, tau -> 0")
+def t_dmc(mol, a):
+    from catrina import dmc as D
+    mf = mean_field(mol, "rhf" if not mol.spin else "rohf", a.xc, a.hamiltonian)
+    t0 = a.qmc_timestep or 0.005
+    r = D.run(mf, taus=(4 * t0, 2 * t0, t0), walkers=a.qmc_target if a.qmc_target != 20000 else 1000,
+              steps=a.qmc_steps if a.qmc_steps != 40000 else 2000, seed=a.qmc_seed, log=print)
+    r.update(e_scf=float(mf.e_tot), note="fixed-node DMC with the RHF/ROHF nodes: exact for nodeless ground states "
+                                         "(He, H2), an upper bound otherwise; statistical errors from blocking")
+    return r
 
 
 @task("dmet", "density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)")

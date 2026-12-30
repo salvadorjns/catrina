@@ -234,8 +234,20 @@ e("correlation", "Phaseless AFQMC (RHF/UHF trial) with blocking error bars", "de
   "Zhang & Krakauer, Phys. Rev. Lett. 90, 136401 (2003); Malone et al., J. Chem. Theory Comput. 19, 109 (2023)",
   "ipie (optional); LiH/STO-3G within the statistical error of FCI; water/6-31G 2-4 mEh below FCI at "
   "dt = 0.002-0.005 (phaseless and timestep bias, reported, not corrected); no multideterminant trial")
-e("correlation", "FCIQMC, VMC, DMC, RMC, stochastic CC", "absent", "E0",
-  note="AFQMC through ipie is the QMC CATRINA has; NECI/QMCPACK are the references for the others")
+e("correlation", "Initiator FCIQMC (integer walkers, shift and projected energy)", "native", "E3",
+  "catrina-methods fciqmc mol.xyz --basis sto-3g --fciqmc-initiator 0", "test_qmc",
+  "Booth, Thom & Alavi, J. Chem. Phys. 131, 054106 (2009); Cleland, Booth & Alavi, J. Chem. Phys. 132, 041103 (2010)",
+  "every H element = PySCF FCI to 1e-12; water/STO-3G, n_add 0: FCI within the error bar (3 seeds, 4e-5 Eh); "
+  "water/6-31G frozen core, n_add 3, 57k walkers: -0.10 +- 0.08 mEh from FCI; dense walker store (<= 1.5e8 dets)")
+e("correlation", "VMC and fixed-node DMC (Slater-Jastrow, tau -> 0)", "native", "E3",
+  "catrina-methods dmc he.xyz --basis cc-pvtz", "test_qmc",
+  "Reynolds, Ceperley, Alder & Lester, J. Chem. Phys. 77, 5593 (1982); Umrigar, Nightingale & Runge, J. Chem. "
+  "Phys. 99, 2865 (1993)",
+  "nodeless: He -2.90283(69) vs exact -2.903724, H2 -1.17347(87) vs -1.174476; Be (HF nodes) -14.6522(29) vs "
+  "fixed-node literature -14.657; all-electron moves (large timestep error, extrapolated); no pseudopotentials, "
+  "no multideterminant trial, no wave-function optimization beyond a variance grid")
+e("correlation", "RMC, stochastic CC, multideterminant and backflow QMC", "absent", "E0",
+  note="QMCPACK (NCSA open source) and CHAMP are open-source references")
 e("correlation", "Geminals beyond AP1roG (AGP, APSG); NOFT; density-matrix functionals", "absent", "E0",
   note="AP1roG/pCCD and DOCI are in catrina-methods pccd")
 e("correlation", "Multiconfiguration pair-density functional theory (MC-PDFT)", "delegated", "E2",

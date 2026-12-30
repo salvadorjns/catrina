@@ -33,11 +33,11 @@ CAPABILITIES = {
                   "or correlated relativistic densities",
         "tests": ["tests/unit/test_iqa*.py"], "manual": "theory: IQA"},
     "nmr": {
-        "option": "--nmr", "methods": CLOSED + ("dhf",), "hamiltonians": NR + ("dc",), "status": "available",
+        "option": "--nmr", "methods": SCALAR_METHODS + ("dhf",), "hamiltonians": NR + ("dc",), "status": "available",
         "evidence": "E3", "picture_change": "not needed for 4c DHF (four-component operators, RMB)",
-        "reason": "GIAO response of nonrelativistic closed-shell rhf/rks states and of closed-shell four-component "
-                  "Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or "
-                  "open shells",
+        "reason": "GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no "
+                  "contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted "
+                  "magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c",
         "tests": ["tests/unit/test_nmr*.py"], "manual": "guide: magnetic properties"},
     "nics": {
         "option": "--nics", "methods": CLOSED, "hamiltonians": NR, "status": "available", "evidence": "E2",

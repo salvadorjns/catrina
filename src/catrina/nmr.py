@@ -96,8 +96,10 @@ def shielding(scf_obj, result, gauge="giao", nuclei=None, points=None):
     """Shielding tensors (ppm) at the nuclei, or at arbitrary points (bohr; nucleus-independent chemical
     shifts: NICS = -sigma at a point, Schleyer et al., J. Am. Chem. Soc. 118, 6317 (1996))."""
     mol = scf_obj.mol
+    if scf_obj.kind == "u" and scf_obj.hamiltonian == "nr":
+        return _shielding_open_shell(scf_obj, result, gauge, nuclei, points)
     if scf_obj.kind != "r" or scf_obj.hamiltonian != "nr":
-        raise NotImplementedError("NMR shielding: nonrelativistic closed-shell rhf/rks states")
+        raise NotImplementedError("NMR shielding: nonrelativistic rhf/rks/uhf/uks states")
     nuclei = range(mol.natm) if nuclei is None else nuclei
     sites = [mol.atom_coord(n) for n in nuclei] if points is None else [np.asarray(p, float) for p in points]
     C, e, occ = np.asarray(result.mo_coeff), np.asarray(result.mo_energy), np.asarray(result.mo_occ)
@@ -160,6 +162,37 @@ def shielding(scf_obj, result, gauge="giao", nuclei=None, points=None):
         para = 2 * np.einsum("xji,yij->xy", dm10, h01i, optimize=True)
         out.append((e11 + para) * ppm)
     del unit
+    return np.array(out)
+
+
+def _shielding_open_shell(scf_obj, result, gauge="giao", nuclei=None, points=None):
+    """Orbital shielding of UHF/UKS states: the spin-unrestricted GIAO first-order density of
+    catrina.currents.first_order_density (one coupled-perturbed problem per spin), sigma = Tr[D0 h11] +
+    Tr[D1 h01] with D1 = sum_spins (M - M^T). It is the orbital (closed-shell-like) part only: for a paramagnetic
+    molecule the measured shift also has the contact and pseudocontact terms of the unpaired spin (g and A
+    tensors, temperature dependent), which are not included."""
+    from catrina.currents import first_order_density
+    from pyscf.data import nist
+    mol = scf_obj.mol
+    nuclei = range(mol.natm) if nuclei is None else nuclei
+    sites = [mol.atom_coord(n) for n in nuclei] if points is None else [np.asarray(p, float) for p in points]
+    D1, dm0 = first_order_density(scf_obj, result, gauge)
+    ppm = nist.ALPHA ** 2 * 1e6
+    out = []
+    for site in sites:
+        with mol.with_rinv_origin(site):
+            if gauge == "giao":
+                h11 = mol.intor("int1e_giao_a11part", comp=9)
+            else:
+                with mol.with_common_origin(np.asarray(gauge, float)):
+                    h11 = mol.intor("int1e_cg_a11part", comp=9)
+            e11 = np.einsum("xij,ij->x", h11, dm0, optimize=True).reshape(3, 3)
+            e11 = e11 - np.eye(3) * e11.trace()
+            if gauge == "giao":
+                e11 = e11 + np.einsum("xij,ij->x", mol.intor("int1e_a01gp", comp=9), dm0, optimize=True).reshape(3, 3)
+            h01i = mol.intor_asymmetric("int1e_prinvxp", 3)
+        para = np.einsum("xji,yij->xy", D1, h01i, optimize=True)
+        out.append((e11 + para) * ppm)
     return np.array(out)
 
 

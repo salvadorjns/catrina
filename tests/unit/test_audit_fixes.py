@@ -145,8 +145,9 @@ def test_f16_registry_refusals_match_cli():
     a = p.parse_args(["h2.xyz", "--method", "rhf", "--hamiltonian", "x2c1e", "--iqa", "qtaim"])
     msg = capabilities.check(a)
     assert "not for X2C/DKH/ZORA" in msg and "accepted: methods rhf, uhf, rks, uks, dhf" in msg
-    a = p.parse_args(["h2.xyz", "--method", "uhf", "--nmr"])
+    a = p.parse_args(["h2.xyz", "--method", "uhf", "--hamiltonian", "x2c1e", "--nmr"])
     assert capabilities.check(a).startswith("--nmr")
+    assert capabilities.check(p.parse_args(["h2.xyz", "--method", "uhf", "--nmr"])) is None
     a = p.parse_args(["h2.xyz", "--method", "rhf", "--hamiltonian", "x2c1e", "--current-density"])
     assert "fully relativistic current" in capabilities.check(a)
     assert capabilities.check(p.parse_args(["h2.xyz", "--method", "rhf", "--hamiltonian", "dkh2",

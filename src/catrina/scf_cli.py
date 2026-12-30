@@ -1826,6 +1826,9 @@ def _run(args, p, ctx):
             t = shielding(s, r)
             out["nmr_shielding_ppm"] = {"tensors": t.tolist(), "isotropic": isotropic(t).tolist(), "gauge": "GIAO",
                                         "cphf": cphf_summary(h0)}
+            if getattr(s, "kind", "") == "u":
+                out["nmr_shielding_ppm"]["note"] = ("open shell: orbital shielding only; the contact and "
+                                                    "pseudocontact (paramagnetic) shifts are not included")
             for i, v in enumerate(isotropic(t)):
                 log(f"NMR shielding {mol.atom_pure_symbol(i)}{i + 1}: {v:.3f} ppm")
         if args.nics or args.nics_plane or args.magnetizability or args.ssc or (

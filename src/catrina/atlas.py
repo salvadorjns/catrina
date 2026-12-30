@@ -357,6 +357,12 @@ e("spectroscopy", "Phosphorescence rates (SOMF couplings, TDA states, first-orde
   "intensity, which dominates many organic emitters, is not included")
 e("spectroscopy", "NMR shielding (GIAO), NICS", "native", "E3", f"{S} --method rhf --nmr", "test_nmr",
   "Ditchfield, Mol. Phys. 27, 789 (1974)", "nonrelativistic closed shell")
+e("spectroscopy", "Orbital NMR shielding of open shells (UHF/UKS, GIAO)", "native", "E3",
+  f"{S} --method uhf --multiplicity 2 --nmr", "test_nmr_open_shell", "Rinkevicius, Vaara, Telyatnyk & Vahtras, "
+  "J. Chem. Phys. 118, 2550 (2003)",
+  "= PySCF UHF/UKS NMR (NH2, after correcting its response for n_alpha != n_beta) to 1e-3 ppm; closed shell as "
+  "UHF = RHF (1e-8). Orbital part only: contact and pseudocontact (pNMR) shifts are absent")
+e("spectroscopy", "Paramagnetic NMR shifts (contact, pseudocontact, g and A from the same state)", "absent", "E0")
 e("spectroscopy", "NMR spin-spin couplings", "delegated", "E3", f"{S} --method rhf --ssc all", "test_spin_spin",
   "Helgaker, Jaszunski & Ruud, Chem. Rev. 99, 293 (1999)",
   "PySCF-properties; the Fermi-contact term = finite-field UHF second derivative (5e-5); PSO, DSO and SD only "

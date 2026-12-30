@@ -38,6 +38,7 @@ FILES = {
               "N 0.000000 0.000000 1.097700\n",
     "oh.xyz": "2\nhydroxyl radical (doublet)\nO 0.000000 0.000000 0.000000\nH 0.000000 0.000000 0.969700\n",
     "lih.xyz": "2\nlithium hydride, r = 1.5955 A\nLi 0.000000 0.000000 0.000000\nH 0.000000 0.000000 1.595500\n",
+    "ch3.xyz": "4\nmethyl radical (planar doublet)\nC 0.0 0.0 0.0\nH 0.0 1.08 0.0\nH 0.935 -0.54 0.0\nH -0.935 -0.54 0.0\n",
     "li.xyz": "1\nlithium atom (2S doublet)\nLi 0.000000 0.000000 0.000000\n",
     "hbr.xyz": "2\nhydrogen bromide, r = 1.4145 A\nBr 0.000000 0.000000 0.000000\nH 0.000000 0.000000 1.414500\n",
     "auh.xyz": "2\ngold hydride, r = 1.524 A (experimental re)\nAu 0.000000 0.000000 0.000000\n"
@@ -655,6 +656,38 @@ EXAMPLES = [
       "roots_e_total holds the XMS energies, e_single_state the diagonal of H_eff; --caspt2-shift adds a real "
       "level shift (no energy correction).",
       (("lih_rhf_scf.json", "correlation: XMS energies, H_eff, rotation"),)),
+    E("f12-water", "corr", "MP2-F12/3C(FIX) of water with CABS singles", "catrina-scf",
+      ("h2o.xyz", "--basis", "cc-pvdz-f12", "--method", "rhf", "--frozen-core", "auto", "--correlation", "mp2-f12",
+       "--f12-beta", "0.9", "--f12-ri", "cc-pvdz-f12-optri"), ("h2o.xyz",),
+      "Explicitly correlated MP2 with an exact Slater geminal; needs libcint with its F12 integrals, built once by "
+      "catrina-f12 build (git, CMake, a C compiler).",
+      "e_mp2_corr, e_f12_doubles and e_cabs_singles add to e_corr; at DZ-F12 the result is close to the conventional "
+      "QZ value.", (("h2o_rhf_scf.json", "correlation: MP2, F12 doubles, CABS singles"),)),
+    E("pno-dimer", "corr", "PNO-LMP2 of the water dimer", "catrina-scf",
+      ("water_dimer.xyz", "--basis", "cc-pvdz", "--method", "rhf", "--frozen-core", "auto", "--correlation",
+       "pno-mp2", "--pno-thresh", "1e-7", "--pno-pair-thresh", "1e-6"), ("water_dimer.xyz",),
+      "Local MP2 in pair natural orbitals with the semicanonical correction for the truncated PNOs and for the "
+      "dropped pairs.",
+      "delta_e_pno and e_dropped_pairs are the corrections; mean_pnos_per_pair against virtuals shows the "
+      "compression.", (("water_dimer_rhf_scf.json", "correlation: PNO statistics and energies"),)),
+    E("ms-sa-lih", "corr", "MS-CASPT2 of LiH on state-averaged CASSCF orbitals", "catrina-scf",
+      ("lih.xyz", "--basis", "cc-pvdz", "--method", "rhf", "--correlation", "ms-caspt2", "--cas", "2,2",
+       "--corr-roots", "2", "--pt2-orbitals", "sa-casscf", "--ms-fock", "state"), ("lih.xyz",),
+      "SA-CASSCF orbitals over the two lowest singlets, spin-pure model states, each state's own Fock operator "
+      "(as OpenMolcas MULTistate).", "roots_e_total: MS-CASPT2 energies; e_single_state: the diagonal of H_eff.",
+      (("lih_rhf_scf.json", "correlation: MS energies"),)),
+    E("qd-nevpt2-lih", "corr", "QD-NEVPT2 of two LiH states", "catrina-scf",
+      ("lih.xyz", "--basis", "cc-pvdz", "--method", "rhf", "--correlation", "qd-nevpt2", "--cas", "2,2",
+       "--corr-roots", "2", "--pt2-orbitals", "sa-casscf"), ("lih.xyz",),
+      "Quasidegenerate NEVPT2 (partially contracted, Dyall H0) over SA-CASSCF states.",
+      "roots_e_total: QD-NEVPT2; e_single_state: state-specific PC-NEVPT2.",
+      (("lih_rhf_scf.json", "correlation: QD-NEVPT2 energies"),)),
+    E("pnmr-ch3", "props", "Paramagnetic NMR shielding of the methyl radical", "catrina-scf",
+      ("ch3.xyz", "--basis", "cc-pvdz", "--method", "uhf", "--multiplicity", "2", "--pnmr", "1,2",
+       "--pnmr-temperature", "298.15"), ("ch3.xyz",),
+      "Orbital GIAO shielding plus the contact and pseudocontact terms from g and A of the same UHF state.",
+      "pnmr.nuclei: sigma_total = sigma_orb + contact + pseudocontact; the shift is the reference shielding minus "
+      "sigma.", (("ch3_uhf_scf.json", "pnmr: per-nucleus shieldings"),)),
     E("dh-water", "corr", "Double hybrid B2PLYP of water", "catrina-scf",
       ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "rks", "--xc", "b2plyp"), ("h2o.xyz",),
       "A double-hybrid functional: the SCF with 53 % exact exchange, 47 % B88 and 73 % LYP, plus 27 % of the MP2 "

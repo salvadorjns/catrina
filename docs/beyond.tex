@@ -417,3 +417,92 @@ a vendored copy of PySCF~2.15.1's writer (Apache-2.0), whatever else is installe
 environment and a scheduler round trip into one archive (Chapter on clusters). The Windows installer, and the
 cluster installers on Miztli and Nibi, still have to be run by the user; that archive is how the result comes
 back.
+
+\section{The sixth round: open-source implementations of what was missing}\label{sec:sixthround}
+Everything in this round is CATRINA's own Python (NumPy, SciPy, Numba) or open-source libraries built from source;
+independent open-source programs (Psi4, OpenMolcas, Prism) were used only to produce reference numbers.
+
+\paragraph{MP2-F12.} PySCF's wheels ship a libcint without the Slater-geminal integrals. \cli{catrina-f12 build}
+clones libcint v6.2.0 (BSD) and compiles it with \texttt{WITH\_F12} (about 30\,s with git, CMake and a C
+compiler); while an F12 calculation runs, only the missing integral names are routed to that library.
+\cli{-{}-correlation mp2-f12} is MP2-F12/3C(FIX) with Ten-no's fixed amplitudes, a CABS built from the orbital
+basis and its OptRI set, the CABS singles, and the exact Slater geminal $-e^{-\beta r_{12}}/\beta$. PySCF's own
+\texttt{mp2f12\_slow} gives positive F12 corrections and was not used; CATRINA follows the intermediates of Psi4's
+open-source implementation. Water/cc-pVDZ-F12 (Psi4 test \texttt{mp2f12-1}, which agrees with MPQC4): MP2 and
+CABS singles equal to $10^{-10}$\,E$_h$, F12 doubles $-0.0553699$ against $-0.0553295$ (the $4\cdot10^{-5}$ is
+Psi4's six-Gaussian fit of the geminal). Neon, frozen core: $-0.3197$\,E$_h$ at QZ-F12 against the $-0.320$
+limit (conventional QZ: $-0.302$). Two bugs were found on the way and are recorded: the concatenated
+orbital+RI molecule counted every nucleus twice, and the $\langle ij|f^2_{12}|kP\rangle$ block was transposed twice.
+
+\paragraph{FCIQMC and DMC.} Initiator FCIQMC (Booth, Thom \& Alavi; Cleland, Booth \& Alavi) is written in Numba:
+integer walkers, uniform excitation generation, the shift and the projected energy with blocking errors
+(\cli{catrina-methods fciqmc}). Every Hamiltonian element equals PySCF's FCI to $10^{-12}$ (the first version had
+the sign of same-spin doubles wrong; it was found by this comparison). Water/STO-3G without initiator: FCI within
+the error bar in three independent runs; water/6-31G with frozen core, initiator 3, $5.7\cdot10^4$ walkers:
+$-0.10\pm0.08$\,mE$_h$ from FCI. Fixed-node DMC (\cli{catrina-methods dmc}) uses a Slater--Jastrow trial function
+whose electron--nucleus term restores the cusp that Gaussian orbitals lack, drift-diffusion with Metropolis
+acceptance, branching and a $\tau\to0$ extrapolation. Nodeless ground states are exact: He $-2.90283(69)$ against
+$-2.903724$, H$_2$ $-1.17347(87)$ against $-1.174476$\,E$_h$; Be with Hartree--Fock nodes gives $-14.6522(29)$,
+above the exact energy and near the fixed-node literature value, as it must.
+
+\paragraph{Local and embedded correlation.} \cli{-{}-correlation pno-mp2} is PNO-LMP2 (Pipek--Mezey occupied
+orbitals, pair natural orbitals from semicanonical amplitudes, the full local equations, $\Delta E_{\rm PNO}$
+and pair prescreening). As $T_{\rm CutPNO}\to0$ it equals canonical MP2 to $5\cdot10^{-12}$\,E$_h$; at $10^{-8}$
+the water dimer is $4\cdot10^{-6}$\,E$_h$ away with 18 of 38 virtuals per pair. Its PNOs are built in the full
+virtual space (no PAO domains), so it is not the linear-scaling DLPNO. Self-consistent DMET fits a correlation
+potential on the fragments until the mean-field and impurity fragment densities agree ($10^{-5}$); for H$_8$ the
+error against FCI falls from 8.8/12.2/5.4 to $-2.9/-5.3/-2.0$\,mE$_h$ at 1.0/1.5/2.0\,Å.
+
+\paragraph{Multistate perturbation theory.} \cli{-{}-pt2-orbitals sa-casscf} runs MS- and XMS-CASPT2 on
+state-averaged CASSCF orbitals; the model states are the spin-pure roots of the spin-orbital CAS (selected by
+$\langle S^2\rangle$, without which a triplet component entered as the second "singlet"). MS uses each state's
+own Fock operator, as Finley's original and OpenMolcas. Against OpenMolcas 23.10 (LGPL; inputs and printed
+energies in \texttt{tests/data/openmolcas\_lih}): LiH/cc-pVDZ, two singlets, MS and XMS agree to $5\cdot10^{-7}$\,E$_h$.
+\cli{-{}-correlation qd-nevpt2} is the same effective-Hamiltonian machinery with Dyall's $H_0$: partially
+contracted QD-NEVPT2, equal to Prism (Sokolov group, GPL; fetched only for the comparison) to $10^{-8}$ (LiH) and
+$2\cdot10^{-8}$\,E$_h$ (water/6-31G, CAS(4,4), three states), both the eigenvalues and the diagonal. The
+determinant formulation is slow: five minutes for $10^5$ determinants where Prism takes seconds.
+
+\paragraph{Tunnelling against an exact two-dimensional rate.} The curved model of the fifth round has a valley
+that bends without bound, which made an exact calculation expensive. The new model bends the valley by
+$c\,b^2\tanh^2(x/b)$: the same curvature $2c$ at the saddle point, bounded far away, so both ends are separable.
+\texttt{catrina.crp} then gives the exact cumulative reaction probability by Numerov propagation in $x$ and a
+sinc-DVR in $y$, closed by the exact discrete plane waves of the channels: unitarity holds to $10^{-14}$ and the
+separable limit equals the one-dimensional exact result channel by channel ($2\cdot10^{-5}$). Rate numerators
+$\int N(E)e^{-\beta E}dE$ against it (\texttt{validation/tunnelling/curved\_2d.json},
+\texttt{tools/curved\_2d\_reference.py}): the ring-polymer instanton is within 6--16\,\% at every curvature and
+temperature; CVT/ZCT lies below (0.86 without curvature, which is exactly the one-dimensional semiclassical
+error of this barrier, down to 0.61); CVT/SCT lies above by 1.4--4.9 for $c=0.3$--0.6. Straight-line LCT
+(\cli{catrina-vtst -{}-tunnelling zct,sct,lct}, energies computed along the lines) reduces to ZCT for a straight
+path and underestimates on this valley (0.08--0.46), so $\mu$OMT equals SCT here; on HCN$\to$HNC it exceeds SCT.
+RPMD now works in $D$ dimensions (planar centroid surface, mean-force integration from the reactant valley,
+Markov chains that follow the constrained ring-polymer minimum, exact cyclic bead moves, recrossing). Separable
+2D equals 1D RPMD times the transverse ring-polymer partition function; at 300\,K with 64 beads it is 0.75--0.98 of
+the exact rate. Two attempts are recorded because they failed: integrating in a coupling constant from the
+harmonic saddle-point ring polymer was 400 times too small at two beads (the bent polymer lies 16 standard
+deviations from that reference, shown by direct quadrature), and at 200\,K and below even the window-following
+sampler is not reliable (0.37 of exact for the separable model at 96 beads). The stiff transverse mode needs
+$n\gtrsim3\beta\hbar\omega$ beads: with 16--32 beads the "agreement" seen first was an unconverged transverse
+partition function.
+
+\paragraph{Magnetic response.} \cli{-{}-pnmr} gives the paramagnetic NMR shielding
+$\sigma=\sigma_{\rm orb}-(\mu_B/g_N\mu_N)\,\mathbf g\,\mathbf Z\,\mathbf A$ with the thermal spin dyadic of the
+zero-field-splitting Hamiltonian (Van den Heuvel--Soncini, Vaara). The formula equals the mixed second derivative
+of the free energy of the spin Hamiltonian to $10^{-7}$ for $S=\tfrac12$ to $\tfrac52$ with random ZFS. UHF/UKS:
+orbital GIAO shielding, g (PySCF, with CATRINA's fix of its $n_\alpha\neq n_\beta$ bug), A and the spin--spin
+ZFS of the same state; CH$_3$: +3000\,ppm contact shift of the protons at 298\,K. Four-component: g and A of the
+same Kramers doublet, with the pseudo-spin frame rotated onto the molecular frame (without it, the H atom showed a
+spurious 5\,\% pseudocontact term); the remaining pseudocontact part of the H atom is exactly the QED anomaly that
+Dirac--Coulomb g lacks. \cli{catrina-methods magnetizability} gives $\xi(\omega)$ by RPA in the time-odd block:
+static limit equal to PySCF in the same gauge ($2\cdot10^{-11}$), direct solution equal to the sum over all RPA
+states, poles equal to the TDHF excitation energies (the first version used the time-even block and missed PySCF
+by 1--6\,\%).
+
+\paragraph{Still absent, and why.} Four-component DKS NMR needs the noncollinear exchange--correlation kernel and
+the XC terms of the magnetically balanced London basis; PySCF's DHF NMR applies \texttt{get\_veff} to the response
+density, which is not the kernel for DKS, so it cannot be delegated. Gaunt/Breit NMR needs magnetically balanced
+Gaunt integrals that PySCF marks as not implemented. Two-component NMR needs an X2C decoupling of the
+field-dependent Dirac matrix. None was implemented in a way that could be checked in this round. Linear-scaling
+DLPNO with PAO domains, excited-state LCT channels, on-the-fly molecular RPMD with interpolated dividing
+surfaces, and RPMD below 300\,K on curved valleys remain open. GPU code paths cannot be tested without GPU
+hardware; Windows, Miztli and Nibi are verified only when \cli{catrina-platform-check} has run there.

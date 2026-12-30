@@ -83,7 +83,7 @@ step() { printf '\n==> %s\n' "$*"; }
 die()  { printf '\nERROR: %s\nThe full log is in %s\n' "$*" "$LOG"; exit 1; }
 ask()  { [ "$ASSUME_YES" = 1 ] && return 0; [ -t 0 ] || return 1; printf '%s [Y/n] ' "$1"; read -r a; case "$a" in n*|N*) return 1;; *) return 0;; esac; }
 
-COMMANDS="catrina catrina-studio catrina-qb catrina-sum catrina-ext catrina-int catrina-util catrina-engine catrina-scf catrina-view catrina-plot catrina-campaign catrina-gbw catrina-convert catrina-geom catrina-examples catrina-job catrina-submit catrina-run catrina-pack catrina-atlas catrina-validate catrina-et catrina-tunnel catrina-vtst"
+COMMANDS="catrina catrina-studio catrina-qb catrina-sum catrina-ext catrina-int catrina-util catrina-engine catrina-scf catrina-view catrina-plot catrina-campaign catrina-gbw catrina-convert catrina-geom catrina-examples catrina-job catrina-submit catrina-run catrina-pack catrina-atlas catrina-validate catrina-et catrina-tunnel catrina-vtst catrina-benchsets catrina-mpi catrina-platform-check"
 
 if [ "$UNINSTALL" = 1 ]; then
     step "Removing CATRINA from $PREFIX"

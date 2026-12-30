@@ -186,6 +186,13 @@ def write_diagnose(root: Path, venv: Path) -> Path:
     bat.write_text("@echo off\r\n"
                    f'"{venv / "Scripts" / "python.exe"}" -X utf8 -m catrina.diagnose\r\n'
                    "pause\r\n", encoding="ascii", errors="replace")
+    # the evidence this Windows installation can produce about itself, in one zip to send to the developers
+    chk = root / "CATRINA platform check.bat"
+    chk.write_text("@echo off\r\n"
+                   "cd /d \"%USERPROFILE%\\Desktop\"\r\n"
+                   f'"{venv / "Scripts" / "python.exe"}" -X utf8 -m catrina.platform_check --quick\r\n'
+                   "echo.\r\necho Send the catrina_platform_*.zip file on your Desktop to the developers.\r\n"
+                   "pause\r\n", encoding="ascii", errors="replace")
     return bat
 
 
@@ -357,6 +364,7 @@ def main() -> None:
 
     log()
     log("CATRINA is installed. Start it from the CATRINA icon on the desktop or in the Start menu.")
+    log(f"To check this installation and send the evidence: {root / 'CATRINA platform check.bat'}")
     log(f"Command line:  \"{vpy}\" -m catrina.engine molecule.gbw")
     log("ORCA (to make .gbw files): install it from https://orcaforum.kofo.mpg.de and choose its folder in")
     log("CATRINA > File > Settings.")

@@ -754,6 +754,10 @@ e("data", "Input cards in three spellings: ORCA-style keywords, CATRINA keywords
   "the three spellings give the same commands; --convert writes one from another; the card editor of the "
   "interface completes keywords, blocks and options and marks the faulty line")
 e("data", "Exact one-electron Dirac and QED references", "native", "E3", "", "test_qed,test_epr,test_hyperfine")
+e("data", "Platform check: atlas, self-test, validation, environment and a scheduler round trip in one archive",
+  "native", "E2", "catrina-platform-check --quick --no-self-test", "test_platform_check", "",
+  "tested on Linux with a local scheduler; Windows (.bat in the installation folder), Miztli (LSF) and Nibi "
+  "(Slurm) not yet run: the archive is how those results come back")
 e("data", "Distributed-memory (MPI) SCF of one molecule over several nodes (RHF/UHF/RKS/UKS)", "delegated", "E3",
   "catrina-mpi run mol.xyz --method rks --xc pbe0 --basis def2-svp", "test_mpi_scf",
   "mpi4pyscf (github.com/pyscf/mpi4pyscf)",

@@ -660,6 +660,23 @@ Gaussian). On Miztli the memory limit is \cli{\#BSUB -M}, which LSF~9.1 counts i
 (\cli{CATRINA\_LSF\_UNIT=MB} overrides it). On other LSF clusters the memory is requested per core with
 \cli{-R "rusage[mem=\ldots]"}; if Miztli moves to Slurm, use \cli{-{}-cluster slurm}.
 
+\section{Checking a new installation and sending the evidence}\label{sec:platformcheck}
+\cli{catrina-platform-check} runs on the computer where CATRINA is installed and packs everything it finds into
+\cli{catrina\_platform\_<host>\_<date>.zip}: \cli{catrina-atlas -{}-verify}, \cli{catrina-engine -{}-self-test},
+\cli{catrina-validate} (the scf family with \cli{-{}-quick}, every atlas test file with \cli{-{}-full}), the
+environment (CPUs, memory, Python and library versions, \cli{bsub}/\cli{sbatch}/\cli{mpirun}/\cli{nvidia-smi}) and,
+with \cli{-{}-scheduler}, a round trip through the queue: a small job card submitted with \cli{catrina-submit} and
+its result collected. Nothing is uploaded; the user sends the archive.
+\begin{verbatim}
+Windows   double-click "CATRINA platform check.bat" (installation folder); the zip lands on the Desktop
+Miztli    catrina-platform-check --full --scheduler miztli --queue <queue>
+Nibi      catrina-platform-check --full --scheduler nibi --account def-ayers_cpu
+\end{verbatim}
+On a login node the long validation can run inside a job instead: put \cli{catrina-platform-check --full} in the
+\cli{\%run} block of a job card. These are the checks that this release has \emph{not} been able to run itself:
+the Windows installer, and the cluster installers on Miztli and Nibi after this round, have only been tested on
+Linux here.
+
 \section{The log files}
 Every CATRINA log now begins with a banner in the spirit of Gaussian and ORCA: the Catrina, the name in
 block letters, the version, the build and the program, the references to cite for that program, and the

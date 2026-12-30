@@ -151,7 +151,7 @@ e("correlation", "MS-CASPT2 and XMS-CASPT2 on SCF or SA-CASSCF orbitals (SS-SR c
   "LiH/cc-pVDZ SA-CASSCF(2,2), 2 singlets: MS (state-specific Fock) and XMS = OpenMolcas 23.10 to 5e-7 Eh "
   "(IPEA 0); spin-pure model states selected by <S^2>; one state = IC-CASPT2 (1e-10)")
 e("correlation", "QD-NEVPT2 and PC-NEVPT2 (fully internally contracted, Dyall H0)", "native", "E3",
-  f"{S} --method rhf --basis cc-pvdz --point-nucleus --correlation qd-nevpt2 --cas 2,2 --corr-roots 2 "
+  f"{S} --method rhf --basis 6-31g --point-nucleus --correlation qd-nevpt2 --cas 2,2 --corr-roots 2 "
   "--pt2-orbitals sa-casscf", "test_ms_caspt2",
   "Angeli, Borini, Cestari & Cimiraglia, J. Chem. Phys. 121, 4043 (2004); Angeli, Cimiraglia & Malrieu, J. Chem. "
   "Phys. 117, 9138 (2002)",
@@ -171,7 +171,7 @@ e("correlation", "FCI", "native", "E3", f"{S} --method rhf --basis 6-31g --corre
 e("correlation", "Heat-bath selected CI + PT2", "native", "E3", f"{S} --method rhf --basis 6-31g --correlation hci", "test_selected_ci",
   "Holmes, Tubman & Umrigar, J. Chem. Theory Comput. 12, 3674 (2016)")
 e("correlation", "CIPSI (selection by the second-order energy, extrapolation to E_PT2 = 0)", "native", "E3",
-  f"{S} --method rhf --basis 6-31g --correlation cipsi --cipsi-pt2 1e-6", "test_advanced_correlation",
+  f"{S} --method rhf --basis 6-31g --correlation cipsi --cipsi-pt2 1e-5", "test_advanced_correlation",
   "Huron, Malrieu & Rancurel, J. Chem. Phys. 58, 5745 (1973); Garniron et al., J. Chem. Theory Comput. 15, 3591 (2019)",
   "E_var + E_PT2 = FCI within 5e-8 Eh (LiH/6-31G, stretched N2/STO-3G, H2: exact); any spinor Hamiltonian")
 e("correlation", "ASCI and stochastic selected CI", "absent", "E0", note="CIPSI and HCI cover deterministic selection")

@@ -507,3 +507,41 @@ field-dependent Dirac matrix. None was implemented in a way that could be checke
 DLPNO with PAO domains, excited-state LCT channels, on-the-fly molecular RPMD with interpolated dividing
 surfaces, and RPMD below 300\,K on curved valleys remain open. GPU code paths cannot be tested without GPU
 hardware; Windows, Miztli and Nibi are verified only when \cli{catrina-platform-check} has run there.
+
+\section{The seventh round: relativistic DKS NMR and the limits of the ring-polymer samplers}\label{sec:seventhround}
+\paragraph{Four-component DKS NMR.} \cli{catrina-scf -{}-method dks -{}-nmr} now gives GIAO shieldings with
+restricted magnetic balance for closed-shell DKS (LDA, GGA and global hybrids; \texttt{catrina.nmr4c\_dks}). PySCF's
+four-component NMR is a DHF code: its response applies \texttt{get\_veff} to the response density (not the
+exchange-correlation kernel) and its first-order Fock matrix has no XC term. CATRINA keeps PySCF's integrals and
+its Coulomb and exchange derivative builds, scales the exchange by the hybrid fraction, adds the XC term of the
+field-dependent basis on the DFT grid (London phase on both components, magnetic-balance term $\sigma\cdot A_k\chi$
+on the small one; both conventions equal libcint's \texttt{int1e\_govlp}, \texttt{int1e\_spgsp} and
+\texttt{int1e\_giao\_sa10sp} to $10^{-10}$), and solves the response with PySCF's DKS response function and the
+multicollinear kernel (mcfun, Apache-2.0), so that the spin magnetization induced through spin--orbit coupling
+responds in every direction. Checks: without XC and with the full exchange it is PySCF's DHF NMR ($10^{-12}$\,ppm);
+with LDA and PBE it tends to the nonrelativistic GIAO RKS shielding as $1/c^2$ (HF/6-31G: 1.59, 0.030 and
+$2.7\cdot10^{-4}$\,ppm at $c=137$, $10^3$, $10^4$); moving the molecule changes the tensors by $1.4\cdot10^{-7}$\,ppm
+(a missing basis term would show here); Ne is isotropic. No independent four-component DKS program could be run
+(DIRAC is open source but its repository host is not reachable from the build machine), so the evidence is E2.
+
+\paragraph{Two-component NMR (experimental).} \texttt{catrina.nmr\_x2c} builds the magnetically balanced Dirac
+matrix at finite field and nuclear moment, decouples it exactly at every point (X2C) and takes the mixed derivative
+of the energy. For non-interacting electrons it equals PySCF's analytic four-component response and the 4c
+finite-field value to $10^{-3}$\,ppm, as X2C must for one electron. The self-consistent many-electron value is
+not verified: in HF/STO-3G the $zz$ component of $\sigma(\mathrm{F})$, purely diamagnetic for a linear molecule in
+the nonrelativistic limit, is 478.395\,ppm with frozen orbitals but 478.564\,ppm self-consistently, a relaxation that
+must vanish; it is therefore not offered on the command line. Gaunt/Breit NMR still needs magnetically balanced
+Gaunt integrals with London derivatives, which libcint does not have.
+
+\paragraph{RPMD samplers.} An exact reference for the static factor now exists in one dimension:
+\texttt{centroid\_density\_1d\_exact} integrates the fixed-centroid ring polymer by transfer matrices, the centroid
+constraint by a Fourier integral (it reproduces the Gaussian-sampling value at 300\,K, 32.67 against
+$32.31\pm0.36$). It is a small difference of large numbers, so in double precision it works only while
+$\rho_c/\rho_{\rm free}\gtrsim10^{-11}$ (300\,K for the test barrier, not below the crossover). Against it, the
+$D$-dimensional sampler (now with a prior-preserving refresh of the low internal modes along the reaction
+direction) gives 1.0136, 1.0066 and 0.9961 of the exact separable static factor at 300\,K with 64 beads (three
+seeds; the scatter is about twice the reported error). With curvature the three seeds scatter by $\pm20\,\%$
+against a reported 2\,\%, and at 200\,K and below the sampler fails; RPMD in $D$ dimensions stays E2.
+
+\paragraph{ORCA and Gaussian.} The launcher \cli{catrina-external} and the readers of ORCA and Gaussian files stay
+as they were.

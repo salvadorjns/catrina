@@ -754,10 +754,23 @@ e("data", "Input cards in three spellings: ORCA-style keywords, CATRINA keywords
   "the three spellings give the same commands; --convert writes one from another; the card editor of the "
   "interface completes keywords, blocks and options and marks the faulty line")
 e("data", "Exact one-electron Dirac and QED references", "native", "E3", "", "test_qed,test_epr,test_hyperfine")
-e("data", "Distributed-memory (MPI) single calculations and GPU kernels beyond J/K and QTAIM density products",
-  "absent", "E0", note="MPI distributes independent campaign jobs; every single calculation runs on one node")
-e("data", "Benchmark sets GMTKN55, W4-11, NIST CCCBDB comparisons", "absent", "E0",
-  note="candidate: a curated subset with published reference values")
+e("data", "Distributed-memory (MPI) SCF of one molecule over several nodes (RHF/UHF/RKS/UKS)", "delegated", "E3",
+  "mpirun -np 8 catrina-mpi run mol.xyz --method rks --xc pbe0 --basis def2-tzvp", "test_mpi_scf",
+  "mpi4pyscf (github.com/pyscf/mpi4pyscf)",
+  "mpi4pyscf (GPL-3.0, fetched by the user with catrina-mpi fetch, never shipped); 2 processes = serial energy "
+  "to 1e-9 Eh (RKS/PBE0, UHF). Its distributed CCSD hangs with PySCF 2.15 and is not offered")
+e("data", "MPI-distributed correlated methods and GPU kernels beyond J/K and QTAIM density products", "absent",
+  "E0", note="correlated methods run on one node (OpenMP); no GPU hardware was available to test further kernels")
+e("data", "Benchmark sets from ACCDB (GMTKN55, W4-11/W4-17, MGCDB84, Minnesota): fetch, run, statistics", "native",
+  "E4", "catrina-benchsets run GMTKN55 W4-11 --xc pbe0 --dispersion d3bj --basis def2-tzvp", "test_benchsets",
+  "Goerigk et al., Phys. Chem. Chem. Phys. 19, 32184 (2017); Morgante & Peverati, J. Comput. Chem. 40, 839 (2019)",
+  "W4-11 (140 atomization energies), PBE0-D3(BJ)/def2-TZVP: MD -1.61, MAD 3.77, RMSD 5.47 kcal/mol, against "
+  "published PBE0 MADs of 3.5-3.7 kcal/mol (large bases); ACCDB (GPL-3.0) is fetched by the user, not shipped; "
+  "its unnumbered W4-11 geometries are in bohr (recognized). Other subsets: run, not yet benchmarked here",
+  bench={"tool": "validation/benchsets/W4-11_pbe0-d3bj_def2-tzvp.json", "systems": 140,
+         "statistic": "MAD 3.77 kcal/mol (PBE0-D3(BJ)/def2-TZVP)", "reference": "W4-11 (Karton et al. 2011)"})
+e("data", "NIST CCCBDB comparisons, WTMAD-2 over all of GMTKN55", "absent", "E0",
+  note="the tool runs any subset; a full GMTKN55 campaign has not been run")
 
 
 # ---------------------------------------------------------------------------------------------------- checks

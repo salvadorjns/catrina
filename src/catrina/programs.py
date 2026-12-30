@@ -28,6 +28,8 @@ ENTRY = {
     "catrina-validate": ("catrina.validation_suite", "main"),
     "catrina-et": ("catrina.electron_transfer", "main"),
     "catrina-tunnel": ("catrina.tunnelling", "main"),
+    "catrina-benchsets": ("catrina.benchsets", "main"),
+    "catrina-mpi": ("catrina.mpi_scf", "main"),
     "catrina-cbs": ("catrina.cbs", "main"),
     "catrina-cp": ("catrina.counterpoise", "main"),
     "catrina-rate": ("catrina.kinetics", "main"),

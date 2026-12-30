@@ -35,6 +35,11 @@ def library_path():
               Path(__file__).with_name("_lib") / "libcint_f12.so"):
         if p and Path(p).exists():
             return Path(p)
+    b = DEST / "build"
+    for pat in ("libcint*.dylib", "Release/cint.dll", "*cint*.dll"):
+        hit = next(b.glob(pat), None) if b.exists() else None
+        if hit:
+            return hit
     return None
 
 
@@ -50,9 +55,12 @@ def build(dest=DEST, log=print):
     subprocess.run(["cmake", "..", "-DCMAKE_BUILD_TYPE=RELEASE", "-DWITH_F12=1", "-DWITH_RANGE_COULOMB=1",
                     "-DWITH_FORTRAN=0", "-DWITH_CINT2_INTERFACE=0", "-DWITH_4C1E=1", "-DMIN_EXPCUTOFF=20",
                     "-DKEEP_GOING=1"], cwd=b, check=True, capture_output=True)
-    subprocess.run(["make", f"-j{os.cpu_count() or 2}"], cwd=b, check=True, capture_output=True)
-    log(f"libcint {LIBCINT_TAG} with F12 integrals: {b / 'libcint.so'}")
-    return b / "libcint.so"
+    subprocess.run(["cmake", "--build", ".", "--config", "Release", "-j", str(os.cpu_count() or 2)], cwd=b, check=True,
+                   capture_output=True)
+    lib = next((p for pat in ("libcint.so*", "libcint*.dylib", "Release/cint.dll", "*cint*.dll") for p in b.glob(pat)),
+               b / "libcint.so")
+    log(f"libcint {LIBCINT_TAG} with F12 integrals: {lib}")
+    return lib
 
 
 class _Lib:

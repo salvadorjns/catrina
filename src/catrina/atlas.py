@@ -129,7 +129,10 @@ e("correlation", "MP5 and higher", "absent", "E0", note="FCI/CCSDTQ give the con
 e("correlation", "RO-MP2 (RMP2 of Knowles et al.)", "delegated", "E3", "catrina-methods romp2 mol.xyz --multiplicity 2",
   "test_oomp2", "Knowles, Andrews, Amos, Handy & Pople, Chem. Phys. Lett. 186, 130 (1991)",
   "PySCF ROMP2 = CATRINA's own orbital-invariant route (non-canonical functional + singles) to 1e-12 Eh for OH")
-e("correlation", "MP2-F12 and explicitly correlated methods", "absent", "E0", note="use CBS extrapolation instead")
+e("correlation", "MP2-F12 and explicitly correlated methods", "absent", "E0",
+  note="the libcint in PySCF's wheels is built without its F12 integrals (int2e_yp/stg: undefined symbol), so "
+       "pyscf.mp.mp2f12_slow cannot run; a libcint built with WITH_F12 would be needed on every platform; use CBS "
+       "extrapolation (catrina-cbs) meanwhile")
 e("correlation", "CASPT2 (internally contracted)", "native", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation caspt2 --cas 2,2", "test_caspt2",
   "Andersson, Malmqvist, Roos, Sadlej & Wolinski, J. Phys. Chem. 94, 5483 (1990)")

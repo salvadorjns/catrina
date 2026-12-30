@@ -590,9 +590,20 @@ e("dynamics", "One-dimensional tunnelling: exact quantum kappa, uniform semiclas
   "Bell, The Tunnel Effect in Chemistry (1980); Richardson & Althorpe, J. Chem. Phys. 131, 214106 (2009)",
   "exact P(E) = Poeschl-Teller analytic (1e-6); exact kappa = analytic Eckart (3e-5); semiclassical parabola = "
   "Bell (5e-4); instanton action -> WKB action; instanton kappa within 2-15 % of exact below 0.9 Tc")
-e("dynamics", "Large-curvature and optimized tunnelling (LCT, muOMT), multidimensional instantons, RPMD, quantum "
-  "instanton", "absent", "E0",
-  note="ZCT/SCT along the IRC and 1D instantons exist; none of these")
+e("dynamics", "RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ring-polymer sampling)", "native",
+  "E3", "catrina-tunnel eckart --barrier 12.55 --imag-freq 1097 --temperatures 300 --rpmd 32", "test_rpmd",
+  "Craig & Manolopoulos, J. Chem. Phys. 122, 084106 (2005); 123, 034102 (2005)",
+  "parabolic barrier = Bell's kappa within the sampling error (RPMD is exact there); one bead = classical; "
+  "symmetric Eckart 4-21 % below the exact quantum kappa (500-200 K), as known for RPMD. One-dimensional "
+  "barriers only (model potentials)")
+e("dynamics", "Multidimensional ring-polymer instanton (N beads, D dimensions, fluctuation prefactor)", "native",
+  "E3", "", "test_rpmd", "Richardson & Althorpe, J. Chem. Phys. 131, 214106 (2009); Richardson, J. Chem. Phys. "
+  "148, 200901 (2018)",
+  "separable 2D: independent of N within 1.2 %, = energy-domain 1D instanton (1 %), = exact quantum (2 %); curved "
+  "2D model: between ZCT and SCT (no exact 2D reference). Python API (catrina.rpmd) on analytic potentials; "
+  "on-the-fly molecular instantons are not wired")
+e("dynamics", "Large-curvature and optimized tunnelling (LCT, muOMT), molecular RPMD, quantum instanton", "absent",
+  "E0", note="ZCT/SCT along the IRC, 1D RPMD and model-potential instantons exist")
 e("dynamics", "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, exact golden rule of displaced oscillators, "
   "Landau-Zener transmission and adiabaticity, McConnell superexchange", "native", "E3",
   "catrina-et rate --model mlj --coupling 10 --dG -0.4 --reorganization 0.2 --mode 1500,1.0",

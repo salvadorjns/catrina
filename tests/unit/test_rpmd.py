@@ -1,0 +1,72 @@
+"""RPMD rate theory in 1D: exact for a parabolic barrier (Bell's kappa) within the sampling error, one bead =
+classical, and for a symmetric Eckart barrier below the exact quantum kappa by the amounts known for RPMD."""
+import math
+
+import numpy as np
+import pytest
+
+from catrina import rpmd as R
+from catrina import tunnelling as TN
+
+M, W, V0 = 1836.0, 0.005, 0.02
+
+
+def test_parabolic_barrier_is_bells():
+    Vp = lambda q: V0 - 0.5 * M * W * W * q ** 2
+    for T in (500.0, 300.0):
+        r = R.kappa_rpmd(Vp, None, 0.0, V0, M, T, 32, Vref=V0, samples=100000, dynamics=False)
+        assert r["static"] == pytest.approx(TN.bell_parabolic(W, T), abs=4 * r["static_error"] + 1e-3)
+
+
+def test_one_bead_is_classical():
+    a = math.sqrt(2 * V0 / M) / W
+    Ve = lambda q: V0 / np.cosh(q / a) ** 2
+    dVe = lambda q: -2 * V0 / a * np.tanh(q / a) / np.cosh(q / a) ** 2
+    r = R.kappa_rpmd(Ve, dVe, 0.0, V0, M, 300.0, 1, samples=1000, ntraj=500)
+    assert r["static"] == pytest.approx(1.0, abs=1e-12)
+    assert 0.98 < r["recrossing"] <= 1.0 + 1e-12
+
+
+def test_eckart_against_exact():
+    a = math.sqrt(2 * V0 / M) / W
+    Ve = lambda q: V0 / np.cosh(q / a) ** 2
+    dVe = lambda q: -2 * V0 / a * np.tanh(q / a) / np.cosh(q / a) ** 2
+    s, V = TN.eckart_profile(V0, W, M)
+    for T, lo in ((500.0, 0.93), (300.0, 0.88), (200.0, 0.72)):
+        r = R.kappa_rpmd(Ve, dVe, 0.0, V0, M, T, 64, samples=200000, ntraj=800)
+        ratio = r["kappa"] / TN.kappa_exact(s, V, M, T)
+        assert lo < ratio < 1.02                     # RPMD underestimates deep tunnelling through Eckart barriers
+
+
+def _model(cpl, wy=0.01):
+    a = math.sqrt(2 * V0 / M) / W
+
+    def V(x):
+        return V0 / np.cosh(x[0] / a) ** 2 + 0.5 * M * wy ** 2 * (x[1] - cpl * x[0] ** 2) ** 2
+
+    def G(x):
+        t, se, y = np.tanh(x[0] / a), 1 / np.cosh(x[0] / a) ** 2, x[1] - cpl * x[0] ** 2
+        return np.array([-2 * V0 / a * t * se + M * wy ** 2 * y * (-2 * cpl * x[0]), M * wy ** 2 * y])
+
+    def H(x, h=1e-5):
+        return np.array([(G(x + h * e) - G(x - h * e)) / (2 * h) for e in np.eye(2)])
+    return V, G, H
+
+
+def test_multidimensional_instanton_separable_limit():
+    """2D instanton (Eckart x harmonic, uncoupled): kappa independent of N (32-128 beads within 1.2 %), equal to
+    the energy-domain 1D instanton (1 %) and within 2 % of the exact quantum kappa at 200 K."""
+    V, G, H = _model(0.0)
+    s, Vs = TN.eckart_profile(V0, W, M)
+    T = 200.0
+    beta = 1 / (R.KB_AU * T)
+    ks = []
+    for N in (32, 64, 128):
+        inst = R.instanton(V, G, H, [0, 0], [1, 0], [M, M], T, N)
+        logQr = 0.5 * math.log(M / (2 * math.pi * beta)) + R.log_rp_partition_harmonic(np.array([[M * 1e-4]]),
+                                                                                         [M], T, N)
+        k = math.exp(R.instanton_rate(inst, [M, M], T, logQr))
+        ks.append(k / (math.exp(-beta * V0) / (2 * math.pi * beta) / math.sqrt(M / (2 * math.pi * beta))))
+    assert max(ks) / min(ks) < 1.012
+    assert ks[-1] == pytest.approx(TN.kappa_instanton_1d(s, Vs, M, T)[0], rel=0.01)
+    assert ks[-1] == pytest.approx(TN.kappa_exact(s, Vs, M, T), rel=0.02)

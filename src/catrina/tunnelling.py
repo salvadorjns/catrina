@@ -225,6 +225,7 @@ def main(argv=None):
     b.add_argument("--imag-freq", type=float, required=True, help="barrier frequency in cm-1 (absolute value)")
     b.add_argument("--mass", type=float, default=1.0, help="mass along the path in amu (1 for mass-weighted s)")
     b.add_argument("--temperatures", default="200,300,500")
+    b.add_argument("--rpmd", type=int, default=0, metavar="BEADS", help="also the RPMD kappa with this many beads")
     d = sub.add_parser("dirac", help="rectangular barrier, Dirac equation")
     d.add_argument("--V0", type=float, required=True, help="barrier height in hartree")
     d.add_argument("--width", type=float, required=True, help="width in bohr")
@@ -240,14 +241,24 @@ def main(argv=None):
         Tc = w / (2 * math.pi * KB_AU)
         print(f"Eckart barrier {a.barrier:.3f} kcal/mol, {a.imag_freq:.1f}i cm-1, mass {a.mass} amu; "
               f"crossover temperature {Tc:.1f} K")
-        print(f"{'T/K':>8} {'exact':>12} {'ZCT (1D)':>12} {'Wigner':>10} {'Bell':>12} {'instanton':>12}")
+        print(f"{'T/K':>8} {'exact':>12} {'ZCT (1D)':>12} {'Wigner':>10} {'Bell':>12} {'instanton':>12}"
+              + (f" {'RPMD':>16}" if a.rpmd else ""))
+        if a.rpmd:
+            from catrina import rpmd as RP
+            aa = math.sqrt(2 * V0 / mu) / w
+            Ve = lambda q: V0 / np.cosh(q / aa) ** 2
+            dVe = lambda q: -2 * V0 / aa * np.tanh(q / aa) / np.cosh(q / aa) ** 2
         for T in (float(t) for t in a.temperatures.split(",")):
             u = w / (KB_AU * T)
             ke = kappa_exact(s, V, mu, T)
             kz = kappa_semiclassical(s, V, mu, T)
             kb = f"{bell_parabolic(w, T):12.4g}" if u < 2 * math.pi else f"{'diverges':>12}"
             ki = f"{kappa_instanton_1d(s, V, mu, T)[0]:12.4g}" if T < 0.9 * Tc else f"{'(T > 0.9 Tc)':>12}"
-            print(f"{T:8.1f} {ke:12.4g} {kz:12.4g} {1 + u * u / 24:10.4f} {kb} {ki}")
+            rp = ""
+            if a.rpmd:
+                r = RP.kappa_rpmd(Ve, dVe, 0.0, V0, mu, T, a.rpmd, ntraj=1000)
+                rp = f" {r['kappa']:9.4g}+-{r['static_error'] * r['recrossing']:.1g}"
+            print(f"{T:8.1f} {ke:12.4g} {kz:12.4g} {1 + u * u / 24:10.4f} {kb} {ki}{rp}")
     else:
         mc2 = a.mass * a.c * a.c
         print(f"Rectangular barrier V0 = {a.V0} Eh, width {a.width} bohr, mass {a.mass} m_e, c = {a.c}")

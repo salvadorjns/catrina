@@ -94,3 +94,19 @@ def test_dmet_exact_limits_and_chain():
     assert abs(DMET(mol, [list(range(6))], log=lambda x: None).kernel() - efci) < 1e-9
     assert abs(DMET(mol, [[0, 1, 2], [3, 4, 5]], log=lambda x: None).kernel() - efci) < 1e-7
     assert abs(DMET(mol, [[i] for i in range(6)], log=lambda x: None).kernel() - efci) < 1e-3
+
+
+def test_self_consistent_dmet():
+    """SC-DMET: the fitted correlation potential reproduces the impurity fragment densities, keeps the
+    whole-molecule fragment exact and brings H8 closer to FCI than one-shot DMET."""
+    from pyscf import fci, gto, scf
+    from catrina.dmet import DMET
+    mol = gto.M(atom="; ".join(f"H 0 0 {1.5 * i}" for i in range(8)), basis="sto-3g", verbose=0)
+    efci = fci.FCI(scf.RHF(mol).run()).kernel()[0]
+    fr = [[0, 1], [2, 3], [4, 5], [6, 7]]
+    e1 = DMET(mol, fr, log=lambda x: None).kernel()
+    d = DMET(mol, fr, log=lambda x: None)
+    e2 = d.self_consistent()
+    assert d.sc_converged and d.sc_history[-1]["fit_residual"] < 1e-4
+    assert abs(e2 - efci) < 0.6 * abs(e1 - efci)
+    assert abs(DMET(mol, [list(range(8))], log=lambda x: None).self_consistent() - efci) < 1e-8

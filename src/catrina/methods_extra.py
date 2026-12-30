@@ -641,6 +641,8 @@ def main(argv=None):
     ap.add_argument("--engine", default="auto", choices=("auto", "pyscf", "spin-orbital"),
                     help="pprpa/omp2: which implementation (auto: by size and spin)")
     ap.add_argument("--auxbasis", default="", help="density-fitting basis (default: the MP2-fit/RI basis)")
+    ap.add_argument("--dmet-self-consistent", action="store_true",
+                    help="dmet: fit a correlation potential to the impurity densities (Knizia & Chan)")
     ap.add_argument("--dmet-fragments", default="", help="dmet: atoms per fragment, '1-2;3-4' or 'size:2'")
     ap.add_argument("--afqmc-walkers", type=int, default=200)
     ap.add_argument("--afqmc-timestep", type=float, default=0.005)
@@ -792,7 +794,15 @@ def t_dmet(mol, a):
                 idx += list(range(int(lo) - 1, int(hi or lo)))
             frags.append(idx)
     d = D.DMET(mol, frags, log=print)
-    d.kernel()
+    if a.dmet_self_consistent:
+        d.self_consistent()
+    else:
+        d.kernel()
     return {"e_scf": float(d.mf.e_tot), "e_dmet": float(d.e_tot), "chemical_potential": float(d.mu),
             "electrons": float(d.n_electrons), "fragments": [[i + 1 for i in f] for f in frags],
-            "note": "one-shot DMET (no correlation potential); exact when one impurity spans the molecule"}
+            "self_consistent": bool(a.dmet_self_consistent),
+            **({"sc_converged": d.sc_converged, "sc_iterations": len(d.sc_history),
+                "density_residual": d.sc_history[-1]["fit_residual"]} if a.dmet_self_consistent else {}),
+            "note": ("self-consistent DMET (correlation potential fitted to the impurity densities)"
+                     if a.dmet_self_consistent else "one-shot DMET (no correlation potential)")
+                    + "; exact when one impurity spans the molecule"}

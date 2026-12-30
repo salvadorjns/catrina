@@ -1363,7 +1363,7 @@ def build_parser():
     p.add_argument("--correlation", default="", type=str.lower,
                    help="correlated energy on the HF reference: mp2, mp2.5, mp3, mp4(dq), mp4(sdq), mp4, scs-mp2, "
                         "sos-mp2, cisd, cisd+q, lccd, lccsd, cepa(1), cepa(3), acpf, aqcc, ccd, ccsd, ccsd(t), qcisd, "
-                        "qcisd(t), bccd, bccd(t), mp2-f12, ccsdt, ccsdt(q), ccsdtq, fci, hci, casci, casscf, nevpt2, caspt2, "
+                        "qcisd(t), bccd, bccd(t), mp2-f12, pno-mp2, ccsdt, ccsdt(q), ccsdtq, fci, hci, casci, casscf, nevpt2, caspt2, "
                         "mrcisd, dmrg; with every Hamiltonian (nr, scalar dkh/zora/sfx2c1e, "
                         "spin-orbit x2c1e/zora-so on ghf, four-component dhf with Fermi nuclei, Uehling, Gaunt/Breit)")
     p.add_argument("--cas", default="", help="active space electrons,orbitals for casci/casscf/nevpt2/mrcisd/dmrg "
@@ -1386,6 +1386,9 @@ def build_parser():
     p.add_argument("--caspt2-shift", type=float, default=0.0, help="ms-/xms-caspt2: real level shift (Eh)")
     p.add_argument("--cipsi-pt2", type=float, default=1e-5, help="cipsi: stop when |E_PT2| is below this (Eh)")
     p.add_argument("--cipsi-max-det", type=int, default=200000, help="cipsi: largest variational space")
+    p.add_argument("--pno-thresh", type=float, default=1e-8, help="pno-mp2: T_CutPNO (PNO occupation threshold)")
+    p.add_argument("--pno-pair-thresh", type=float, default=0.0,
+                   help="pno-mp2: drop pairs whose semicanonical pair energy is below this (Eh; their energy is added)")
     p.add_argument("--f12-beta", type=float, default=None,
                    help="mp2-f12: geminal exponent (bohr^-1); default 0.9/1.0/1.1/1.2 for DZ/TZ/QZ/5Z (Hill et al.)")
     p.add_argument("--f12-ri", default="", help="mp2-f12: RI basis for the CABS (default: <basis>-optri)")

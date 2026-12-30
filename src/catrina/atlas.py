@@ -212,8 +212,14 @@ e("correlation", "Local natural orbital CCSD(T) (LNO-CCSD(T))", "delegated", "E3
   "Theory Comput. 20, 8948 (2024)",
   "pyscf-forge (optional; no Windows wheel, built from source elsewhere); vanishing threshold = canonical "
   "DF-CCSD(T) to 1e-6; the error shrinks monotonically with the threshold; closed-shell rhf only")
-e("correlation", "DLPNO/PNO-CCSD(T) and open-shell local CC", "absent", "E0",
-  note="LNO-CCSD(T) (closed shell) is the local CC CATRINA has")
+e("correlation", "PNO-LMP2 (pair natural orbitals, Delta E_PNO, pair prescreening)", "native", "E2",
+  f"{S} --method rhf --basis cc-pvdz --frozen-core auto --correlation pno-mp2 --pno-thresh 1e-8", "test_pno",
+  "Neese, Wennmohs & Hansen, J. Chem. Phys. 130, 114108 (2009); Pinski, Riplinger, Valeev & Neese, J. Chem. Phys. "
+  "143, 034108 (2015)",
+  "T_CutPNO -> 0 = canonical MP2 to 5e-12 Eh; water dimer/cc-pVDZ: 4e-6 Eh at 1e-8 (18 of 38 virtuals per pair); "
+  "PNOs built in the full virtual space (no PAO domains): not linear scaling")
+e("correlation", "DLPNO-CCSD(T) (domain-based) and open-shell local CC", "absent", "E0",
+  note="LNO-CCSD(T) (closed shell) and PNO-LMP2 are the local methods CATRINA has")
 e("correlation", "Frozen natural orbitals / spinors", "native", "E2", f"{C} ccsd(t) --fno 1e-4", "test_audit_fixes",
   "Taube & Bartlett, Collect. Czech. Chem. Commun. 70, 837 (2005)")
 e("correlation", "Multireference coupled cluster", "absent", "E0")
@@ -223,7 +229,13 @@ e("correlation", "DMRG (MPS/MPO)", "delegated", "E3",
   "block2, installed only when available on the platform; N2 CAS(6,6), M = 200: DMRG = exact CASCI to 3e-13 Eh; "
   "multireference cases beyond exact-CASCI size not yet benchmarked")
 e("correlation", "Tree tensor networks, PEPS, tensor hypercontraction", "absent", "E0")
-e("correlation", "DMET, local active space (LAS)", "absent", "E0")
+e("correlation", "DMET, one-shot and self-consistent (FCI impurity solver)", "native", "E3",
+  "catrina-methods dmet h8.xyz --basis sto-3g --dmet-fragments size:2 --dmet-self-consistent",
+  "test_advanced_correlation", "Knizia & Chan, Phys. Rev. Lett. 109, 186404 (2012); J. Chem. Theory Comput. 9, "
+  "1428 (2013); Wouters et al., J. Chem. Theory Comput. 12, 2706 (2016)",
+  "one fragment = FCI to 1e-9; H8/STO-3G with 2-atom fragments: one-shot 8.8/12.2/5.4 mEh from FCI, "
+  "self-consistent -2.9/-5.3/-2.0 mEh at 1.0/1.5/2.0 A (fragment densities matched to 1e-5); closed shell")
+e("correlation", "Local active space (LAS) and DMET with CC/DMRG solvers", "absent", "E0")
 e("correlation", "Automatic active-space selection", "partial", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation casscf --cas 4,4 --cas-guess auto", "test_cas_starts_dmrg",
   "", "the size is given; the start (SCF and MP2/UHF natural orbitals, lowest kept) reaches the global CASSCF "
@@ -706,7 +718,8 @@ e("environment", "Density matrix embedding theory (one-shot, FCI impurity solver
   "Knizia & Chan, Phys. Rev. Lett. 109, 186404 (2012); Wouters et al., J. Chem. Theory Comput. 12, 2706 (2016)",
   "exact limits: one fragment = FCI (1e-9), impurities spanning the molecule = FCI (1e-7); one-site H6 within "
   "1 mEh of FCI. No correlation-potential self-consistency, closed shells, FCI solver only")
-e("environment", "Polarizable embedding, self-consistent DMET, Green's-function embedding", "absent", "E0")
+e("environment", "Polarizable embedding, Green's-function embedding", "absent", "E0",
+  note="self-consistent DMET: see correlation")
 e("environment", "Uniform electric field (all Hamiltonians, before decoupling)", "native", "E2",
   f"{S} --method rhf --field 0,0,0.001", "test_properties")
 

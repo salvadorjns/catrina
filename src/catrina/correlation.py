@@ -37,7 +37,7 @@ from catrina.manybody import METHODS as MANYBODY
 SINGLE = ("mp2", "cisd", "qcisd", "qcisd(t)", "ccsd", "ccsd(t)")
 # closed/open-shell scalar references only (spin-adapted PySCF solvers): spin-component-scaled MP2, full triples
 # and quadruples, Brueckner doubles
-SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)", "lno-ccsd", "lno-ccsd(t)", "mp2-f12")
+SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)", "lno-ccsd", "lno-ccsd(t)", "mp2-f12", "pno-mp2")
 MULTI = ("casci", "casscf", "nevpt2", "caspt2", "ms-caspt2", "xms-caspt2", "mrcisd", "dmrg")
 METHODS = SINGLE + MANYBODY + SCALAR_ONLY + ("fci", "hci", "cipsi") + MULTI
 # static (multiconfigurational reference) and dynamic correlation, as used by the benchmark matrix
@@ -375,6 +375,16 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             qb, qp = rccsdt_q.kernel(s)
             out.update(e_quadruples=float(qp), e_quadruples_bracket=float(qb), e_ccsdt_corr=float(s.e_corr))
             out["e_corr"] += float(qp)
+    elif method == "pno-mp2":
+        from catrina.pno import pno_mp2
+        if unr:
+            raise SystemExit("--correlation pno-mp2: closed-shell rhf references here")
+        res = pno_mp2(mf, frozen=nf, t_cut_pno=float(getattr(args, "pno_thresh", 1e-8)),
+                      t_cut_pairs=float(getattr(args, "pno_pair_thresh", 0.0)), log=log)
+        out.update({k: v for k, v in res.items() if k != "e_corr"},
+                   note="PNO-LMP2 (Pipek-Mezey occupied, PNOs from semicanonical pair amplitudes in the canonical "
+                        "virtual space, Delta E_PNO correction); = canonical MP2 as --pno-thresh -> 0")
+        out["e_corr"] = float(res["e_corr"])
     elif method == "mp2-f12":
         # MP2-F12/3C(FIX) with a Slater geminal and CABS singles (catrina.f12; libcint built with its F12 integrals)
         from catrina import f12 as _f12

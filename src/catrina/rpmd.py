@@ -212,8 +212,11 @@ def instanton_rate(inst, masses, T, logQr):
 
 # ------------------------------------------------------------------------------- RPMD in D dimensions
 def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000, ntraj=2000, t_end=3000.0,
-                 dt=None, dynamics=True, seed=1, xi_reactant=-4.0):
-    """RPMD rate numerator K = 2 pi hbar k Q_r (Q_r per unit length of the reactant translation and with its
+                 dt=None, dynamics=True, seed=1, xi_reactant=-4.0, replicas=1):
+    """With replicas > 1 the whole calculation is repeated with independent seeds and the error is the spread of
+    the replicas (standard error of the mean of ln K): the single-run block error ignores the correlation between
+    windows and was found too small by 2 (separable) to 10 times (curved valley) against the exact result.
+    RPMD rate numerator K = 2 pi hbar k Q_r (Q_r per unit length of the reactant translation and with its
     internal states; the same quantity as integral N(E) exp(-beta E) dE) in D dimensions (Cartesian or any
     coordinates with a diagonal mass), planar centroid dividing surface n.(q_c - x_ts) = 0:
         k_QTST Q_r = (2 pi beta mu)^-1/2 rho_c,   1/mu = sum_d n_d^2 / m_d,
@@ -228,6 +231,16 @@ def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000,
     coupling constant from the TS harmonic reference failed below the crossover with a curved valley (the bent
     polymer lies 16 standard deviations from that reference: 400 times too small at 2 beads, against quadrature).
     V(q): q (..., D) -> (...); G(q): (..., D) -> (..., D)."""
+    if replicas > 1:
+        runs = [rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts, samples, ntraj, t_end, dt, dynamics,
+                             seed + 1000 * i, xi_reactant) for i in range(replicas)]
+        lk = np.log([r["K_static"] for r in runs])
+        kr = np.array([r["recrossing"] for r in runs])
+        Ks, se = float(np.exp(lk.mean())), float(lk.std(ddof=1) / math.sqrt(replicas))
+        return {"K": Ks * float(kr.mean()), "K_static": Ks, "static_rel_error": se,
+                "static_rel_error_single_run": float(np.mean([r["static_rel_error"] for r in runs])),
+                "recrossing": float(kr.mean()), "recrossing_error": float(kr.std(ddof=1) / math.sqrt(replicas)),
+                "replicas": [{"K_static": r["K_static"], "recrossing": r["recrossing"]} for r in runs], "beads": n}
     x_ts = np.asarray(x_ts, float)
     m = np.asarray(masses, float)
     D = len(m)

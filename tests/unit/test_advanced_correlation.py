@@ -82,3 +82,15 @@ def test_afqmc_agrees_with_fci_within_its_error(tmp_path):
     assert r["e_afqmc"] < r["e_scf"] - 0.01
     assert abs(r["e_afqmc"] - efci) < 4 * r["e_afqmc_error"] + 1e-3
     assert 0 < r["e_afqmc_error"] < 5e-3
+
+
+def test_dmet_exact_limits_and_chain():
+    """DMET (one-shot, FCI solver): one fragment = FCI; two fragments whose impurities span the whole space =
+    FCI (both to 1e-7, the chemical-potential fit); one-site fragments of H6 (1.0 A) within 1 mEh of FCI."""
+    from pyscf import fci, gto, scf
+    from catrina.dmet import DMET
+    mol = gto.M(atom="; ".join(f"H 0 0 {i:.1f}" for i in range(6)), basis="sto-3g", verbose=0)
+    efci = fci.FCI(scf.RHF(mol).run()).kernel()[0]
+    assert abs(DMET(mol, [list(range(6))], log=lambda x: None).kernel() - efci) < 1e-9
+    assert abs(DMET(mol, [[0, 1, 2], [3, 4, 5]], log=lambda x: None).kernel() - efci) < 1e-7
+    assert abs(DMET(mol, [[i] for i in range(6)], log=lambda x: None).kernel() - efci) < 1e-3

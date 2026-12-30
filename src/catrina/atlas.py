@@ -656,7 +656,12 @@ e("environment", "QM/MM electrostatic embedding in TIP3P water", "native", "E3",
 e("environment", "QM/MM with general force fields, polarizable MM, QM/MM MD", "absent", "E0")
 e("environment", "Frozen-density embedding", "native", "E2", f"{S} --method rks --fde env.xyz", "test_embedding",
   "Wesolowski & Warshel, J. Phys. Chem. 97, 8050 (1993)")
-e("environment", "Polarizable embedding, DMET, Green's-function embedding", "absent", "E0")
+e("environment", "Density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)",
+  "native", "E2", "catrina-methods dmet h6.xyz --basis sto-3g --dmet-fragments size:1", "test_advanced_correlation",
+  "Knizia & Chan, Phys. Rev. Lett. 109, 186404 (2012); Wouters et al., J. Chem. Theory Comput. 12, 2706 (2016)",
+  "exact limits: one fragment = FCI (1e-9), impurities spanning the molecule = FCI (1e-7); one-site H6 within "
+  "1 mEh of FCI. No correlation-potential self-consistency, closed shells, FCI solver only")
+e("environment", "Polarizable embedding, self-consistent DMET, Green's-function embedding", "absent", "E0")
 e("environment", "Uniform electric field (all Hamiltonians, before decoupling)", "native", "E2",
   f"{S} --method rhf --field 0,0,0.001", "test_properties")
 

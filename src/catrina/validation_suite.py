@@ -37,6 +37,7 @@ SMOKE_FILES = {
     "mol_m2.xyz": "2\nOH radical\nO 0 0 0\nH 0 0 0.97\n",
     "mol_m3.xyz": "2\nO2 triplet\nO 0 0 0\nO 0 0 1.21\n",
     "benzene.xyz": "12\nbenzene\nC 1.3900 0.0000 0\nC 0.6950 1.2038 0\nC -0.6950 1.2038 0\nC -1.3900 0.0000 0\nC -0.6950 -1.2038 0\nC 0.6950 -1.2038 0\nH 2.4700 0.0000 0\nH 1.2350 2.1391 0\nH -1.2350 2.1391 0\nH -2.4700 0.0000 0\nH -1.2350 -2.1391 0\nH 1.2350 -2.1391 0\n",
+    "h6.xyz": "6\nH6 chain\nH 0 0 0\nH 0 0 1\nH 0 0 2\nH 0 0 3\nH 0 0 4\nH 0 0 5\n",
     "lih.xyz": "2\nLiH\nLi 0 0 0\nH 0 0 1.6\n",
     "h2.xyz": "2\nH2\nH 0 0 0\nH 0 0 0.74\n",
     "cl.xyz": "1\nCl atom\nCl 0 0 0\n",

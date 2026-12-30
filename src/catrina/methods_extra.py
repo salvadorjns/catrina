@@ -641,6 +641,7 @@ def main(argv=None):
     ap.add_argument("--engine", default="auto", choices=("auto", "pyscf", "spin-orbital"),
                     help="pprpa/omp2: which implementation (auto: by size and spin)")
     ap.add_argument("--auxbasis", default="", help="density-fitting basis (default: the MP2-fit/RI basis)")
+    ap.add_argument("--dmet-fragments", default="", help="dmet: atoms per fragment, '1-2;3-4' or 'size:2'")
     ap.add_argument("--afqmc-walkers", type=int, default=200)
     ap.add_argument("--afqmc-timestep", type=float, default=0.005)
     ap.add_argument("--afqmc-blocks", type=int, default=200, help="afqmc: blocks of 25 steps")
@@ -732,3 +733,26 @@ def t_afqmc(mol, a):
             "equilibration_blocks": skip, "walkers": int(a.afqmc_walkers), "timestep": float(a.afqmc_timestep),
             "trial": "UHF" if mol.spin else "RHF",
             "note": "phaseless AFQMC: statistical, biased by the phaseless constraint and the timestep"}
+
+
+@task("dmet", "density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)")
+def t_dmet(mol, a):
+    from catrina import dmet as D
+    if not a.dmet_fragments:
+        raise SystemExit("dmet: give --dmet-fragments, e.g. '1-2;3-4;5-6' (atoms, 1-based) or 'size:2'")
+    if a.dmet_fragments.startswith("size:"):
+        k = int(a.dmet_fragments.split(":")[1])
+        frags = [list(range(i, min(i + k, mol.natm))) for i in range(0, mol.natm, k)]
+    else:
+        frags = []
+        for part in a.dmet_fragments.split(";"):
+            idx = []
+            for t in part.split(","):
+                lo, _, hi = t.partition("-")
+                idx += list(range(int(lo) - 1, int(hi or lo)))
+            frags.append(idx)
+    d = D.DMET(mol, frags, log=print)
+    d.kernel()
+    return {"e_scf": float(d.mf.e_tot), "e_dmet": float(d.e_tot), "chemical_potential": float(d.mu),
+            "electrons": float(d.n_electrons), "fragments": [[i + 1 for i in f] for f in frags],
+            "note": "one-shot DMET (no correlation potential); exact when one impurity spans the molecule"}

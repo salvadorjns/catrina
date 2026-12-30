@@ -1,6 +1,6 @@
 # Third-party software used by CATRINA
 
-Generated 2026-12-29 by `tools/third_party_licenses.py` from the installed package
+Generated 2026-12-30 by `tools/third_party_licenses.py` from the installed package
 metadata. CATRINA itself is BSD-3-Clause (`LICENSE`). Every package keeps its own license; the binaries
 of an offline installer must ship each license text (the wheels contain them).
 
@@ -47,6 +47,7 @@ of an offline installer must ship each license text (the wheels contain them).
 | qcelemental | 0.51.4 | BSD-3-Clause (LICENSE of github.com/MolSSI/QCElemental) | QCSchema validation of catrina-convert --qcschema (extra `interop`) |
 | ipie | 0.7.1 | Apache 2.0 | catrina-methods afqmc (extra `qmc`) |
 | pyscf-forge | 1.1.1 | Apache-2.0 (LICENSE of github.com/pyscf/pyscf-forge) | --correlation lno-ccsd(t) (extra `local`) |
+| mcfun | 0.3.0 | Apache-2.0 (LICENSE file of the package) | multicollinear XC kernel of the four-component DKS NMR (catrina.nmr4c_dks) |
 
 Bundled data: Basis Set Exchange basis-set library (BSD-3-Clause); libcint and libxc are compiled into
 PySCF's wheels (libcint BSD-2-Clause, libxc MPL-2.0).

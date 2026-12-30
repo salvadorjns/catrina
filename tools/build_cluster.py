@@ -417,7 +417,7 @@ def _validation_suite(src, dest):
         r = subprocess.run([str(vpy), "-c", "import trexio, qcelemental, ipie"], env=env, capture_output=True)
         if r.returncode != 0:
             r = subprocess.run([str(vpy), "-m", "pip", "install", "--disable-pip-version-check", "-q", "--prefer-binary",
-                                "trexio>=2.4", "qcelemental>=0.25", "ipie>=0.7"], env=env, capture_output=True, text=True)
+                                "trexio>=2.4", "qcelemental>=0.25", "ipie>=0.7", "mcfun>=0.3"], env=env, capture_output=True, text=True)
             print("  trexio, qcelemental (catrina-convert --trexio/--qcschema) " +
                   ("installed" if r.returncode == 0 else "NOT installed (optional)"))
         r = subprocess.run([str(vpy), "-c", "import pyscf.lno"], env=env, capture_output=True)

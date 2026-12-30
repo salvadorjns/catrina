@@ -14,8 +14,8 @@ from pathlib import Path
 REQUIRED = ["numpy", "scipy", "pyscf", "zquatev", "h5py", "psutil", "threadpoolctl", "matplotlib",
             "PySide6-Essentials", "shiboken6", "scikit-image", "rdkit", "numba", "llvmlite", "basis_set_exchange",
             "jax", "jaxlib", "ml_dtypes", "opt_einsum", "cclib", "ase", "PyYAML", "pyscf-properties"]
-OPTIONAL = ["vtk", "pyvista", "pyvistaqt", "Pillow", "cupy-cuda12x", "block2", "mpi4py", "trexio", "qcelemental", "ipie", "pyscf-forge"]
-UPSTREAM = {"zquatev": "BSD-2-Clause (FreeBSD; upstream README, github.com/qsimulate-open/zquatev)",
+OPTIONAL = ["vtk", "pyvista", "pyvistaqt", "Pillow", "cupy-cuda12x", "block2", "mpi4py", "trexio", "qcelemental", "ipie", "pyscf-forge", "mcfun"]
+UPSTREAM = {"mcfun": "Apache-2.0 (LICENSE file of the package)", "zquatev": "BSD-2-Clause (FreeBSD; upstream README, github.com/qsimulate-open/zquatev)",
             "basis_set_exchange": "BSD-3-Clause (license file of the package)",
             "scipy": "BSD-3-Clause", "matplotlib": "Matplotlib License (PSF-based, BSD-compatible)",
             "scikit-image": "BSD-3-Clause", "numba": "BSD-2-Clause", "vtk": "BSD-3-Clause",
@@ -30,6 +30,7 @@ NOTES = {"PySide6-Essentials": "LGPL-3.0 option used: dynamically linked, unmodi
          "trexio": "catrina-convert --trexio (extra `interop`)",
          "qcelemental": "QCSchema validation of catrina-convert --qcschema (extra `interop`)",
          "ipie": "catrina-methods afqmc (extra `qmc`)",
+         "mcfun": "multicollinear XC kernel of the four-component DKS NMR (catrina.nmr4c_dks)",
          "pyscf-forge": "--correlation lno-ccsd(t) (extra `local`)",
          "mpi4pyscf": "GPL-3.0: catrina-mpi; fetched by the user (catrina-mpi fetch), never shipped"}
 

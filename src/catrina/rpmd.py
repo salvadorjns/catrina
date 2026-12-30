@@ -357,6 +357,11 @@ def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000,
     xs = xi_reactant * (1 - np.sin(0.5 * math.pi * np.linspace(0, 1, nwin)))   # denser near the plane xi = 0
     lp, q = log_pi(Z, xs[0])
     fmeans, ferrs, rho_pcn = [], [], 0.3
+    sm = np.sqrt(m)
+    ew = (nvec / sm) / np.linalg.norm(nvec / sm)                 # reaction direction, mass-weighted unit vector
+    kl = np.argsort(w)[1:1 + min(n - 1, 8)] if n > 1 else np.array([], int)   # lowest internal modes
+    sd_low = 1.0 / np.sqrt(bn * w[kl] ** 2) if n > 1 else None
+    rho_s = 0.5
     for wi, xi in enumerate(xs):
         if wi:
             # follow the constrained minimum: start from the lowest-energy chain, re-centre the chains by the shift
@@ -379,6 +384,23 @@ def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000,
             lpn, qn = log_pi(prop, xi)
             ok = np.log(rng.random(chains)) < lpn - lp
             Z[ok], lp[ok], q[ok] = prop[ok], lpn[ok], qn[ok]
+            if n > 1:
+                # prior-preserving refresh of the low internal modes along the reaction direction (mass-weighted):
+                # Q_k.e <- sqrt(1 - r^2) Q_k.e + r N(0, 1/(beta_n w_k^2)), accepted with exp(-beta_n d sum V);
+                # it lets the polymer stretch across and contract off the barrier, which local steps cannot do
+                Qw = Z[:, kl, :] * sm[None, None, :]                    # mass-weighted low modes
+                cpar = Qw @ ew                                           # (chains, nlow)
+                newc = math.sqrt(1 - rho_s ** 2) * cpar + rho_s * rng.standard_normal(cpar.shape) * sd_low
+                prop = Z.copy()
+                prop[:, kl, :] += ((newc - cpar)[..., None] * ew[None, None, :]) / sm[None, None, :]
+                lpn, qn = log_pi(prop, xi)
+                # log_pi contains the springs; the refresh preserves them, so remove their change from the ratio
+                dspr = -0.5 * bn * np.sum((w[kl] ** 2)[None, :] * (newc ** 2 - cpar ** 2), axis=1)
+                ok2 = np.log(rng.random(chains)) < (lpn - lp) - dspr
+                Z[ok2], lp[ok2], q[ok2] = prop[ok2], lpn[ok2], qn[ok2]
+                a2 = ok2.mean()
+                if it < nsweep // 3:
+                    rho_s = float(np.clip(rho_s * (1.1 if a2 > 0.3 else 0.85), 0.01, 1.0))
             if it % 5 == 4 and n > 1:
                 # exact cyclic relabelling of the beads (ring rotation: centroid and energy unchanged)
                 sh = rng.integers(1, n, chains)
@@ -435,3 +457,44 @@ def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000,
         kr = hist[-1]
     return {"K": math.exp(logK_static) * kr, "K_static": math.exp(logK_static), "static_rel_error": float(err_rel),
             "recrossing": kr, "recrossing_history": hist, "beads": n}
+
+
+# ------------------------------------------------------------------------------- exact 1D centroid density
+def centroid_density_1d_exact(V, mass, T, n, x_c=0.0, L=None, npts=None, kmax=None, nk=None):
+    """Exact centroid density rho_c(x_c) of an n-bead ring polymer in one dimension (no sampling):
+        rho_c(x_c) = int dx_1..dx_n delta(xbar - x_c) prod_j K(x_j, x_j+1) exp(-beta_n V(x_j)),
+    K the free propagator of imaginary time beta_n (so a free particle gives sqrt(m / (2 pi beta)) per unit length).
+    The delta function is written as (1/2 pi) int dk exp(ik(xbar - x_c)); for each k the ring is the trace of the
+    n-th power of a symmetrized transfer matrix on a grid (eigenvalues). The free-particle part, whose transform is
+    concentrated at k = 0, is subtracted analytically: rho_c(x_c) = sqrt(m / 2 pi beta) + (1/2pi) int dk e^{-ik x_c}
+    [Tr M_V(k)^n - Tr M_0(k)^n], valid when V -> 0 well inside the box [-L, L].
+    Limit: the result is a small difference of O(sqrt(m / 2 pi beta)) numbers, so in double precision it is
+    reliable only while rho_c(x_c) / sqrt(m / 2 pi beta) >~ 1e-11 (e.g. the 0.02 Eh barrier of the tests at 300 K,
+    not at 200 K): it checks samplers at high temperature, not below the crossover."""
+    beta = 1.0 / (KB_AU * T)
+    bn = beta / n
+    if n == 1:
+        return math.sqrt(mass / (2 * math.pi * beta)) * math.exp(-beta * float(V(x_c))), {"classical": True}
+    sig = math.sqrt(bn / mass)                                 # width of one spring
+    if L is None:
+        L = 8.0
+    if npts is None:
+        npts = int(2 * L / (sig / 4)) + 1
+    x = np.linspace(-L, L, npts)
+    dx = x[1] - x[0]
+    K = math.sqrt(mass / (2 * math.pi * bn)) * np.exp(-mass * (x[:, None] - x[None, :]) ** 2 / (2 * bn)) * dx
+    Vx = np.asarray([float(V(xx)) for xx in x])
+    if kmax is None:
+        kmax = 12.0 / max(sig, 0.05) if n > 1 else 60.0
+        kmax = min(kmax, 400.0)
+    if nk is None:
+        nk = 401
+    ks = np.linspace(-kmax, kmax, nk)          # uniform trapezoid: spectrally accurate for this smooth, decaying integrand
+    def tr(k, Vv):
+        h = np.exp(-0.5 * bn * Vv + 0.5j * k * x / n)
+        M = h[:, None] * K * h[None, :]
+        return np.trace(np.linalg.matrix_power(M, n))
+    vals = np.array([(tr(k, Vx) - tr(k, np.zeros_like(Vx))) * np.exp(-1j * k * x_c) for k in ks])
+    delta = float(np.real(np.trapezoid(vals, ks)) / (2 * math.pi))
+    return math.sqrt(mass / (2 * math.pi * beta)) + delta, {"L": L, "npts": npts, "kmax": kmax, "nk": nk,
+                                                            "edge": float(abs(vals[0]) + abs(vals[-1]))}

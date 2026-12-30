@@ -1,10 +1,10 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.5",
- "serialNumber": "urn:uuid:b2ff9273-c478-4b28-bd41-fd52a0307240",
+ "serialNumber": "urn:uuid:bda8ef5a-19a3-42ea-8a48-8998e1b090da",
  "version": 1,
  "metadata": {
-  "timestamp": "2026-12-30T05:48:28.588742+00:00",
+  "timestamp": "2026-12-30T19:55:41.355155+00:00",
   "component": {
    "type": "application",
    "name": "catrina",
@@ -577,6 +577,27 @@
     {
      "name": "catrina:note",
      "value": "--correlation lno-ccsd(t) (extra `local`)"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "mcfun",
+   "version": "0.3.0",
+   "purl": "pkg:pypi/mcfun@0.3.0",
+   "licenses": [
+    {
+     "expression": "Apache-2.0 (LICENSE file of the package)"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    },
+    {
+     "name": "catrina:note",
+     "value": "multicollinear XC kernel of the four-component DKS NMR (catrina.nmr4c_dks)"
     }
    ]
   },

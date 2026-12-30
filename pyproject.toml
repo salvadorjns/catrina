@@ -54,7 +54,8 @@ gpu = ["cupy-cuda12x"]                          # QTAIM dense products; SCF J/K 
 gpu4pyscf = ["cupy-cuda12x", "gpu4pyscf-cuda12x"]   # GPU J/K route of the SCF (untested on GPU hardware by CATRINA)
 validate = ["pytest>=7"]                        # catrina-validate (the installers add it)
 interop = ["trexio>=2.4", "qcelemental>=0.25"]
-qmc = ["ipie>=0.7"]                              # catrina-methods afqmc
+qmc = ["ipie>=0.7"]
+relnmr = ["mcfun>=0.3"]                          # four-component DKS NMR (multicollinear kernel)                              # catrina-methods afqmc
 local = ["pyscf-forge>=1.1"]                     # --correlation lno-ccsd(t) (builds from source)   # catrina-convert --trexio / --qcschema
 dmrg = ["block2>=0.5.3,<0.6"]                   # relativistic DMRG; GPL-3.0, installed separately (Linux, Windows)
 viz = ["vtk>=9.2,<10", "Pillow>=9,<13"]          # VTK viewer, GIF export (BSD-3, HPND)

@@ -238,7 +238,7 @@ def install_online(vpy, src, root, env, win):
                    "zquatev") != 0:
         fail("could not install zquatev.")
     run([str(vpy), "-m", "pip", "install", "--prefer-binary", "pytest>=7"], "pytest (catrina-validate)", retries=1)
-    run([str(vpy), "-m", "pip", "install", "--prefer-binary", "trexio>=2.4", "qcelemental>=0.25", "ipie>=0.7"],
+    run([str(vpy), "-m", "pip", "install", "--prefer-binary", "trexio>=2.4", "qcelemental>=0.25", "ipie>=0.7", "mcfun>=0.3"],
         "trexio and qcelemental (catrina-convert --trexio / --qcschema)", retries=1)
     if shutil.which("cmake") and shutil.which("git") and (shutil.which("cl") or shutil.which("gcc")):
         run([str(vpy), "-m", "catrina.f12", "build"], "libcint with F12 integrals (--correlation mp2-f12)", retries=0)

@@ -83,7 +83,7 @@ step() { printf '\n==> %s\n' "$*"; }
 die()  { printf '\nERROR: %s\nThe full log is in %s\n' "$*" "$LOG"; exit 1; }
 ask()  { [ "$ASSUME_YES" = 1 ] && return 0; [ -t 0 ] || return 1; printf '%s [Y/n] ' "$1"; read -r a; case "$a" in n*|N*) return 1;; *) return 0;; esac; }
 
-COMMANDS="catrina catrina-studio catrina-qb catrina-sum catrina-ext catrina-int catrina-util catrina-engine catrina-scf catrina-view catrina-plot catrina-campaign catrina-gbw catrina-convert catrina-geom catrina-examples catrina-job catrina-submit catrina-run catrina-pack catrina-atlas catrina-validate catrina-et catrina-tunnel catrina-vtst catrina-benchsets catrina-mpi catrina-platform-check"
+COMMANDS="catrina catrina-studio catrina-qb catrina-sum catrina-ext catrina-int catrina-util catrina-engine catrina-scf catrina-view catrina-plot catrina-campaign catrina-gbw catrina-convert catrina-geom catrina-examples catrina-job catrina-submit catrina-run catrina-pack catrina-atlas catrina-validate catrina-et catrina-tunnel catrina-vtst catrina-benchsets catrina-mpi catrina-f12 catrina-platform-check"
 
 if [ "$UNINSTALL" = 1 ]; then
     step "Removing CATRINA from $PREFIX"
@@ -195,6 +195,11 @@ PP="$(ls "$WH"/pyscf_properties-*.whl 2>/dev/null | head -1)"   # built from git
     || echo "trexio/qcelemental not installed: catrina-convert --trexio/--qcschema will say how to add them"
 "$UV" pip install "${PIPARGS[@]}" "pyscf-forge>=1.1" >/dev/null 2>&1 \
     || echo "pyscf-forge not installed (it builds from source and needs BLAS and CMake): --correlation lno-ccsd(t) will say so"
+if [ -z "$OFFLINE" ] && command -v cmake >/dev/null && command -v git >/dev/null; then
+    "$VPY" -m catrina.f12 build >/dev/null 2>&1 || echo "libcint with F12 integrals not built: run catrina-f12 build for --correlation mp2-f12"
+else
+    echo "cmake or git missing: --correlation mp2-f12 needs  catrina-f12 build  (libcint with its F12 integrals, ~30 s)"
+fi
 if [ "$OPTIONAL" = 1 ] && [ -z "$OFFLINE" ]; then
     step "Optional libraries (the installation works without them)"
     "$UV" pip install --python "$VPY" "vtk>=9.2" Pillow || echo "VTK not installed: CATRINA's own 3D viewer is used"

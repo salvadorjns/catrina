@@ -1,0 +1,50 @@
+"""MP2-F12/3C(FIX): against Psi4's mp2f12-1 test (which agrees with MPQC4) and against the Ne basis-set limit."""
+import numpy as np
+import pytest
+
+from catrina import f12
+
+pytestmark = pytest.mark.skipif(f12.library_path() is None, reason="libcint with F12 integrals not built "
+                                                                    "(catrina-f12 build)")
+
+
+def _water():
+    from pyscf import gto, scf
+    mol = gto.M(atom="O 0 0 0.221664874; H 0 1.430900622 -0.886659498; H 0 -1.430900622 -0.886659498",
+                unit="Bohr", basis="cc-pvdz-f12", verbose=0)
+    return scf.RHF(mol).run(conv_tol=1e-12)
+
+
+def test_slater_geminal_integrals_are_exact():
+    from pyscf import gto
+    a, z = 0.7, 1.3
+    mol = gto.M(atom="He 0 0 0", basis={"He": [[0, [a, 1.0]]]}, verbose=0)
+    S = mol.intor("int1e_ovlp")[0, 0]
+    with f12.f12_integrals():
+        mol.set_f12_zeta(z)
+        stg = mol.intor("int2e_stg")[0, 0, 0, 0] / S ** 2
+        yp = mol.intor("int2e_yp")[0, 0, 0, 0] / S ** 2
+    r = np.linspace(1e-9, 30, 300001)
+    w = (a / np.pi) ** 1.5 * np.exp(-a * r ** 2) * 4 * np.pi * r ** 2
+    assert stg == pytest.approx(np.trapezoid(w * np.exp(-z * r), r), abs=1e-10)
+    assert yp == pytest.approx(np.trapezoid(w * np.exp(-z * r) / r, r), abs=1e-7)
+
+
+def test_water_matches_psi4_and_mpqc():
+    mf = _water()
+    assert mf.e_tot == pytest.approx(-76.058488530572234, abs=1e-9)
+    r = f12.mp2f12(mf, "cc-pvdz-f12-optri", beta=1.0, frozen=1, log=lambda *a: None)
+    assert r["e_mp2_corr"] == pytest.approx(-0.24116949213204231, abs=1e-8)
+    assert r["e_cabs_singles"] == pytest.approx(-0.0032481493805634775, abs=1e-8)
+    # Psi4 fits the Slater geminal with 6 Gaussians; CATRINA uses it exactly: 4e-5 Eh apart
+    assert r["e_f12_doubles"] == pytest.approx(-0.055329485400320434, abs=1e-4)
+
+
+def test_neon_valence_limit():
+    from pyscf import gto, scf
+    mol = gto.M(atom="Ne 0 0 0", basis="cc-pvtz-f12", verbose=0)
+    mf = scf.RHF(mol).run(conv_tol=1e-11)
+    r = f12.mp2f12(mf, "cc-pvtz-f12-optri", beta=1.0, frozen=1, log=lambda *a: None)
+    # frozen-core MP2 limit of Ne is -0.320 Eh; conventional MP2/cc-pVTZ-F12 is 36 mEh short, MP2-F12 about 1 mEh
+    assert r["e_mp2_corr"] > -0.29
+    assert abs(r["e_corr"] - (-0.3200)) < 2e-3

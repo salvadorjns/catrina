@@ -1,0 +1,303 @@
+"""MP2-F12/3C(FIX) for closed-shell RHF references (Ten-no's fixed amplitudes; Werner, Adler & Manby, J. Chem. Phys.
+126, 164102 (2007); Kong, Bischoff & Valeev, Chem. Rev. 112, 75 (2012)), with a Slater geminal
+f12 = -exp(-beta r12)/beta, a complementary auxiliary basis (CABS) built from the orbital basis and an RI basis
+(OptRI), and the CABS singles correction.
+
+Integrals: libcint (BSD-2, github.com/sunqm/libcint) provides the Slater-geminal integrals int2e_stg (exp(-z r12))
+and int2e_yp (exp(-z r12)/r12) when it is compiled with WITH_F12; the libcint inside PySCF's wheels is not, so
+CATRINA builds its own copy (``catrina-f12 build``: git clone + cmake, the same tag and options as PySCF plus
+WITH_F12) and routes only the F12 integral names to it. Operators in that basis:
+    F  = f12            = -stg(beta) / beta
+    FG = f12 / r12      = -yp(beta) / beta
+    F2 = f12^2          =  stg(2 beta) / beta^2
+    Uf = (1/2)[f12,[T1+T2,f12]] = (1/2)[(grad_1 f12)^2 + (grad_2 f12)^2] = exp(-2 beta r12) = stg(2 beta)
+         (the symmetric part of f12 [T1+T2, f12] in B; the rest is carried by the F2 (f+k) terms).
+The intermediates V, X, C, B and the energy expression follow Psi4's MP2-F12/3C(FIX) (open source; E. Mitchell,
+J. Turney et al.), which reproduces MPQC4; Psi4 uses a 6-Gaussian fit of the Slater function, CATRINA the exact
+Slater function, so the F12 doubles may differ from Psi4's by the fitting error (the CABS singles may not).
+"""
+from __future__ import annotations
+
+import ctypes
+import os
+import subprocess
+from contextlib import contextmanager
+from pathlib import Path
+
+import numpy as np
+
+LIBCINT_TAG = "v6.2.0"
+DEST = Path(os.environ.get("CATRINA_LIBCINT_F12", Path.home() / ".local" / "share" / "catrina" / "libcint-f12"))
+
+
+def library_path():
+    for p in (os.environ.get("CATRINA_LIBCINT_F12_SO"), DEST / "build" / "libcint.so",
+              Path(__file__).with_name("_lib") / "libcint_f12.so"):
+        if p and Path(p).exists():
+            return Path(p)
+    return None
+
+
+def build(dest=DEST, log=print):
+    """Clone libcint at the tag PySCF uses and compile it with the F12 integrals (needs git, cmake, a C compiler)."""
+    dest = Path(dest)
+    if not (dest / ".git").exists():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "clone", "-q", "https://github.com/sunqm/libcint.git", str(dest)], check=True)
+    subprocess.run(["git", "-C", str(dest), "checkout", "-q", LIBCINT_TAG], check=True)
+    b = dest / "build"
+    b.mkdir(exist_ok=True)
+    subprocess.run(["cmake", "..", "-DCMAKE_BUILD_TYPE=RELEASE", "-DWITH_F12=1", "-DWITH_RANGE_COULOMB=1",
+                    "-DWITH_FORTRAN=0", "-DWITH_CINT2_INTERFACE=0", "-DWITH_4C1E=1", "-DMIN_EXPCUTOFF=20",
+                    "-DKEEP_GOING=1"], cwd=b, check=True, capture_output=True)
+    subprocess.run(["make", f"-j{os.cpu_count() or 2}"], cwd=b, check=True, capture_output=True)
+    log(f"libcint {LIBCINT_TAG} with F12 integrals: {b / 'libcint.so'}")
+    return b / "libcint.so"
+
+
+class _Lib:
+    def __init__(self, base, extra):
+        self.base, self.extra = base, extra
+
+    def __getattr__(self, name):
+        try:
+            return getattr(self.base, name)
+        except AttributeError:
+            return getattr(self.extra, name)
+
+
+@contextmanager
+def f12_integrals():
+    """While active, the integral names missing from PySCF's libcint (int2e_stg, int2e_yp, ...) come from the
+    F12-enabled libcint; every other integral still comes from PySCF's own."""
+    from pyscf.gto import moleintor
+    p = library_path()
+    if p is None:
+        raise SystemExit("MP2-F12 needs libcint with its F12 integrals: run  catrina-f12 build  (git, cmake and a C "
+                         "compiler; about 30 s)")
+    lib = ctypes.CDLL(str(p))
+    old = moleintor.libcgto
+    moleintor.libcgto = _Lib(old, lib)
+    try:
+        yield
+    finally:
+        moleintor.libcgto = old
+
+
+def _combined(mol, ribasis):
+    """One molecule with the orbital basis followed by the RI basis (shells 0..nobs-1 are the orbital basis)."""
+    from pyscf import gto
+    ri = mol.copy()
+    ri.basis = ribasis
+    ri.build(False, False)
+    ri._atm[:, gto.CHARGE_OF] = 0                           # basis functions only: the nuclei stay with mol
+    ri._env[ri._atm[:, gto.PTR_ZETA]] = 0
+    return gto.conc_mol(mol, ri), mol.nbas
+
+
+def cabs(mol, mf, ribasis, lindep=1e-8):
+    """CABS coefficients in the combined (OBS + RI) AO basis: the orthonormal complement of the OBS MOs within the
+    span of OBS + RI. Returns (combined molecule, OBS shell count, C_obs (padded), C_cabs)."""
+    big, nsh = _combined(mol, ribasis)
+    nao = mol.nao_nr()
+    S = big.intor("int1e_ovlp")
+    w, U = np.linalg.eigh(S)
+    keep = w > lindep * w.max()
+    Xf = U[:, keep] / np.sqrt(w[keep])                      # orthonormal basis of the whole span
+    Cobs = np.zeros((big.nao_nr(), mf.mo_coeff.shape[1]))
+    Cobs[:nao] = mf.mo_coeff
+    # project the OBS MOs out of the span: SVD of their overlap with the orthonormal basis
+    M = Cobs.T @ S @ Xf
+    _, sv, Vt = np.linalg.svd(M, full_matrices=True)
+    nob = int(np.sum(sv > 1e-6))
+    Ccabs = Xf @ Vt[nob:].T
+    return big, nsh, Cobs, Ccabs
+
+
+def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print):
+    """MP2-F12/3C(FIX) energy pieces (Eh): MP2 correlation in the orbital basis, the F12 doubles correction, the
+    CABS singles correction and their sum."""
+    from pyscf import ao2mo
+    mol = mf.mol
+    nocc = int(np.count_nonzero(mf.mo_occ > 0))
+    nfz = int(frozen)
+    nact = nocc - nfz
+    big, nsh, Cobs, Ccabs = cabs(mol, mf, ribasis)
+    nobs = Cobs.shape[1]
+    ncab = Ccabs.shape[1]
+    C1 = np.hstack([Cobs, Ccabs])                           # all of the RI space: OBS MOs then CABS
+    nri = nobs + ncab
+    nbo = mol.nao_nr()
+    Co = Cobs[:, :nocc]
+    Ca = Cobs[:, nfz:nocc]
+    obs = (0, nsh)
+    allsh = (0, big.nbas)
+    log(f"MP2-F12: {nobs} orbital-basis MOs, {ncab} CABS functions, {nact} active occupied, beta = {beta}")
+
+    # Fock and exchange in the RI space (closed shell): f = h + 2J - K, k = K
+    D = Co[:nbo] @ Co[:nbo].T
+    hcore = big.intor("int1e_kin") + big.intor("int1e_nuc")
+    eJ = big.intor("int2e", shls_slice=allsh + allsh + obs + obs).reshape(big.nao_nr(), big.nao_nr(), nbo, nbo)
+    J = np.einsum("pqrs,rs->pq", eJ, D)
+    del eJ
+    eK = big.intor("int2e", shls_slice=allsh + obs + obs + allsh).reshape(big.nao_nr(), nbo, nbo, big.nao_nr())
+    K = np.einsum("prsq,rs->pq", eK, D)
+    del eK
+    f = C1.T @ (hcore + 2 * J - K) @ C1
+    k = C1.T @ K @ C1
+
+    def phys(name, zeta=None, ket_all=True):
+        """<i j | op | P Q> with i,j active occupied, P,Q over the RI space (or OBS MOs)."""
+        if zeta is not None:
+            big.set_f12_zeta(zeta)
+        sl = obs + (allsh if ket_all else obs) + obs + (allsh if ket_all else obs)
+        g = big.intor(name, shls_slice=sl)
+        n2 = big.nao_nr() if ket_all else nbo
+        g = g.reshape(nbo, n2, nbo, n2)
+        Ck = C1 if ket_all else Cobs[:nbo]
+        Ca_ = Ca[:nbo]
+        # chemist (i P | j Q) -> physicist <i j | P Q>
+        t = np.einsum("mnls,mi->inls", g, Ca_, optimize=True)
+        t = np.einsum("inls,lj->injs", t, Ca_, optimize=True)
+        t = np.einsum("injs,nP->iPjs", t, Ck, optimize=True)
+        t = np.einsum("iPjs,sQ->iPjQ", t, Ck, optimize=True)
+        return t.transpose(0, 2, 1, 3)
+
+    def oooo(name, zeta):
+        big.set_f12_zeta(zeta)
+        g = big.intor(name, shls_slice=obs + obs + obs + obs)
+        return ao2mo.incore.general(g, (Ca[:nbo], Ca[:nbo], Ca[:nbo], Ca[:nbo]), compact=False).reshape(
+            nact, nact, nact, nact).transpose(0, 2, 1, 3)
+
+    with f12_integrals():
+        F = -phys("int2e_stg", beta) / beta                  # <ij|f12|PQ>, P,Q over the RI space
+        G = phys("int2e", None)                              # <ij|r12^-1|PQ>
+        FG = -oooo("int2e_yp", beta) / beta
+        F2 = oooo("int2e_stg", 2 * beta) / beta ** 2
+        Uf = oooo("int2e_stg", 2 * beta)        # symmetric part of f12 [T1+T2, f12]: (1/2)[f12,[T1+T2,f12]]
+    o_all, ob, cb = slice(0, nocc), slice(0, nobs), slice(nobs, nri)
+    vir = slice(nocc, nobs)
+
+    # V and X
+    V, X = FG.copy(), F2.copy()
+    Fmx = F[:, :, o_all, cb]
+    Gmx = G[:, :, o_all, cb]
+    tmp = np.einsum("ijmq,klmq->ijkl", Fmx, Fmx, optimize=True)
+    X -= tmp + tmp.transpose(1, 0, 3, 2)
+    tmp = np.einsum("ijmq,klmq->ijkl", Gmx, Fmx, optimize=True)
+    V -= tmp + tmp.transpose(1, 0, 3, 2)
+    Fpq, Gpq = F[:, :, ob, ob], G[:, :, ob, ob]
+    X -= np.einsum("ijpq,klpq->ijkl", Fpq, Fpq, optimize=True)
+    V -= np.einsum("ijpq,klpq->ijkl", Gpq, Fpq, optimize=True)
+
+    # C
+    Fvc = F[:, :, vir, cb]
+    tmp = np.einsum("klaq,bq->klab", Fvc, f[vir, cb], optimize=True)
+    Cm = tmp + tmp.transpose(1, 0, 3, 2)
+
+    # B
+    B = Uf.copy()
+    fk = f[nfz:nocc] + k[nfz:nocc]                          # (nact, nri)
+    with f12_integrals():
+        big.set_f12_zeta(2 * beta)
+        g = big.intor("int2e_stg", shls_slice=obs + obs + obs + allsh).reshape(nbo, nbo, nbo, big.nao_nr())
+    F2o1 = np.einsum("mnls,mi,lj,nk,sP->ijkP", g, Ca[:nbo], Ca[:nbo], Ca[:nbo], C1, optimize=True)
+    F2o1 = F2o1 / beta ** 2                                  # (ik|jP) = <ij|F2|kP>
+    del g
+    # psi4: tmp(l,k,n,m) = sum_I F2(l,k,n,I) fk(m,I);  B(k,l,m,n) += tmp(k,l,m,n) + tmp(l,k,n,m)
+    t = np.einsum("lknI,mI->lknm", F2o1, fk, optimize=True)
+    B += t + t.transpose(1, 0, 3, 2)
+    # -  F(lk P C) K(C A) F(nm P A)
+    r4 = np.einsum("lkPC,CA->lkPA", F, k, optimize=True)
+    t = np.einsum("lkPA,nmPA->lknm", r4, F, optimize=True)
+    B -= t + t.transpose(1, 0, 3, 2)
+    # -  F(lk j C) f(C A) F(nm j A)
+    Fo1 = F[:, :, o_all, :]
+    r4 = np.einsum("lkjC,CA->lkjA", Fo1, f, optimize=True)
+    t = np.einsum("lkjA,nmjA->lknm", r4, Fo1, optimize=True)
+    B -= t + t.transpose(1, 0, 3, 2)
+    # +  F(lk p j) f(j i) F(nm p i),  p in CABS, i, j occupied
+    Fco = F[:, :, cb, o_all]
+    r4 = np.einsum("lkpj,ji->lkpi", Fco, f[o_all, o_all], optimize=True)
+    t = np.einsum("lkpi,nmpi->lknm", r4, Fco, optimize=True)
+    B += t + t.transpose(1, 0, 3, 2)
+    # -  F(lk b r) f(r p) F(nm b p),  b virtual, r, p OBS
+    Fvq = F[:, :, vir, ob]
+    r4 = np.einsum("lkbr,rp->lkbp", Fvq, f[ob, ob], optimize=True)
+    t = np.einsum("lkbp,nmbp->lknm", r4, Fvq, optimize=True)
+    B -= t + t.transpose(1, 0, 3, 2)
+    # - 2 F(lk p I) f(j I) F(nm p j),  p CABS, I over the RI space, j occupied
+    Fc1 = F[:, :, cb, :]
+    r4 = np.einsum("lkpI,jI->lkpj", Fc1, f[o_all, :], optimize=True)
+    t = 2.0 * np.einsum("lkpj,nmpj->lknm", r4, Fco, optimize=True)
+    B -= t + t.transpose(1, 0, 3, 2)
+    # - 2 F(lk b r) f(r q) F(nm b q),  r OBS, q CABS
+    r4 = np.einsum("lkbr,rq->lkbq", Fvq, f[ob, cb], optimize=True)
+    t = 2.0 * np.einsum("lkbq,nmbq->lknm", r4, Fvc, optimize=True)
+    B -= t + t.transpose(1, 0, 3, 2)
+    B = 0.5 * (B + B.transpose(2, 3, 0, 1))
+
+    # MP2 in the orbital basis and the 3C(FIX) energy
+    ev = np.diag(f)[vir]
+    eo = np.diag(f)[nfz:nocc]
+    Gab = G[:, :, vir, vir]
+    Dab = 1.0 / (ev[None, None, :, None] + ev[None, None, None, :] - eo[:, None, None, None] - eo[None, :, None, None])
+    e_mp2 = float(np.einsum("ijab,ijab,ijab->", Gab, 2 * Gab - Gab.transpose(0, 1, 3, 2), -Dab, optimize=True))
+
+    def t_(p, q, r, s):
+        if p == q == r == s:
+            return 0.5
+        if p == r and q == s:
+            return 0.375
+        if q == r and p == s:
+            return 0.125
+        raise ValueError
+    Es = Et = 0.0
+    for i in range(nact):
+        for j in range(i, nact):
+            fs = eo[i] + eo[j]
+            Bijij = B[i, j, i, j] - fs * X[i, j, i, j]
+            Bijji = B[i, j, j, i] - fs * X[i, j, j, i]
+            Vij, Vji = V[i, j, i, j], V[i, j, j, i]
+            GD = Gab[i, j] * Dab[i, j]
+            CDij = Cm[i, j] * Dab[i, j]
+            Vij -= np.sum(Cm[i, j] * GD)
+            Bijij -= np.sum(Cm[i, j] * CDij)
+            Vji -= np.sum(Cm[j, i] * GD)
+            Bijji -= np.sum(Cm[j, i] * CDij)
+            kd = 1 if i == j else 2
+            ts = t_(i, j, i, j) + t_(i, j, j, i)
+            Es += kd * (2.0 * 0.25 * ts * kd * (Vij + Vji) + 0.125 * ts * kd * (Bijij + Bijji) * ts * kd)
+            if i != j:
+                tt = t_(i, j, i, j) - t_(i, j, j, i)
+                Et += 3.0 * kd * (2.0 * 0.25 * tt * kd * (Vij - Vji) + 0.125 * tt * kd * (Bijij - Bijji) * tt * kd)
+    e_f12 = Es + Et
+    e_s = 0.0
+    if singles:
+        wo, Uo = np.linalg.eigh(f[o_all, o_all])
+        wv, Uv = np.linalg.eigh(f[nocc:, nocc:])
+        fia = Uo.T @ f[o_all, nocc:] @ Uv
+        e_s = float(np.sum(2 * fia ** 2 / (wo[:, None] - wv[None, :])))
+    out = {"e_mp2_corr": e_mp2, "e_f12_doubles": float(e_f12), "e_f12_singlet": float(Es),
+           "e_f12_triplet": float(Et), "e_cabs_singles": e_s, "e_corr": e_mp2 + e_f12 + e_s,
+           "n_cabs": ncab, "beta": beta, "frozen": nfz}
+    log(f"MP2-F12/3C(FIX): MP2 {e_mp2:.12f}  F12 doubles {e_f12:.12f}  CABS singles {e_s:.12f}  "
+        f"total correlation {out['e_corr']:.12f} Eh")
+    return out
+
+
+def main(argv=None):
+    import argparse
+    p = argparse.ArgumentParser(prog="catrina-f12", description="libcint with its F12 integrals for MP2-F12")
+    p.add_argument("action", choices=["build", "status"])
+    p.add_argument("--dest", default=str(DEST))
+    a = p.parse_args(argv)
+    if a.action == "build":
+        build(a.dest)
+    pth = library_path()
+    print(f"F12 libcint: {pth}" if pth else "F12 libcint: not built (catrina-f12 build)")
+    return 0 if pth else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

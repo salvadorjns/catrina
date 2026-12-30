@@ -426,6 +426,9 @@ def _validation_suite(src, dest):
                                env=env, capture_output=True, text=True)
             print("  pyscf-forge (lno-ccsd(t)) " + ("installed" if r.returncode == 0 else
                                                    "NOT installed (needs BLAS and CMake to build; optional)"))
+        r = subprocess.run([str(vpy), "-m", "catrina.f12", "build"], env=env, capture_output=True, text=True)
+        print("  libcint with F12 integrals (mp2-f12) " + ("built" if r.returncode == 0 else
+                                                          "NOT built (needs git and cmake; run catrina-f12 build)"))
 
 
 def update(a, src, dest, t0):

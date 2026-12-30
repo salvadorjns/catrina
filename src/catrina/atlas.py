@@ -129,10 +129,14 @@ e("correlation", "MP5 and higher", "absent", "E0", note="FCI/CCSDTQ give the con
 e("correlation", "RO-MP2 (RMP2 of Knowles et al.)", "delegated", "E3", "catrina-methods romp2 mol.xyz --multiplicity 2",
   "test_oomp2", "Knowles, Andrews, Amos, Handy & Pople, Chem. Phys. Lett. 186, 130 (1991)",
   "PySCF ROMP2 = CATRINA's own orbital-invariant route (non-canonical functional + singles) to 1e-12 Eh for OH")
-e("correlation", "MP2-F12 and explicitly correlated methods", "absent", "E0",
-  note="the libcint in PySCF's wheels is built without its F12 integrals (int2e_yp/stg: undefined symbol), so "
-       "pyscf.mp.mp2f12_slow cannot run; a libcint built with WITH_F12 would be needed on every platform; use CBS "
-       "extrapolation (catrina-cbs) meanwhile")
+e("correlation", "MP2-F12/3C(FIX) with CABS singles", "native", "E3",
+  f"{S} --method rhf --basis cc-pvdz-f12 --frozen-core auto --correlation mp2-f12", "test_f12",
+  "Werner, Adler & Manby, J. Chem. Phys. 126, 164102 (2007); Kong, Bischoff & Valeev, Chem. Rev. 112, 75 (2012)",
+  "exact Slater geminal (libcint built with its F12 integrals by catrina-f12 build: git + cmake); water/"
+  "cc-pVDZ-F12: MP2 and CABS singles = Psi4/MPQC4 to 1e-10, F12 doubles 4e-5 Eh from Psi4 (its 6-Gaussian "
+  "fit); Ne frozen core -0.3197 Eh at QZ-F12 against the -0.320 limit; closed-shell rhf, nonrelativistic only")
+e("correlation", "CCSD(T)-F12, open-shell and relativistic F12", "absent", "E0",
+  note="MP2-F12 is the explicitly correlated method CATRINA has")
 e("correlation", "CASPT2 (internally contracted)", "native", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation caspt2 --cas 2,2", "test_caspt2",
   "Andersson, Malmqvist, Roos, Sadlej & Wolinski, J. Phys. Chem. 94, 5483 (1990)")
@@ -209,7 +213,7 @@ e("correlation", "Local natural orbital CCSD(T) (LNO-CCSD(T))", "delegated", "E3
   "pyscf-forge (optional; no Windows wheel, built from source elsewhere); vanishing threshold = canonical "
   "DF-CCSD(T) to 1e-6; the error shrinks monotonically with the threshold; closed-shell rhf only")
 e("correlation", "DLPNO/PNO-CCSD(T) and open-shell local CC", "absent", "E0",
-  note="LNO-CCSD(T) (closed shell) is the local CC CATRINA has; DLPNO through catrina-external (ORCA)")
+  note="LNO-CCSD(T) (closed shell) is the local CC CATRINA has")
 e("correlation", "Frozen natural orbitals / spinors", "native", "E2", f"{C} ccsd(t) --fno 1e-4", "test_audit_fixes",
   "Taube & Bartlett, Collect. Czech. Chem. Commun. 70, 837 (2005)")
 e("correlation", "Multireference coupled cluster", "absent", "E0")
@@ -319,7 +323,7 @@ e("relativity", "Spin-orbit in NMR shielding (four-component DHF, all orders)", 
   "Szmytkowski & Stefanska, arXiv:1102.1811 (exact Dirac one-electron shielding)",
   "see 'Relativistic NMR shielding': spin-orbit is part of the 4c Hamiltonian; DKS, X2C/ZORA spin-orbit NMR absent")
 e("relativity", "Interfaces to DIRAC and ReSpect", "absent", "E0",
-  note="candidate for independent comparisons; ORCA/Gaussian are reachable through catrina-external")
+  note="DIRAC (LGPL) is open source and a candidate for independent comparisons")
 
 # ---------------------------------------------------------------------------------------------------- 2.4 basis
 e("basis", "Gaussian bases of the Basis Set Exchange (Pople, cc, def2, ANO, Dyall, x2c, -DK), offline", "native",
@@ -344,7 +348,9 @@ e("basis", "Counterpoise correction of BSSE (Boys-Bernardi)", "native", "E2",
 e("basis", "Slater-type orbitals, numerical atomic orbitals", "absent", "E0")
 e("basis", "Plane waves, wavelets, finite elements, real-space grids", "absent", "E0",
   note="belong to periodic codes (Quantum ESPRESSO, CP2K) and multiresolution codes (MADNESS)")
-e("basis", "Explicitly correlated (F12) bases", "absent", "E0")
+e("basis", "Explicitly correlated (F12) bases", "native", "E3", f"{S} --basis cc-pvtz-f12 --correlation mp2-f12",
+  "test_f12", "Peterson, Adler & Werner, J. Chem. Phys. 128, 084102 (2008)",
+  "cc-pVXZ-F12 with their OptRI sets (Yousaf & Peterson 2008) for the CABS")
 
 # ---------------------------------------------------------------------------------------------------- 2.5 spectroscopy
 e("spectroscopy", "IR: harmonic frequencies, normal modes, intensities", "native", "E2",

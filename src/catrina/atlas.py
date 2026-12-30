@@ -440,7 +440,12 @@ e("spectroscopy", "Four-component DKS NMR shielding (London orbitals, RMB, XC ba
   "-> 0.030 -> 2.7e-4 ppm); translation invariance 1.4e-7 ppm; Ne isotropic; grid conventions of the London and "
   "magnetic-balance basis derivatives = libcint integrals to 1e-10. No independent 4c DKS program to compare "
   "with here (DIRAC, open source, is on gitlab.com, not reachable), hence E2; no range-separated hybrids")
-e("spectroscopy", "Relativistic spin-spin couplings, Gaunt/Breit and two-component NMR, correlated relativistic NMR",
+e("spectroscopy", "Two-component (X2C-1e) NMR shielding by finite fields with field-dependent decoupling", "partial",
+  "E1", "", "test_nmr_x2c", "Cheng, Xiao & Liu, J. Chem. Phys. 131, 244113 (2009)",
+  "experimental, Python API only (catrina.nmr_x2c): one-electron part = 4c and = PySCF's analytic 4c response to "
+  "3e-3 ppm; the self-consistent many-electron result has an unexplained relaxation (+0.17 ppm in a component that "
+  "must not relax, HF/STO-3G), so it is not offered")
+e("spectroscopy", "Relativistic spin-spin couplings, Gaunt/Breit NMR, correlated relativistic NMR",
   "absent", "E0",
   note="ReSpect and DIRAC are the references")
 e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E3",
@@ -682,11 +687,11 @@ e("dynamics", "Exact 2D quantum cumulative reaction probability and thermal rate
 e("dynamics", "RPMD in D dimensions (planar centroid surface, mean-force integration, MCMC, recrossing)", "native",
   "E2", "", "test_crp", "Craig & Manolopoulos 2005; Suleimanov, Collepardo-Guevara & Manolopoulos, Comput. Phys. "
   "Commun. 182, 92 (2011)",
-  "separable 2D = 1D RPMD x transverse ring-polymer partition (1.5 %); 300 K, 64 beads: 0.79 (c = 0), 0.68 (0.3), "
-  "0.61 (0.6) of the exact rate, but another seed gave 0.98 at c = 0.6: the run-to-run scatter with curvature exceeds "
-  "the reported error, hence E2; needs n >= 3 beta hbar omega_max beads; at 200 K and below not reliable (separable, 200 K, "
-  "96 beads: 0.37 of exact where 1D RPMD is within 21 %; the window-following MCMC misses a basin switch, shown by "
-  "a 2-bead quadrature test); planes only (no interpolated bimolecular dividing surfaces)")
+  "static factor, separable, 300 K, 64 beads, against the exact transfer-matrix centroid density (new: "
+  "catrina.rpmd.centroid_density_1d_exact): 1.0136, 1.0066, 0.9961 for three seeds; with curvature (c = 0.6) "
+  "three seeds scatter by +-20 % against a reported 2 % error, and at 200 K and below the sampler fails (0.24-0.37 "
+  "of exact), hence E2; the exact 1D reference itself is limited by double precision to rho_c/rho_free > 1e-11 "
+  "(300 K here, not below the crossover); planes only, no on-the-fly molecular RPMD")
 e("dynamics", "Large-curvature tunnelling (straight lines) and muOMT along the IRC", "native", "E2",
   "catrina-vtst ts_ts.json --reactant r_scf.json --tunnelling zct,sct,lct", "test_crp",
   "Garrett, Truhlar, Wagner & Truhlar, J. Chem. Phys. 78, 4400 (1983); Fernandez-Ramos & Truhlar, J. Chem. Theory "

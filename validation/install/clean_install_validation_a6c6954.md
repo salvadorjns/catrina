@@ -1,4 +1,4 @@
-# CATRINA clean-install validation (build a6c6954; delivered build HEAD_PLACEHOLDER)
+# CATRINA clean-install validation (build a6c6954; delivered in the build that adds this file)
 
 Installer `CATRINA_v1.0_desktop.sh` (build a6c6954) run in an empty home (HOME=/tmp/cleanhome9; it got uv, a private
 Python 3.12, every library, mcfun 0.3.0 built from source and the F12-enabled libcint), then `catrina-validate`

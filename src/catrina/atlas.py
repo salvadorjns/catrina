@@ -568,7 +568,8 @@ e("dynamics", "Multidimensional nuclear tunnelling along the IRC: zero- and smal
   "Liu, Lu, Gonzalez-Lafont, Truhlar & Garrett, J. Am. Chem. Soc. 115, 2408 (1993)",
   "curved 2D model: SCT = ZCT at zero curvature, SCT > ZCT with curvature; Page-McIver curvature = geometric "
   "curvature of the computed path (1e-4 model, 3 % HCN on the RK4 IRC); no multidimensional exact reference yet, "
-  "so E2. The SCT mass is the centrifugal-dominant form; its exact equation could not be read from the sources")
+  "so E2. The SCT mass is the centrifugal-dominant form of Liu et al. 1993 eq. 14, identical to Pilgrim's "
+  "implementation (test)")
 e("dynamics", "One-dimensional tunnelling: exact quantum kappa, uniform semiclassical kappa, ring-polymer instanton",
   "native", "E3", "catrina-tunnel eckart --barrier 10 --imag-freq 1500", "test_tunnelling",
   "Bell, The Tunnel Effect in Chemistry (1980); Richardson & Althorpe, J. Chem. Phys. 131, 214106 (2009)",

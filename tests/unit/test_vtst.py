@@ -83,3 +83,29 @@ def test_sct_on_a_curved_two_dimensional_path():
     L = np.array([-t[1], t[0]])
     d2 = (P[i + 1] - 2 * P[i] + P[i - 1]) / ((s[i + 1] - s[i]) * (s[i] - s[i - 1]))
     assert abs(L @ H(P[i]) @ g) / (g @ g) == pytest.approx(np.linalg.norm(d2), rel=1e-4)
+
+
+def test_sct_mass_is_pilgrims_equation():
+    """Liu et al. 1993 eq. 14 as Pilgrim writes it, tbar = [sum (B_mF/t_m^2)^2]^(-1/4) sqrt(kappa) and
+    f = min(1, exp(-2 kappa tbar - (kappa tbar)^2 + (dtbar/ds)^2)), equals catrina's mu_eff on the curved model."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parent))
+    import _sct_model as M
+    from catrina import vtst as V
+    pts = sorted(M.points(0.3), key=lambda p: p["s"])
+    r = V.tunnelling_kappa(pts, [300.0])
+    mu = V.AMU_ME
+    s, tb, kap, good = [], [], [], []
+    for p in pts:
+        s.append(p["s"])
+        if p["kappa_m"] is None or p["gradient_norm"] < 0.02 * max(q["gradient_norm"] for q in pts):
+            tb.append(np.nan); kap.append(np.nan); continue
+        b = np.asarray(p["kappa_m"]); tp = np.sqrt(1.0 / (mu * np.asarray(p["omega_au"])))
+        k = np.sqrt(np.sum(b ** 2))
+        tb.append(np.sum((b / tp / tp) ** 2) ** -0.25 * np.sqrt(k)); kap.append(k)
+    s, tb, kap = map(np.asarray, (s, tb, kap))
+    g = np.isfinite(tb)
+    tb, kap = np.interp(s, s[g], tb[g]), np.interp(s, s[g], kap[g])
+    f = np.minimum(1.0, np.exp(-2 * kap * tb - (kap * tb) ** 2 + np.gradient(tb, s) ** 2))
+    assert np.allclose(f, r["mu_eff_over_mu"], rtol=1e-12, atol=1e-14)

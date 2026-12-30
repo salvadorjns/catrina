@@ -188,7 +188,10 @@ def tunnelling_kappa(points, temperatures, small_curvature=True, E0=None, nfine=
     'omega_au' (transverse modes) and, for SCT, 'kappa_m' (curvature components; None at the saddle point,
     interpolated). V_a^G = V + sum hbar w/2; mu = 1 amu; SCT: centrifugal-dominant small-curvature mass
     mu_eff = mu min(1, exp(-2 a - a^2 + (dt/ds)^2)), a = |kappa| tbar, tbar = [sum_m (kappa_m/kappa)^2 t_m^-4]^-1/4,
-    t_m = (hbar/(mu w_m))^1/2 (Skodje, Truhlar & Garrett 1981; Liu et al. 1993; Bao & Truhlar 2017). E0 defaults to
+    t_m = (hbar/(mu w_m))^1/2 (Skodje, Truhlar & Garrett 1981; Liu et al., J. Am. Chem. Soc. 115, 2408 (1993),
+    eq. 14; Bao & Truhlar 2017). The same expression, written tbar = [sum_m (B_mF / t_m^2)^2]^-1/4 kappa^1/2 with the
+    derivative of the combined tbar, is the one Pilgrim implements (Ferro-Costas & Fernandez-Ramos, MIT licence,
+    src/common/sct.py); test_vtst checks the identity. E0 defaults to
     the higher end of V_a^G on the computed path, so the path must reach the reactant and product regions."""
     from scipy.interpolate import CubicSpline
     from catrina import tunnelling as TN

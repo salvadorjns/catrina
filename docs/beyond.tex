@@ -508,7 +508,7 @@ DLPNO with PAO domains, excited-state LCT channels, on-the-fly molecular RPMD wi
 surfaces, and RPMD below 300\,K on curved valleys remain open. GPU code paths cannot be tested without GPU
 hardware; Windows, Miztli and Nibi are verified only when \cli{catrina-platform-check} has run there.
 
-\section{The seventh round: relativistic DKS NMR and the limits of the ring-polymer samplers}\label{sec:seventhround}
+\section{The seventh round: relativistic DKS and X2C NMR and the limits of the ring-polymer samplers}\label{sec:seventhround}
 \paragraph{Four-component DKS NMR.} \cli{catrina-scf -{}-method dks -{}-nmr} now gives GIAO shieldings with
 restricted magnetic balance for closed-shell DKS (LDA, GGA and global hybrids; \texttt{catrina.nmr4c\_dks}). PySCF's
 four-component NMR is a DHF code: its response applies \texttt{get\_veff} to the response density (not the
@@ -524,14 +524,18 @@ $2.7\cdot10^{-4}$\,ppm at $c=137$, $10^3$, $10^4$); moving the molecule changes 
 (a missing basis term would show here); Ne is isotropic. No independent four-component DKS program could be run
 (DIRAC is open source but its repository host is not reachable from the build machine), so the evidence is E2.
 
-\paragraph{Two-component NMR (experimental).} \texttt{catrina.nmr\_x2c} builds the magnetically balanced Dirac
-matrix at finite field and nuclear moment, decouples it exactly at every point (X2C) and takes the mixed derivative
-of the energy. For non-interacting electrons it equals PySCF's analytic four-component response and the 4c
-finite-field value to $10^{-3}$\,ppm, as X2C must for one electron. The self-consistent many-electron value is
-not verified: in HF/STO-3G the $zz$ component of $\sigma(\mathrm{F})$, purely diamagnetic for a linear molecule in
-the nonrelativistic limit, is 478.395\,ppm with frozen orbitals but 478.564\,ppm self-consistently, a relaxation that
-must vanish; it is therefore not offered on the command line. Gaunt/Breit NMR still needs magnetically balanced
-Gaunt integrals with London derivatives, which libcint does not have.
+\paragraph{Two-component NMR.} \texttt{catrina.nmr\_x2c} (\cli{catrina-methods nmr-x2c}) builds the
+magnetically balanced Dirac matrix at finite field and nuclear moment, decouples it exactly at every point (X2C-1e)
+and takes the mixed derivative of the self-consistent energy (central differences, Richardson extrapolation, common
+gauge origin at the nucleus). For one electron it equals PySCF's analytic four-component response to
+$10^{-3}$\,ppm. A first many-electron version had a spurious relaxation of 0.17\,ppm (HF/STO-3G, F, $zz$, $c=10^3$):
+the nuclear dipole couples strongly near the nucleus (occupied--virtual elements of 40\,a.u.\ per unit moment), so
+with equal finite steps the self-consistent energy was not bilinear; the moment step is now 100 times smaller than
+the field step. With it X2C-1e equals PySCF's analytic four-component DHF shielding to 0.009\,ppm (HF) and
+0.05\,ppm (HCl) at $c=10^3$, and the difference grows as $1/c^2$ (54 and 51 times to $c=137$), as the missing
+two-electron spin--orbit and picture-change terms must. At the true $c$ X2C-1e gives 94--130\,\% of the
+four-component relativistic shift. Gaunt/Breit NMR still needs magnetically balanced Gaunt integrals with London
+derivatives, which libcint does not have.
 
 \paragraph{RPMD samplers.} An exact reference for the static factor now exists in one dimension:
 \texttt{centroid\_density\_1d\_exact} integrates the fixed-centroid ring polymer by transfer matrices, the centroid
@@ -541,7 +545,7 @@ $\rho_c/\rho_{\rm free}\gtrsim10^{-11}$ (300\,K for the test barrier, not below 
 $D$-dimensional sampler (now with a prior-preserving refresh of the low internal modes along the reaction
 direction) gives 1.0136, 1.0066 and 0.9961 of the exact separable static factor at 300\,K with 64 beads (three
 seeds; the scatter is about twice the reported error). With curvature the three seeds scatter by $\pm20\,\%$
-against a reported 2\,\%, and at 200\,K and below the sampler fails; RPMD in $D$ dimensions stays E2.
+against a reported 2\,\%, and at 200\,K and below the sampler fails; \texttt{replicas=} now repeats the whole calculation with independent seeds and reports their spread as the error, so that the error bar is honest even where the result is not. RPMD in $D$ dimensions stays E2.
 
 \paragraph{ORCA and Gaussian.} The launcher \cli{catrina-external} and the readers of ORCA and Gaussian files stay
 as they were.

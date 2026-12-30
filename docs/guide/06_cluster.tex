@@ -144,7 +144,6 @@ catrina-env.sh: No such file or directory & CATRINA or the folder of the job is 
 TERM\_MEMLIMIT: job killed after reaching LSF memory usage limit & \texttt{-M} too small (written in MB where LSF counts KB) & \texttt{-M} in KB on Miztli, or \texttt{catrina-submit}\\\midrule
 TERM\_PREEMPT & \texttt{q\_residual} took the node back & submit again (finished steps are reused)\\\midrule
 TERM\_RUNLIMIT & time limit reached & submit again; with \texttt{-wa USR1 -wt 5} nothing is lost\\\midrule
-CATRINA: neither g16 nor g09 is on PATH after loading [...] & no Gaussian module on the node & \texttt{@load gaussian/...} in the \texttt{\%gaussian} block, or ask for access\\\midrule
 Disk quota exceeded & output or scratch in \texttt{\$HOME} & run from \texttt{/tmpu}\\
 \end{errtable}
 \end{gwarn}

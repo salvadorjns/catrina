@@ -647,6 +647,12 @@ def resolve(steps, base: Path, name: str):
             continue
         ext = [k for k in ("orca", "gaussian") if k in st.blocks]
         if ext:
+            raise InputError(
+                f"step {st.number}: %{ext[0]} blocks are no longer run: CATRINA uses only open-source software, so it "
+                f"does not launch ORCA or Gaussian. Run that program yourself and give CATRINA its files (ORCA .gbw "
+                f"with catrina-gbw / catrina-engine, Gaussian .fchk/.wfn/.wfx with catrina-engine or "
+                f"'* xyzfile ... file.fchk'), or replace the step by a CATRINA method.")
+        if False:
             if len(ext) > 1:
                 raise InputError(f"step {st.number}: one external program per step (%orca or %gaussian)")
             st.kind = ext[0]

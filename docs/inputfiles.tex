@@ -287,34 +287,17 @@ built in the primitive (decontracted) basis and projected onto the contracted fu
 relativistic programs; in a contracted basis the decoupling overbinds heavy atoms by thousands of hartree
 (Chapter~\ref{ch:g-ladder}). Basis sets with an effective core potential are refused: CATRINA is all-electron.
 
-\section{Steps run by ORCA or Gaussian: CATRINA as master of ceremonies}
-A step written as an \cli{\%orca} or \cli{\%gaussian} block is given, exactly as written, to that program of the
-cluster; CATRINA adds the geometry, the cores (\cli{\%pal}, \cli{\%nprocshared}) and the memory, loads its module
-(the newest \cli{orca} / \cli{gaussian} module, or those of a line \cli{@load \ldots} inside the block), runs it
-(ORCA with its full path, as its parallel runs need; Gaussian followed by \cli{formchk}), and reads the final
-energy, the last geometry and the wave function (\cli{.gbw} or \cli{.fchk}). The next steps continue from them:
+\section{Files from ORCA and Gaussian}
+CATRINA uses only open-source software, so it does not launch ORCA or Gaussian (an \cli{\%orca} or
+\cli{\%gaussian} block is refused with this explanation; until build 81b0f96 such blocks were run by
+\cli{catrina-external}, which has been removed). The files those programs write are still read: run the program
+yourself and give its wave function to CATRINA,
 \begin{lstlisting}
-%orca                                    # ORCA of the cluster: DKH2 CCSD(T) optimization
-  ! CCSD(T) DKH2 cc-pVTZ-DK TightSCF Opt
-  %scf
-    maxiter 300
-  end
-  @load intel/2017_update4 mpi/openmpi-4.1.1-intel orca/6     # (Miztli; on Nibi the default orca module is found)
-end
-! QTAIM                                  # CATRINA's QTAIM on ORCA's .gbw
-%pal nprocs 16 end
-* xyz 0 1
-  H 0 0 0
-  H 0 0 0.74
-*
-$new_job                                 # CATRINA: four-component FCI with Gaunt and QED at ORCA's geometry
-! DHF dyall-v2z Gaunt QED Decontract MRCISD(2,4)
-* read
+catrina-gbw water.gbw --wfx water.wfx       # ORCA .gbw -> AIM files
+catrina-engine water.fchk                   # Gaussian formatted checkpoint (also .wfn / .wfx)
 \end{lstlisting}
-\noindent Outside the block such a step takes only \cli{QTAIM} (and \cli{\%qtaim}, \cli{\%pal}, \cli{\%maxcore}).
-The ORCA path ran with the real ORCA 6 of Miztli in the self-test (December 2026) and passed. The Gaussian path has not
-run with Gaussian yet: on Miztli's compute nodes no \cli{g16} was found, and CATRINA now stops with a message that names
-the Gaussian modules it can see instead of producing an empty step.
+\noindent or in an input file \cli{* xyzfile 0 1 water.fchk} with \cli{! QTAIM filebasis} (the basis set is read from the file). The readers are unchanged and keep
+their tests (ORCA's Bohr factor, Gaussian's normalization conventions).
 
 \section{Your own basis functions}
 \begin{lstlisting}

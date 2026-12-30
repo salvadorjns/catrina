@@ -477,11 +477,12 @@ error of this barrier, down to 0.61); CVT/SCT lies above by 1.4--4.9 for $c=0.3$
 path and underestimates on this valley (0.08--0.46), so $\mu$OMT equals SCT here; on HCN$\to$HNC it exceeds SCT.
 RPMD now works in $D$ dimensions (planar centroid surface, mean-force integration from the reactant valley,
 Markov chains that follow the constrained ring-polymer minimum, exact cyclic bead moves, recrossing). Separable
-2D equals 1D RPMD times the transverse ring-polymer partition function; at 300\,K with 64 beads it is 0.75--0.98 of
-the exact rate. Two attempts are recorded because they failed: integrating in a coupling constant from the
+2D equals 1D RPMD times the transverse ring-polymer partition function; at 300\,K with 64 beads it is 0.79, 0.68
+and 0.61 of the exact rate for $c=0$, 0.3 and 0.6, but a run with another seed gave 0.98 at $c=0.6$, so with
+curvature the scatter between runs is larger than the error the sampler reports. Two attempts are recorded because they failed: integrating in a coupling constant from the
 harmonic saddle-point ring polymer was 400 times too small at two beads (the bent polymer lies 16 standard
 deviations from that reference, shown by direct quadrature), and at 200\,K and below even the window-following
-sampler is not reliable (0.37 of exact for the separable model at 96 beads). The stiff transverse mode needs
+sampler is not reliable (0.37, 0.35 and 0.24 of exact at 200\,K and 96 beads). The stiff transverse mode needs
 $n\gtrsim3\beta\hbar\omega$ beads: with 16--32 beads the "agreement" seen first was an unconverged transverse
 partition function.
 

@@ -670,10 +670,11 @@ e("dynamics", "Exact 2D quantum cumulative reaction probability and thermal rate
   "Numerov x sinc-DVR with exact discrete channel boundary conditions; unitarity 1e-14; separable = 1D exact x "
   "channels (2e-5); reference for SCT, instanton and RPMD (validation/tunnelling/curved_2d.json)")
 e("dynamics", "RPMD in D dimensions (planar centroid surface, mean-force integration, MCMC, recrossing)", "native",
-  "E3", "", "test_crp", "Craig & Manolopoulos 2005; Suleimanov, Collepardo-Guevara & Manolopoulos, Comput. Phys. "
+  "E2", "", "test_crp", "Craig & Manolopoulos 2005; Suleimanov, Collepardo-Guevara & Manolopoulos, Comput. Phys. "
   "Commun. 182, 92 (2011)",
-  "separable 2D = 1D RPMD x transverse ring-polymer partition (1.5 %); curved valley, 300 K, 64 beads: 0.75-0.98 of "
-  "the exact quantum rate; needs n >= 3 beta hbar omega_max beads; at 200 K and below not reliable (separable, 200 K, "
+  "separable 2D = 1D RPMD x transverse ring-polymer partition (1.5 %); 300 K, 64 beads: 0.79 (c = 0), 0.68 (0.3), "
+  "0.61 (0.6) of the exact rate, but another seed gave 0.98 at c = 0.6: the run-to-run scatter with curvature exceeds "
+  "the reported error, hence E2; needs n >= 3 beta hbar omega_max beads; at 200 K and below not reliable (separable, 200 K, "
   "96 beads: 0.37 of exact where 1D RPMD is within 21 %; the window-following MCMC misses a basin switch, shown by "
   "a 2-bead quadrature test); planes only (no interpolated bimolecular dividing surfaces)")
 e("dynamics", "Large-curvature tunnelling (straight lines) and muOMT along the IRC", "native", "E2",

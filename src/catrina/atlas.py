@@ -634,10 +634,9 @@ e("dynamics", "Multidimensional nuclear tunnelling along the IRC: zero- and smal
   "E2", "catrina-vtst ts.json --reactant r_scf.json --tunnelling zct,sct", "test_vtst",
   "Skodje, Truhlar & Garrett, J. Phys. Chem. 85, 3019 (1981); Page & McIver, J. Chem. Phys. 88, 922 (1988); "
   "Liu, Lu, Gonzalez-Lafont, Truhlar & Garrett, J. Am. Chem. Soc. 115, 2408 (1993)",
-  "curved 2D model: SCT = ZCT at zero curvature, SCT > ZCT with curvature; Page-McIver curvature = geometric "
-  "curvature of the computed path (1e-4 model, 3 % HCN on the RK4 IRC); no multidimensional exact reference yet, "
-  "so E2. The SCT mass is the centrifugal-dominant form of Liu et al. 1993 eq. 14, identical to Pilgrim's "
-  "implementation (test)")
+  "against the exact 2D quantum rate (catrina.crp) on a curved valley: ZCT 0.86 (no curvature; = 1D semiclassical "
+  "error) to 0.61 (c = 0.6, 150 K) of exact, SCT 1.4-4.9 times exact for c = 0.3-0.6 (small-curvature overshoot on "
+  "this model); Page-McIver curvature = geometric curvature (1e-4 model, 3 % HCN); SCT mass = Pilgrim's (test)")
 e("dynamics", "One-dimensional tunnelling: exact quantum kappa, uniform semiclassical kappa, ring-polymer instanton",
   "native", "E3", "catrina-tunnel eckart --barrier 10 --imag-freq 1500", "test_tunnelling",
   "Bell, The Tunnel Effect in Chemistry (1980); Richardson & Althorpe, J. Chem. Phys. 131, 214106 (2009)",
@@ -647,16 +646,26 @@ e("dynamics", "RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ri
   "E3", "catrina-tunnel eckart --barrier 12.55 --imag-freq 1097 --temperatures 300 --rpmd 32", "test_rpmd",
   "Craig & Manolopoulos, J. Chem. Phys. 122, 084106 (2005); 123, 034102 (2005)",
   "parabolic barrier = Bell's kappa within the sampling error (RPMD is exact there); one bead = classical; "
-  "symmetric Eckart 4-21 % below the exact quantum kappa (500-200 K), as known for RPMD. One-dimensional "
-  "barriers only (model potentials)")
+  "symmetric Eckart 4-21 % below the exact quantum kappa (500-200 K), as known for RPMD; D dimensions: see below")
 e("dynamics", "Multidimensional ring-polymer instanton (N beads, D dimensions, fluctuation prefactor)", "native",
   "E3", "", "test_rpmd", "Richardson & Althorpe, J. Chem. Phys. 131, 214106 (2009); Richardson, J. Chem. Phys. "
   "148, 200901 (2018)",
-  "separable 2D: independent of N within 1.2 %, = energy-domain 1D instanton (1 %), = exact quantum (2 %); curved "
-  "2D model: between ZCT and SCT (no exact 2D reference). Python API (catrina.rpmd) on analytic potentials; "
-  "on-the-fly molecular instantons are not wired")
-e("dynamics", "Large-curvature and optimized tunnelling (LCT, muOMT), molecular RPMD, quantum instanton", "absent",
-  "E0", note="ZCT/SCT along the IRC, 1D RPMD and model-potential instantons exist")
+  "separable 2D: independent of N within 1.2 %, = 1D instanton (1 %), = exact quantum (2 %); curved valley "
+  "(c = 0-0.6, 150-300 K): 1.06-1.16 times the exact 2D quantum rate. Python API on analytic potentials; on-the-fly "
+  "molecular instantons are not wired")
+e("dynamics", "Exact 2D quantum cumulative reaction probability and thermal rate (coupled channels)", "native", "E3",
+  "", "test_crp", "Miller, J. Chem. Phys. 62, 1899 (1975); Colbert & Miller, "
+  "J. Chem. Phys. 96, 1982 (1992)",
+  "Numerov x sinc-DVR with exact discrete channel boundary conditions; unitarity 1e-14; separable = 1D exact x "
+  "channels (2e-5); reference for SCT, instanton and RPMD (validation/tunnelling/curved_2d.json)")
+e("dynamics", "RPMD in D dimensions (planar centroid surface, mean-force integration, MCMC, recrossing)", "native",
+  "E3", "", "test_crp", "Craig & Manolopoulos 2005; Suleimanov, Collepardo-Guevara & Manolopoulos, Comput. Phys. "
+  "Commun. 182, 92 (2011)",
+  "separable 2D = 1D RPMD x transverse ring-polymer partition (1.5 %); curved valley, 300 K, 64 beads: 0.75-0.98 of "
+  "the exact quantum rate; needs n >= 3 beta hbar omega_max beads; below 200 K not verified (window-following MCMC "
+  "misses a basin switch in a 2-bead quadrature test); planes only (no interpolated bimolecular dividing surfaces)")
+e("dynamics", "Large-curvature and optimized tunnelling (LCT, muOMT), on-the-fly molecular RPMD, quantum instanton",
+  "absent", "E0", note="ZCT/SCT along the IRC, D-dimensional RPMD and instantons on analytic potentials exist")
 e("dynamics", "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, exact golden rule of displaced oscillators, "
   "Landau-Zener transmission and adiabaticity, McConnell superexchange", "native", "E3",
   "catrina-et rate --model mlj --coupling 10 --dG -0.4 --reorganization 0.2 --mode 1500,1.0",

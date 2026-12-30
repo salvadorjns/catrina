@@ -208,3 +208,230 @@ def instanton_rate(inst, masses, T, logQr):
     logk = (-math.log(bN) + 0.5 * math.log(inst["B_N"] / (2 * math.pi * bN))
             - 0.5 * np.sum(np.log(bN ** 2 * np.abs(rest))) - inst["S"])
     return float(logk - logQr)
+
+
+# ------------------------------------------------------------------------------- RPMD in D dimensions
+def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000, ntraj=2000, t_end=3000.0,
+                 dt=None, dynamics=True, seed=1, xi_reactant=-4.0):
+    """RPMD rate numerator K = 2 pi hbar k Q_r (Q_r per unit length of the reactant translation and with its
+    internal states; the same quantity as integral N(E) exp(-beta E) dE) in D dimensions (Cartesian or any
+    coordinates with a diagonal mass), planar centroid dividing surface n.(q_c - x_ts) = 0:
+        k_QTST Q_r = (2 pi beta mu)^-1/2 rho_c,   1/mu = sum_d n_d^2 / m_d,
+        rho_c = integral d^{D-1}u  prod_d sqrt(m_d / (2 pi beta)) < exp(-beta_n sum_j V(q_j)) >_internal,
+    rho_c(0) by integrating the centroid mean force along the family of parallel planes n.(q_c - x_ts) = xi from
+    xi_reactant (a separable reactant valley: harmonic transverse ring polymer, analytic) to the plane at the TS,
+    as RPMDrate does with umbrella integration: d ln rho_c / d xi = -beta_n < sum_j n.grad V(q_j) >_xi; each
+    window sampled by preconditioned Crank-Nicolson MCMC on many chains (Gaussian proposals with the harmonic
+    ring-polymer covariance, re-centred on the chain mean, exact Metropolis-Hastings ratio; the chains move with
+    the windows, so bent, stretched polymers below the crossover are followed continuously); kappa_rc from
+    ring-polymer trajectories started from the chains on the TS plane. A first attempt that integrated in a
+    coupling constant from the TS harmonic reference failed below the crossover with a curved valley (the bent
+    polymer lies 16 standard deviations from that reference: 400 times too small at 2 beads, against quadrature).
+    V(q): q (..., D) -> (...); G(q): (..., D) -> (..., D)."""
+    x_ts = np.asarray(x_ts, float)
+    m = np.asarray(masses, float)
+    D = len(m)
+    nvec = np.asarray(normal, float)
+    nvec = nvec / np.linalg.norm(nvec)
+    beta = 1 / (KB_AU * T)
+    bn = beta / n
+    rng = np.random.default_rng(seed)
+    C = _modes(n)
+    w = _omegas(n, bn)
+    # orthonormal complement of n
+    Qf, _ = np.linalg.qr(np.column_stack([nvec, np.eye(D)]))
+    E = Qf[:, 1:D]
+    if hess_ts is None:
+        h = 1e-4
+        hess_ts = np.array([[(V(x_ts + h * (np.eye(D)[i] + np.eye(D)[j])) - V(x_ts + h * (np.eye(D)[i] - np.eye(D)[j]))
+                              - V(x_ts - h * (np.eye(D)[i] - np.eye(D)[j])) + V(x_ts - h * (np.eye(D)[i] + np.eye(D)[j])))
+                             / (4 * h * h) for j in range(D)] for i in range(D)])
+    Kt = E.T @ np.asarray(hess_ts) @ E
+    wK, UK = np.linalg.eigh(Kt)
+    wK = np.maximum(wK, 1e-6)
+    sd_u = 1.0 / np.sqrt(beta * wK)                         # classical widths of the transverse centroid
+    Hp = E @ (UK * wK) @ UK.T @ E.T                          # transverse Hessian (zero along n), positive
+    Vts = float(V(x_ts))
+
+    # ---- centroid density on the plane by mean-force integration from the reactant valley (as RPMDrate):
+    # d ln rho_c / d xi = -beta_n < sum_j n . grad V(q_j) >_xi ; at xi_R the transverse problem is harmonic
+    # around the valley minimum, which gives rho_c(xi_R) analytically.
+    from scipy.optimize import minimize as _min
+    Ak = [bn * np.diag(m) * w[kk] ** 2 + bn * Hp for kk in range(1, n)]
+    Lk = [np.linalg.cholesky(A) for A in Ak]
+
+    def plane_min(xi, u0):
+        r = _min(lambda u: float(V(x_ts + xi * nvec + E @ u)), u0, method="BFGS", options={"gtol": 1e-10})
+        return r.x
+
+    def log_rho_harmonic(xc):
+        """rho_c of the harmonic ring polymer at the plane point xc (transverse Hessian there, free along n)."""
+        h = 1e-4
+        Hx = np.array([[(V(xc + h * (E[:, a] + E[:, b])) - V(xc + h * (E[:, a] - E[:, b]))
+                         - V(xc - h * (E[:, a] - E[:, b])) + V(xc - h * (E[:, a] + E[:, b]))) / (4 * h * h)
+                        for b in range(D - 1)] for a in range(D - 1)])
+        wR, UR = np.linalg.eigh(Hx)
+        if np.any(wR <= 0):
+            raise RuntimeError("rpmd: the reactant end of the plane family is not a transverse minimum")
+        HpR = E @ (UR * wR) @ UR.T @ E.T
+        val = 0.5 * np.sum(np.log(m / (2 * math.pi * beta))) - beta * float(V(xc))
+        val += 0.5 * (D - 1) * math.log(2 * math.pi / beta) - 0.5 * float(np.sum(np.log(wR)))
+        for kk in range(1, n):
+            A0 = bn * np.diag(m) * w[kk] ** 2
+            val += 0.5 * (np.linalg.slogdet(A0)[1] - np.linalg.slogdet(A0 + bn * HpR)[1])
+        return val
+    uR = plane_min(xi_reactant, np.zeros(D - 1))
+    log_rho_R = log_rho_harmonic(x_ts + xi_reactant * nvec + E @ uR)
+    chains = max(200, min(2000, samples // 400))
+    # state Z: (chains, n, D) normal modes, Z[:, 0] = transverse centroid displacement * sqrt(n) (in the plane)
+    Sig_u = (UK * sd_u ** 2) @ UK.T                                  # transverse centroid proposal covariance
+    Lu = np.linalg.cholesky(Sig_u + 1e-14 * np.eye(D - 1))
+
+    def gdraw(mm):
+        Zd = np.zeros((mm, n, D))
+        Zd[:, 0, :] = (rng.standard_normal((mm, D - 1)) @ Lu.T) @ E.T * math.sqrt(n)
+        for kk in range(1, n):
+            Zd[:, kk, :] = np.linalg.solve(Lk[kk - 1].T, rng.standard_normal((mm, D)).T).T
+        return Zd
+
+    def log_g(Zd):
+        """log of the proposal Gaussian N(0, Sigma) (up to a constant) of a displacement Zd."""
+        uu = (Zd[:, 0, :] / math.sqrt(n)) @ E
+        val = -0.5 * np.sum(np.linalg.solve(Lu, uu.T) ** 2, axis=0)
+        for kk in range(1, n):
+            val -= 0.5 * np.einsum("td,de,te->t", Zd[:, kk, :], Ak[kk - 1], Zd[:, kk, :])
+        return val
+
+    def log_pi(Z, xi):
+        """free ring-polymer springs + potential at centroid plane xi (exact target, unnormalized)."""
+        q = np.einsum("jk,tkd->tjd", C, Z) + (x_ts + xi * nvec) / 1.0
+        val = -bn * np.sum(V(q), axis=1)
+        for kk in range(1, n):
+            val -= 0.5 * bn * np.sum(m * w[kk] ** 2 * Z[:, kk, :] ** 2, axis=1)
+        return val, q
+
+    def mean_force(q):
+        return np.sum(G(q) @ nvec, axis=1)                         # sum_j n . grad V(q_j)
+    # coordinates of a polymer for optimization: transverse centroid u (D-1) and internal modes (n-1, D)
+    def pack(Zs):
+        return np.concatenate([(Zs[0, :] / math.sqrt(n)) @ E, Zs[1:, :].ravel()])
+
+    def unpack(v):
+        Zs = np.zeros((n, D))
+        Zs[0, :] = (E @ v[:D - 1]) * math.sqrt(n)
+        Zs[1:, :] = v[D - 1:].reshape(n - 1, D)
+        return Zs
+
+    def neg_logpi_grad(v, xi):
+        Zs = unpack(v)
+        q = C @ Zs + (x_ts + xi * nvec)
+        f = bn * float(np.sum(V(q))) + 0.5 * bn * float(np.sum(m * (w[1:, None] ** 2) * Zs[1:] ** 2))
+        gq = bn * G(q)                                            # (n, D)
+        gZ = C.T @ gq
+        gZ[1:] += bn * m * (w[1:, None] ** 2) * Zs[1:]
+        return f, np.concatenate([math.sqrt(n) * (gZ[0] @ E), gZ[1:].ravel()])
+
+    def local_gaussian(Zstart, xi):
+        """Constrained minimum of the ring-polymer potential on the plane xi and the inverse Hessian there
+        (eigenvalues floored at the harmonic ring-polymer ones), used as the proposal covariance."""
+        v0 = pack(Zstart)
+        r = _min(lambda v: neg_logpi_grad(v, xi), v0, jac=True, method="L-BFGS-B", options={"maxiter": 500})
+        v = r.x
+        dim = len(v)
+        Hn = np.zeros((dim, dim))
+        h = 1e-4
+        for i in range(dim):
+            e = np.zeros(dim)
+            e[i] = h
+            Hn[:, i] = (neg_logpi_grad(v + e, xi)[1] - neg_logpi_grad(v - e, xi)[1]) / (2 * h)
+        Hn = 0.5 * (Hn + Hn.T)
+        ev, U = np.linalg.eigh(Hn)
+        floor = np.concatenate([beta * np.maximum(wK, 1e-6), np.tile(bn * m, n - 1) * np.repeat(w[1:] ** 2, D)])
+        ev = np.maximum(ev, 0.2 * np.min(floor))
+        return unpack(v), U * (1.0 / np.sqrt(ev))                   # (minimum, Cholesky-like factor of covariance)
+    Zmin, Lfac = local_gaussian(np.zeros((n, D)) + np.concatenate([[(E @ uR) * math.sqrt(n)],
+                                                                    np.zeros((n - 1, D))]), xi_reactant)
+    Z = np.repeat(Zmin[None], chains, axis=0) + np.array([unpack(Lfac @ rng.standard_normal(Lfac.shape[1]))
+                                                          for _ in range(chains)]) * 0.5
+    nwin = 41
+    xs = xi_reactant * (1 - np.sin(0.5 * math.pi * np.linspace(0, 1, nwin)))   # denser near the plane xi = 0
+    lp, q = log_pi(Z, xs[0])
+    fmeans, ferrs, rho_pcn = [], [], 0.3
+    for wi, xi in enumerate(xs):
+        if wi:
+            # follow the constrained minimum: start from the lowest-energy chain, re-centre the chains by the shift
+            lp, q = log_pi(Z, xi)
+            best = Z[int(np.argmax(lp))]
+            Zmin_new, Lfac = local_gaussian(best, xi)
+            Z = Z + (Zmin_new - Zmin)[None]
+            Zmin = Zmin_new
+            lp, q = log_pi(Z, xi)
+        nsweep = max(300, samples // chains)
+        vals = []
+        nvar = Lfac.shape[1]
+        for it in range(nsweep):
+            # random-walk Metropolis with the local inverse-Hessian covariance (symmetric proposal) ...
+            steps = (rng.standard_normal((chains, nvar)) @ Lfac.T)
+            dZ = np.zeros((chains, n, D))
+            dZ[:, 0, :] = (steps[:, :D - 1] @ E.T) * math.sqrt(n)
+            dZ[:, 1:, :] = steps[:, D - 1:].reshape(chains, n - 1, D)
+            prop = Z + rho_pcn * dZ
+            lpn, qn = log_pi(prop, xi)
+            ok = np.log(rng.random(chains)) < lpn - lp
+            Z[ok], lp[ok], q[ok] = prop[ok], lpn[ok], qn[ok]
+            if it % 5 == 4 and n > 1:
+                # exact cyclic relabelling of the beads (ring rotation: centroid and energy unchanged)
+                sh = rng.integers(1, n, chains)
+                qb = np.einsum("jk,tkd->tjd", C, Z)
+                qb = np.stack([np.roll(qb[t], sh[t], axis=0) for t in range(chains)])
+                Z = np.einsum("jk,tjd->tkd", C, qb)
+                lp, q = log_pi(Z, xi)
+            a = ok.mean()
+            if it < nsweep // 3:
+                rho_pcn = float(np.clip(rho_pcn * (1.1 if a > 0.3 else 0.85), 0.005, 2.0))
+            else:
+                vals.append(float(mean_force(q).mean()))
+        vals = np.array(vals)
+        nb_ = max(4, len(vals) // 20)
+        blk = vals[: len(vals) // nb_ * nb_].reshape(nb_, -1).mean(axis=1)
+        fmeans.append(float(vals.mean()))
+        ferrs.append(float(blk.std(ddof=1) / math.sqrt(nb_)))
+    fm, fe = np.array(fmeans), np.array(ferrs)
+    dxs = np.diff(xs)
+    integral = float(np.sum(0.5 * (fm[1:] + fm[:-1]) * dxs))
+    err_int = float(math.sqrt(np.sum((0.5 * dxs) ** 2 * (fe[1:] ** 2 + fe[:-1] ** 2))))
+    log_rho = log_rho_R - bn * integral
+    err_rel = bn * err_int
+    Zfinal = Z.copy()
+    X0 = np.zeros((1, n, D))
+    X0[0, 0, :] = x_ts * math.sqrt(n)
+    mu = 1.0 / np.sum(nvec ** 2 / m)
+    logK_static = math.log(2 * math.pi) - 0.5 * math.log(2 * math.pi * beta * mu) + log_rho
+    kr, hist = 1.0, []
+    if dynamics:
+        idx = rng.integers(0, len(Zfinal), ntraj)                  # initial ring polymers from the lambda = 1 chains
+        Qn = Zfinal[idx] + X0
+        wt = np.ones(ntraj)
+        P = rng.standard_normal((ntraj, n, D)) * np.sqrt(m / bn)
+        xi_dot0 = (P[:, 0, :] / m) @ nvec
+        if dt is None:
+            dt = min(0.05 * 2 * math.pi / max(w[-1], 1e-12) if n > 1 else 5.0, 5.0)
+        nsteps = int(t_end / dt)
+
+        def force(Qn):
+            q = np.einsum("jk,tkd->tjd", C, Qn)
+            return -np.einsum("jk,tjd->tkd", C, G(q))
+        f = force(Qn)
+        den = float(np.sum(wt * xi_dot0 * (xi_dot0 > 0)))
+        for it in range(nsteps):
+            P = P + 0.5 * dt * f
+            for d in range(D):
+                Qn[:, :, d], P[:, :, d] = _free_step(Qn[:, :, d], P[:, :, d], m[d], w, dt)
+            f = force(Qn)
+            P = P + 0.5 * dt * f
+            if it % 20 == 0 or it == nsteps - 1:
+                xi = (Qn[:, 0, :] / math.sqrt(n) - x_ts) @ nvec
+                hist.append(float(np.sum(wt * xi_dot0 * (xi > 0)) / den))
+        kr = hist[-1]
+    return {"K": math.exp(logK_static) * kr, "K_static": math.exp(logK_static), "static_rel_error": float(err_rel),
+            "recrossing": kr, "recrossing_history": hist, "beads": n}

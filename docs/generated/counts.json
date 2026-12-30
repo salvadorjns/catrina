@@ -5,8 +5,8 @@
  "test_files": 130,
  "selftest_pass": 59,
  "selftest_total": 59,
- "pytest_passed": 527,
- "pytest_skipped": 2,
- "pages": 558,
+ "pytest_passed": 855,
+ "pytest_skipped": 30,
+ "pages": 561,
  "engine_options": 1188
 }

@@ -227,7 +227,7 @@ GPL-3.0 and is not installed by default.
 
 ## Documentation
 
-`docs/CATRINA_manual.pdf` (also under Help ▸ User manual, <!-- sync:pages -->564<!-- /sync:pages --> pages): Part I, the program
+`docs/CATRINA_manual.pdf` (also under Help ▸ User manual, <!-- sync:pages -->565<!-- /sync:pages --> pages): Part I, the program
 and its interface; Part II, the theory of everything CATRINA computes (units, the molecular
 Hamiltonian, the Dirac equation and the DCB Hamiltonian, X2C/DKH2/ZORA, basis sets, HF/DHF and
 MMF-X2C, MP2/CI/CC, correlated relativistic QTAIM, the density and energy densities, critical points, basins and their integration,

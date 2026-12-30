@@ -136,7 +136,14 @@ e("correlation", "CASPT2 (internally contracted)", "native", "E3",
 e("correlation", "NEVPT2 (strongly contracted)", "native", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation nevpt2 --cas 2,2", "test_mcscf2c",
   "Angeli, Cimiraglia, Evangelisti, Leininger & Malrieu, J. Chem. Phys. 114, 10252 (2001)")
-e("correlation", "Quasi-degenerate MRPT (QD-NEVPT2, MS-CASPT2)", "absent", "E0")
+e("correlation", "MS-CASPT2 and XMS-CASPT2 (state-averaged Fock, SS-SR contraction, real level shift)", "native",
+  "E2", f"{S} --method rhf --basis sto-3g --correlation xms-caspt2 --cas 2,2 --corr-roots 3",
+  "test_ms_caspt2", "Finley et al., Chem. Phys. Lett. 288, 299 (1998); Shiozaki et al., J. Chem. Phys. 135, "
+  "081106 (2011)",
+  "one state = IC-CASPT2 (1e-10); uncoupled model states: XMS = MS; H_eff Hermitian. Model states are CASCI "
+  "roots in the SCF orbitals (no SA-CASSCF here); no independent program comparison yet (BAGEL's LiF test is a "
+  "gradient with density fitting)")
+e("correlation", "QD-NEVPT2, MS-MR contraction, SA-CASSCF orbitals for MS-CASPT2", "absent", "E0")
 e("correlation", "CIS", "native", "E3", f"{S} --method rhf --basis def2-svp --excited 5 --tda", "test_tddft,test_response",
   "Foresman, Head-Gordon, Pople & Frisch, J. Phys. Chem. 96, 135 (1992)")
 e("correlation", "CISD, CISD+Q (Davidson)", "native", "E3", f"{C} cisd+q", "test_manybody",

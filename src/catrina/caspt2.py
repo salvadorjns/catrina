@@ -233,3 +233,158 @@ def caspt2_from_gasscf(g_, root=0, log=print):
     B = g_._B(C, C)
     eri = np.einsum("Ppq,Prs->pqrs", B, B, optimize=True)
     return ic_caspt2(h, eri, g_.ni, g_.na, g_.nea, ecore=g_.enuc, root=root, nroots=g_.nroots, log=log)
+
+
+def ms_caspt2(h, eri, ncore, ncas, nelecas, nstates, ecore=0.0, xms=True, shift=0.0, ortho_thr=1e-10, tol=1e-9,
+              max_iter=300, log=print):
+    """Multi-state CASPT2 in CATRINA's determinant formulation: MS-CASPT2 (Finley, Malmqvist, Roos & Serrano-
+    Andres, Chem. Phys. Lett. 288, 299 (1998)) or, with xms=True, XMS-CASPT2 (Granovsky, J. Chem. Phys. 134,
+    214113 (2011); Shiozaki, Gyorffy, Celani & Werner, J. Chem. Phys. 135, 081106 (2011)).
+
+    One zeroth-order operator for all states: the state-averaged Fock operator F (CAS one-body density averaged
+    over the nstates roots). XMS first rotates the model states so that F is diagonal among them. For each
+    (rotated) state J the first-order wave function lives in its own internally contracted space (single-state,
+    single-reference contraction, as BAGEL's 'sssr') and solves  P_J (F - E0_J + shift) P_J |1_J> = -P_J H |J>,
+    E0_J = <J|F|J>; the effective Hamiltonian H_IJ = <I|H|J> + (<I|H|1_J> + <1_I|H|J>)/2 is diagonalized.
+    A real level shift is applied without the energy correction (as BAGEL). Returns the multi-state energies, the
+    diagonal (single-state) energies, H_eff and the rotation."""
+    t0 = time.perf_counter()
+    from catrina.engine.correlated import SpinorHamiltonian
+    h = np.asarray(h, complex)
+    eri = np.asarray(eri, complex)
+    nmo = h.shape[0]
+    nvir = nmo - ncore - ncas
+    nel = ncore + nelecas
+    act = slice(ncore, ncore + ncas)
+    H = SpinorHamiltonian(h, eri, nel, ecore)
+    Hc = H.fold_core(ncore)
+    Ha = SpinorHamiltonian(Hc.h[:ncas, :ncas], Hc.eri[:ncas, :ncas, :ncas, :ncas], nelecas, Hc.ecore)
+    cas = g.GASCI(Ha.h, Ha.eri, nelecas, [(ncas, nelecas, nelecas)], ecore=Ha.ecore)
+    E, X = cas.kernel(nroots=nstates)
+    X = X[:, :nstates] / np.linalg.norm(X[:, :nstates], axis=0)
+    gam = np.zeros((nmo, nmo), complex)
+    gam[:ncore, :ncore] = np.eye(ncore)
+    g1 = sum(cas.make_rdm12(k)[0] for k in range(nstates)) / nstates
+    gam[act, act] = g1
+    F = h + np.einsum("pqrs,sr->pq", eri, gam, optimize=True) - np.einsum("psrq,sr->pq", eri, gam, optimize=True)
+    spaces = [(ncore, max(0, ncore - 2), ncore), (ncas, max(0, nel - 2), nel)] + ([(nvir, nel, nel)] if nvir else [])
+    if ncore == 0:
+        spaces = spaces[1:]
+    full = g.GASCI(h, eri, nel, spaces, ecore=ecore)
+    dets = full.dets
+    nd = len(dets)
+    core_mask = sum(1 << p for p in range(ncore))
+    src = np.zeros((len(cas.dets), 2), np.uint64)
+    for k, d in enumerate(cas.dets):
+        bits = core_mask | sum(1 << (p + ncore) for p in _bits(d[0], d[1]))
+        src[k] = (bits & (2 ** 64 - 1), bits >> 64)
+    order = np.lexsort((src[:, 0], src[:, 1]))
+    src = np.ascontiguousarray(src[order])
+    pos = np.array([g._find(dets, src[k, 0], src[k, 1]) for k in range(len(src))])
+    fr = np.ascontiguousarray(F)
+
+    def Fx(x):
+        y = np.zeros(nd, complex)
+        _one_body_sigma(dets, fr, nmo, np.ascontiguousarray(x), y)
+        return y
+    psi = np.zeros((nstates, nd), complex)
+    for J in range(nstates):
+        psi[J, pos] = X[order, J]
+    U = np.eye(nstates, dtype=complex)
+    if xms:
+        Fm = np.array([[np.vdot(psi[I], Fx(psi[J])) for J in range(nstates)] for I in range(nstates)])
+        w, U = np.linalg.eigh(0.5 * (Fm + Fm.conj().T))
+        psi = U.T @ psi                                          # rotated model states (rows)
+    Hpsi = np.array([full.apply(psi[J])[:, 0] for J in range(nstates)])
+    Hmod = psi.conj() @ Hpsi.T + ecore * np.eye(nstates)
+    ext = []
+    incas = np.zeros(nd, bool)
+    for i, d in enumerate(dets):
+        occ = set(_bits(d[0], d[1]))
+        holes = tuple(p for p in range(ncore) if p not in occ)
+        parts = tuple(p for p in sorted(occ) if p >= ncore + ncas)
+        ext.append((holes, parts))
+        incas[i] = not holes and not parts
+    fd = np.real(np.diag(F))
+    diagF = np.array([sum(fd[p] for p in _bits(d[0], d[1])) for d in dets])
+    cre_set, ann_set, vir0 = list(range(ncore, nmo)), list(range(0, ncore + ncas)), ncore + ncas
+    x1 = np.zeros((nstates, nd), complex)
+    E0s, E2s = [], []
+    for J in range(nstates):
+        cJ = np.ascontiguousarray(psi[J, pos])
+        blocks = {}
+        bi = np.empty(len(src), np.int64)
+        bv = np.empty(len(src), complex)
+
+        def add(ann, cre):
+            m = _apply_op(src, cJ, np.array(ann, np.int64), np.array(cre, np.int64), dets, bi, bv)
+            if m == 0 or np.max(np.abs(bv[:m])) < 1e-14:
+                return
+            blocks.setdefault(ext[bi[0]], []).append((bi[:m].copy(), bv[:m].copy()))
+        for q in ann_set:
+            for p in cre_set:
+                if p != q and (q < ncore or p >= vir0):
+                    add([q], [p])
+        for r, s in itertools.combinations(ann_set, 2):
+            for p, q in itertools.combinations(cre_set, 2):
+                if r < ncore or s < ncore or p >= vir0 or q >= vir0:
+                    add([r, s], [p, q])
+        Q = []
+        for vecs in blocks.values():
+            idx = np.unique(np.concatenate([v[0] for v in vecs]))
+            pmap = {int(j): k for k, j in enumerate(idx)}
+            M = np.zeros((len(idx), len(vecs)), complex)
+            for col, (ii, vv) in enumerate(vecs):
+                for j, val in zip(ii, vv):
+                    M[pmap[int(j)], col] += val
+            Uq, sv, _ = np.linalg.svd(M, full_matrices=False)
+            Q.append((idx, Uq[:, sv > np.sqrt(ortho_thr)]))
+
+        def P(x):
+            y = np.zeros_like(x)
+            for idx, Uq in Q:
+                y[idx] = Uq @ (Uq.conj().T @ x[idx])
+            return y
+        E0 = float(np.real(np.vdot(psi[J], Fx(psi[J]))))
+        V = Hpsi[J].copy()
+        V[incas] = 0.0
+        den = diagF - E0 + shift
+        den[np.abs(den) < 1e-6] = 1e-6
+
+        def A(x):
+            px = P(x)
+            return P(Fx(px) - (E0 - shift) * px)
+        b = -P(V)
+        x = P(b / den)
+        r = b - A(x)
+        z = P(r / den)
+        pv = z.copy()
+        rz = np.vdot(r, z)
+        for it in range(1, max_iter + 1):
+            Ap = A(pv)
+            al = rz / np.vdot(pv, Ap)
+            x += al * pv
+            r -= al * Ap
+            if np.linalg.norm(r) < tol:
+                break
+            z = P(r / den)
+            rzn = np.vdot(r, z)
+            pv = z + (rzn / rz) * pv
+            rz = rzn
+        else:
+            raise RuntimeError(f"MS-CASPT2 equations of state {J} did not converge")
+        x1[J] = x
+        E0s.append(E0)
+        E2s.append(float(np.real(np.vdot(V, x))))
+    Heff = Hmod.copy()
+    for I in range(nstates):
+        for J in range(nstates):
+            Heff[I, J] += 0.5 * (np.vdot(Hpsi[I], x1[J]) + np.vdot(x1[I], Hpsi[J]))
+    Heff = 0.5 * (Heff + Heff.conj().T)
+    e_ms, vec = np.linalg.eigh(Heff)
+    e_ss = np.real(np.diag(Heff))
+    log(f"{'XMS' if xms else 'MS'}-CASPT2: {nstates} states, {nd} determinants, E = "
+        + ", ".join(f"{e:.10f}" for e in e_ms) + f" ({time.perf_counter() - t0:.1f} s)")
+    return {"e_ms": e_ms.real.tolist(), "e_diagonal": e_ss.tolist(), "e_cas": [float(e) for e in E[:nstates]],
+            "h_eff": Heff.tolist(), "rotation": U.tolist(), "mixing": vec.tolist(), "e2": E2s, "e0_fock": E0s,
+            "xms": bool(xms), "shift": shift}

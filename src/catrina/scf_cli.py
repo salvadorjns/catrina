@@ -1383,6 +1383,7 @@ def build_parser():
     p.add_argument("--cas-guess", default="auto", choices=["auto", "scf", "no"],
                    help="CASSCF start: auto = SCF orbitals and natural orbitals (MP2 or UHF), lowest kept; scf; no")
     p.add_argument("--hci-eps1", type=float, default=1e-4, help="heat-bath CI selection threshold (hci)")
+    p.add_argument("--caspt2-shift", type=float, default=0.0, help="ms-/xms-caspt2: real level shift (Eh)")
     p.add_argument("--cipsi-pt2", type=float, default=1e-5, help="cipsi: stop when |E_PT2| is below this (Eh)")
     p.add_argument("--cipsi-max-det", type=int, default=200000, help="cipsi: largest variational space")
     p.add_argument("--lno-thresh", type=float, default=1e-5,

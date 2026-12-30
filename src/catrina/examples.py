@@ -632,6 +632,29 @@ EXAMPLES = [
       "The log lists each selection cycle with the number of determinants; E_var + E_PT2 approaches full CI as "
       "--hci-eps1 decreases (1e-4: within about 1 mEh; 1e-5: about 0.1 mEh).",
       (("h2o_rhf_scf.json", "correlation: E_var, E_PT2, number of determinants, natural occupations"),)),
+    E("cipsi-lih", "corr", "CIPSI of LiH: selection by the second-order energy", "catrina-scf",
+      ("lih.xyz", "--basis", "6-31G", "--method", "rhf", "--correlation", "cipsi", "--cipsi-pt2", "1e-6",
+       "--cipsi-max-det", "20000"), ("lih.xyz",),
+      "CIPSI: each iteration adds the determinants with the largest Epstein-Nesbet contributions (doubling the "
+      "space) until |E_PT2| < --cipsi-pt2; the last estimates are extrapolated to E_PT2 = 0.",
+      "E_var + E_PT2 equals FCI within about 1e-8 Eh for LiH/6-31G; the JSON keeps the history of (ndet, E_var, "
+      "E_PT2) and the extrapolated energy.",
+      (("lih_rhf_scf.json", "correlation: E_var, E_PT2, extrapolated energy, history"),)),
+    E("lno-dimer", "corr", "LNO-CCSD(T) of the water dimer", "catrina-scf",
+      ("water_dimer.xyz", "--basis", "6-31G", "--method", "rhf", "--frozen-core", "auto", "--correlation", "lno-ccsd(t)",
+       "--lno-thresh", "1e-5"), ("water_dimer.xyz",),
+      "Local natural orbital CCSD(T) (pyscf-forge): one fragment per Pipek-Mezey occupied orbital, MP2 natural "
+      "orbitals per fragment kept above the threshold, density fitting with the RI basis.",
+      "At 1e-5 the correlation energy is within about 1 mEh of canonical CCSD(T); smaller thresholds approach it.",
+      (("water_dimer_rhf_scf.json", "correlation: LNO-CCSD(T), LNO-MP2, thresholds, fitting basis"),)),
+    E("xms-lih", "corr", "XMS-CASPT2 of three LiH states", "catrina-scf",
+      ("lih.xyz", "--basis", "sto-3g", "--method", "rhf", "--correlation", "xms-caspt2", "--cas", "2,2",
+       "--corr-roots", "3", "--caspt2-shift", "0.0"), ("lih.xyz",),
+      "Extended multi-state CASPT2: one state-averaged Fock operator, model states rotated to diagonalize it, one "
+      "internally contracted first-order space per state, effective Hamiltonian diagonalized.",
+      "roots_e_total holds the XMS energies, e_single_state the diagonal of H_eff; --caspt2-shift adds a real "
+      "level shift (no energy correction).",
+      (("lih_rhf_scf.json", "correlation: XMS energies, H_eff, rotation"),)),
     E("dh-water", "corr", "Double hybrid B2PLYP of water", "catrina-scf",
       ("h2o.xyz", "--basis", "cc-pVDZ", "--method", "rks", "--xc", "b2plyp"), ("h2o.xyz",),
       "A double-hybrid functional: the SCF with 53 % exact exchange, 47 % B88 and 73 % LYP, plus 27 % of the MP2 "

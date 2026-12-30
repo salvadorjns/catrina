@@ -14,12 +14,13 @@ from pathlib import Path
 REQUIRED = ["numpy", "scipy", "pyscf", "zquatev", "h5py", "psutil", "threadpoolctl", "matplotlib",
             "PySide6-Essentials", "shiboken6", "scikit-image", "rdkit", "numba", "llvmlite", "basis_set_exchange",
             "jax", "jaxlib", "ml_dtypes", "opt_einsum", "cclib", "ase", "PyYAML", "pyscf-properties"]
-OPTIONAL = ["vtk", "pyvista", "pyvistaqt", "Pillow", "cupy-cuda12x", "block2", "mpi4py", "trexio", "qcelemental"]
+OPTIONAL = ["vtk", "pyvista", "pyvistaqt", "Pillow", "cupy-cuda12x", "block2", "mpi4py", "trexio", "qcelemental", "ipie", "pyscf-forge"]
 UPSTREAM = {"zquatev": "BSD-2-Clause (FreeBSD; upstream README, github.com/qsimulate-open/zquatev)",
             "basis_set_exchange": "BSD-3-Clause (license file of the package)",
             "scipy": "BSD-3-Clause", "matplotlib": "Matplotlib License (PSF-based, BSD-compatible)",
             "scikit-image": "BSD-3-Clause", "numba": "BSD-2-Clause", "vtk": "BSD-3-Clause",
-            "qcelemental": "BSD-3-Clause (LICENSE of github.com/MolSSI/QCElemental)"}
+            "qcelemental": "BSD-3-Clause (LICENSE of github.com/MolSSI/QCElemental)",
+            "pyscf-forge": "Apache-2.0 (LICENSE of github.com/pyscf/pyscf-forge)"}
 NOTES = {"PySide6-Essentials": "LGPL-3.0 option used: dynamically linked, unmodified, replaceable by the user",
          "shiboken6": "LGPL-3.0 option used (as PySide6)",
          "block2": "GPL-3.0: optional DMRG backend (extra `dmrg`), never shipped with CATRINA; a distribution or wheelhouse "
@@ -27,7 +28,10 @@ NOTES = {"PySide6-Essentials": "LGPL-3.0 option used: dynamically linked, unmodi
          "Pillow": "GIF export of the VTK viewer (extra `viz`)",
          "mpi4py": "task-level MPI of catrina-campaign (extra `mpi`)",
          "trexio": "catrina-convert --trexio (extra `interop`)",
-         "qcelemental": "QCSchema validation of catrina-convert --qcschema (extra `interop`)"}
+         "qcelemental": "QCSchema validation of catrina-convert --qcschema (extra `interop`)",
+         "ipie": "catrina-methods afqmc (extra `qmc`)",
+         "pyscf-forge": "--correlation lno-ccsd(t) (extra `local`)",
+         "mpi4pyscf": "GPL-3.0: catrina-mpi; fetched by the user (catrina-mpi fetch), never shipped"}
 
 
 def row(name):
@@ -93,7 +97,12 @@ def main():
             "  CATRINA. A wheelhouse built with `--extras dmrg` contains GPL software.",
             "* A CycloneDX software bill of materials (`sbom.cdx.json`) and the SHA-256 list of a wheelhouse",
             "  (`SHA256SUMS`, `tools/build_wheelhouse.py`) record the exact versions distributed.",
-            "* This list is not legal advice.", ""]
+            "* This list is not legal advice.", "",
+            "## Fetched by the user, never shipped", "",
+            "| Package | License | Note |", "|---|---|---|",
+            "| mpi4pyscf | GPL-3.0 | `catrina-mpi fetch` clones github.com/pyscf/mpi4pyscf into ~/.local/share/catrina |",
+            "| ACCDB | GPL-3.0 | `catrina-benchsets fetch` clones github.com/peverati/ACCDB; tests/data/accdb_mini "
+            "holds two W4-11 reactions and four geometries from it |", ""]
     text = "\n".join(out)
     Path(__file__).resolve().parents[1].joinpath("THIRD_PARTY_LICENSES.md").write_text(text)
     print(text)

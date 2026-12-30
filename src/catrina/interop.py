@@ -46,9 +46,10 @@ def _mf_from_wavefunction(wf):
     return mf
 
 
-def write_trexio(wf, path, integrals=True):
-    """Write geometry, basis, orbitals (and, with integrals, the AO 1e/2e integrals) to a TREXIO HDF5 file."""
-    from pyscf.tools import trexio as T
+def write_trexio(wf, path, integrals=True, source=None):
+    """Write geometry, basis, orbitals (and, with integrals, the AO 1e/2e integrals) to a TREXIO HDF5 file, with
+    the PySCF 2.15.1 writer vendored in catrina._pyscf_trexio (pyscf-forge replaces PySCF's own)."""
+    from catrina import _pyscf_trexio as T
     mf = _mf_from_wavefunction(wf)
     T.to_trexio(mf, str(path), backend="h5", write_ao_eri=bool(integrals))
     return mf
@@ -148,3 +149,4 @@ def validate_qcschema(d):
     except ImportError as exc:                                  # qcelemental is optional
         raise RuntimeError("qcelemental is not installed: pip install qcelemental to validate QCSchema") from exc
     return AtomicResult(**d)
+

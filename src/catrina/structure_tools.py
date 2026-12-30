@@ -66,7 +66,7 @@ def convert_main(argv=None):
     if a.trexio:
         from catrina import interop as I
         wf = W.wavefunction(a.file)
-        mf = I.write_trexio(wf, a.trexio, integrals=not a.trexio_no_integrals)
+        mf = I.write_trexio(wf, a.trexio, integrals=not a.trexio_no_integrals, source=a.file)
         print(f"TREXIO file written: {a.trexio} (E of the orbitals {mf.e_tot:.10f} Eh)")
         if not a.trexio_no_integrals:
             chk = I.trexio_energy(a.trexio)

@@ -42,9 +42,11 @@ of an offline installer must ship each license text (the wheels contain them).
 | Pillow | 13.0.0.post1 | MIT-CMU | GIF export of the VTK viewer (extra `viz`) |
 | cupy-cuda12x | not installed | — |  |
 | block2 | 0.5.4 | GPL-3.0-only | GPL-3.0: optional DMRG backend (extra `dmrg`), never shipped with CATRINA; a distribution or wheelhouse that bundles it must follow GPL-3.0 |
-| mpi4py | not installed | — | task-level MPI of catrina-campaign (extra `mpi`) |
+| mpi4py | 4.1.2 | BSD-3-Clause | task-level MPI of catrina-campaign (extra `mpi`) |
 | trexio | 2.6.1 | BSD-3-Clause | catrina-convert --trexio (extra `interop`) |
 | qcelemental | 0.51.4 | BSD-3-Clause (LICENSE of github.com/MolSSI/QCElemental) | QCSchema validation of catrina-convert --qcschema (extra `interop`) |
+| ipie | 0.7.1 | Apache 2.0 | catrina-methods afqmc (extra `qmc`) |
+| pyscf-forge | 1.1.1 | Apache-2.0 (LICENSE of github.com/pyscf/pyscf-forge) | --correlation lno-ccsd(t) (extra `local`) |
 
 Bundled data: Basis Set Exchange basis-set library (BSD-3-Clause); libcint and libxc are compiled into
 PySCF's wheels (libcint BSD-2-Clause, libxc MPL-2.0).
@@ -60,3 +62,10 @@ PySCF's wheels (libcint BSD-2-Clause, libxc MPL-2.0).
 * A CycloneDX software bill of materials (`sbom.cdx.json`) and the SHA-256 list of a wheelhouse
   (`SHA256SUMS`, `tools/build_wheelhouse.py`) record the exact versions distributed.
 * This list is not legal advice.
+
+## Fetched by the user, never shipped
+
+| Package | License | Note |
+|---|---|---|
+| mpi4pyscf | GPL-3.0 | `catrina-mpi fetch` clones github.com/pyscf/mpi4pyscf into ~/.local/share/catrina |
+| ACCDB | GPL-3.0 | `catrina-benchsets fetch` clones github.com/peverati/ACCDB; tests/data/accdb_mini holds two W4-11 reactions and four geometries from it |

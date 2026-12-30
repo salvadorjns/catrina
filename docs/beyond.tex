@@ -365,3 +365,55 @@ AO integrals; the SCF energy is then rebuilt from the file by the TREXIO library
 $10^{-7}$\,E$_h$; the first attempt read TREXIO's physicist-notation integrals as chemist notation and was off
 by 42\,E$_h$). \cli{-{}-qcschema} turns a catrina-scf result into a QCSchema AtomicResult that MolSSI's models
 accept.
+
+\section{The fifth round: what was still pending}\label{sec:fifthround}
+\paragraph{Small-curvature tunnelling.} The effective mass used since the fourth round is equation 14 of Liu et
+al.\ (1993). It could not be read from the PDFs before; this round it was compared with the open-source Pilgrim
+code (Ferro-Costas \& Fernández-Ramos, MIT licence), whose $\bar t=[\sum_m(B_{mF}/t_m^2)^2]^{-1/4}\kappa^{1/2}$
+and $(d\bar t/ds)^2$ term are algebraically CATRINA's; a test checks the identity numerically.
+
+\paragraph{RPMD and instantons.} \cli{catrina.rpmd} computes RPMD rates of one-dimensional barriers. The centroid
+potential of mean force comes from exact sampling of the fixed-centroid free ring polymer (Gaussian normal modes:
+no Markov chain), the recrossing from ring-polymer trajectories. It reproduces Bell's $\kappa$ for a parabolic
+barrier (where RPMD is exact) and lies 4--21\,\% below the exact Eckart $\kappa$ from 500 to 200\,K, as known for
+RPMD; \cli{catrina-tunnel eckart -{}-rpmd 32} prints it. The ring-polymer instanton now works in $D$ dimensions
+with its fluctuation prefactor. The first separable two-dimensional test was $N$ times too fast for every bead
+number $N$: the reactant counted the internal ring-polymer modes of the free translation twice. With the
+reactant fixed (the formula was right), the two-dimensional result is independent of $N$, equals the 1D
+energy-domain instanton to 1\,\% and the exact $\kappa$ to 2\,\%. On the curved model it lies between ZCT and
+SCT; there is no exact two-dimensional reference yet (a coupled-channel or absorbing-potential calculation
+of the cumulative reaction probability was too expensive on the test machine and was not finished).
+
+\paragraph{Correlation.} CIPSI selects determinants by their second-order energy and extrapolates to
+$E_{\rm PT2}=0$; $E_{\rm var}+E_{\rm PT2}$ equals FCI within $5\cdot10^{-8}$\,E$_h$. LNO-CCSD(T) (pyscf-forge) reaches
+canonical DF-CCSD(T) to $10^{-6}$ as its threshold goes to zero. It needed two corrections: the SCF is
+re-converged with density fitting (LNO treats the orbitals as canonical for the DF Fock operator), and the
+fitting basis is the RI set of the orbital basis, because PySCF's automatic even-tempered set gave $2.9\cdot10^{-4}$\,E$_h$
+of error. Phaseless AFQMC (ipie) agrees with FCI within its error bar for LiH; for water it lies 2--4\,mEh below
+FCI at the timesteps used, which is reported and not corrected. One-shot DMET with an FCI solver is exact in its
+two limits. MS- and XMS-CASPT2 reduce to IC-CASPT2 for one state and coincide when the Fock operator does not
+couple the model states; they have not yet been compared with another program. MP2-F12 stays absent: the libcint
+in PySCF's wheels has no F12 integrals.
+
+\paragraph{Magnetic response.} The orbital NMR shielding of UHF/UKS states equals PySCF's to $10^{-3}$\,ppm. This
+needed a corrected copy of PySCF's response function, which fails whenever $n_\alpha\neq n_\beta$. Contact and
+pseudocontact shifts, DKS, two-component, Gaunt/Breit and frequency-dependent responses remain absent.
+
+\paragraph{Parallel runs and benchmarks.} \cli{catrina-mpi} distributes one SCF over MPI processes through
+mpi4pyscf (GPL-3.0, fetched by the user); two processes give the serial energy to $10^{-9}$\,E$_h$. Its
+distributed CCSD hangs with PySCF 2.15 and is not offered. \cli{catrina-benchsets} runs ACCDB subsets (GPL-3.0,
+fetched by the user). W4-11 with PBE0-D3(BJ)/def2-TZVP gives MAD 3.77\,kcal/mol over 140 atomization energies,
+against published PBE0 MADs of 3.5--3.7. The first run found that ACCDB's unnumbered W4-11 geometries are in bohr
+(diborane came out 525\,kcal/mol wrong).
+
+\paragraph{A dependency that replaces another.} The full test suite of this round found the TREXIO check
+failing (stored orbitals not orthonormal in the stored overlap: error 7.9). The cause was pyscf-forge 1.1.1,
+installed for LNO-CCSD(T): it puts its own \cli{pyscf/tools/trexio.py} over PySCF's, and that writer produces
+inconsistent files (it also replaces PySCF's \cli{pprpa} modules, whose CATRINA tests still pass). A first guess,
+a clash of the HDF5 libraries of h5py and trexio, was wrong and was withdrawn. CATRINA now writes TREXIO files with
+a vendored copy of PySCF~2.15.1's writer (Apache-2.0), whatever else is installed.
+
+\paragraph{Platforms.} \cli{catrina-platform-check} packs the atlas check, the self-test, a validation run, the
+environment and a scheduler round trip into one archive (Chapter on clusters). The Windows installer, and the
+cluster installers on Miztli and Nibi, still have to be run by the user; that archive is how the result comes
+back.

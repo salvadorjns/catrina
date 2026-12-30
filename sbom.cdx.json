@@ -1,10 +1,10 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.5",
- "serialNumber": "urn:uuid:cbe9c670-3ea4-46bc-86a2-67a777a0a841",
+ "serialNumber": "urn:uuid:6c9ff633-6ef2-4eba-8e20-a1f8ecc5f5ac",
  "version": 1,
  "metadata": {
-  "timestamp": "2026-12-29T22:34:20.714090+00:00",
+  "timestamp": "2026-12-30T02:53:51.841547+00:00",
   "component": {
    "type": "application",
    "name": "catrina",
@@ -477,6 +477,27 @@
   },
   {
    "type": "library",
+   "name": "mpi4py",
+   "version": "4.1.2",
+   "purl": "pkg:pypi/mpi4py@4.1.2",
+   "licenses": [
+    {
+     "expression": "BSD-3-Clause"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    },
+    {
+     "name": "catrina:note",
+     "value": "task-level MPI of catrina-campaign (extra `mpi`)"
+    }
+   ]
+  },
+  {
+   "type": "library",
    "name": "trexio",
    "version": "2.6.1",
    "purl": "pkg:pypi/trexio@2.6.1",
@@ -514,6 +535,48 @@
     {
      "name": "catrina:note",
      "value": "QCSchema validation of catrina-convert --qcschema (extra `interop`)"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "ipie",
+   "version": "0.7.1",
+   "purl": "pkg:pypi/ipie@0.7.1",
+   "licenses": [
+    {
+     "expression": "Apache 2.0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    },
+    {
+     "name": "catrina:note",
+     "value": "catrina-methods afqmc (extra `qmc`)"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pyscf-forge",
+   "version": "1.1.1",
+   "purl": "pkg:pypi/pyscf-forge@1.1.1",
+   "licenses": [
+    {
+     "expression": "Apache-2.0 (LICENSE of github.com/pyscf/pyscf-forge)"
+    }
+   ],
+   "properties": [
+    {
+     "name": "catrina:scope",
+     "value": "optional"
+    },
+    {
+     "name": "catrina:note",
+     "value": "--correlation lno-ccsd(t) (extra `local`)"
     }
    ]
   },

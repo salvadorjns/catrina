@@ -24,7 +24,8 @@ def test_trexio_energy_from_the_file_alone(tmp_path, name, xyz, args):
     from catrina import interop as I
     from catrina.structure_tools import convert_main
     r, _ = _scf(tmp_path, name, xyz, args)
-    molden = sorted(tmp_path.glob("*.molden"))[0]
+    molden = tmp_path / f"{name}_scf.molden"
+    assert molden.exists(), sorted(p.name for p in tmp_path.iterdir())
     out = tmp_path / f"{name}.h5"
     assert convert_main([str(molden), "--trexio", str(out)]) == 0
     chk = I.trexio_energy(out)
@@ -46,3 +47,4 @@ def test_qcschema_atomic_result(tmp_path):
     assert m.properties.nuclear_repulsion_energy == pytest.approx(r["e_nuc"], abs=1e-12)
     assert convert_main([str(path), "--qcschema", str(tmp_path / "q.json")]) == 0
     assert json.loads((tmp_path / "q.json").read_text())["provenance"]["creator"] == "CATRINA"
+

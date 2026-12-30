@@ -28,7 +28,11 @@ def test_mpi_equals_serial(tmp_path, xyz, args):
     out = tmp_path / "r.json"
     cmd = ["mpirun", "--allow-run-as-root", "--oversubscribe", "-np", "2", sys.executable, "-m", "catrina.mpi_scf",
            "run", str(f), "--basis", "cc-pvdz", "--json", str(out)] + args
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    import os
+    # an MPI library already initialized in this pytest process (ipie imports mpi4py) leaves OMPI_/PMIX_ variables
+    # that make a nested mpirun exit 1 silently
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("OMPI_", "PMIX_", "OPAL_", "PRTE_"))}
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=600, env=env)
     assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
     r = json.loads(out.read_text())
     mult = int(args[args.index("--multiplicity") + 1]) if "--multiplicity" in args else 1

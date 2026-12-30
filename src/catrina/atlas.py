@@ -143,14 +143,21 @@ e("correlation", "CASPT2 (internally contracted)", "native", "E3",
 e("correlation", "NEVPT2 (strongly contracted)", "native", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation nevpt2 --cas 2,2", "test_mcscf2c",
   "Angeli, Cimiraglia, Evangelisti, Leininger & Malrieu, J. Chem. Phys. 114, 10252 (2001)")
-e("correlation", "MS-CASPT2 and XMS-CASPT2 (state-averaged Fock, SS-SR contraction, real level shift)", "native",
-  "E2", f"{S} --method rhf --basis sto-3g --correlation xms-caspt2 --cas 2,2 --corr-roots 3",
-  "test_ms_caspt2", "Finley et al., Chem. Phys. Lett. 288, 299 (1998); Shiozaki et al., J. Chem. Phys. 135, "
-  "081106 (2011)",
-  "one state = IC-CASPT2 (1e-10); uncoupled model states: XMS = MS; H_eff Hermitian. Model states are CASCI "
-  "roots in the SCF orbitals (no SA-CASSCF here); no independent program comparison yet (BAGEL's LiF test is a "
-  "gradient with density fitting)")
-e("correlation", "QD-NEVPT2, MS-MR contraction, SA-CASSCF orbitals for MS-CASPT2", "absent", "E0")
+e("correlation", "MS-CASPT2 and XMS-CASPT2 on SCF or SA-CASSCF orbitals (SS-SR contraction, level shift)",
+  "native", "E3",
+  f"{S} --method rhf --basis cc-pvdz --point-nucleus --correlation xms-caspt2 --cas 2,2 --corr-roots 2 "
+  "--pt2-orbitals sa-casscf", "test_ms_caspt2",
+  "Finley et al., Chem. Phys. Lett. 288, 299 (1998); Shiozaki et al., J. Chem. Phys. 135, 081106 (2011)",
+  "LiH/cc-pVDZ SA-CASSCF(2,2), 2 singlets: MS (state-specific Fock) and XMS = OpenMolcas 23.10 to 5e-7 Eh "
+  "(IPEA 0); spin-pure model states selected by <S^2>; one state = IC-CASPT2 (1e-10)")
+e("correlation", "QD-NEVPT2 and PC-NEVPT2 (fully internally contracted, Dyall H0)", "native", "E3",
+  f"{S} --method rhf --basis cc-pvdz --point-nucleus --correlation qd-nevpt2 --cas 2,2 --corr-roots 2 "
+  "--pt2-orbitals sa-casscf", "test_ms_caspt2",
+  "Angeli, Borini, Cestari & Cimiraglia, J. Chem. Phys. 121, 4043 (2004); Angeli, Cimiraglia & Malrieu, J. Chem. "
+  "Phys. 117, 9138 (2002)",
+  "= Prism (Sokolov group) to 1e-8 (LiH, 2 states) and 2e-8 Eh (water/6-31G CAS(4,4), 3 states), effective "
+  "Hamiltonian and its diagonal; determinant formulation: 5 min for 1.1e5 determinants (Prism: seconds)")
+e("correlation", "MS-MR contraction, extended MS-CASPT2 with rotated Fock (RMS), QD-SC-NEVPT2", "absent", "E0")
 e("correlation", "CIS", "native", "E3", f"{S} --method rhf --basis def2-svp --excited 5 --tda", "test_tddft,test_response",
   "Foresman, Head-Gordon, Pople & Frisch, J. Phys. Chem. 96, 135 (1992)")
 e("correlation", "CISD, CISD+Q (Davidson)", "native", "E3", f"{C} cisd+q", "test_manybody",

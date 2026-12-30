@@ -1,0 +1,10 @@
+{
+  "program": "Prism (github.com/sokolov-group/prism, GPL-3.0; fetched for this comparison, not shipped), QD-NEVPT2 with full internal contraction, PySCF SA-CASSCF orbitals, CATRINA's basis objects, point nuclei",
+  "command": "python run_prism.py lih.xyz cc-pvdz 2 2 2   (and h2o.xyz 6-31g 4 4 3)",
+  "lih_ccpvdz_cas22_2states": {"geometry_angstrom": "Li 0 0 0; H 0 0 1.5957",
+      "ss": [-8.004735131161324, -7.879046526121288], "qd": [-8.004910119969406, -7.878871537313204]},
+  "h2o_631g_cas44_3states": {"geometry_angstrom": "O 0 0 0.1173; H 0 0.7572 -0.4692; H 0 -0.7572 -0.4692",
+      "ss": [-76.12755476431214, -75.80263125853179, -75.71679892782252],
+      "qd": [-76.12977566684619, -75.80263125853183, -75.71457802528852],
+      "catrina_qd": [-76.1297756491, -75.8026312693, -75.7145780128]}
+}

@@ -69,3 +69,12 @@ PySCF's wheels (libcint BSD-2-Clause, libxc MPL-2.0).
 |---|---|---|
 | mpi4pyscf | GPL-3.0 | `catrina-mpi fetch` clones github.com/pyscf/mpi4pyscf into ~/.local/share/catrina |
 | ACCDB | GPL-3.0 | `catrina-benchsets fetch` clones github.com/peverati/ACCDB; tests/data/accdb_mini holds two W4-11 reactions and four geometries from it |
+| libcint (F12 build) | BSD-2-Clause | `catrina-f12 build` clones github.com/sunqm/libcint v6.2.0 and compiles it with WITH_F12 into ~/.local/share/catrina (MP2-F12) |
+
+## Independent programs used only to produce reference numbers (not used by CATRINA)
+
+| Program | License | Reference data |
+|---|---|---|
+| OpenMolcas 23.10 | LGPL-2.1 | tests/data/openmolcas_lih: MS-/XMS-CASPT2 inputs and printed energies |
+| Prism (Sokolov group) | GPL-3.0 | tests/data/prism_qdnevpt2: QD-NEVPT2 energies and the driver script (the script imports Prism, which is not shipped) |
+| Psi4 | LGPL-3.0 | MP2-F12/3C(FIX) water numbers of its test mp2f12-1 (tests/unit/test_f12.py) |

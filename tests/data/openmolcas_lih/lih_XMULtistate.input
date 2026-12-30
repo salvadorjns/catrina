@@ -1,0 +1,20 @@
+&GATEWAY
+  Coord
+  2
+  LiH
+  Li 0.0 0.0 0.0
+  H  0.0 0.0 1.5957
+  Basis = cc-pVDZ
+  Group = nosym
+&SEWARD
+&SCF
+&RASSCF
+  nActEl = 2 0 0
+  Inactive = 1
+  Ras2 = 2
+  CIRoot = 2 2 1
+&CASPT2
+  XMULtistate = 2 1 2
+  IPEA = 0.0
+  Imaginary = 0.0
+  Frozen = 0

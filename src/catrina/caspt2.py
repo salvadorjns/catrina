@@ -235,14 +235,41 @@ def caspt2_from_gasscf(g_, root=0, log=print):
     return ic_caspt2(h, eri, g_.ni, g_.na, g_.nea, ecore=g_.enuc, root=root, nroots=g_.nroots, log=log)
 
 
+def spin_squared(g1, g2, s_ops):
+    """<S^2> from the spin-orbital RDMs (gamma[p,q] = <q+ p>, Gamma[p,q,r,s] = <p+ r+ s q>) and the spin matrices
+    s_x, s_y, s_z in the same spin orbitals: S^2 = sum_pq (s.s)_pq a+_p a_q + sum_pqrs s_pq.s_rs a+_p a+_r a_s a_q."""
+    A = sum(m @ m for m in s_ops)
+    val = np.einsum("pq,qp->", A, g1)
+    for m in s_ops:
+        val += np.einsum("pq,rs,pqrs->", m, m, g2, optimize=True)
+    return float(np.real(val))
+
+
+def spin_matrices(C, S):
+    """s_x, s_y, s_z over spin orbitals C (GHF layout: alpha AO rows then beta AO rows), AO overlap S."""
+    n = S.shape[0]
+    A, B = np.asarray(C[:n], complex), np.asarray(C[n:], complex)
+    ab = A.conj().T @ S @ B
+    sz = 0.5 * (A.conj().T @ S @ A - B.conj().T @ S @ B)
+    sx = 0.5 * (ab + ab.conj().T)
+    sy = 0.5 * (-1j * ab + 1j * ab.conj().T)
+    return sx, sy, sz
+
+
 def ms_caspt2(h, eri, ncore, ncas, nelecas, nstates, ecore=0.0, xms=True, shift=0.0, ortho_thr=1e-10, tol=1e-9,
-              max_iter=300, log=print):
+              max_iter=300, log=print, spin=None, fock=None, h0="fock"):
     """Multi-state CASPT2 in CATRINA's determinant formulation: MS-CASPT2 (Finley, Malmqvist, Roos & Serrano-
     Andres, Chem. Phys. Lett. 288, 299 (1998)) or, with xms=True, XMS-CASPT2 (Granovsky, J. Chem. Phys. 134,
     214113 (2011); Shiozaki, Gyorffy, Celani & Werner, J. Chem. Phys. 135, 081106 (2011)).
 
-    One zeroth-order operator for all states: the state-averaged Fock operator F (CAS one-body density averaged
-    over the nstates roots). XMS first rotates the model states so that F is diagonal among them. For each
+    Zeroth-order operator: the state-averaged Fock operator F (CAS one-body density averaged over the nstates
+    roots), always for XMS; for MS the default is each state's own Fock operator F_J (fock="state", Finley et al.
+    1998 and OpenMolcas; fock="average" gives MS with the state-averaged one).
+    h0="dyall": QD-NEVPT2 in its partially contracted (= fully internally contracted) form (Angeli, Borini,
+    Cestari & Cimiraglia, J. Chem. Phys. 121, 4043 (2004); Prism, Sokolov group): the same internally contracted
+    first-order space and effective Hamiltonian, with Dyall's H0 = f_cc + f_vv (state-averaged Fock blocks) +
+    the active Hamiltonian with the core folded in; the model states are the CASCI roots (no rotation) and
+    E0_J = <J|H_D|J>. With one state it is PC-NEVPT2. XMS first rotates the model states so that F is diagonal among them. For each
     (rotated) state J the first-order wave function lives in its own internally contracted space (single-state,
     single-reference contraction, as BAGEL's 'sssr') and solves  P_J (F - E0_J + shift) P_J |1_J> = -P_J H |J>,
     E0_J = <J|F|J>; the effective Hamiltonian H_IJ = <I|H|J> + (<I|H|1_J> + <1_I|H|J>)/2 is diagonalized.
@@ -260,13 +287,46 @@ def ms_caspt2(h, eri, ncore, ncas, nelecas, nstates, ecore=0.0, xms=True, shift=
     Hc = H.fold_core(ncore)
     Ha = SpinorHamiltonian(Hc.h[:ncas, :ncas], Hc.eri[:ncas, :ncas, :ncas, :ncas], nelecas, Hc.ecore)
     cas = g.GASCI(Ha.h, Ha.eri, nelecas, [(ncas, nelecas, nelecas)], ecore=Ha.ecore)
-    E, X = cas.kernel(nroots=nstates)
+    if spin is None:
+        E, X = cas.kernel(nroots=nstates)
+    else:
+        # spin-pure model states: (s_x, s_y, s_z over the active spin orbitals, target S(S+1)); the lowest roots
+        # with <S^2> = S(S+1) (the spin-orbital CAS also holds the other multiplets)
+        s_ops, s2t = spin
+        ntry = min(cas.ndet, 4 * nstates + 4)
+        E, X = cas.kernel(nroots=ntry)
+        s2 = []
+        for k in range(ntry):
+            s2.append(spin_squared(*cas.make_rdm12(k), s_ops))
+        keep = [k for k in range(ntry) if abs(s2[k] - s2t) < 1e-4][:nstates]
+        if len(keep) < nstates:
+            raise SystemExit(f"ms-caspt2: only {len(keep)} roots with S(S+1) = {s2t} among the lowest {ntry}")
+        log(f"  model states: roots {[k + 1 for k in keep]} of the spin-orbital CAS (<S^2> = {s2t:g}; the others "
+            f"are other multiplets)")
+        E, X = np.asarray(E)[keep], X[:, keep]
+        cas.ci, cas.e = X, E
     X = X[:, :nstates] / np.linalg.norm(X[:, :nstates], axis=0)
     gam = np.zeros((nmo, nmo), complex)
     gam[:ncore, :ncore] = np.eye(ncore)
     g1 = sum(cas.make_rdm12(k)[0] for k in range(nstates)) / nstates
     gam[act, act] = g1
-    F = h + np.einsum("pqrs,sr->pq", eri, gam, optimize=True) - np.einsum("psrq,sr->pq", eri, gam, optimize=True)
+    def fock_of(gm):
+        return h + np.einsum("pqrs,sr->pq", eri, gm, optimize=True) - np.einsum("psrq,sr->pq", eri, gm, optimize=True)
+    F = fock_of(gam)
+    if h0 == "dyall":
+        if xms:
+            raise ValueError("QD-NEVPT2 uses the CASCI model states (no XMS rotation)")
+        fock = "average"
+    fock = ("average" if xms else "state") if fock is None else fock
+    if xms and fock != "average":
+        raise ValueError("XMS-CASPT2 uses the state-averaged Fock operator")
+    F_state = []
+    if fock == "state":
+        for k in range(nstates):
+            gk = np.zeros((nmo, nmo), complex)
+            gk[:ncore, :ncore] = np.eye(ncore)
+            gk[act, act] = cas.make_rdm12(k)[0]
+            F_state.append(fock_of(gk))
     spaces = [(ncore, max(0, ncore - 2), ncore), (ncas, max(0, nel - 2), nel)] + ([(nvir, nel, nel)] if nvir else [])
     if ncore == 0:
         spaces = spaces[1:]
@@ -283,10 +343,21 @@ def ms_caspt2(h, eri, ncore, ncas, nelecas, nstates, ecore=0.0, xms=True, shift=
     pos = np.array([g._find(dets, src[k, 0], src[k, 1]) for k in range(len(src))])
     fr = np.ascontiguousarray(F)
 
-    def Fx(x):
+    def Fx(x, Fm=None):
         y = np.zeros(nd, complex)
-        _one_body_sigma(dets, fr, nmo, np.ascontiguousarray(x), y)
+        _one_body_sigma(dets, fr if Fm is None else Fm, nmo, np.ascontiguousarray(x), y)
         return y
+    HD = None
+    if h0 == "dyall":
+        hD = np.zeros_like(h)
+        hD[:ncore, :ncore] = F[:ncore, :ncore]
+        hD[ncore + ncas:, ncore + ncas:] = F[ncore + ncas:, ncore + ncas:]
+        hD[act, act] = Hc.h[:ncas, :ncas]
+        eD = np.zeros_like(eri)
+        eD[act, act, act, act] = eri[act, act, act, act]
+        HD = g.GASCI(hD, eD, nel, spaces, ecore=0.0)
+        if HD.ndet != nd or np.any(HD.dets != dets):
+            raise RuntimeError("internal: Dyall determinant space differs")
     psi = np.zeros((nstates, nd), complex)
     for J in range(nstates):
         psi[J, pos] = X[order, J]
@@ -345,15 +416,26 @@ def ms_caspt2(h, eri, ncore, ncas, nelecas, nstates, ecore=0.0, xms=True, shift=
             for idx, Uq in Q:
                 y[idx] = Uq @ (Uq.conj().T @ x[idx])
             return y
-        E0 = float(np.real(np.vdot(psi[J], Fx(psi[J]))))
+        FJ = np.ascontiguousarray(F_state[J]) if F_state else fr
+        if HD is not None:
+            diagFJ = np.real(HD.diag)
+        elif F_state:
+            fdJ = np.real(np.diag(F_state[J]))
+            diagFJ = np.array([sum(fdJ[p] for p in _bits(d[0], d[1])) for d in dets])
+        else:
+            diagFJ = diagF
+        if HD is not None:
+            def Fx(x, Fm=None):                                  # noqa: F811 - Dyall's H0 replaces F
+                return HD.apply(x)[:, 0]
+        E0 = float(np.real(np.vdot(psi[J], Fx(psi[J], FJ))))
         V = Hpsi[J].copy()
         V[incas] = 0.0
-        den = diagF - E0 + shift
+        den = diagFJ - E0 + shift
         den[np.abs(den) < 1e-6] = 1e-6
 
         def A(x):
             px = P(x)
-            return P(Fx(px) - (E0 - shift) * px)
+            return P(Fx(px, FJ) - (E0 - shift) * px)
         b = -P(V)
         x = P(b / den)
         r = b - A(x)
@@ -383,8 +465,8 @@ def ms_caspt2(h, eri, ncore, ncas, nelecas, nstates, ecore=0.0, xms=True, shift=
     Heff = 0.5 * (Heff + Heff.conj().T)
     e_ms, vec = np.linalg.eigh(Heff)
     e_ss = np.real(np.diag(Heff))
-    log(f"{'XMS' if xms else 'MS'}-CASPT2: {nstates} states, {nd} determinants, E = "
+    log(f"{'QD-NEVPT2' if HD is not None else ('XMS' if xms else 'MS') + '-CASPT2'}: {nstates} states, {nd} determinants, E = "
         + ", ".join(f"{e:.10f}" for e in e_ms) + f" ({time.perf_counter() - t0:.1f} s)")
     return {"e_ms": e_ms.real.tolist(), "e_diagonal": e_ss.tolist(), "e_cas": [float(e) for e in E[:nstates]],
             "h_eff": Heff.tolist(), "rotation": U.tolist(), "mixing": vec.tolist(), "e2": E2s, "e0_fock": E0s,
-            "xms": bool(xms), "shift": shift}
+            "xms": bool(xms), "shift": shift, "fock": fock, "h0": h0}

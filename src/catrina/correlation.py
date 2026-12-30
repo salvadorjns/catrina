@@ -38,7 +38,7 @@ SINGLE = ("mp2", "cisd", "qcisd", "qcisd(t)", "ccsd", "ccsd(t)")
 # closed/open-shell scalar references only (spin-adapted PySCF solvers): spin-component-scaled MP2, full triples
 # and quadruples, Brueckner doubles
 SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)", "lno-ccsd", "lno-ccsd(t)", "mp2-f12", "pno-mp2")
-MULTI = ("casci", "casscf", "nevpt2", "caspt2", "ms-caspt2", "xms-caspt2", "mrcisd", "dmrg")
+MULTI = ("casci", "casscf", "nevpt2", "caspt2", "ms-caspt2", "xms-caspt2", "qd-nevpt2", "mrcisd", "dmrg")
 METHODS = SINGLE + MANYBODY + SCALAR_ONLY + ("fci", "hci", "cipsi") + MULTI
 # static (multiconfigurational reference) and dynamic correlation, as used by the benchmark matrix
 STATIC = ("casci", "casscf", "dmrg", "hci", "cipsi", "fci")
@@ -193,7 +193,7 @@ def run(args, mol, ctx, log):
     elif method in SCALAR_ONLY and (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c"):
         raise SystemExit(f"--correlation {method}: rhf/uhf references (spin-adapted solvers); with spin-orbit "
                          f"coupling use ccsd(t), qcisd(t), mp4, the coupled-pair methods or fci/hci")
-    elif (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c" or method in ("mrcisd", "dmrg", "hci", "cipsi", "ms-caspt2", "xms-caspt2")
+    elif (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c" or method in ("mrcisd", "dmrg", "hci", "cipsi", "ms-caspt2", "xms-caspt2", "qd-nevpt2")
           or method in MANYBODY or (method == "caspt2" and args.method == "uhf")
           or (args.method == "uhf" and method in ("qcisd", "qcisd(t)"))
           or (args.method == "uhf" and fno > 0)):
@@ -1164,6 +1164,40 @@ def _pt2_guard(method, ncore, nact, nv, ne):
                          f"freeze the core (--frozen-core auto / FrozenCore) or use a smaller basis")
 
 
+def _sa_casscf_hamiltonian(args, ne, no, nst, nf, log):
+    """Spin-orbital Hamiltonian over state-averaged CASSCF orbitals (PySCF SA-CASSCF, equal weights), the first
+    nf spatial orbitals frozen; spin orbitals interleaved (alpha p, beta p) in the order core, active, virtual."""
+    from pyscf import mcscf, scf
+    from catrina.scf_native import one_electron
+    from catrina.engine.correlated import spinorbital_hamiltonian
+    mol = args._mol
+    h, _ = one_electron(mol, args.hamiltonian, False, args._ctx.get("nuclear_model"))
+    h = np.asarray(h).real
+    mf = scf.RHF(mol)
+    mf.get_hcore = lambda *a, **k: h
+    r = args._ctx["result"]
+    mf.mo_coeff, mf.mo_occ, mf.mo_energy = np.asarray(r.mo_coeff), np.asarray(r.mo_occ), np.asarray(r.mo_energy)
+    mf.e_tot, mf.converged, mf.verbose = float(r.e_tot), True, 0
+    mc = mcscf.CASSCF(mf, no, ne)
+    mc.fix_spin_(ss=(mol.spin / 2) * (mol.spin / 2 + 1))     # state average over one multiplet (as Molcas)
+    mc = mc.state_average_([1.0 / nst] * nst)
+    mc.verbose = 0
+    mc.conv_tol = 1e-11
+    mc.kernel()
+    if not mc.converged:
+        raise SystemExit("SA-CASSCF did not converge")
+    log(f"  SA-CASSCF({ne},{no}), {nst} states: E(average) = {mc.e_tot:.10f} Eh, roots "
+        + " ".join(f"{x:.8f}" for x in mc.e_states))
+    C = mc.mo_coeff
+    n = C.shape[0]
+    Cso = np.zeros((2 * n, 2 * C.shape[1]))
+    Cso[:n, 0::2] = C
+    Cso[n:, 1::2] = C
+    hso = np.kron(np.eye(2), h)
+    H = spinorbital_hamiltonian(mol, hso, Cso, int(mol.nelectron), 2 * nf)
+    return H, float(mc.e_tot), Cso
+
+
 def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
     from catrina.engine import correlated as CR
     nf = (2 * auto_core(args._mol)) if str(fc).lower() == "auto" else 2 * int(fc)   # spinors
@@ -1260,7 +1294,7 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
         out["e_corr"] = float(r_["E_total"] - e_ref)
         out["e_total"] = e_ref + out["e_corr"]
         return out
-    if method in ("ms-caspt2", "xms-caspt2"):
+    if method in ("ms-caspt2", "xms-caspt2", "qd-nevpt2"):
         from catrina import caspt2 as CP
         if not cas:
             raise SystemExit(f"--correlation {method} needs --cas electrons,orbitals")
@@ -1269,15 +1303,34 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
         Ha = H.fold_core(nf) if nf else H
         ncore = Ha.nelec - ne
         nst = int(getattr(args, "corr_roots", 1) or 1)
-        if nst < 2:
+        if nst < 2 and method != "qd-nevpt2":
             raise SystemExit(f"--correlation {method} needs --corr-roots N >= 2 (the states of the model space)")
+        orb_note = "reference (SCF) orbitals: CASCI model states"
+        Cs = getattr(args, "_spinor_C", None)
+        args._spin_C = None if Cs is None else np.asarray(Cs)
+        args._spin_off = int(getattr(args, "_spinor_nf", 0) or 0) + (nf if nf else 0)
+        if getattr(args, "pt2_orbitals", "scf") == "sa-casscf":
+            if spinor or args.method != "rhf":
+                raise SystemExit(f"--pt2-orbitals sa-casscf: rhf references (spin-free CASSCF orbitals)")
+            Ha, e_sa, args._spin_C = _sa_casscf_hamiltonian(args, ne, no, nst, nf_true // 2, log)
+            args._spin_off = nf_true
+            ncore = Ha.nelec - ne
+            orb_note = f"state-averaged CASSCF orbitals ({nst} states, equal weights; E(SA) = {e_sa:.10f})"
         _pt2_guard("caspt2", ncore, no_s, Ha.n - ncore - no_s, ne)
+        spin = None
+        if not spinor and args.method in ("rhf", "uhf", "rohf") and args._spin_C is not None:
+            Cact = args._spin_C[:, args._spin_off + ncore: args._spin_off + ncore + no_s]
+            sm = CP.spin_matrices(Cact, args._mol.intor("int1e_ovlp"))
+            S = args._mol.spin / 2
+            spin = (sm, S * (S + 1))
+        qd = method == "qd-nevpt2"
         r_ = CP.ms_caspt2(Ha.h, Ha.eri, ncore, no_s, ne, nst, Ha.ecore, xms=method == "xms-caspt2",
-                          shift=float(getattr(args, "caspt2_shift", 0.0) or 0.0), log=log)
+                          shift=0.0 if qd else float(getattr(args, "caspt2_shift", 0.0) or 0.0), log=log, spin=spin,
+                          fock=None if qd else (getattr(args, "ms_fock", None) or None), h0="dyall" if qd else "fock")
         out.update(roots_e_total=r_["e_ms"], e_single_state=r_["e_diagonal"], e_cas_roots=r_["e_cas"],
                    h_eff=[[complex(x).real for x in row] for row in r_["h_eff"]], level_shift=r_["shift"],
-                   cas_orbitals="reference (SCF) orbitals: CASCI model states; state-averaged Fock operator",
-                   active_space={"electrons": ne, "spinors": no_s})
+                   cas_orbitals=orb_note, active_space={"electrons": ne, "spinors": no_s},
+                   zeroth_order_fock=r_["fock"])
         out["e_corr"] = float(r_["e_ms"][0] - e_ref)
         out["e_total"] = e_ref + out["e_corr"]
         return out

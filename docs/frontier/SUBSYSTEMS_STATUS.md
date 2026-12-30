@@ -231,7 +231,7 @@ Common electronic-state model (`electronic_state.py`): every own SCF state → 4
 
 | Item | Status | Evidence / gap |
 |---|---|---|
-| <!-- sync:tests -->Engine self-test (59/59 contracts); pytest suite (860 tests + 31 slow, 132 files)<!-- /sync:tests --> | ✅ | `tests/` |
+| <!-- sync:tests -->Engine self-test (59/59 contracts); pytest suite (860 tests + 32 slow, 132 files)<!-- /sync:tests --> | ✅ | `tests/` |
 | Certificates per dimension, uncertainty model, CI | 🟡 | — |
 
 ## 19. Visualization Studio

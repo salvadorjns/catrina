@@ -191,7 +191,7 @@ PP="$(ls "$WH"/pyscf_properties-*.whl 2>/dev/null | head -1)"   # built from git
 [ -n "$PP" ] && "$UV" pip install --python "$VPY" --no-deps --reinstall-package pyscf-properties "$PP" >/dev/null \
     || echo "pyscf-properties wheel not installed: NMR, magnetizability and hyperfine may fail"   # PyPI 0.1.0 is older
 "$UV" pip install "${PIPARGS[@]}" "pytest>=7" >/dev/null || echo "pytest not installed: catrina-validate will say how to add it"
-"$UV" pip install "${PIPARGS[@]}" "trexio>=2.4" "qcelemental>=0.25" >/dev/null \
+"$UV" pip install "${PIPARGS[@]}" "trexio>=2.4" "qcelemental>=0.25" "ipie>=0.7" >/dev/null \
     || echo "trexio/qcelemental not installed: catrina-convert --trexio/--qcschema will say how to add them"
 "$UV" pip install "${PIPARGS[@]}" "pyscf-forge>=1.1" >/dev/null 2>&1 \
     || echo "pyscf-forge not installed (it builds from source and needs BLAS and CMake): --correlation lno-ccsd(t) will say so"

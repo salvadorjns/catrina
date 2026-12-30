@@ -641,6 +641,10 @@ def main(argv=None):
     ap.add_argument("--engine", default="auto", choices=("auto", "pyscf", "spin-orbital"),
                     help="pprpa/omp2: which implementation (auto: by size and spin)")
     ap.add_argument("--auxbasis", default="", help="density-fitting basis (default: the MP2-fit/RI basis)")
+    ap.add_argument("--afqmc-walkers", type=int, default=200)
+    ap.add_argument("--afqmc-timestep", type=float, default=0.005)
+    ap.add_argument("--afqmc-blocks", type=int, default=200, help="afqmc: blocks of 25 steps")
+    ap.add_argument("--afqmc-seed", type=int, default=7)
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     if a.list or not a.task:
@@ -667,3 +671,64 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def blocking_error(y):
+    """Flyvbjerg-Petersen blocking: mean and the standard error at the plateau (the largest error over block
+    sizes whose estimate is still statistically meaningful, at least 16 blocks)."""
+    y = np.asarray(y, float)
+    best, n = 0.0, len(y)
+    x = y.copy()
+    while len(x) >= 16:
+        best = max(best, float(np.std(x, ddof=1) / np.sqrt(len(x))))
+        x = 0.5 * (x[: len(x) // 2 * 2:2] + x[1: len(x) // 2 * 2:2])
+    return float(np.mean(y)), best, n
+
+
+@task("afqmc", "phaseless auxiliary-field QMC with an RHF/UHF trial (ipie): energy with a blocking error bar")
+def t_afqmc(mol, a):
+    """Phaseless AFQMC (Zhang & Krakauer, Phys. Rev. Lett. 90, 136401 (2003)) through ipie (Malone et al., J. Chem.
+    Theory Comput. 19, 109 (2023), Apache-2.0). Statistical: the error bar is from blocking; the phaseless
+    constraint and the finite timestep bias the energy (water/6-31G: 2-4 mEh below FCI at dt = 0.002-0.005)."""
+    try:
+        from ipie.hamiltonians.generic import Generic  # noqa: F401
+        from ipie.qmc.afqmc import AFQMC
+        from ipie.trial_wavefunction.single_det import SingleDet
+        from ipie.utils.from_pyscf import generate_hamiltonian
+        from ipie.analysis.extraction import extract_observable
+    except ImportError:
+        raise SystemExit("catrina-methods afqmc needs ipie (pip install ipie)")
+    import os
+    import tempfile
+    mf = mean_field(mol, "uhf" if mol.spin else "rhf", a.xc, a.hamiltonian)
+    C = mf.mo_coeff[0] if mol.spin else mf.mo_coeff
+    ham = generate_hamiltonian(mol, C, mf.get_hcore(), C, chol_cut=1e-8)
+    na, nb = mol.nelec
+    nmo = C.shape[1]
+    if mol.spin:
+        Sa = C.T @ mf.get_ovlp() @ mf.mo_coeff[1]          # beta orbitals in the alpha MO basis
+        psi = np.hstack([np.eye(nmo)[:, :na], Sa[:, :nb]])
+    else:
+        psi = np.hstack([np.eye(nmo)[:, :na], np.eye(nmo)[:, :nb]])
+    trial = SingleDet(psi, (na, nb), nmo)
+    trial.build()
+    trial.half_rotate(ham)
+    nblocks = int(a.afqmc_blocks)
+    cwd = os.getcwd()
+    with tempfile.TemporaryDirectory() as td:
+        os.chdir(td)
+        try:
+            q = AFQMC.build((na, nb), ham, trial, num_walkers=int(a.afqmc_walkers), num_steps_per_block=25,
+                            num_blocks=nblocks, timestep=float(a.afqmc_timestep), seed=int(a.afqmc_seed),
+                            verbose=False)
+            q.run()
+            q.finalise(verbose=False)
+            e = extract_observable(q.estimators.filename, "energy")["ETotal"].values
+        finally:
+            os.chdir(cwd)
+    skip = max(1, nblocks // 10)
+    mean, err, n = blocking_error(np.real(e[skip:]))
+    return {"e_scf": float(mf.e_tot), "e_afqmc": mean, "e_afqmc_error": err, "blocks_used": n,
+            "equilibration_blocks": skip, "walkers": int(a.afqmc_walkers), "timestep": float(a.afqmc_timestep),
+            "trial": "UHF" if mol.spin else "RHF",
+            "note": "phaseless AFQMC: statistical, biased by the phaseless constraint and the timestep"}

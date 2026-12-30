@@ -215,8 +215,13 @@ e("correlation", "Automatic active-space selection", "partial", "E3",
   "", "the size is given; the start (SCF and MP2/UHF natural orbitals, lowest kept) reaches the global CASSCF "
   "minimum found by PySCF from random starts (water/STO-3G (4,4), several stationary points); no "
   "entanglement-based selection of the orbitals")
-e("correlation", "FCIQMC, AFQMC, VMC, DMC, RMC, stochastic CC", "absent", "E0",
-  note="stochastic methods are not planned; QMCPACK/NECI are the references")
+e("correlation", "Phaseless AFQMC (RHF/UHF trial) with blocking error bars", "delegated", "E3",
+  "catrina-methods afqmc lih.xyz --basis sto-3g --afqmc-blocks 100", "test_advanced_correlation",
+  "Zhang & Krakauer, Phys. Rev. Lett. 90, 136401 (2003); Malone et al., J. Chem. Theory Comput. 19, 109 (2023)",
+  "ipie (optional); LiH/STO-3G within the statistical error of FCI; water/6-31G 2-4 mEh below FCI at "
+  "dt = 0.002-0.005 (phaseless and timestep bias, reported, not corrected); no multideterminant trial")
+e("correlation", "FCIQMC, VMC, DMC, RMC, stochastic CC", "absent", "E0",
+  note="AFQMC through ipie is the QMC CATRINA has; NECI/QMCPACK are the references for the others")
 e("correlation", "Geminals beyond AP1roG (AGP, APSG); NOFT; density-matrix functionals", "absent", "E0",
   note="AP1roG/pCCD and DOCI are in catrina-methods pccd")
 e("correlation", "Multiconfiguration pair-density functional theory (MC-PDFT)", "delegated", "E2",

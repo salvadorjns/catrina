@@ -64,3 +64,21 @@ def test_cipsi_reaches_fci(tmp_path, xyz, basis):
     assert 0 <= r["cipsi"]["e_variational"] - efci < 2e-6
     assert abs(r["cipsi"]["e_total"] - efci) < 5e-8
     assert r["cipsi"]["cipsi_history"][-1]["ndet"] > 10
+
+
+def test_afqmc_agrees_with_fci_within_its_error(tmp_path):
+    """Phaseless AFQMC (ipie) for LiH/STO-3G: within four blocking standard errors (plus 1 mEh of phaseless and
+    timestep bias) of FCI; the energy is below HF."""
+    pytest.importorskip("ipie")
+    from pyscf import fci, gto, scf
+    from catrina import methods_extra as M
+    f = tmp_path / "lih.xyz"
+    f.write_text("2\nLiH\nLi 0 0 0\nH 0 0 1.6\n")
+    out = tmp_path / "a.json"
+    assert M.main(["afqmc", str(f), "--basis", "sto-3g", "--afqmc-blocks", "100", "--json", str(out)]) == 0
+    r = json.loads(out.read_text())
+    mol = gto.M(atom="Li 0 0 0; H 0 0 1.6", basis="sto-3g", verbose=0)
+    efci = fci.FCI(scf.RHF(mol).run()).kernel()[0]
+    assert r["e_afqmc"] < r["e_scf"] - 0.01
+    assert abs(r["e_afqmc"] - efci) < 4 * r["e_afqmc_error"] + 1e-3
+    assert 0 < r["e_afqmc_error"] < 5e-3

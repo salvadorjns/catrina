@@ -673,10 +673,19 @@ e("dynamics", "RPMD in D dimensions (planar centroid surface, mean-force integra
   "E3", "", "test_crp", "Craig & Manolopoulos 2005; Suleimanov, Collepardo-Guevara & Manolopoulos, Comput. Phys. "
   "Commun. 182, 92 (2011)",
   "separable 2D = 1D RPMD x transverse ring-polymer partition (1.5 %); curved valley, 300 K, 64 beads: 0.75-0.98 of "
-  "the exact quantum rate; needs n >= 3 beta hbar omega_max beads; below 200 K not verified (window-following MCMC "
-  "misses a basin switch in a 2-bead quadrature test); planes only (no interpolated bimolecular dividing surfaces)")
-e("dynamics", "Large-curvature and optimized tunnelling (LCT, muOMT), on-the-fly molecular RPMD, quantum instanton",
-  "absent", "E0", note="ZCT/SCT along the IRC, D-dimensional RPMD and instantons on analytic potentials exist")
+  "the exact quantum rate; needs n >= 3 beta hbar omega_max beads; at 200 K and below not reliable (separable, 200 K, "
+  "96 beads: 0.37 of exact where 1D RPMD is within 21 %; the window-following MCMC misses a basin switch, shown by "
+  "a 2-bead quadrature test); planes only (no interpolated bimolecular dividing surfaces)")
+e("dynamics", "Large-curvature tunnelling (straight lines) and muOMT along the IRC", "native", "E2",
+  "catrina-vtst ts_ts.json --reactant r_scf.json --tunnelling zct,sct,lct", "test_crp",
+  "Garrett, Truhlar, Wagner & Truhlar, J. Chem. Phys. 78, 4400 (1983); Fernandez-Ramos & Truhlar, J. Chem. Theory "
+  "Comput. 1, 1063 (2005); Liu et al., J. Am. Chem. Soc. 115, 2408 (1993)",
+  "ground-state straight lines between equal-V_a^G points, full potential on the line + local ZPE (energies "
+  "computed along the lines: 30 x 16 per run); = ZCT for a straight path; curved 2D valley: LCT 0.08-0.46 and SCT "
+  "1.9-3.7 of the exact rate (so muOMT = SCT there); HCN/HNC RHF/STO-3G runs end to end. No excited-state LCT "
+  "channels (LCG4), so E2")
+e("dynamics", "On-the-fly molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton",
+  "absent", "E0", note="RPMD in D dimensions on analytic potentials (planar dividing surface) exists")
 e("dynamics", "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, exact golden rule of displaced oscillators, "
   "Landau-Zener transmission and adiabaticity, McConnell superexchange", "native", "E3",
   "catrina-et rate --model mlj --coupling 10 --dG -0.4 --reorganization 0.2 --mode 1500,1.0",

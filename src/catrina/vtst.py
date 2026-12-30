@@ -105,8 +105,11 @@ def main(argv=None):
     ap.add_argument("--temperatures", default="300,500,1000")
     ap.add_argument("--every", type=int, default=1, help="use every n-th IRC point (the saddle point always)")
     ap.add_argument("--xc", default=None)
-    ap.add_argument("--tunnelling", default="", help="zct,sct: multidimensional semiclassical tunnelling along the "
-                    "IRC (the path should reach the reactant and product regions)")
+    ap.add_argument("--tunnelling", default="", help="zct,sct[,lct]: multidimensional semiclassical tunnelling "
+                    "along the IRC (the path should reach the reactant and product regions); lct adds straight-line "
+                    "large-curvature tunnelling and muOMT (energies along the lines are computed)")
+    ap.add_argument("--lct-energies", type=int, default=30, help="lct: tunnelling energies with explicit lines")
+    ap.add_argument("--lct-points", type=int, default=16, help="lct: Gauss-Legendre points per straight line")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     r = json.loads(Path(a.ts_json).read_text())
@@ -136,14 +139,30 @@ def main(argv=None):
     if a.tunnelling:
         tn = tunnelling_kappa(res["points"], Ts, small_curvature="sct" in a.tunnelling.lower())
         res["tunnelling"] = tn
+        if "lct" in a.tunnelling.lower() or "omt" in a.tunnelling.lower():
+            from catrina import lct as LC
+            mw = np.sqrt(np.repeat(np.asarray(r["masses_u"], float), 3))      # mass-scaled to mu = 1 amu
+            for pnt in res["points"]:
+                pnt["x"] = (np.asarray(pnt["coords_bohr"]).ravel() * mw).tolist()
+            print(f"  large-curvature tunnelling: {a.lct_energies} energies x {a.lct_points} points per line "
+                  f"({a.lct_energies * a.lct_points} energy evaluations)")
+            lc = LC.kappas(res["points"], lambda xq: surf.energy(np.asarray(xq) / mw), Ts,
+                           sct_mueff=tn.get("mu_eff_over_mu"), n_lct=a.lct_energies, nline=a.lct_points, gauss=True)
+            tn["kappa_LCT"], tn["kappa_muOMT"] = lc["kappa_LCT"], lc["kappa_muOMT"]
         print("\n".join(LB.section("Multidimensional tunnelling along the IRC (ZCT, SCT)")))
         print(f"  V_a^G max {tn['VaG_max']:.8f} Eh, E0 {tn['E0']:.8f} Eh (path ends)")
-        print(f"  {'T/K':>8} {'kappa_ZCT':>12} {'kappa_SCT':>12} {'k_CVT/SCT':>12}")
+        print(f"  {'T/K':>8} {'kappa_ZCT':>12} {'kappa_SCT':>12} {'kappa_LCT':>12} {'kappa_muOMT':>12} "
+              f"{'k_CVT/SCT':>12}")
         for row in res["rates"]:
-            kz = tn["kappa_ZCT"][float(row["T"])]
-            ks = tn.get("kappa_SCT", {}).get(float(row["T"]), float("nan"))
+            T_ = float(row["T"])
+            kz = tn["kappa_ZCT"][T_]
+            ks = tn.get("kappa_SCT", {}).get(T_, float("nan"))
+            kl = tn.get("kappa_LCT", {}).get(T_, float("nan"))
+            ko = tn.get("kappa_muOMT", {}).get(T_, float("nan"))
             row["k_cvt_sct"] = row["k_cvt"] * ks
-            print(f"  {row['T']:8.1f} {kz:12.4f} {ks:12.4f} {row['k_cvt_sct']:12.4e}")
+            if "kappa_muOMT" in tn:
+                row["k_cvt_muomt"] = row["k_cvt"] * ko
+            print(f"  {row['T']:8.1f} {kz:12.4f} {ks:12.4f} {kl:12.4f} {ko:12.4f} {row['k_cvt_sct']:12.4e}")
     p = Path(a.json) if a.json else Path(Path(a.ts_json).stem + "_vtst.json")
     p.write_text(json.dumps(res, default=float))
     print(f"written: {p}")

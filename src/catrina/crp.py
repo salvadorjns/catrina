@@ -181,5 +181,5 @@ def mep_points(Vq, Gq, Hq, mass, ds=0.0005, smax=2.0, every=20):
             km, w2 = None, np.linalg.eigvalsh(F)[1]
         # s in amu^1/2 bohr as tunnelling_kappa expects (mass-scaled to 1 amu): equal masses -> s_phys sqrt(m/amu)
         res.append({"s": float(s[j]), "V": float(Vq(P[j])), "omega_au": [float(np.sqrt(w2 / mass))],
-                    "kappa_m": km, "gradient_norm": float(nrm)})
+                    "kappa_m": km, "gradient_norm": float(nrm), "x": P[j].tolist()})
     return res

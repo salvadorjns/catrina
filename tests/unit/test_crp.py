@@ -56,3 +56,21 @@ def test_rpmd_nd_separable_equals_1d_times_transverse():
     K1 = math.exp(-beta * 0.02) * k1["kappa"] / beta
     qy = math.exp(R.log_rp_partition_harmonic(np.array([[0.6]]), [AM], T, n))
     assert r["K"] / (K1 * qy) == pytest.approx(1.0, abs=0.05)
+
+
+def test_lct_and_muomt_on_the_curved_valley():
+    """Straight-line LCT: = ZCT when the path is straight (the line lies on the MEP); explicit lines at few
+    energies + interpolation = lines at every energy (0.5 %); muOMT >= max(SCT, LCT) pointwise. Against the exact
+    2D rate (c = 0.6, 200 K) LCT underestimates and SCT overestimates (validation/tunnelling)."""
+    from catrina import lct
+    for c in (0.0, 0.6):
+        _, Vq, Gq, Hq = crp.curved_channel_model(c)
+        pts = crp.mep_points(Vq, Gq, Hq, AM)
+        tk = VT.tunnelling_kappa(pts, [200.0])
+        a = lct.kappas(pts, Vq, [200.0], sct_mueff=tk["mu_eff_over_mu"])
+        b = lct.kappas(pts, Vq, [200.0], sct_mueff=tk["mu_eff_over_mu"], n_lct=30, nline=16, gauss=True)
+        assert a["kappa_SCT"][200.0] == pytest.approx(tk["kappa_SCT"][200.0], rel=1e-3)
+        assert b["kappa_LCT"][200.0] == pytest.approx(a["kappa_LCT"][200.0], rel=5e-3)
+        assert a["kappa_muOMT"][200.0] >= max(a["kappa_SCT"][200.0], a["kappa_LCT"][200.0]) * (1 - 1e-12)
+        if c == 0.0:
+            assert a["kappa_LCT"][200.0] == pytest.approx(tk["kappa_ZCT"][200.0], rel=5e-3)

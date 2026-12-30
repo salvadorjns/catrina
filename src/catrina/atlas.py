@@ -8,7 +8,7 @@ reactions, environment, properties, machine learning and quantum computing, data
   status    native     CATRINA's own implementation
             delegated  CATRINA runs it through a library it ships with (PySCF, libxc, block2, RDKit, ...): the
                        library named in ``note``
-            external   through another (open-source) program the user runs
+            external   through another program of the cluster (catrina-external: ORCA, Gaussian)
             partial    part of the family exists; ``note`` says which part
             absent     not in CATRINA (``note`` says what to use instead, or why it is not planned)
   evidence  E0 none, E1 runs and gives finite numbers, E2 internal consistency (sum rules, limits, invariances,

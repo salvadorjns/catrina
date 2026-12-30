@@ -135,11 +135,19 @@ end
 \end{cardfile}
 \end{example}
 
-\begin{example}[CATRINA's QTAIM on a wave function you computed with ORCA]
-\begin{cardfile}{qtaim\_from\_orca.cin}
-! QTAIM filebasis
+\begin{example}[a step given to ORCA, then CATRINA's QTAIM on its \texttt{.gbw}]
+\begin{cardfile}{orca\_then\_qtaim.cin}
+%orca
+  ! B3LYP def2-TZVP TightSCF
+  @load intel/2017_update4 mpi/openmpi-4.1.1-intel orca/6
+end
+! QTAIM
 %pal nprocs 8 end
-* xyzfile 0 1 water.gbw
+* xyz 0 1
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.757200  -0.469200
+  H   0.000000  -0.757200  -0.469200
+*
 \end{cardfile}
 \end{example}
 

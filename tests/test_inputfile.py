@@ -208,13 +208,38 @@ $new_job
 """
 
 
-def test_external_proprietary_steps_are_refused(tmp_path):
-    """CATRINA uses only open-source software: %orca and %gaussian steps are refused with directions to read the
-    files those programs write (the readers stay)."""
-    with pytest.raises(IF.InputError, match="open-source"):
-        _resolve(ORCA_STEP, tmp_path)
-    with pytest.raises(IF.InputError, match="open-source"):
-        _resolve(ORCA_STEP.replace("%orca", "%gaussian").replace("! CCSD(T)", "# CCSD(T)"), tmp_path)
+def test_external_step_is_parsed_with_nested_blocks(tmp_path):
+    steps, _ = _resolve(ORCA_STEP, tmp_path)
+    assert steps[0].kind == "orca" and steps[0].engine_args is not None
+    block = (tmp_path / "t_step1_orca.block").read_text()
+    assert "maxiter 300" in block and "@load orca/6.1.1" in block and block.count("end") == 1
+    cmds = IF.commands(steps, tmp_path, "t", nprocs=4)
+    assert cmds[0][0][:2] == ["catrina-external", "orca"] and cmds[0][1][0] == "catrina-engine"
+    assert cmds[0][1][1] == "t_step1_orca.gbw"
+    assert "--guess-from" not in cmds[1][0]                     # no CATRINA checkpoint after an ORCA step
+    with pytest.raises(IF.InputError):
+        _resolve(ORCA_STEP.replace("! QTAIM", "! QTAIM Opt"), tmp_path)
+
+
+@pytest.mark.slow
+def test_external_orca_step_runs_and_next_step_reads_its_geometry(tmp_path):
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "orca").write_text("#!/bin/bash\nb=${1%.inp}\ncp " + str(ROOT / "validation" / "h2.gbw") + " $b.gbw\n"
+                               "printf '2\\nfinal\\nH 0 0 0\\nH 0 0 0.7414\\n' > $b.xyz\n"
+                               "echo 'FINAL SINGLE POINT ENERGY   -1.17345'\necho '****ORCA TERMINATED NORMALLY****'\n")
+    (fake / "orca").chmod(0o755)
+    text = ORCA_STEP.replace("  @load orca/6.1.1\n", "").replace("! QTAIM\n", "")
+    (tmp_path / "h2.cin").write_text(text)
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), PATH=f"{fake}{os.pathsep}{os.environ['PATH']}")
+    p = subprocess.run([sys.executable, "-m", "catrina.programs", "catrina-job", "h2.cin"], cwd=tmp_path, env=env,
+                       capture_output=True, text=True, timeout=900)
+    assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
+    d1 = json.loads((tmp_path / "h2_step1_orca_scf.json").read_text())
+    assert abs(d1["e_tot"] + 1.17345) < 1e-9 and d1["external"]["normal_termination"]
+    x2 = (tmp_path / "h2_step2.xyz").read_text()
+    assert "0.7414" in x2                                       # step 2 used the geometry ORCA wrote
+    assert "correlation" in json.loads((tmp_path / "h2_step2_rhf_scf.json").read_text())
 
 
 def test_magnetic_and_wavefunction_file_keywords(tmp_path):

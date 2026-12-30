@@ -54,6 +54,7 @@ ENTRY = {
     "catrina-int": ("catrina.launchers", "int_"),
     "catrina-util": ("catrina.launchers", "util"),
     "catrina-job": ("catrina.inputfile", "main"),
+    "catrina-external": ("catrina.external", "main"),
     "catrina-submit": ("catrina.cluster", "submit_main"),
     "catrina-run": ("catrina.cluster", "run_main"),
     "catrina-pack": ("catrina.cluster", "pack_main"),

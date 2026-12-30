@@ -72,7 +72,7 @@ The bond-breaking campaigns keep a gzip-compressed copy of all of them in
 \begin{tikzpicture}[p/.style={g,align=left,text width=3.3cm,minimum height=1.5cm,font=\sffamily\scriptsize}]
 \node[you,p] at (0,0) {\textbf{run}\\\texttt{catrina}, \texttt{catrina-job}\\cards, chains, \texttt{--check}};
 \node[you,p] at (3.7,0) {\textbf{cluster}\\\texttt{catrina-submit}, \texttt{-run}\\\texttt{catrina-pack}};
-\node[comp,p] at (7.4,0) {\textbf{compute}\\\texttt{catrina-scf} (SCF, props, bonds, currents)\\reads ORCA/G16 files};
+\node[comp,p] at (7.4,0) {\textbf{compute}\\\texttt{catrina-scf} (SCF, props, bonds, currents)\\\texttt{catrina-external} (ORCA, G16)};
 \node[comp,p] at (11.1,0) {\textbf{QTAIM}\\\texttt{catrina-engine}\\\texttt{catrina-qb} (AIMQB-like)};
 \node[ana,p] at (0,-1.9) {\textbf{read results}\\\texttt{catrina-sum} (.sum)\\\texttt{catrina-ext}, \texttt{-int}};
 \node[ana,p] at (3.7,-1.9) {\textbf{pictures}\\\texttt{catrina-view}, \texttt{-plot}\\\texttt{catrina-render} (Blender)};

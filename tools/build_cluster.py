@@ -113,6 +113,24 @@ $new_job
 * read
 '''
 
+H2_ORCA_CIN = """# CATRINA as master of ceremonies: the cluster's ORCA optimizes (DKH2), CATRINA does QTAIM on ORCA's .gbw and
+# a four-component FCI with Gaunt and vacuum polarization (QED) at ORCA's geometry
+%orca
+  ! HF DKH2 DKH-def2-SVP TightSCF Opt
+  # Miztli: ORCA needs these modules (as in the ORCA job scripts there); on Nibi leave this line out
+  # @load intel/2017_update4 mpi/openmpi-4.1.1-intel orca/6
+end
+! QTAIM
+* xyz 0 1
+  H  0.0  0.0  0.00
+  H  0.0  0.0  0.74
+*
+
+$new_job
+! DHF sto-3g Gaunt QED FCI
+* read
+"""
+
 README = '''CATRINA-cluster @VERSION@ (build @BUILD@)
 ==========================================
 
@@ -353,6 +371,7 @@ def _finish(a, src, dest, wrapper, extra_env=""):
     ex = dest / "examples"
     ex.mkdir(exist_ok=True)
     (ex / "h2.cin").write_text(H2_CIN)
+    (ex / "h2_orca.cin").write_text(H2_ORCA_CIN)
     for n, t in (("h2_miztli.sh", MIZTLI_SH), ("h2_nibi.sh", NIBI_SH)):
         (ex / n).write_text(t.replace("$HOME/catrina-cluster", str(dest)))
         (ex / n).chmod(0o755)

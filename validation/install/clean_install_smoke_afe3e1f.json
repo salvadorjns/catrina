@@ -1,0 +1,1180 @@
+{
+ "environment": {
+  "date": "2026-12-29T22:50:35",
+  "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "python": "3.12.16",
+  "executable": "/tmp/cleanhome6/catrina/venv/bin/python",
+  "source_root": "/tmp/cleanhome6/catrina/source",
+  "catrina": "1.0.0 (build afe3e1f 2026-12-29)",
+  "libraries": {
+   "ase": "3.30.0",
+   "basis-set-exchange": "0.12",
+   "block2": "0.5.4",
+   "cclib": "1.8.1",
+   "h5py": "3.16.0",
+   "imageio-ffmpeg": "0.7.0",
+   "jax": "0.12.2",
+   "jaxlib": "0.12.2",
+   "llvmlite": "0.50.0",
+   "matplotlib": "3.11.2",
+   "numba": "0.68.1",
+   "numpy": "2.5.5",
+   "pillow": "13.0.0",
+   "psutil": "7.2.2",
+   "pyscf": "2.15.1",
+   "pyscf-properties": "0.1.0",
+   "pyside6-essentials": "6.12.1",
+   "pyyaml": "6.0.5",
+   "rdkit": "2026.9.3",
+   "scikit-image": "0.26.0",
+   "scipy": "1.18.1",
+   "shiboken6": "6.12.1",
+   "threadpoolctl": "3.8.0",
+   "vtk": "9.7.3",
+   "zquatev": "0.2.2",
+   "pytest": "9.2.0",
+   "cupy-cuda12x": null,
+   "gpu4pyscf-cuda12x": null,
+   "mpi4py": null
+  },
+  "differences_from_tested_set": [
+   {
+    "package": "imageio-ffmpeg",
+    "tested": "0.6.0",
+    "installed": "0.7.0"
+   },
+   {
+    "package": "jax",
+    "tested": "0.12.1",
+    "installed": "0.12.2"
+   },
+   {
+    "package": "jaxlib",
+    "tested": "0.12.1",
+    "installed": "0.12.2"
+   },
+   {
+    "package": "numpy",
+    "tested": "2.5.3",
+    "installed": "2.5.5"
+   },
+   {
+    "package": "pillow",
+    "tested": "13.0.0.post1",
+    "installed": "13.0.0"
+   },
+   {
+    "package": "pyyaml",
+    "tested": "6.0.3",
+    "installed": "6.0.5"
+   },
+   {
+    "package": "threadpoolctl",
+    "tested": "3.7.0",
+    "installed": "3.8.0"
+   },
+   {
+    "package": "vtk",
+    "tested": "9.7.2",
+    "installed": "9.7.3"
+   }
+  ]
+ },
+ "summary": {
+  "ran": 156,
+  "needs prepared inputs": 21,
+  "refused": 2
+ },
+ "routes": {
+  "RHF": {
+   "state": "ran",
+   "seconds": 1.0,
+   "command": "catrina-scf mol.xyz --method rhf --basis def2-svp",
+   "tail": []
+  },
+  "UHF": {
+   "state": "ran",
+   "seconds": 1.1,
+   "command": "catrina-scf mol.xyz --method uhf --basis def2-svp",
+   "tail": []
+  },
+  "ROHF": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-methods rohf mol.xyz --multiplicity 3",
+   "tail": []
+  },
+  "GHF (generalized, spinor)": {
+   "state": "ran",
+   "seconds": 1.0,
+   "command": "catrina-scf mol.xyz --method ghf --basis def2-svp",
+   "tail": []
+  },
+  "DHF (four-component Dirac-Hartree-Fock)": {
+   "state": "ran",
+   "seconds": 9.3,
+   "command": "catrina-scf mol.xyz --method dhf --basis dyall-v2z",
+   "tail": []
+  },
+  "RKS / UKS / GKS": {
+   "state": "ran",
+   "seconds": 1.7,
+   "command": "catrina-scf mol.xyz --method rks --xc pbe0 --basis def2-svp",
+   "tail": []
+  },
+  "DKS (four-component Kohn-Sham)": {
+   "state": "ran",
+   "seconds": 23.1,
+   "command": "catrina-scf mol.xyz --method dks --xc pbe0 --basis dyall-v2z",
+   "tail": []
+  },
+  "ROKS": {
+   "state": "ran",
+   "seconds": 1.4,
+   "command": "catrina-methods roks mol.xyz --multiplicity 3 --xc pbe0",
+   "tail": []
+  },
+  "LDA, GGA, meta-GGA, hybrids, range-separated hybrids": {
+   "state": "ran",
+   "seconds": 1.8,
+   "command": "catrina-scf mol.xyz --method rks --xc wb97x",
+   "tail": []
+  },
+  "Double hybrids (B2PLYP, DSD-*)": {
+   "state": "ran",
+   "seconds": 1.6,
+   "command": "catrina-scf mol.xyz --method rks --xc b2plyp --basis def2-svp",
+   "tail": []
+  },
+  "Dispersion D3(0/BJ/M/OP, ATM), D4": {
+   "state": "ran",
+   "seconds": 1.4,
+   "command": "catrina-scf mol.xyz --method rks --xc pbe0 --dispersion d3bj",
+   "tail": []
+  },
+  "Spin-DFT": {
+   "state": "ran",
+   "seconds": 2.1,
+   "command": "catrina-scf mol.xyz --method uks --xc pbe0",
+   "tail": []
+  },
+  "Maximum-overlap method (core holes, Delta-SCF)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-methods xps mol.xyz --atom 1",
+   "tail": []
+  },
+  "Initial guesses (minao, SAP, Hueckel, atom)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method rhf --guess sap",
+   "tail": []
+  },
+  "Density fitting, Cholesky, seminumerical exchange": {
+   "state": "ran",
+   "seconds": 1.0,
+   "command": "catrina-scf mol.xyz --method rhf --eri cd",
+   "tail": []
+  },
+  "SCF convergence safeguards (level shift, damping, DIIS reset, rescue)": {
+   "state": "ran",
+   "seconds": 23.4,
+   "command": "catrina-scf mol.xyz --method dks --xc pbe --basis dyall-v2z",
+   "tail": []
+  },
+  "MP2 (RMP2, UMP2, spinor MP2)": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation mp2",
+   "tail": []
+  },
+  "SCS-MP2, SOS-MP2": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation scs-mp2",
+   "tail": []
+  },
+  "MP2.5, MP3": {
+   "state": "ran",
+   "seconds": 2.4,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation mp3",
+   "tail": []
+  },
+  "MP4(DQ), MP4(SDQ), MP4(SDTQ)": {
+   "state": "ran",
+   "seconds": 3.1,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation mp4",
+   "tail": []
+  },
+  "RO-MP2 (RMP2 of Knowles et al.)": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-methods romp2 mol.xyz --multiplicity 2",
+   "tail": []
+  },
+  "CASPT2 (internally contracted)": {
+   "state": "ran",
+   "seconds": 107.0,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation caspt2 --cas 2,2",
+   "tail": []
+  },
+  "NEVPT2 (strongly contracted)": {
+   "state": "ran",
+   "seconds": 28.0,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation nevpt2 --cas 2,2",
+   "tail": []
+  },
+  "MS-CASPT2 and XMS-CASPT2 (state-averaged Fock, SS-SR contraction, real level shift)": {
+   "state": "ran",
+   "seconds": 1.3,
+   "command": "catrina-scf mol.xyz --method rhf --basis sto-3g --correlation xms-caspt2 --cas 2,2 --corr-roots 3",
+   "tail": []
+  },
+  "CIS": {
+   "state": "ran",
+   "seconds": 1.5,
+   "command": "catrina-scf mol.xyz --method rhf --basis def2-svp --excited 5 --tda",
+   "tail": []
+  },
+  "CISD, CISD+Q (Davidson)": {
+   "state": "ran",
+   "seconds": 12.1,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation cisd+q",
+   "tail": []
+  },
+  "Truncated CI of any level: CID, CISDT, CISDTQ, CISDTQP": {
+   "state": "ran",
+   "seconds": 0.6,
+   "command": "catrina-methods ci mol.xyz --basis sto-3g --ci-level cisdtq --frozen-core",
+   "tail": []
+  },
+  "FCI": {
+   "state": "ran",
+   "seconds": 9.9,
+   "command": "catrina-scf mol.xyz --method rhf --basis 6-31g --correlation fci",
+   "tail": []
+  },
+  "Heat-bath selected CI + PT2": {
+   "state": "ran",
+   "seconds": 147.4,
+   "command": "catrina-scf mol.xyz --method rhf --basis 6-31g --correlation hci",
+   "tail": []
+  },
+  "CIPSI (selection by the second-order energy, extrapolation to E_PT2 = 0)": {
+   "state": "ran",
+   "seconds": 328.4,
+   "command": "catrina-scf mol.xyz --method rhf --basis 6-31g --correlation cipsi --cipsi-pt2 1e-6",
+   "tail": []
+  },
+  "CASCI, CASSCF, RASSCF, GASSCF": {
+   "state": "ran",
+   "seconds": 1.3,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation casscf --cas 2,2",
+   "tail": []
+  },
+  "MRCISD (uncontracted)": {
+   "state": "ran",
+   "seconds": 30.8,
+   "command": "catrina-scf mol.xyz --method rhf --basis 6-31g --correlation mrcisd --cas 2,2",
+   "tail": []
+  },
+  "CCD, CCSD": {
+   "state": "ran",
+   "seconds": 1.2,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation ccsd",
+   "tail": []
+  },
+  "CCSD(T)": {
+   "state": "ran",
+   "seconds": 1.2,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation ccsd(t)",
+   "tail": []
+  },
+  "CCSDT, CCSDT(Q), CCSDTQ (general order)": {
+   "state": "ran",
+   "seconds": 14.9,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation ccsdt",
+   "tail": []
+  },
+  "QCISD, QCISD(T)": {
+   "state": "ran",
+   "seconds": 1.1,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation qcisd(t)",
+   "tail": []
+  },
+  "Brueckner CCD, BCCD(T)": {
+   "state": "ran",
+   "seconds": 1.6,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation bccd(t)",
+   "tail": []
+  },
+  "Coupled-pair: LCCD, LCCSD (CEPA(0)), CEPA(1), CEPA(3), ACPF, AQCC": {
+   "state": "ran",
+   "seconds": 15.4,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation aqcc",
+   "tail": []
+  },
+  "Orbital-optimized MP2 (OMP2)": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-methods omp2 mol.xyz",
+   "tail": []
+  },
+  "Pair CC (pCCD/AP1roG) and DOCI": {
+   "state": "ran",
+   "seconds": 6.4,
+   "command": "catrina-methods pccd mol.xyz --check",
+   "tail": []
+  },
+  "Local natural orbital CCSD(T) (LNO-CCSD(T))": {
+   "state": "ran",
+   "seconds": 1.5,
+   "command": "catrina-scf mol.xyz --method rhf --basis 6-31g --frozen-core auto --correlation lno-ccsd(t) --lno-thresh 1e-5",
+   "tail": []
+  },
+  "Frozen natural orbitals / spinors": {
+   "state": "ran",
+   "seconds": 1.2,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation ccsd(t) --fno 1e-4",
+   "tail": []
+  },
+  "DMRG (MPS/MPO)": {
+   "state": "ran",
+   "seconds": 2.8,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation dmrg --cas 6,6 --dmrg-bond-dim 200",
+   "tail": []
+  },
+  "Automatic active-space selection": {
+   "state": "ran",
+   "seconds": 1.7,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation casscf --cas 4,4 --cas-guess auto",
+   "tail": []
+  },
+  "Phaseless AFQMC (RHF/UHF trial) with blocking error bars": {
+   "state": "ran",
+   "seconds": 39.0,
+   "command": "catrina-methods afqmc lih.xyz --basis sto-3g --afqmc-blocks 100",
+   "tail": []
+  },
+  "Multiconfiguration pair-density functional theory (MC-PDFT)": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-methods mcpdft mol.xyz --cas 2,2",
+   "tail": []
+  },
+  "Direct RPA correlation energy": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-methods rpa mol.xyz",
+   "tail": []
+  },
+  "G0W0 and evGW quasiparticle energies": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-methods gw mol.xyz",
+   "tail": []
+  },
+  "GW-BSE excitations (BSE@G0W0)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-methods bse mol.xyz",
+   "tail": []
+  },
+  "ADC(2), ADC(2)-X, ADC(3): IP, EA, EE, CVS-IP": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-methods adc mol.xyz --type ip",
+   "tail": []
+  },
+  "AGF2 (auxiliary second-order Green's function)": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-methods agf2 mol.xyz",
+   "tail": []
+  },
+  "Particle-particle RPA (correlation, double ionization/addition, excitations from N-2)": {
+   "state": "ran",
+   "seconds": 8.0,
+   "command": "catrina-methods pprpa mol.xyz --check",
+   "tail": []
+  },
+  "RPA + SOSEX (ring CCD)": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-methods sosex mol.xyz",
+   "tail": []
+  },
+  "Static/dynamic correlation diagnostics (T1, D1, D2, NOON)": {
+   "state": "ran",
+   "seconds": 1.0,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation ccsd",
+   "tail": []
+  },
+  "Relativistic correlation (2c, 4c no-pair)": {
+   "state": "ran",
+   "seconds": 1.0,
+   "command": "catrina-scf h2.xyz --method dhf --basis cc-pvdz --correlation ccsd(t)",
+   "tail": []
+  },
+  "Nonrelativistic Schroedinger": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-scf mol.xyz --method rhf --hamiltonian nr",
+   "tail": []
+  },
+  "First-order Pauli corrections (mass-velocity, Darwin)": {
+   "state": "ran",
+   "seconds": 1.1,
+   "command": "catrina-scf mol.xyz --method rhf --pauli",
+   "tail": []
+  },
+  "Breit-Pauli spin-orbit mean field (SOMF, perturbative)": {
+   "state": "ran",
+   "seconds": 3.4,
+   "command": "catrina-methods finestructure cl.xyz --basis unc-cc-pvtz",
+   "tail": []
+  },
+  "Douglas-Kroll-Hess DKH1-DKH5 (scalar)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method rhf --hamiltonian dkh2",
+   "tail": []
+  },
+  "ZORA scalar and spin-orbit": {
+   "state": "ran",
+   "seconds": 1.8,
+   "command": "catrina-scf mol.xyz --method ghf --hamiltonian zora-so",
+   "tail": []
+  },
+  "Spin-free X2C-1e": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method rhf --hamiltonian sfx2c1e",
+   "tail": []
+  },
+  "X2C-1e with spin-orbit": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-scf mol.xyz --method ghf --hamiltonian x2c1e",
+   "tail": []
+  },
+  "Screened-nucleus spin-orbit (SNSO)": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-scf mol.xyz --method ghf --hamiltonian x2c1e-snso",
+   "tail": []
+  },
+  "Dirac-Coulomb": {
+   "state": "ran",
+   "seconds": 8.7,
+   "command": "catrina-scf mol.xyz --method dhf --basis dyall-v2z",
+   "tail": []
+  },
+  "Dirac-Coulomb-Gaunt": {
+   "state": "ran",
+   "seconds": 19.6,
+   "command": "catrina-scf mol.xyz --method dhf --basis dyall-v2z --interaction gaunt",
+   "tail": []
+  },
+  "Dirac-Coulomb-Breit": {
+   "state": "ran",
+   "seconds": 53.7,
+   "command": "catrina-scf mol.xyz --method dhf --basis dyall-v2z --interaction breit",
+   "tail": []
+  },
+  "Effective QED: Uehling, Flambaum-Ginges self-energy, Wichmann-Kroll": {
+   "state": "ran",
+   "seconds": 23.5,
+   "command": "catrina-scf mol.xyz --method dhf --basis dyall-v2z --qed",
+   "tail": []
+  },
+  "Finite nucleus: Gaussian and Fermi": {
+   "state": "ran",
+   "seconds": 2.8,
+   "command": "catrina-scf mol.xyz --method dhf --nucleus fermi",
+   "tail": []
+  },
+  "Nuclear recoil (normal and specific mass shifts)": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-scf mol.xyz --method rhf --recoil",
+   "tail": []
+  },
+  "Superheavy elements Z = 119-172": {
+   "state": "ran",
+   "seconds": 2.4,
+   "command": "catrina-scf mol.xyz --method dhf",
+   "tail": []
+  },
+  "Spin-orbit in correlated and excited states": {
+   "state": "ran",
+   "seconds": 14.9,
+   "command": "catrina-scf mol.xyz --method ghf --hamiltonian x2c1e --excited 5",
+   "tail": []
+  },
+  "Spin-orbit in NMR shielding (four-component DHF, all orders)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "hf.xyz"
+   ]
+  },
+  "Gaussian bases of the Basis Set Exchange (Pople, cc, def2, ANO, Dyall, x2c, -DK), offline": {
+   "state": "ran",
+   "seconds": 1.1,
+   "command": "catrina-scf mol.xyz --method rhf --basis cc-pvtz",
+   "tail": []
+  },
+  "Decontracted bases, kinetic balance (RKB) of contracted bases": {
+   "state": "ran",
+   "seconds": 9.1,
+   "command": "catrina-scf mol.xyz --method dhf --basis dyall-v2z --dhf-kinetic-balance uncontract",
+   "tail": []
+  },
+  "GIAO (London orbitals)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method rhf --nmr",
+   "tail": []
+  },
+  "Auxiliary bases for RI/DF": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-scf mol.xyz --method rhf --eri df",
+   "tail": []
+  },
+  "Complete-basis-set extrapolation (X^-3, power, Karton-Martin, Feller)": {
+   "state": "ran",
+   "seconds": 3.3,
+   "command": "catrina-cbs mol.xyz --family cc-pV{X}Z --cardinals 3,4",
+   "tail": []
+  },
+  "Counterpoise correction of BSSE (Boys-Bernardi)": {
+   "state": "ran",
+   "seconds": 1.4,
+   "command": "catrina-cp dimer.xyz --fragments 1-3,4-6 --basis aug-cc-pvdz",
+   "tail": []
+  },
+  "IR: harmonic frequencies, normal modes, intensities": {
+   "state": "ran",
+   "seconds": 3.0,
+   "command": "catrina-scf mol.xyz --method rhf --frequencies",
+   "tail": []
+  },
+  "Raman activities": {
+   "state": "ran",
+   "seconds": 3.6,
+   "command": "catrina-scf mol.xyz --method rhf --frequencies --raman",
+   "tail": []
+  },
+  "UV-Vis: TDHF/TDDFT (RPA, TDA), singlets/triplets, spin-orbit": {
+   "state": "ran",
+   "seconds": 6.2,
+   "command": "catrina-scf mol.xyz --method rks --xc pbe0 --excited 10",
+   "tail": []
+  },
+  "Fluorescence (excited-state minimum, emission, Stokes shift, radiative rate); T1 emission energy": {
+   "state": "ran",
+   "seconds": 68.1,
+   "command": "catrina-methods emission mol.xyz --method rks --xc pbe0",
+   "tail": []
+  },
+  "Phosphorescence rates (SOMF couplings, TDA states, first-order perturbation; SO-CIS check)": {
+   "state": "ran",
+   "seconds": 2.2,
+   "command": "catrina-methods phosphorescence mol.xyz --method rks --xc pbe0",
+   "tail": []
+  },
+  "NMR shielding (GIAO), NICS": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method rhf --nmr",
+   "tail": []
+  },
+  "Orbital NMR shielding of open shells (UHF/UKS, GIAO)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method uhf --multiplicity 2 --nmr",
+   "tail": []
+  },
+  "NMR spin-spin couplings": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-scf mol.xyz --method rhf --ssc all",
+   "tail": []
+  },
+  "Relativistic NMR shielding: four-component DHF, restricted magnetic balance, London orbitals": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "hf.xyz"
+   ]
+  },
+  "EPR g tensor (four-component Kramers doublets)": {
+   "state": "ran",
+   "seconds": 3.5,
+   "command": "catrina-scf mol.xyz --method dhf --multiplicity 2 --gtensor",
+   "tail": []
+  },
+  "EPR hyperfine A tensor (four-component)": {
+   "state": "ran",
+   "seconds": 2.6,
+   "command": "catrina-scf mol.xyz --method dhf --multiplicity 2 --hyperfine 1",
+   "tail": []
+  },
+  "Zero-field splitting (spin-spin part)": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-methods zfs mol.xyz --multiplicity 3 --method uhf",
+   "tail": []
+  },
+  "Moessbauer: quadrupole splitting (EFG)": {
+   "state": "ran",
+   "seconds": 4.5,
+   "command": "catrina-scf mol.xyz --method dhf --efg",
+   "tail": []
+  },
+  "Electronic circular dichroism (rotatory strengths, length and velocity forms)": {
+   "state": "ran",
+   "seconds": 0.6,
+   "command": "catrina-methods ecd mol.xyz --nroots 10",
+   "tail": []
+  },
+  "XPS core binding energies (Delta-SCF/MOM, CVS-ADC(2))": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-methods xps mol.xyz --atom 1",
+   "tail": []
+  },
+  "XAS (CVS-TDA/TDDFT) and XES (core-hole ground-state-orbital model)": {
+   "state": "ran",
+   "seconds": 2.7,
+   "command": "catrina-methods xas mol.xyz --method rks --xc bhandhlyp --atom 1",
+   "tail": []
+  },
+  "Rotational constants": {
+   "state": "ran",
+   "seconds": 3.1,
+   "command": "catrina-scf mol.xyz --method rhf --frequencies",
+   "tail": []
+  },
+  "Magnetically induced current density (GIAO), plane integrals, 2D/3D maps": {
+   "state": "ran",
+   "seconds": 9.6,
+   "command": "catrina-scf mol.xyz --method rhf --current-density",
+   "tail": []
+  },
+  "Current density of open shells (UHF) and its spin part": {
+   "state": "ran",
+   "seconds": 9.6,
+   "command": "catrina-scf mol.xyz --method uhf --current-density",
+   "tail": []
+  },
+  "Scalar-relativistic current density (sfX2C, DKH)": {
+   "state": "ran",
+   "seconds": 9.7,
+   "command": "catrina-scf mol.xyz --method rhf --hamiltonian sfx2c1e --current-density",
+   "tail": []
+  },
+  "Four-component induced current density (RMB, London spinors, spin-orbit to all orders)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "bz.xyz"
+   ]
+  },
+  "QTAIM: critical points, bond paths, basins, properties (four-component, X2C, NR)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "mol.gbw"
+   ]
+  },
+  "IQA (nonrelativistic)": {
+   "state": "ran",
+   "seconds": 34.8,
+   "command": "catrina-scf mol.xyz --method rhf --iqa qtaim",
+   "tail": []
+  },
+  "Relativistic IQA: four-component Dirac-Hartree-Fock": {
+   "state": "ran",
+   "seconds": 49.4,
+   "command": "catrina-scf mol.xyz --method dhf --iqa becke",
+   "tail": []
+  },
+  "ELF topology (attractors, basins, synaptic order)": {
+   "state": "ran",
+   "seconds": 3.1,
+   "command": "catrina-scf mol.xyz --method rhf --elf-basins",
+   "tail": []
+  },
+  "LOL, NCI/RDG, IRI, IGMH, MEP": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "mol_scf.molden"
+   ]
+  },
+  "Natural bond orbitals: Lewis structure, hybrids, E(2)": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-methods nbo mol.xyz --method rks --xc b3lyp --basis 6-31g*",
+   "tail": []
+  },
+  "IAO/IBO": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method rhf --ibo",
+   "tail": []
+  },
+  "Delocalization, multicenter and aromaticity indices (DI, MCI, Iring, PDI, HOMA)": {
+   "state": "ran",
+   "seconds": 11.0,
+   "command": "catrina-scf benzene.xyz --method rhf --aromaticity 1,2,3,4,5,6",
+   "tail": []
+  },
+  "Charges: Mulliken, NPA, Hirshfeld, VDD, CHELPG, MSK, QTAIM": {
+   "state": "ran",
+   "seconds": 2.4,
+   "command": "catrina-scf mol.xyz --method rhf --charges all",
+   "tail": []
+  },
+  "Loewdin charges (all Hamiltonians, 4c layout)": {
+   "state": "ran",
+   "seconds": 2.3,
+   "command": "catrina-scf mol.xyz --method dhf --charges lowdin",
+   "tail": []
+  },
+  "CM5 charges (Hirshfeld mapped by Charge Model 5)": {
+   "state": "ran",
+   "seconds": 1.7,
+   "command": "catrina-scf mol.xyz --method rks --xc b3lyp --charges cm5",
+   "tail": []
+  },
+  "Iterative Hirshfeld (Hirshfeld-I) charges": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-scf mol.xyz --charges hirshfeld-i",
+   "tail": []
+  },
+  "Conceptual DFT: Fukui functions (condensed, on a grid)": {
+   "state": "ran",
+   "seconds": 7.8,
+   "command": "catrina-scf mol.xyz --method rks --xc pbe0 --fukui",
+   "tail": []
+  },
+  "Conceptual DFT: chemical potential, hardness, softness, electrophilicity, local softness": {
+   "state": "ran",
+   "seconds": 7.4,
+   "command": "catrina-scf mol.xyz --method rks --xc pbe0 --fukui",
+   "tail": []
+  },
+  "Conceptual DFT: dN_max, electrodonating/electroaccepting powers, nucleofugality, electrofugality": {
+   "state": "ran",
+   "seconds": 7.4,
+   "command": "catrina-scf mol.xyz --method rks --xc pbe0 --fukui",
+   "tail": []
+  },
+  "Conceptual DFT: dual descriptor, philicity, relative electro/nucleophilicity, Parr functions, frontier-orbital Fukui, Koopmans variants": {
+   "state": "ran",
+   "seconds": 3.6,
+   "command": "catrina-scf mol.xyz --method rhf --fukui",
+   "tail": []
+  },
+  "Conceptual DFT: condensed linear response function, Fukui potential": {
+   "state": "ran",
+   "seconds": 1.0,
+   "command": "catrina-methods chi mol.xyz",
+   "tail": []
+  },
+  "SAPT0 (all terms: elst10, exch10 S^inf and S^2, ind20,r, exch-ind20,r, delta HF, disp20, exch-disp20)": {
+   "state": "ran",
+   "seconds": 9.3,
+   "command": "catrina-methods sapt dimer.xyz --fragment 1-3 --basis aug-cc-pvdz --frozen-core",
+   "tail": []
+  },
+  "Bond analysis of dimers (all AIMAll properties, Ehrenfest/Feynman forces)": {
+   "state": "ran",
+   "seconds": 2.1,
+   "command": "catrina-scf mol.xyz --method rhf --bond-analysis",
+   "tail": []
+  },
+  "Molecules, ions, radicals, complexes, clusters": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method uhf",
+   "tail": []
+  },
+  "Crystals, slabs, chains (1D/2D/3D) with Gaussian orbitals and GTH pseudopotentials: HF and KS with k-point sampling": {
+   "state": "ran",
+   "seconds": 41.0,
+   "command": "catrina-periodic --preset si-diamond --kmesh 3,3,3",
+   "tail": []
+  },
+  "Band structures and densities of states": {
+   "state": "ran",
+   "seconds": 57.0,
+   "command": "catrina-periodic --preset si-diamond --bands --dos",
+   "tail": []
+  },
+  "Periodic MP2 (k points) and DFT+U": {
+   "state": "ran",
+   "seconds": 98.7,
+   "command": "catrina-periodic --preset si-diamond --method rhf --mp2",
+   "tail": []
+  },
+  "Periodic CCSD (k points)": {
+   "state": "ran",
+   "seconds": 9.1,
+   "command": "catrina-periodic --preset lih-rocksalt --method rhf --ccsd --basis gth-szv --kmesh 1,1,1",
+   "tail": []
+  },
+  "Born-Oppenheimer MD (velocity Verlet), Bussi and Berendsen thermostats": {
+   "state": "ran",
+   "seconds": 6.4,
+   "command": "catrina-scf mol.xyz --method rhf --md 50",
+   "tail": []
+  },
+  "Fewest-switches surface hopping and Ehrenfest dynamics (two-state models), exact wave packets": {
+   "state": "ran",
+   "seconds": 29.9,
+   "command": "catrina-qdyn tully --model 1 --k 25 --exact",
+   "tail": []
+  },
+  "Nonadiabatic dynamics on ab initio curves (FCI + finite-difference-overlap couplings, diatomics)": {
+   "state": "ran",
+   "seconds": 87.0,
+   "command": "catrina-qdyn diatomic-fssh Li,H --mass 40 --ekin 0.4",
+   "tail": []
+  },
+  "Multidimensional surface hopping (any dimension; EDC decoherence); on-the-fly SA-CASSCF couplings": {
+   "state": "ran",
+   "seconds": 126.8,
+   "command": "catrina-qdyn lvc-fssh --trajectories 300",
+   "tail": []
+  },
+  "Path-integral MD (PILE thermostat, normal modes), centroid-virial kinetic energy": {
+   "state": "ran",
+   "seconds": 1.0,
+   "command": "catrina-qdyn pimd --beads 64 --temperature 300",
+   "tail": []
+  },
+  "Reactivity along the reaction path: reaction force, reaction electronic flux, reaction works, profiles of mu, eta, omega, charges and Fukui functions": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "ts.json"
+   ]
+  },
+  "Real-time TDHF/TDDFT (fixed nuclei): kick spectra, laser pulses, time-dependent charges, populations and frontier descriptors": {
+   "state": "ran",
+   "seconds": 1.4,
+   "command": "catrina-rt mol.xyz --basis sto-3g --kick 1e-4",
+   "tail": []
+  },
+  "Classical MD of rigid TIP3P water (RATTLE, NVE / stochastic velocity rescaling), g_OO(r)": {
+   "state": "ran",
+   "seconds": 136.8,
+   "command": "catrina-multiscale md --n-side 4",
+   "tail": []
+  },
+  "General force fields for organic molecules (MMFF94/94s, UFF) and their MD": {
+   "state": "ran",
+   "seconds": 0.5,
+   "command": "catrina-multiscale ff CCCC --md-steps 4000",
+   "tail": []
+  },
+  "Transition-state search (P-RFO, Bofill)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "guess.xyz"
+   ]
+  },
+  "NEB with climbing image (QST2/QST3)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "R.xyz",
+    "P.xyz"
+   ]
+  },
+  "Intrinsic reaction coordinate": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "guess.xyz"
+   ]
+  },
+  "Reaction networks: master equation (exact), rate equations, kinetic Monte Carlo, time scales": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "net.yaml"
+   ]
+  },
+  "Canonical variational TST along the IRC (projected Hessians)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "ts.json",
+    "r_scf.json"
+   ]
+  },
+  "Double-ended growing-string method with climbing node": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "r.xyz",
+    "p.xyz"
+   ]
+  },
+  "Multidimensional nuclear tunnelling along the IRC: zero- and small-curvature (ZCT, SCT)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "ts.json",
+    "r_scf.json"
+   ]
+  },
+  "One-dimensional tunnelling: exact quantum kappa, uniform semiclassical kappa, ring-polymer instanton": {
+   "state": "ran",
+   "seconds": 3.6,
+   "command": "catrina-tunnel eckart --barrier 10 --imag-freq 1500",
+   "tail": []
+  },
+  "RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ring-polymer sampling)": {
+   "state": "ran",
+   "seconds": 1.7,
+   "command": "catrina-tunnel eckart --barrier 12.55 --imag-freq 1097 --temperatures 300 --rpmd 32",
+   "tail": []
+  },
+  "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, exact golden rule of displaced oscillators, Landau-Zener transmission and adiabaticity, McConnell superexchange": {
+   "state": "ran",
+   "seconds": 0.1,
+   "command": "catrina-et rate --model mlj --coupling 10 --dG -0.4 --reorganization 0.2 --mode 1500,1.0",
+   "tail": []
+  },
+  "Electronic couplings: two-state splitting and generalized Mulliken-Hush from SA-CASSCF/NEVPT2": {
+   "state": "ran",
+   "seconds": 4.9,
+   "command": "catrina-et coupling dimer.xyz --charge 1 --basis aug-cc-pvdz",
+   "tail": []
+  },
+  "Relativistic scattering and tunnelling: one-dimensional Dirac equation, stationary (transfer matrix) and time-dependent (split operator), transmission, reflection, Klein regime": {
+   "state": "ran",
+   "seconds": 0.1,
+   "command": "catrina-tunnel dirac --V0 2 --width 1 --kinetic 0.5,1.5,3",
+   "tail": []
+  },
+  "Transition-state theory rate constants; Wigner and Eckart tunnelling": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "R.json",
+    "TS.json",
+    "P.json"
+   ]
+  },
+  "Bond scans (dissociation curves)": {
+   "state": "ran",
+   "seconds": 2.6,
+   "command": "catrina-scf mol.xyz --method rhf --scan 1,2,0.9,3.0,12",
+   "tail": []
+  },
+  "Genetic algorithm for clusters": {
+   "state": "ran",
+   "seconds": 2.4,
+   "command": "catrina-ga LJ13",
+   "tail": []
+  },
+  "Docking (Lamarckian GA, quantum rescoring)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "host.xyz",
+    "lig.xyz"
+   ]
+  },
+  "C-PCM, COSMO, IEF-PCM, SS(V)PE": {
+   "state": "ran",
+   "seconds": 1.0,
+   "command": "catrina-scf mol.xyz --method rhf --pcm IEF-PCM --solvent water",
+   "tail": []
+  },
+  "SMD solvation free energies": {
+   "state": "ran",
+   "seconds": 2.1,
+   "command": "catrina-methods smd mol.xyz --method rks --xc m05-2x --basis 6-31g*",
+   "tail": []
+  },
+  "COSMO-RS family: COSMO-SAC 2002 and COSMO-SAC-dsp activity coefficients": {
+   "state": "ran",
+   "seconds": 8.1,
+   "command": "catrina-methods cosmosac solute.xyz --solvent water.xyz --basis def2-tzvp",
+   "tail": []
+  },
+  "Electrostatic embedding (point charges, QM/MM without the MM part)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "mol.xyz",
+    "q.txt"
+   ]
+  },
+  "ONIOM2 with hydrogen link atoms (any two PySCF levels)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-multiscale oniom solute.xyz --model 2,6 --cuts 2-1",
+   "tail": []
+  },
+  "QM/MM electrostatic embedding in TIP3P water": {
+   "state": "ran",
+   "seconds": 0.5,
+   "command": "catrina-multiscale qmmm dimer.xyz --nqm 3",
+   "tail": []
+  },
+  "Frozen-density embedding": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "mol.xyz",
+    "env.xyz"
+   ]
+  },
+  "Density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)": {
+   "state": "ran",
+   "seconds": 0.6,
+   "command": "catrina-methods dmet h6.xyz --basis sto-3g --dmet-fragments size:1",
+   "tail": []
+  },
+  "Uniform electric field (all Hamiltonians, before decoupling)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method rhf --field 0,0,0.001",
+   "tail": []
+  },
+  "Dipole moment (finite field, all Hamiltonians)": {
+   "state": "ran",
+   "seconds": 2.3,
+   "command": "catrina-scf mol.xyz --method dhf --field 0,0,0.001",
+   "tail": []
+  },
+  "Static polarizability (analytic and finite field)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method rhf --polarizability",
+   "tail": []
+  },
+  "Static first hyperpolarizability beta": {
+   "state": "ran",
+   "seconds": 1.9,
+   "command": "catrina-methods hyperpol mol.xyz",
+   "tail": []
+  },
+  "Molecular electron-phonon couplings": {
+   "state": "ran",
+   "seconds": 1.3,
+   "command": "catrina-methods eph mol.xyz --check",
+   "tail": []
+  },
+  "Electric field gradients (NR, X2C, 4c)": {
+   "state": "ran",
+   "seconds": 3.9,
+   "command": "catrina-scf mol.xyz --method dhf --efg",
+   "tail": []
+  },
+  "Magnetizability (GIAO)": {
+   "state": "ran",
+   "seconds": 0.8,
+   "command": "catrina-scf mol.xyz --method rhf --magnetizability",
+   "tail": []
+  },
+  "Geometry optimization (any level)": {
+   "state": "ran",
+   "seconds": 1.5,
+   "command": "catrina-scf mol.xyz --method rhf --optimize",
+   "tail": []
+  },
+  "Thermochemistry (ZPE, H, S, G; RRHO)": {
+   "state": "ran",
+   "seconds": 2.9,
+   "command": "catrina-scf mol.xyz --method rhf --frequencies",
+   "tail": []
+  },
+  "Equilibrium constants K_p, K_c from thermochemistry": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "a.json",
+    "b.json"
+   ]
+  },
+  "Natural orbitals and occupations": {
+   "state": "ran",
+   "seconds": 0.9,
+   "command": "catrina-scf mol.xyz --method rhf --natural-orbitals ccsd",
+   "tail": []
+  },
+  "Gaussian-process potential-energy surfaces (Matern-5/2 ARD, analytic forces)": {
+   "state": "ran",
+   "seconds": 3.3,
+   "command": "catrina-ml mol.xyz --method rhf --basis sto-3g",
+   "tail": []
+  },
+  "Active learning and uncertainty quantification of GP surfaces": {
+   "state": "ran",
+   "seconds": 3.9,
+   "command": "catrina-ml mol.xyz",
+   "tail": []
+  },
+  "Quantum computing: Jordan-Wigner qubit Hamiltonian, Pauli strings, VQE-UCCSD, phase estimation (exact state-vector simulation)": {
+   "state": "ran",
+   "seconds": 0.6,
+   "command": "catrina-quantum h2.xyz --vqe --qpe 10",
+   "tail": []
+  },
+  "Wave-function files: Molden, WFX/WFN, cube, CATRINA checkpoints": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-scf mol.xyz --method rhf --wfx",
+   "tail": []
+  },
+  "Readers of ORCA .gbw and other programs' files": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "mol.gbw"
+   ]
+  },
+  "QCSchema output (AtomicResult of catrina-scf results)": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "mol_rhf_scf.json",
+    "mol_qcschema.json"
+   ]
+  },
+  "TREXIO export of any wave function CATRINA reads": {
+   "state": "needs prepared inputs",
+   "inputs": [
+    "mol_scf.molden"
+   ]
+  },
+  "Per-result certificate (what was checked and what was not)": {
+   "state": "ran",
+   "seconds": 0.7,
+   "command": "catrina-scf mol.xyz --method rhf --basis sto-3g",
+   "tail": []
+  },
+  "Input cards in three spellings: ORCA-style keywords, CATRINA keywords (%options), YAML/JSON": {
+   "state": "ran",
+   "seconds": 0.4,
+   "command": "catrina-job h2.cin --convert yaml",
+   "tail": []
+  },
+  "Platform check: atlas, self-test, validation, environment and a scheduler round trip in one archive": {
+   "state": "ran",
+   "seconds": 288.6,
+   "command": "catrina-platform-check --quick --no-self-test",
+   "tail": []
+  },
+  "Distributed-memory (MPI) SCF of one molecule over several nodes (RHF/UHF/RKS/UKS)": {
+   "state": "refused (stated reason)",
+   "seconds": 0.6,
+   "command": "catrina-mpi run mol.xyz --method rks --xc pbe0 --basis def2-svp",
+   "tail": [
+    "catrina-mpi needs mpi4py and mpi4pyscf: pip install mpi4py; catrina-mpi fetch"
+   ]
+  },
+  "Benchmark sets from ACCDB (GMTKN55, W4-11/W4-17, MGCDB84, Minnesota): fetch, run, statistics": {
+   "state": "refused (stated reason)",
+   "seconds": 0.0,
+   "command": "catrina-benchsets run GMTKN55 W4-11 --xc pbe0 --dispersion d3bj --basis def2-tzvp",
+   "tail": [
+    "database GMTKN55 not found under /tmp/cleanhome6/.local/share/catrina/accdb/Databases"
+   ]
+  }
+ }
+}

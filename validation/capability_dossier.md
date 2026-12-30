@@ -2,15 +2,16 @@
 
 One record per atlas entry: where the code is, how it is run, what it needs, where it stops, what evidence it has, the state measured on the last validation run on an installation, and what has to be done.
 
-Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39 / Python 3.12.16
+Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39 / Python 3.12.16
 
 ## Repairs by kind
 
-- for E4: 111
-- only internal identities: 64
-- not implemented: 52
-- FAILED on the validation run: 2
+- for E4: 118
+- only internal identities: 67
+- not implemented: 53
 - none known (E4): 2
+- the example route is refused on the smoke molecule (stated reason): 2
+- FAILED on the validation run: 1
 - the missing part (see the restrictions) is not implemented: 1
 
 ## Electronic-structure foundations: Hartree-Fock, Kohn-Sham, DFT
@@ -359,7 +360,7 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: none
 - code: -
 - dependencies: -
-- restrictions: use CBS extrapolation instead
+- restrictions: the libcint in PySCF's wheels is built without its F12 integrals (int2e_yp/stg: undefined symbol), so pyscf.mp.mp2f12_slow cannot run; a libcint built with WITH_F12 would be needed on every platform; use CBS extrapolation (catrina-cbs) meanwhile
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -389,7 +390,19 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke ran
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### Quasi-degenerate MRPT (QD-NEVPT2, MS-CASPT2)
+### MS-CASPT2 and XMS-CASPT2 (state-averaged Fock, SS-SR contraction, real level shift)
+
+- status / evidence: **native / E2** (internal consistency)
+- command: `catrina-scf mol.xyz --method rhf --basis sto-3g --correlation xms-caspt2 --cas 2,2 --corr-roots 3`
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/caspt2.py, src/catrina/mcscf2c.py
+- dependencies: numba, pyscf
+- restrictions: one state = IC-CASPT2 (1e-10); uncoupled model states: XMS = MS; H_eff Hermitian. Model states are CASCI roots in the SCF orbitals (no SA-CASSCF here); no independent program comparison yet (BAGEL's LiF test is a gradient with density fitting)
+- tests: test_ms_caspt2
+- benchmark: none
+- measured: validation reproduced (E2: internal identity); smoke ran
+- repair: only internal identities: needs an independent program or published reference (E3)
+
+### QD-NEVPT2, MS-MR contraction, SA-CASSCF orbitals for MS-CASPT2
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
@@ -446,8 +459,8 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: spinor FCI (own); scalar route through PySCF
 - tests: test_manybody, test_selected_ci
 - benchmark: none
-- measured: validation FAILED (1 test(s)); smoke ran
-- repair: FAILED on the validation run: fix before anything else
+- measured: validation partly reproduced (E3: 13 passed, 1 skipped); smoke ran
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Heat-bath selected CI + PT2
 
@@ -458,16 +471,28 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_selected_ci
 - benchmark: none
-- measured: validation FAILED (1 test(s)); smoke ran
-- repair: FAILED on the validation run: fix before anything else
+- measured: validation reproduced (E3: independent reference); smoke ran
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### Adaptive / other selected CI (ASCI, CIPSI)
+### CIPSI (selection by the second-order energy, extrapolation to E_PT2 = 0)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-scf mol.xyz --method rhf --basis 6-31g --correlation cipsi --cipsi-pt2 1e-6`
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/methods_extra.py, src/catrina/dmet.py
+- dependencies: pyscf
+- restrictions: E_var + E_PT2 = FCI within 5e-8 Eh (LiH/6-31G, stretched N2/STO-3G, H2: exact); any spinor Hamiltonian
+- tests: test_advanced_correlation
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke ran
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### ASCI and stochastic selected CI
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: HCI covers selected CI
+- restrictions: CIPSI and HCI cover deterministic selection
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -602,8 +627,8 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: catrina.correlated_properties.eom_ccsd_spectrum
 - tests: test_eom_properties
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke not run
-- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+- measured: validation FAILED (1 test(s)); smoke not run
+- repair: FAILED on the validation run: fix before anything else
 
 ### EOM-IP/EA-CCSD, Fock-space (0,1)/(1,0)
 
@@ -665,13 +690,25 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - measured: validation absent (nothing to reproduce); smoke not run
 - repair: not implemented: design, implement and validate (or integrate a mature external engine)
 
-### Local CC: DLPNO/PNO-CCSD(T), LNO
+### Local natural orbital CCSD(T) (LNO-CCSD(T))
+
+- status / evidence: **delegated / E3** (independent program or published/exact reference)
+- command: `catrina-scf mol.xyz --method rhf --basis 6-31g --frozen-core auto --correlation lno-ccsd(t) --lno-thresh 1e-5`
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/methods_extra.py, src/catrina/dmet.py
+- dependencies: pyscf
+- restrictions: pyscf-forge (optional; no Windows wheel, built from source elsewhere); vanishing threshold = canonical DF-CCSD(T) to 1e-6; the error shrinks monotonically with the threshold; closed-shell rhf only
+- tests: test_advanced_correlation
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke ran
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### DLPNO/PNO-CCSD(T) and open-shell local CC
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: frozen natural orbitals (--fno) are the truncation CATRINA has; DLPNO through catrina-external (ORCA)
+- restrictions: LNO-CCSD(T) (closed shell) is the local CC CATRINA has; DLPNO through catrina-external (ORCA)
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -749,13 +786,25 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - measured: validation reproduced (E3: independent reference); smoke ran
 - repair: the missing part (see the restrictions) is not implemented
 
-### FCIQMC, AFQMC, VMC, DMC, RMC, stochastic CC
+### Phaseless AFQMC (RHF/UHF trial) with blocking error bars
+
+- status / evidence: **delegated / E3** (independent program or published/exact reference)
+- command: `catrina-methods afqmc lih.xyz --basis sto-3g --afqmc-blocks 100`
+- code: src/catrina/methods_extra.py, src/catrina/scf_cli.py, src/catrina/dmet.py
+- dependencies: pyscf
+- restrictions: ipie (optional); LiH/STO-3G within the statistical error of FCI; water/6-31G 2-4 mEh below FCI at dt = 0.002-0.005 (phaseless and timestep bias, reported, not corrected); no multideterminant trial
+- tests: test_advanced_correlation
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke ran
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### FCIQMC, VMC, DMC, RMC, stochastic CC
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: stochastic methods are not planned; QMCPACK/NECI are the references
+- restrictions: AFQMC through ipie is the QMC CATRINA has; NECI/QMCPACK are the references for the others
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -1189,7 +1238,7 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: `catrina-scf hf.xyz --method dhf --basis cc-pvdz --nmr`
 - code: src/catrina/scf_cli.py, src/catrina/nmr4c.py, src/catrina/currents.py, src/catrina/scf_native.py
 - dependencies: cupy, gpu4pyscf, pyscf, pyscf.prop
-- restrictions: see 'Relativistic NMR shielding': spin-orbit is part of the 4c Hamiltonian; DKS, X2C/ZORA spin-orbit NMR absent | --nmr: accepted: rhf, rks, dhf with nr, dc; GIAO response of nonrelativistic closed-shell rhf/rks states and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open shells
+- restrictions: see 'Relativistic NMR shielding': spin-orbit is part of the 4c Hamiltonian; DKS, X2C/ZORA spin-orbit NMR absent | --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
 - tests: test_nmr4c
 - benchmark: none
 - measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
@@ -1251,7 +1300,7 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: `catrina-scf mol.xyz --method rhf --nmr`
 - code: src/catrina/scf_cli.py, src/catrina/nmr.py, src/catrina/scf_native.py, src/catrina/currents.py, src/catrina/fieldops.py, src/catrina/currents_rel.py
 - dependencies: cupy, gpu4pyscf, pyscf, pyscf.prop
-- restrictions: --nmr: accepted: rhf, rks, dhf with nr, dc; GIAO response of nonrelativistic closed-shell rhf/rks states and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open shells
+- restrictions: --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
 - tests: test_nmr, test_currents
 - benchmark: none
 - measured: validation partly reproduced (E3: 12 passed, 1 skipped); smoke ran
@@ -1397,11 +1446,35 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: `catrina-scf mol.xyz --method rhf --nmr`
 - code: src/catrina/scf_cli.py, src/catrina/nmr.py, src/catrina/scf_native.py
 - dependencies: cupy, gpu4pyscf, pyscf, pyscf.prop
-- restrictions: nonrelativistic closed shell | --nmr: accepted: rhf, rks, dhf with nr, dc; GIAO response of nonrelativistic closed-shell rhf/rks states and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open shells
+- restrictions: nonrelativistic closed shell | --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
 - tests: test_nmr
 - benchmark: none
 - measured: validation reproduced (E3: independent reference); smoke ran
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Orbital NMR shielding of open shells (UHF/UKS, GIAO)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-scf mol.xyz --method uhf --multiplicity 2 --nmr`
+- code: src/catrina/scf_cli.py, src/catrina/nmr.py, src/catrina/scf_native.py
+- dependencies: cupy, gpu4pyscf, pyscf, pyscf.prop
+- restrictions: = PySCF UHF/UKS NMR (NH2, after correcting its response for n_alpha != n_beta) to 1e-3 ppm; closed shell as UHF = RHF (1e-8). Orbital part only: contact and pseudocontact (pNMR) shifts are absent | --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
+- tests: test_nmr_open_shell
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke ran
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Paramagnetic NMR shifts (contact, pseudocontact, g and A from the same state)
+
+- status / evidence: **absent / E0** (no evidence)
+- command: none
+- code: -
+- dependencies: -
+- restrictions: -
+- tests: none
+- benchmark: none
+- measured: validation absent (nothing to reproduce); smoke not run
+- repair: not implemented: design, implement and validate (or integrate a mature external engine)
 
 ### NMR spin-spin couplings
 
@@ -1421,7 +1494,7 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: `catrina-scf hf.xyz --method dhf --basis cc-pvdz --nmr`
 - code: src/catrina/scf_cli.py, src/catrina/nmr4c.py, src/catrina/currents.py, src/catrina/scf_native.py
 - dependencies: cupy, gpu4pyscf, pyscf, pyscf.prop
-- restrictions: PySCF's RMB/GIAO response on CATRINA's DHF state (its Fock operator checked); exact Dirac one-electron shielding to 2e-5 (Z = 1, 10) and 2e-4 (Z = 50); 1/c^2 approach to the nonrelativistic GIAO tensor; translation invariance. Closed shells, Dirac-Coulomb only: no DKS, Gaunt/Breit, 2c or correlated NMR | --nmr: accepted: rhf, rks, dhf with nr, dc; GIAO response of nonrelativistic closed-shell rhf/rks states and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open shells
+- restrictions: PySCF's RMB/GIAO response on CATRINA's DHF state (its Fock operator checked); exact Dirac one-electron shielding to 2e-5 (Z = 1, 10) and 2e-4 (Z = 50); 1/c^2 approach to the nonrelativistic GIAO tensor; translation invariance. Closed shells, Dirac-Coulomb only: no DKS, Gaunt/Breit, 2c or correlated NMR | --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
 - tests: test_nmr4c
 - benchmark: none
 - measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
@@ -2222,7 +2295,7 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: HCN <-> HNC: projected frequencies at s = 0 = saddle-point frequencies within 2 cm-1; k_GT(0) = catrina-rate TST; k_CVT <= k_TST
 - tests: test_vtst
 - benchmark: none
-- measured: validation partly reproduced (E3: 2 passed, 1 skipped); smoke needs prepared inputs
+- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke needs prepared inputs
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Double-ended growing-string method with climbing node
@@ -2243,10 +2316,10 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: `catrina-vtst ts.json --reactant r_scf.json --tunnelling zct,sct`
 - code: src/catrina/vtst.py, src/catrina/kinetics.py, src/catrina/ts.py, src/catrina/geometry.py
 - dependencies: pyscf
-- restrictions: curved 2D model: SCT = ZCT at zero curvature, SCT > ZCT with curvature; Page-McIver curvature = geometric curvature of the computed path (1e-4 model, 3 % HCN on the RK4 IRC); no multidimensional exact reference yet, so E2. The SCT mass is the centrifugal-dominant form; its exact equation could not be read from the sources
+- restrictions: curved 2D model: SCT = ZCT at zero curvature, SCT > ZCT with curvature; Page-McIver curvature = geometric curvature of the computed path (1e-4 model, 3 % HCN on the RK4 IRC); no multidimensional exact reference yet, so E2. The SCT mass is the centrifugal-dominant form of Liu et al. 1993 eq. 14, identical to Pilgrim's implementation (test)
 - tests: test_vtst
 - benchmark: none
-- measured: validation partly reproduced (E2: 2 passed, 1 skipped); smoke needs prepared inputs
+- measured: validation partly reproduced (E2: 3 passed, 1 skipped); smoke needs prepared inputs
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### One-dimensional tunnelling: exact quantum kappa, uniform semiclassical kappa, ring-polymer instanton
@@ -2261,13 +2334,37 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - measured: validation reproduced (E3: independent reference); smoke ran
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### Large-curvature and optimized tunnelling (LCT, muOMT), multidimensional instantons, RPMD, quantum instanton
+### RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ring-polymer sampling)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-tunnel eckart --barrier 12.55 --imag-freq 1097 --temperatures 300 --rpmd 32`
+- code: src/catrina/tunnelling.py, src/catrina/rpmd.py
+- dependencies: pyscf
+- restrictions: parabolic barrier = Bell's kappa within the sampling error (RPMD is exact there); one bead = classical; symmetric Eckart 4-21 % below the exact quantum kappa (500-200 K), as known for RPMD. One-dimensional barriers only (model potentials)
+- tests: test_rpmd
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke ran
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Multidimensional ring-polymer instanton (N beads, D dimensions, fluctuation prefactor)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: none
+- code: src/catrina/rpmd.py, src/catrina/tunnelling.py
+- dependencies: -
+- restrictions: separable 2D: independent of N within 1.2 %, = energy-domain 1D instanton (1 %), = exact quantum (2 %); curved 2D model: between ZCT and SCT (no exact 2D reference). Python API (catrina.rpmd) on analytic potentials; on-the-fly molecular instantons are not wired
+- tests: test_rpmd
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Large-curvature and optimized tunnelling (LCT, muOMT), molecular RPMD, quantum instanton
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: ZCT/SCT along the IRC and 1D instantons exist; none of these
+- restrictions: ZCT/SCT along the IRC, 1D RPMD and model-potential instantons exist
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -2404,7 +2501,7 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: dsp model = NIST reference values to 4e-5 in ln gamma (300 mixtures, tools/cosmosac_bell_check.py); ln gamma_inf on CATRINA's own surfaces MAE 0.66 over 9 pairs, as with the DMol3 profiles the parameters were fitted to (0.64); water in n-hexane ~6 too high with either surface (a model limit); 2002 model MAE 1.6
 - tests: test_cosmosac
 - benchmark: tools/cosmosac_validation.py (10 systems; ln gamma_inf MAE 1.19 (dsp, 10 pairs), 0.66 without water in n-hexane)
-- measured: validation partly reproduced (E4: 2 passed, 1 skipped); smoke ran
+- measured: validation reproduced (E4: independent reference; the benchmark campaign is a separate tool); smoke ran
 - repair: none known (E4)
 
 ### Electrostatic embedding (point charges, QM/MM without the MM part)
@@ -2467,7 +2564,19 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - measured: validation partly reproduced (E2: 3 passed, 1 skipped); smoke needs prepared inputs
 - repair: only internal identities: needs an independent program or published reference (E3)
 
-### Polarizable embedding, DMET, Green's-function embedding
+### Density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)
+
+- status / evidence: **native / E2** (internal consistency)
+- command: `catrina-methods dmet h6.xyz --basis sto-3g --dmet-fragments size:1`
+- code: src/catrina/methods_extra.py, src/catrina/scf_cli.py, src/catrina/dmet.py
+- dependencies: pyscf
+- restrictions: exact limits: one fragment = FCI (1e-9), impurities spanning the molecule = FCI (1e-7); one-site H6 within 1 mEh of FCI. No correlation-potential self-consistency, closed shells, FCI solver only
+- tests: test_advanced_correlation
+- benchmark: none
+- measured: validation reproduced (E2: internal identity); smoke ran
+- repair: only internal identities: needs an independent program or published reference (E3)
+
+### Polarizable embedding, self-consistent DMET, Green's-function embedding
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
@@ -2797,25 +2906,61 @@ Measured on: 1.0.0 (build 4905589 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### Distributed-memory (MPI) single calculations and GPU kernels beyond J/K and QTAIM density products
+### Platform check: atlas, self-test, validation, environment and a scheduler round trip in one archive
+
+- status / evidence: **native / E2** (internal consistency)
+- command: `catrina-platform-check --quick --no-self-test`
+- code: src/catrina/platform_check.py
+- dependencies: pyscf
+- restrictions: tested on Linux with a local scheduler; Windows (.bat in the installation folder), Miztli (LSF) and Nibi (Slurm) not yet run: the archive is how those results come back
+- tests: test_platform_check
+- benchmark: none
+- measured: validation reproduced (E2: internal identity); smoke ran
+- repair: only internal identities: needs an independent program or published reference (E3)
+
+### Distributed-memory (MPI) SCF of one molecule over several nodes (RHF/UHF/RKS/UKS)
+
+- status / evidence: **delegated / E3** (independent program or published/exact reference)
+- command: `catrina-mpi run mol.xyz --method rks --xc pbe0 --basis def2-svp`
+- code: src/catrina/mpi_scf.py, src/catrina/methods_extra.py
+- dependencies: mpi4py, pyscf
+- restrictions: run under mpirun -np N; mpi4pyscf (GPL-3.0, fetched by the user with catrina-mpi fetch, never shipped); 2 processes = serial energy to 1e-9 Eh (RKS/PBE0, UHF). Its distributed CCSD hangs with PySCF 2.15 and is not offered
+- tests: test_mpi_scf
+- benchmark: none
+- measured: validation not reproduced (all tests skipped); smoke refused (stated reason)
+- repair: the example route is refused on the smoke molecule (stated reason): give a route that runs
+
+### MPI-distributed correlated methods and GPU kernels beyond J/K and QTAIM density products
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: MPI distributes independent campaign jobs; every single calculation runs on one node
+- restrictions: correlated methods run on one node (OpenMP); no GPU hardware was available to test further kernels
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
 - repair: not implemented: design, implement and validate (or integrate a mature external engine)
 
-### Benchmark sets GMTKN55, W4-11, NIST CCCBDB comparisons
+### Benchmark sets from ACCDB (GMTKN55, W4-11/W4-17, MGCDB84, Minnesota): fetch, run, statistics
+
+- status / evidence: **native / E4** (benchmark campaign: >= 10 systems with statistics against references, reproducible by a shipped tool)
+- command: `catrina-benchsets run GMTKN55 W4-11 --xc pbe0 --dispersion d3bj --basis def2-tzvp`
+- code: src/catrina/benchsets.py
+- dependencies: pyscf, pyscf.dispersion
+- restrictions: W4-11 (140 atomization energies), PBE0-D3(BJ)/def2-TZVP: MD -1.61, MAD 3.77, RMSD 5.47 kcal/mol, against published PBE0 MADs of 3.5-3.7 kcal/mol (large bases); ACCDB (GPL-3.0) is fetched by the user, not shipped; its unnumbered W4-11 geometries are in bohr (recognized). Other subsets: run, not yet benchmarked here
+- tests: test_benchsets
+- benchmark: validation/benchsets/W4-11_pbe0-d3bj_def2-tzvp.json (140 systems; MAD 3.77 kcal/mol (PBE0-D3(BJ)/def2-TZVP))
+- measured: validation reproduced (E4: independent reference; the benchmark campaign is a separate tool); smoke refused (stated reason)
+- repair: the example route is refused on the smoke molecule (stated reason): give a route that runs
+
+### NIST CCCBDB comparisons, WTMAD-2 over all of GMTKN55
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: candidate: a curated subset with published reference values
+- restrictions: the tool runs any subset; a full GMTKN55 campaign has not been run
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run

@@ -440,11 +440,12 @@ e("spectroscopy", "Four-component DKS NMR shielding (London orbitals, RMB, XC ba
   "-> 0.030 -> 2.7e-4 ppm); translation invariance 1.4e-7 ppm; Ne isotropic; grid conventions of the London and "
   "magnetic-balance basis derivatives = libcint integrals to 1e-10. No independent 4c DKS program to compare "
   "with here (DIRAC, open source, is on gitlab.com, not reachable), hence E2; no range-separated hybrids")
-e("spectroscopy", "Two-component (X2C-1e) NMR shielding by finite fields with field-dependent decoupling", "partial",
-  "E1", "", "test_nmr_x2c", "Cheng, Xiao & Liu, J. Chem. Phys. 131, 244113 (2009)",
-  "experimental, Python API only (catrina.nmr_x2c): one-electron part = 4c and = PySCF's analytic 4c response to "
-  "3e-3 ppm; the self-consistent many-electron result has an unexplained relaxation (+0.17 ppm in a component that "
-  "must not relax, HF/STO-3G), so it is not offered")
+e("spectroscopy", "Two-component (X2C-1e) NMR shielding by finite fields with field-dependent decoupling", "native",
+  "E2", "catrina-methods nmr-x2c hcl.xyz --basis 6-31g --nmr-atoms 1", "test_nmr_x2c",
+  "Cheng, Xiao & Liu, J. Chem. Phys. 131, 244113 (2009)",
+  "one electron = 4c and = PySCF analytic 4c to 3e-3 ppm; many electrons = 4c DHF to 0.009 (F) / 0.05 ppm (Cl) at "
+  "c = 1e3, difference ~ 1/c^2; true c: 94-130 % of the 4c relativistic shift (no 2e spin-orbit); common gauge at "
+  "the nucleus (no GIAO), closed shells")
 e("spectroscopy", "Relativistic spin-spin couplings, Gaunt/Breit NMR, correlated relativistic NMR",
   "absent", "E0",
   note="ReSpect and DIRAC are the references")

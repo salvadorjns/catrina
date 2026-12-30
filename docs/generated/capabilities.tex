@@ -4,7 +4,7 @@ Option & Methods & Hamiltonians & Status & Ev. & When refused \\
 \midrule
 \endhead
 \texttt{-{}-iqa} & rhf, uhf, rks, uks, dhf & nr, dc & partial & E3 & IQA exists for nonrelativistic rhf/uhf/rks/uks states and for four-component Dirac-Coulomb DHF with point nuclei; not for X2C/DKH/ZORA (nonlocal or gauge-dependent operators), DKS, Gaunt/Breit or correlated relativistic densities \\
-\texttt{-{}-nmr} & rhf, uhf, rks, uks, dhf & nr, dc & available & E3 & GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c \\
+\texttt{-{}-nmr} & rhf, uhf, rks, uks, dhf, dks & nr, dc & available & E3 & GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms: -{}-pnmr) and of closed-shell four-component Dirac-Coulomb DHF and DKS (restricted magnetic balance; DKS with the XC basis terms and the multicollinear kernel, LDA/GGA/global hybrids); not for X2C/DKH/ZORA, Gaunt/Breit or open-shell 4c \\
 \texttt{-{}-nics} & rhf, rks & nr & available & E2 & GIAO response of nonrelativistic closed-shell rhf/rks states \\
 \texttt{-{}-nics-plane} & rhf, rks & nr & available & E2 & GIAO response of nonrelativistic closed-shell rhf/rks states \\
 \texttt{-{}-magnetizability} & rhf, rks & nr & available & E3 & PySCF's GIAO magnetizability of nonrelativistic rhf/rks states \\

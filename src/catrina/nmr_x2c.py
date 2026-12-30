@@ -16,12 +16,13 @@ For one electron X2C is exact, so the finite-field X2C shielding equals the four
 in the same basis (test); the four-component finite-field shielding of non-interacting electrons equals PySCF's
 analytic response (test), which fixes the operators and signs.
 
-STATUS: EXPERIMENTAL, not offered by catrina-scf. The interacting (self-consistent) result is not verified: for
-HF/STO-3G at c = 1e3 the zz component of the F tensor (purely diamagnetic for a linear molecule in the
-nonrelativistic limit) is 478.395 ppm with frozen field-free orbitals, as it should be, but the self-consistent
-finite-field value is 478.564: the two-component SCF adds a relaxation that must vanish, and its cause has not
-been found. Finite fields also limit the check of the nonrelativistic limit: the eigenvalues carry an absolute
-error ~ eps * 2c^2, so beyond c ~ 1e3 the mixed differences are noise.
+The nuclear dipole couples strongly near the nucleus, so its finite step is 100 times smaller than the field's;
+with equal steps the self-consistent energy is not bilinear and the result was 0.17 ppm off (found by comparing with
+frozen orbitals). Checks: X2C = 4c analytic DHF (PySCF) to 0.009 ppm (F) and 0.05 ppm (Cl) at c = 1e3, the
+difference scaling as 1/c^2 (x54 and x51 from c = 137 to 1e3); at the true c X2C-1e gives 94-130 % of the 4c
+relativistic shift (HF 1.31 against 1.01 ppm, HCl 34.7 against 32.8 ppm), the rest being the two-electron
+spin-orbit and picture-change terms that X2C-1e omits. Finite fields cannot check c -> infinity beyond c ~ 1e3
+(the eigenvalues carry an absolute error ~ eps * 2c^2).
 """
 from __future__ import annotations
 
@@ -94,7 +95,7 @@ def _field(mats, B, mu):
     return 0.5 * (h + h.conj().T), 0.5 * (S + S.conj().T)
 
 
-def shielding(mol, nucleus, origin=None, step=1e-2, interacting=True, four_component=False, conv=1e-12, log=None,
+def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=True, four_component=False, conv=1e-12, log=None,
               components=None):
     """Shielding tensor (ppm) of one nucleus. four_component=True (non-interacting only) gives the 4c reference by
     the same finite fields."""
@@ -137,14 +138,19 @@ def shielding(mol, nucleus, origin=None, step=1e-2, interacting=True, four_compo
     if interacting:
         energy(np.zeros(3), np.zeros(3))
 
+    # the nuclear dipole couples strongly near the nucleus (occupied-virtual elements ~40 au per unit mu): its
+    # step must be much smaller than the field's for the self-consistent energy to stay bilinear
+    step_m = (step if not interacting else 1e-2 * step) if step_mu is None else step_mu
+
     def mixed(b, m, hh):
+        hm = hh * step_m / step
         v = 0.0
         for sb, sm in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
             B = np.zeros(3)
             mu = np.zeros(3)
-            B[b], mu[m] = sb * hh, sm * hh
+            B[b], mu[m] = sb * hh, sm * hm
             v += sb * sm * energy(B, mu)
-        return v / (4 * hh * hh)
+        return v / (4 * hh * hm)
     sig = np.zeros((3, 3))
     for b in range(3):
         for m in range(3):

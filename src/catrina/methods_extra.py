@@ -656,6 +656,7 @@ def main(argv=None):
     ap.add_argument("--qmc-seed", type=int, default=7)
     ap.add_argument("--fciqmc-initiator", type=float, default=3.0,
                     help="fciqmc: initiator threshold n_add (0 = the original, unbiased FCIQMC)")
+    ap.add_argument("--nmr-atoms", default="", help="nmr-x2c: nuclei (1-based; default all)")
     ap.add_argument("--omegas", default="0,0.05,0.1", help="magnetizability: frequencies (au)")
     ap.add_argument("--gauge-origin", default="0,0,0", help="magnetizability: common gauge origin (bohr)")
     ap.add_argument("--json", default="")
@@ -797,6 +798,22 @@ def t_magnetizability(mol, a):
             "gauge_origin_bohr": R.origin.tolist(),
             "note": "1 au = 78.9104e-30 J/T^2; common gauge origin (origin dependent in finite bases); poles = "
                     "TDHF singlet excitation energies"}
+
+
+@task("nmr-x2c", "two-component X2C-1e NMR shielding (finite fields, field-dependent decoupling, common gauge at each nucleus)")
+def t_nmr_x2c(mol, a):
+    from catrina import nmr_x2c as X
+    if mol.spin:
+        raise SystemExit("nmr-x2c: closed shells")
+    atoms = [int(x) - 1 for x in a.nmr_atoms.split(",")] if a.nmr_atoms else list(range(mol.natm))
+    rows = {}
+    for at in atoms:
+        t = X.shielding(mol, at)
+        lab = f"{mol.atom_pure_symbol(at)}{at + 1}"
+        rows[lab] = {"tensor_ppm": t.tolist(), "isotropic_ppm": float(np.trace(t) / 3)}
+        print(f"X2C-1e shielding {lab}: {np.trace(t) / 3:.3f} ppm (common gauge origin at the nucleus)")
+    return {"shielding": rows, "note": "X2C-1e (nonrelativistic two-electron operator), restricted magnetic balance, "
+                                       "decoupling at every field point; no London orbitals (origin at the nucleus)"}
 
 
 @task("dmet", "density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)")

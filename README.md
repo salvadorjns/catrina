@@ -139,7 +139,7 @@ GIAO NMR shieldings, NICS at points and NICS_zz maps (`--nics`, `--nics-plane`),
 * From the menu or desktop icon, or `catrina` in a terminal (`catrina molecule.gbw` opens the run
   dialog with that file; `catrina results_folder` opens a result).
 * Command-line engine: `catrina-engine molecule.gbw [options]`; `catrina-engine --help` lists them,
-  `catrina-engine --self-test` runs the <!-- sync:selftest -->59<!-- /sync:selftest --> internal tests; `python -m pytest tests` runs the test suite (<!-- sync:tests -->886 tests in 130 files, 28 of them slow<!-- /sync:tests -->)
+  `catrina-engine --self-test` runs the <!-- sync:selftest -->59<!-- /sync:selftest --> internal tests; `python -m pytest tests` runs the test suite (<!-- sync:tests -->891 tests in 132 files, 31 of them slow<!-- /sync:tests -->)
   (`--run-slow` adds the end-to-end and heavy-element tests). `python tools/h2_matrix.py --gbw validation/h2.gbw`
   runs every calculation CATRINA offers on one ORCA file and writes a pass/fail table (`matrix.md`).
 * QTAIM basin integration as in AIMAll: `--qtaim-integration auto|proaim|promega1|promega5` (cheapest first; `auto`

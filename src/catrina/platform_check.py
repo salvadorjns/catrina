@@ -5,7 +5,7 @@ job script, a compute node):
 
 1. catrina-atlas --verify (every atlas command parses and passes its gate; seconds);
 2. catrina-engine --self-test (SCF, CCSD and 59 QTAIM contracts; about 3 minutes on 2 cores);
-3. catrina-validate on a family or on everything (--quick: the scf family only, a few minutes; --full: every atlas
+3. catrina-validate on a family or on everything (--quick: the scf family only, about 15 minutes on 2 cores; --full: every atlas
    test file, about half an hour on 2 cores);
 4. the environment: platform, CPU count, memory, Python and library versions, MPI/scheduler commands found
    (bsub, sbatch, mpirun), GPU (nvidia-smi), the folders CATRINA uses;
@@ -99,7 +99,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="catrina-platform-check", description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     g = ap.add_mutually_exclusive_group()
-    g.add_argument("--quick", action="store_true", help="validation of the scf family only (minutes)")
+    g.add_argument("--quick", action="store_true", help="validation of the scf family only (about 15 min on 2 cores)")
     g.add_argument("--full", action="store_true", help="every atlas test file (about half an hour on 2 cores)")
     ap.add_argument("--no-self-test", action="store_true")
     ap.add_argument("--family", default="", help="validate only this atlas family (overrides --quick)")

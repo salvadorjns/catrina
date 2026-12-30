@@ -2,16 +2,14 @@
 
 One record per atlas entry: where the code is, how it is run, what it needs, where it stops, what evidence it has, the state measured on the last validation run on an installation, and what has to be done.
 
-Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39 / Python 3.12.16
+Measured on: 1.0.0 (build aef897b 2026-12-30) / Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39 / Python 3.12.16
 
 ## Repairs by kind
 
-- for E4: 118
-- only internal identities: 67
-- not implemented: 53
-- none known (E4): 2
-- the example route is refused on the smoke molecule (stated reason): 2
-- FAILED on the validation run: 1
+- for E4: 131
+- only internal identities: 68
+- not implemented: 51
+- none known (E4): 3
 - the missing part (see the restrictions) is not implemented: 1
 
 ## Electronic-structure foundations: Hartree-Fock, Kohn-Sham, DFT
@@ -25,7 +23,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: own SCF (scf_native); agrees with PySCF to 1e-10 Eh
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### UHF
@@ -37,7 +35,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### ROHF
@@ -49,7 +47,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PySCF ROHF (nr, sfx2c1e): <S^2> = S(S+1) exactly, E(ROHF) > E(UHF)
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### GHF (generalized, spinor)
@@ -61,7 +59,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### DHF (four-component Dirac-Hartree-Fock)
@@ -73,7 +71,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: own 4c SCF (scf_dirac); one-electron ions against the radial Dirac equation
 - tests: test_scf_native, test_superheavy_dirac, test_dirac_kinetic_balance
 - benchmark: none
-- measured: validation partly reproduced (E3: 21 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 21 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### RKS / UKS / GKS
@@ -85,7 +83,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: functionals from libxc through PySCF's numint
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### DKS (four-component Kohn-Sham)
@@ -97,7 +95,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native, test_hamiltonians
 - benchmark: none
-- measured: validation partly reproduced (E2: 27 passed, 5 skipped); smoke ran
+- measured: validation partly reproduced (E2: 27 passed, 5 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### ROKS
@@ -109,7 +107,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PySCF ROKS; the same checks as ROHF
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### LDA, GGA, meta-GGA, hybrids, range-separated hybrids
@@ -121,7 +119,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: libxc through PySCF numint, in CATRINA's own SCF
 - tests: test_scf_native, test_response
 - benchmark: none
-- measured: validation partly reproduced (E3: 25 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 25 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Double hybrids (B2PLYP, DSD-*)
@@ -133,7 +131,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PT2 term of correlation.double_hybrid_pt2
 - tests: test_manybody
 - benchmark: none
-- measured: validation partly reproduced (E2: 10 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 10 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Dispersion D3(0/BJ/M/OP, ATM), D4
@@ -145,7 +143,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: simple-dftd3 / dftd4 through pyscf-dispersion; the upstream test-suite energies of B3LYP-D3(BJ), r2SCAN-D3(BJ) and r2SCAN-D4 reproduced to 1e-7 Eh with CATRINA's parameter choice
 - tests: test_dispersion
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Spin-DFT
@@ -157,7 +155,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: = UKS
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Current-DFT, ensemble DFT
@@ -193,7 +191,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: water O 1s: Delta-SCF 538.9 eV against 539.9 eV gas phase; Koopmans 559 eV
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Orbital-optimized and constrained HF
@@ -253,7 +251,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E2: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 16 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Density fitting, Cholesky, seminumerical exchange
@@ -265,7 +263,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native, test_cholesky_4c, test_integral_store
 - benchmark: none
-- measured: validation partly reproduced (E3: 23 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 23 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### SCF convergence safeguards (level shift, damping, DIIS reset, rescue)
@@ -277,7 +275,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_audit_fixes
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ## Electron correlation
@@ -291,7 +289,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_correlated_properties, test_manybody
 - benchmark: none
-- measured: validation partly reproduced (E3: 14 passed, 3 skipped); smoke ran
+- measured: validation partly reproduced (E3: 14 passed, 3 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### SCS-MP2, SOS-MP2
@@ -303,7 +301,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_manybody
 - benchmark: none
-- measured: validation partly reproduced (E2: 10 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 10 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### MP2.5, MP3
@@ -315,7 +313,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_manybody
 - benchmark: none
-- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### MP4(DQ), MP4(SDQ), MP4(SDTQ)
@@ -327,7 +325,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_manybody
 - benchmark: none
-- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### MP5 and higher
@@ -351,16 +349,28 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PySCF ROMP2 = CATRINA's own orbital-invariant route (non-canonical functional + singles) to 1e-12 Eh for OH
 - tests: test_oomp2
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### MP2-F12 and explicitly correlated methods
+### MP2-F12/3C(FIX) with CABS singles
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-scf mol.xyz --method rhf --basis cc-pvdz-f12 --frozen-core auto --correlation mp2-f12`
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py
+- dependencies: pyscf
+- restrictions: exact Slater geminal (libcint built with its F12 integrals by catrina-f12 build: git + cmake); water/cc-pVDZ-F12: MP2 and CABS singles = Psi4/MPQC4 to 1e-10, F12 doubles 4e-5 Eh from Psi4 (its 6-Gaussian fit); Ne frozen core -0.3197 Eh at QZ-F12 against the -0.320 limit; closed-shell rhf, nonrelativistic only
+- tests: test_f12
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### CCSD(T)-F12, open-shell and relativistic F12
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: the libcint in PySCF's wheels is built without its F12 integrals (int2e_yp/stg: undefined symbol), so pyscf.mp.mp2f12_slow cannot run; a libcint built with WITH_F12 would be needed on every platform; use CBS extrapolation (catrina-cbs) meanwhile
+- restrictions: MP2-F12 is the explicitly correlated method CATRINA has
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -375,7 +385,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_caspt2
 - benchmark: none
-- measured: validation partly reproduced (E3: 1 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 1 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### NEVPT2 (strongly contracted)
@@ -387,22 +397,34 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_mcscf2c
 - benchmark: none
-- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### MS-CASPT2 and XMS-CASPT2 (state-averaged Fock, SS-SR contraction, real level shift)
+### MS-CASPT2 and XMS-CASPT2 on SCF or SA-CASSCF orbitals (SS-SR contraction, level shift)
 
-- status / evidence: **native / E2** (internal consistency)
-- command: `catrina-scf mol.xyz --method rhf --basis sto-3g --correlation xms-caspt2 --cas 2,2 --corr-roots 3`
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-scf mol.xyz --method rhf --basis cc-pvdz --point-nucleus --correlation xms-caspt2 --cas 2,2 --corr-roots 2 --pt2-orbitals sa-casscf`
 - code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/caspt2.py, src/catrina/mcscf2c.py
 - dependencies: numba, pyscf
-- restrictions: one state = IC-CASPT2 (1e-10); uncoupled model states: XMS = MS; H_eff Hermitian. Model states are CASCI roots in the SCF orbitals (no SA-CASSCF here); no independent program comparison yet (BAGEL's LiF test is a gradient with density fitting)
+- restrictions: LiH/cc-pVDZ SA-CASSCF(2,2), 2 singlets: MS (state-specific Fock) and XMS = OpenMolcas 23.10 to 5e-7 Eh (IPEA 0); spin-pure model states selected by <S^2>; one state = IC-CASPT2 (1e-10)
 - tests: test_ms_caspt2
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
-- repair: only internal identities: needs an independent program or published reference (E3)
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### QD-NEVPT2, MS-MR contraction, SA-CASSCF orbitals for MS-CASPT2
+### QD-NEVPT2 and PC-NEVPT2 (fully internally contracted, Dyall H0)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-scf mol.xyz --method rhf --basis cc-pvdz --point-nucleus --correlation qd-nevpt2 --cas 2,2 --corr-roots 2 --pt2-orbitals sa-casscf`
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/caspt2.py, src/catrina/mcscf2c.py
+- dependencies: numba, pyscf
+- restrictions: = Prism (Sokolov group) to 1e-8 (LiH, 2 states) and 2e-8 Eh (water/6-31G CAS(4,4), 3 states), effective Hamiltonian and its diagonal; determinant formulation: 5 min for 1.1e5 determinants (Prism: seconds)
+- tests: test_ms_caspt2
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### MS-MR contraction, extended MS-CASPT2 with rotated Fock (RMS), QD-SC-NEVPT2
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
@@ -423,7 +445,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_tddft, test_response
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### CISD, CISD+Q (Davidson)
@@ -435,7 +457,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_manybody
 - benchmark: none
-- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Truncated CI of any level: CID, CISDT, CISDTQ, CISDTQP
@@ -447,7 +469,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: CISD = PySCF CISD to 1e-9 Eh; CISD > CISDT > CISDTQ > FCI; Be CISDTQ = FCI
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### FCI
@@ -459,7 +481,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: spinor FCI (own); scalar route through PySCF
 - tests: test_manybody, test_selected_ci
 - benchmark: none
-- measured: validation partly reproduced (E3: 13 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 13 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Heat-bath selected CI + PT2
@@ -471,7 +493,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_selected_ci
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### CIPSI (selection by the second-order energy, extrapolation to E_PT2 = 0)
@@ -483,7 +505,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: E_var + E_PT2 = FCI within 5e-8 Eh (LiH/6-31G, stretched N2/STO-3G, H2: exact); any spinor Hamiltonian
 - tests: test_advanced_correlation
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### ASCI and stochastic selected CI
@@ -507,7 +529,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: own 2c/4c GAS; scalar route through PySCF mcscf
 - tests: test_mcscf2c
 - benchmark: none
-- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### MRCISD (uncontracted)
@@ -519,7 +541,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_integration_ladder
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Internally contracted MRCI
@@ -543,7 +565,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: own spinor CCSD; scalar route through PySCF
 - tests: test_ccsd, test_ccsd_factorized
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### CCSD(T)
@@ -555,7 +577,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_triples_memory, test_correlated_properties
 - benchmark: none
-- measured: validation partly reproduced (E3: 5 passed, 2 skipped); smoke ran
+- measured: validation partly reproduced (E3: 5 passed, 2 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### CCSDT, CCSDT(Q), CCSDTQ (general order)
@@ -567,7 +589,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: determinant-based general-order CC
 - tests: test_cc_general
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### CCSDTQP
@@ -591,7 +613,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_manybody
 - benchmark: none
-- measured: validation partly reproduced (E2: 10 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 10 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Brueckner CCD, BCCD(T)
@@ -603,7 +625,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PySCF's Brueckner iterations; two electrons: BCCD = FCI to 5e-10 Eh and (T) = 0; water: singles vanish, BCCD(T) within 1 mEh of CCSD(T)
 - tests: test_bccd
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Coupled-pair: LCCD, LCCSD (CEPA(0)), CEPA(1), CEPA(3), ACPF, AQCC
@@ -615,7 +637,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_manybody
 - benchmark: none
-- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### EOM-EE-CCSD (energies, transition moments)
@@ -627,8 +649,8 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: catrina.correlated_properties.eom_ccsd_spectrum
 - tests: test_eom_properties
 - benchmark: none
-- measured: validation FAILED (1 test(s)); smoke not run
-- repair: FAILED on the validation run: fix before anything else
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### EOM-IP/EA-CCSD, Fock-space (0,1)/(1,0)
 
@@ -663,7 +685,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: exact analytic orbital gradient (= finite differences to 1e-9); MP2 at the HF orbitals; E(OMP2) < E(MP2); same minimum from two starts; closed shells by DF-OMP2 (Bozkaya 2014): = spin-orbital OMP2 up to the DF error (1e-6 Eh after removing it), gradient = finite differences to 1e-8, benzene/cc-pVDZ in 13 s
 - tests: test_oomp2
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Pair CC (pCCD/AP1roG) and DOCI
@@ -675,7 +697,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: DOCI = seniority-zero-masked FCI to 1e-13 Eh; pCCD = DOCI for H2 and within 0.3 mEh for H2O/6-31G; canonical RHF orbitals (no orbital optimization)
 - tests: test_pccd
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Orbital-optimized CC, tailored CC
@@ -699,16 +721,28 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: pyscf-forge (optional; no Windows wheel, built from source elsewhere); vanishing threshold = canonical DF-CCSD(T) to 1e-6; the error shrinks monotonically with the threshold; closed-shell rhf only
 - tests: test_advanced_correlation
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### DLPNO/PNO-CCSD(T) and open-shell local CC
+### PNO-LMP2 (pair natural orbitals, Delta E_PNO, pair prescreening)
+
+- status / evidence: **native / E2** (internal consistency)
+- command: `catrina-scf mol.xyz --method rhf --basis cc-pvdz --frozen-core auto --correlation pno-mp2 --pno-thresh 1e-8`
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/pno.py
+- dependencies: pyscf
+- restrictions: T_CutPNO -> 0 = canonical MP2 to 5e-12 Eh; water dimer/cc-pVDZ: 4e-6 Eh at 1e-8 (18 of 38 virtuals per pair); PNOs built in the full virtual space (no PAO domains): not linear scaling
+- tests: test_pno
+- benchmark: none
+- measured: validation reproduced (E2: internal identity); smoke not run
+- repair: only internal identities: needs an independent program or published reference (E3)
+
+### DLPNO-CCSD(T) (domain-based) and open-shell local CC
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: LNO-CCSD(T) (closed shell) is the local CC CATRINA has; DLPNO through catrina-external (ORCA)
+- restrictions: LNO-CCSD(T) (closed shell) and PNO-LMP2 are the local methods CATRINA has
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -723,7 +757,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_audit_fixes
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Multireference coupled cluster
@@ -747,7 +781,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: block2, installed only when available on the platform; N2 CAS(6,6), M = 200: DMRG = exact CASCI to 3e-13 Eh; multireference cases beyond exact-CASCI size not yet benchmarked
 - tests: test_cas_starts_dmrg
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Tree tensor networks, PEPS, tensor hypercontraction
@@ -762,7 +796,19 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - measured: validation absent (nothing to reproduce); smoke not run
 - repair: not implemented: design, implement and validate (or integrate a mature external engine)
 
-### DMET, local active space (LAS)
+### DMET, one-shot and self-consistent (FCI impurity solver)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-methods dmet h8.xyz --basis sto-3g --dmet-fragments size:2 --dmet-self-consistent`
+- code: src/catrina/methods_extra.py, src/catrina/scf_cli.py, src/catrina/dmet.py
+- dependencies: pyscf
+- restrictions: one fragment = FCI to 1e-9; H8/STO-3G with 2-atom fragments: one-shot 8.8/12.2/5.4 mEh from FCI, self-consistent -2.9/-5.3/-2.0 mEh at 1.0/1.5/2.0 A (fragment densities matched to 1e-5); closed shell
+- tests: test_advanced_correlation
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Local active space (LAS) and DMET with CC/DMRG solvers
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
@@ -783,7 +829,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: the size is given; the start (SCF and MP2/UHF natural orbitals, lowest kept) reaches the global CASSCF minimum found by PySCF from random starts (water/STO-3G (4,4), several stationary points); no entanglement-based selection of the orbitals
 - tests: test_cas_starts_dmrg
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: the missing part (see the restrictions) is not implemented
 
 ### Phaseless AFQMC (RHF/UHF trial) with blocking error bars
@@ -795,16 +841,40 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: ipie (optional); LiH/STO-3G within the statistical error of FCI; water/6-31G 2-4 mEh below FCI at dt = 0.002-0.005 (phaseless and timestep bias, reported, not corrected); no multideterminant trial
 - tests: test_advanced_correlation
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### FCIQMC, VMC, DMC, RMC, stochastic CC
+### Initiator FCIQMC (integer walkers, shift and projected energy)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-methods fciqmc mol.xyz --basis sto-3g --fciqmc-initiator 0`
+- code: src/catrina/methods_extra.py, src/catrina/fciqmc.py, src/catrina/dmc.py
+- dependencies: numba, pyscf
+- restrictions: every H element = PySCF FCI to 1e-12; water/STO-3G, n_add 0: FCI within the error bar (3 seeds, 4e-5 Eh); water/6-31G frozen core, n_add 3, 57k walkers: -0.10 +- 0.08 mEh from FCI; dense walker store (<= 1.5e8 dets)
+- tests: test_qmc
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### VMC and fixed-node DMC (Slater-Jastrow, tau -> 0)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-methods dmc he.xyz --basis cc-pvtz`
+- code: src/catrina/methods_extra.py, src/catrina/fciqmc.py, src/catrina/dmc.py
+- dependencies: numba, pyscf
+- restrictions: nodeless: He -2.90283(69) vs exact -2.903724, H2 -1.17347(87) vs -1.174476; Be (HF nodes) -14.6522(29) vs fixed-node literature -14.657; all-electron moves (large timestep error, extrapolated); no pseudopotentials, no multideterminant trial, no wave-function optimization beyond a variance grid
+- tests: test_qmc
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### RMC, stochastic CC, multideterminant and backflow QMC
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: AFQMC through ipie is the QMC CATRINA has; NECI/QMCPACK are the references for the others
+- restrictions: QMCPACK (NCSA open source) and CHAMP are open-source references
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -831,7 +901,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: H2 at 6 A: tPBE/CAS(2,2) = 2 E(H, PBE) within 5 mEh where restricted PBE fails
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Direct RPA correlation energy
@@ -843,7 +913,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PySCF (density fitting, frequency integration) = CATRINA's plasmon formula with exact integrals to 2e-4 Eh
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### G0W0 and evGW quasiparticle energies
@@ -855,7 +925,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: water: the GW IE is closer to the experimental 12.62 eV than Koopmans
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Fully self-consistent and quasiparticle self-consistent GW (scGW, qsGW)
@@ -879,7 +949,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: exact limit: with W = v and HF energies PySCF's BSE solver = DF-TDHF to 1e-8 eV; the task crashed on the PySCF 2.15 API before (found by its first test); no comparison with a published BSE benchmark yet; no self-consistent GW
 - tests: test_gw_bse
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### ADC(2), ADC(2)-X, ADC(3): IP, EA, EE, CVS-IP
@@ -891,7 +961,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: water: ADC(2) < EOM-IP-CCSD < ADC(3), the known bracketing
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### AGF2 (auxiliary second-order Green's function)
@@ -903,7 +973,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: IP within 0.5 eV of EOM-IP-CCSD
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Particle-particle RPA (correlation, double ionization/addition, excitations from N-2)
@@ -915,7 +985,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: E_c = ladder CCD (solved independently) to 1e-10 Eh for H2O and N2; two electrons from the bare nuclei = FCI; large closed shells through PySCF's spin-adapted DF pp-RPA, = CATRINA's exact route to 2e-6 Eh
 - tests: test_pprpa
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### RPA + SOSEX (ring CCD)
@@ -927,7 +997,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: ring-CCD dRPA = plasmon formula to 1e-12; RPA+SOSEX = 0 for the H atom; second-order limit = MP2
 - tests: test_sosex
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Second Born self-energy (GF2) beyond AGF2
@@ -963,7 +1033,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: catrina.correlation_diagnostics
 - tests: test_manybody
 - benchmark: none
-- measured: validation partly reproduced (E2: 10 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 10 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Relativistic correlation (2c, 4c no-pair)
@@ -975,7 +1045,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: method x Hamiltonian matrix (tools/correlation_matrix.py): 33 methods on rhf/uhf (nr, sfX2C, DKH2, ZORA), ghf (X2C, ZORA-SO) and 4c DHF; every method that is exact for two electrons equals FCI within 1e-9 Eh in all 125 such cells; the matrix is the generated table of the manual
 - tests: test_ccsd, test_mcscf2c, test_correlation_matrix
 - benchmark: none
-- measured: validation partly reproduced (E3: 13 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 13 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ## Relativity: Hamiltonians, nuclei, QED, picture change
@@ -989,7 +1059,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### First-order Pauli corrections (mass-velocity, Darwin)
@@ -1001,7 +1071,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_zora_pauli
 - benchmark: none
-- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Breit-Pauli spin-orbit mean field (SOMF, perturbative)
@@ -1013,7 +1083,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: H 2p zeta = alpha^2/48 within 1 %; = PyBlock2's assembly to 1e-12; 2P splittings B 14.3, F 409, Cl 843 cm-1 (exp. 15.3, 404, 882); Al 93 (exp. 112)
 - tests: test_soc
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Douglas-Kroll-Hess DKH1-DKH5 (scalar)
@@ -1025,7 +1095,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_dkh_orders, test_hamiltonians
 - benchmark: none
-- measured: validation partly reproduced (E3: 15 passed, 4 skipped); smoke ran
+- measured: validation partly reproduced (E3: 15 passed, 4 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### ZORA scalar and spin-orbit
@@ -1037,7 +1107,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_zora_pauli
 - benchmark: none
-- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Spin-free X2C-1e
@@ -1049,7 +1119,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### X2C-1e with spin-orbit
@@ -1061,7 +1131,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native, test_picture_change
 - benchmark: none
-- measured: validation partly reproduced (E3: 22 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 22 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Screened-nucleus spin-orbit (SNSO)
@@ -1073,7 +1143,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_decomposition
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### BSS, IOTC
@@ -1097,7 +1167,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Dirac-Coulomb-Gaunt
@@ -1109,7 +1179,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_hamiltonians
 - benchmark: none
-- measured: validation partly reproduced (E2: 11 passed, 4 skipped); smoke ran
+- measured: validation partly reproduced (E2: 11 passed, 4 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Dirac-Coulomb-Breit
@@ -1121,7 +1191,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_hamiltonians
 - benchmark: none
-- measured: validation partly reproduced (E2: 11 passed, 4 skipped); smoke ran
+- measured: validation partly reproduced (E2: 11 passed, 4 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Frequency-dependent (retarded) Breit
@@ -1145,7 +1215,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_qed
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Finite nucleus: Gaussian and Fermi
@@ -1157,7 +1227,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_nuclear
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Nuclear recoil (normal and specific mass shifts)
@@ -1169,7 +1239,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_recoil
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Nuclear polarization
@@ -1205,7 +1275,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_superheavy_dirac
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Factorial decomposition of relativistic effects (SR, SO1, SO2, 4c, Gaunt, Breit)
@@ -1229,7 +1299,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_response, test_mcscf2c
 - benchmark: none
-- measured: validation partly reproduced (E3: 12 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 12 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Spin-orbit in NMR shielding (four-component DHF, all orders)
@@ -1241,7 +1311,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: see 'Relativistic NMR shielding': spin-orbit is part of the 4c Hamiltonian; DKS, X2C/ZORA spin-orbit NMR absent | --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
 - tests: test_nmr4c
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Interfaces to DIRAC and ReSpect
@@ -1250,7 +1320,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: none
 - code: -
 - dependencies: -
-- restrictions: candidate for independent comparisons; ORCA/Gaussian are reachable through catrina-external
+- restrictions: DIRAC (LGPL) is open source and a candidate for independent comparisons
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -1267,7 +1337,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_basis_registry
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Decontracted bases, kinetic balance (RKB) of contracted bases
@@ -1279,7 +1349,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_dirac_kinetic_balance
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### User bases (ORCA newgto, NWChem, Gaussian files)
@@ -1303,7 +1373,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
 - tests: test_nmr, test_currents
 - benchmark: none
-- measured: validation partly reproduced (E3: 12 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 12 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Auxiliary bases for RI/DF
@@ -1315,7 +1385,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PySCF auxiliary-basis generator; own DF tensors
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Complete-basis-set extrapolation (X^-3, power, Karton-Martin, Feller)
@@ -1327,7 +1397,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: He full CI: the exact correlation energy recovered to 0.03 mEh
 - tests: test_cbs_counterpoise
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Counterpoise correction of BSSE (Boys-Bernardi)
@@ -1339,7 +1409,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: rhf/uhf/rks/uks, nr or sfx2c1e, MP2/CCSD/CCSD(T) with frozen core (PySCF); BSSE > 0 and vanishing with the basis checked
 - tests: test_cbs_counterpoise
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Slater-type orbitals, numerical atomic orbitals
@@ -1368,15 +1438,15 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 
 ### Explicitly correlated (F12) bases
 
-- status / evidence: **absent / E0** (no evidence)
-- command: none
-- code: -
-- dependencies: -
-- restrictions: -
-- tests: none
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-scf mol.xyz --basis cc-pvtz-f12 --correlation mp2-f12`
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py
+- dependencies: pyscf
+- restrictions: cc-pVXZ-F12 with their OptRI sets (Yousaf & Peterson 2008) for the CABS
+- tests: test_f12
 - benchmark: none
-- measured: validation absent (nothing to reproduce); smoke not run
-- repair: not implemented: design, implement and validate (or integrate a mature external engine)
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ## Spectroscopy and magnetic response
 
@@ -1389,7 +1459,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: finite differences at any level
 - tests: test_hamiltonians, test_ts
 - benchmark: none
-- measured: validation partly reproduced (E2: 16 passed, 4 skipped); smoke ran
+- measured: validation partly reproduced (E2: 16 passed, 4 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Raman activities
@@ -1401,7 +1471,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_properties
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### UV-Vis: TDHF/TDDFT (RPA, TDA), singlets/triplets, spin-orbit
@@ -1413,7 +1483,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_tddft, test_response
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Fluorescence (excited-state minimum, emission, Stokes shift, radiative rate); T1 emission energy
@@ -1425,7 +1495,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: analytic TDDFT/TDA gradients = finite differences to 1e-6; w_em <= w_ad <= w_abs; Einstein A of H 2p->1s = NIST
 - tests: test_excited
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Phosphorescence rates (SOMF couplings, TDA states, first-order perturbation; SO-CIS check)
@@ -1437,7 +1507,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: both paths checked against exact spin-orbit CIS in spin-orbital determinants (H2CO 119.2 vs 119.0 s-1, H2CS 1579 vs 1569 s-1); Mg 3P1 -> 1S0: 121 s-1 (PBE0 TDA) against ~220 s-1 measured; vibronic (Herzberg-Teller) intensity, which dominates many organic emitters, is not included
 - tests: test_soc
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### NMR shielding (GIAO), NICS
@@ -1449,7 +1519,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: nonrelativistic closed shell | --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
 - tests: test_nmr
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Orbital NMR shielding of open shells (UHF/UKS, GIAO)
@@ -1461,20 +1531,32 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: = PySCF UHF/UKS NMR (NH2, after correcting its response for n_alpha != n_beta) to 1e-3 ppm; closed shell as UHF = RHF (1e-8). Orbital part only: contact and pseudocontact (pNMR) shifts are absent | --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
 - tests: test_nmr_open_shell
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### Paramagnetic NMR shifts (contact, pseudocontact, g and A from the same state)
+### Frequency-dependent magnetizability (TDHF/RPA, common gauge)
 
-- status / evidence: **absent / E0** (no evidence)
-- command: none
-- code: -
-- dependencies: -
-- restrictions: -
-- tests: none
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-methods magnetizability mol.xyz --basis 6-31g* --omegas 0,0.1`
+- code: src/catrina/methods_extra.py, src/catrina/magresp.py
+- dependencies: pyscf
+- restrictions: omega = 0 = pyscf.prop.magnetizability (common gauge) to 2e-11 au; direct solution = sum over all RPA states (1e-15); poles = TDHF excitation energies (1e-13); RHF only, no GIAO at finite frequency
+- tests: test_magresp
 - benchmark: none
-- measured: validation absent (nothing to reproduce); smoke not run
-- repair: not implemented: design, implement and validate (or integrate a mature external engine)
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Paramagnetic NMR shielding (orbital + contact + pseudocontact, ZFS for S > 1/2)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-scf mol.xyz --method uhf --multiplicity 2 --pnmr 2`
+- code: src/catrina/scf_cli.py, src/catrina/pnmr.py
+- dependencies: pyscf
+- restrictions: sigma = -(mu_B/g_N mu_N) g Z A equals d2F/dB dI of the spin Hamiltonian to 1e-7 (S = 1/2 ... 5/2 with ZFS); UHF/UKS: orbital GIAO + PySCF g (n_alpha != n_beta fixed) and A, ZFS spin-spin; DHF: 4c g and A of the same Kramers doublet (H atom: isotropic, pseudocontact = the missing QED g anomaly only), no 4c orbital part
+- tests: test_pnmr
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### NMR spin-spin couplings
 
@@ -1485,7 +1567,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PySCF-properties; the Fermi-contact term = finite-field UHF second derivative (5e-5); PSO, DSO and SD only through the library | --ssc: accepted: rhf, uhf with nr; relativistic spin-spin couplings are not implemented
 - tests: test_spin_spin
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Relativistic NMR shielding: four-component DHF, restricted magnetic balance, London orbitals
@@ -1497,7 +1579,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PySCF's RMB/GIAO response on CATRINA's DHF state (its Fock operator checked); exact Dirac one-electron shielding to 2e-5 (Z = 1, 10) and 2e-4 (Z = 50); 1/c^2 approach to the nonrelativistic GIAO tensor; translation invariance. Closed shells, Dirac-Coulomb only: no DKS, Gaunt/Breit, 2c or correlated NMR | --nmr: accepted: rhf, uhf, rks, uks, dhf with nr, dc; GIAO response of nonrelativistic rhf/rks/uhf/uks states (open shells: orbital shielding only, no contact/pseudocontact terms) and of closed-shell four-component Dirac-Coulomb DHF (restricted magnetic balance); not for X2C/DKH/ZORA, DKS, Gaunt/Breit or open-shell 4c
 - tests: test_nmr4c
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Relativistic spin-spin couplings, DKS NMR, correlated relativistic NMR
@@ -1521,7 +1603,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: --gtensor: accepted: dhf, dks with dc; four-component dhf/dks Kramers doublets (spin-orbit coupling to all orders)
 - tests: test_epr
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### EPR hyperfine A tensor (four-component)
@@ -1533,7 +1615,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: --hyperfine: accepted: dhf, dks, uhf, uks with dc, nr; four-component dhf/dks or nonrelativistic uhf/uks states
 - tests: test_hyperfine
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Zero-field splitting (spin-spin part)
@@ -1545,7 +1627,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: tensor symmetric and traceless, E = 0 for linear O2; the spin-orbit part of PySCF 2.15 is broken (undefined names) and is not used
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Moessbauer: quadrupole splitting (EFG)
@@ -1557,7 +1639,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: isomer shift (contact density) absent
 - tests: test_properties
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Electronic circular dichroism (rotatory strengths, length and velocity forms)
@@ -1569,7 +1651,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: mirror images give opposite R; length and velocity forms agree with aug-cc-pVDZ
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### VCD, ROA
@@ -1593,7 +1675,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: water O 1s within 1.5 eV of 539.9 eV
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### XAS (CVS-TDA/TDDFT) and XES (core-hole ground-state-orbital model)
@@ -1605,7 +1687,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: CVS without separation = TDA to 1e-8; CVS core roots = full-TDA core roots within 0.05 eV; water XES lines within 1.5 eV of experiment; the absolute edge comes from spin-purified Delta-SCF (MOM): water O 1s -> 4a1 533.9 eV and -> 2b2 535.5 eV with B3LYP/sfX2C (exp. 534.0, 535.9); CVS-TDDFT alone is 13 eV low with PBE0
 - tests: test_xray
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### PES: ionization energies (EOM-IP, delta-SCF)
@@ -1641,7 +1723,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: isotopic masses (the average masses used before were 0.06 % off for CO); 12C16O B_e = 1.93128 cm-1 reproduced; equilibrium constants, not vibrationally averaged B0
 - tests: test_wavefunction_io
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Magnetically induced current density (GIAO), plane integrals, 2D/3D maps
@@ -1653,7 +1735,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: gauge-origin independence checked | --current-density: accepted: rhf, uhf, rks, uks, dhf with nr, sfx2c1e, dkh1, dkh2, dkh3, dkh4, dkh5, dc; nonrelativistic and scalar-relativistic rhf/uhf/rks/uks states, and closed-shell four-component Dirac-Coulomb DHF (the fully relativistic current is four-component: --method dhf); not two-component (X2C/ZORA with spin-orbit), DKS or open-shell 4c
 - tests: test_currents
 - benchmark: none
-- measured: validation partly reproduced (E2: 6 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 6 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Current density of open shells (UHF) and its spin part
@@ -1665,7 +1747,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: UHF current; separate spin-current maps absent | --current-density: accepted: rhf, uhf, rks, uks, dhf with nr, sfx2c1e, dkh1, dkh2, dkh3, dkh4, dkh5, dc; nonrelativistic and scalar-relativistic rhf/uhf/rks/uks states, and closed-shell four-component Dirac-Coulomb DHF (the fully relativistic current is four-component: --method dhf); not two-component (X2C/ZORA with spin-orbit), DKS or open-shell 4c
 - tests: test_currents
 - benchmark: none
-- measured: validation partly reproduced (E2: 6 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 6 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Scalar-relativistic current density (sfX2C, DKH)
@@ -1677,7 +1759,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: --current-density: accepted: rhf, uhf, rks, uks, dhf with nr, sfx2c1e, dkh1, dkh2, dkh3, dkh4, dkh5, dc; nonrelativistic and scalar-relativistic rhf/uhf/rks/uks states, and closed-shell four-component Dirac-Coulomb DHF (the fully relativistic current is four-component: --method dhf); not two-component (X2C/ZORA with spin-orbit), DKS or open-shell 4c
 - tests: test_currents
 - benchmark: none
-- measured: validation partly reproduced (E2: 6 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 6 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Four-component induced current density (RMB, London spinors, spin-orbit to all orders)
@@ -1689,7 +1771,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: j = c psi^+ alpha psi from the first-order RMB/GIAO spinors (positive and negative energy); Biot-Savart of it = the 4c shielding tensor (1e-9 at fine grids; dia and para separately with a common origin); 1/c^2 limit = CATRINA's nonrelativistic current; translation invariant; benzene/STO-3G ring current 14.240 vs 14.245 nA/T nonrelativistic. Closed-shell DHF only | --current-density: accepted: rhf, uhf, rks, uks, dhf with nr, sfx2c1e, dkh1, dkh2, dkh3, dkh4, dkh5, dc; nonrelativistic and scalar-relativistic rhf/uhf/rks/uks states, and closed-shell four-component Dirac-Coulomb DHF (the fully relativistic current is four-component: --method dhf); not two-component (X2C/ZORA with spin-orbit), DKS or open-shell 4c
 - tests: test_nmr4c
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Current density of excited states, frequency-dependent J(omega), 2c/DKS current
@@ -1715,7 +1797,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: AIMAll-style summary; relativistic densities
 - tests: test_aim_summary, test_integration_ladder, test_wfn_fields
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### IQA (nonrelativistic)
@@ -1727,7 +1809,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: --iqa: accepted: rhf, uhf, rks, uks, dhf with nr, dc; IQA exists for nonrelativistic rhf/uhf/rks/uks states and for four-component Dirac-Coulomb DHF with point nuclei; not for X2C/DKH/ZORA (nonlocal or gauge-dependent operators), DKS, Gaunt/Breit or correlated relativistic densities
 - tests: test_iqa
 - benchmark: none
-- measured: validation partly reproduced (E2: 9 passed, 3 skipped); smoke ran
+- measured: validation partly reproduced (E2: 9 passed, 3 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Relativistic IQA: four-component Dirac-Hartree-Fock
@@ -1739,7 +1821,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: closure to the DHF energy within 1e-5 Eh (grid); one-electron, Coulomb and exchange sums = the SCF terms to 1e-5; c -> inf: each atom's kinetic coupling + rest mass -> its Laplacian-form kinetic energy and the pair terms -> nonrelativistic IQA to 1e-7 | --iqa: accepted: rhf, uhf, rks, uks, dhf with nr, dc; IQA exists for nonrelativistic rhf/uhf/rks/uks states and for four-component Dirac-Coulomb DHF with point nuclei; not for X2C/DKH/ZORA (nonlocal or gauge-dependent operators), DKS, Gaunt/Breit or correlated relativistic densities
 - tests: test_iqa_dirac
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### IQA of X2C/DKH/ZORA and Dirac-Kohn-Sham states
@@ -1763,7 +1845,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_elf_topology
 - benchmark: none
-- measured: validation partly reproduced (E2: 2 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 2 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### LOL, NCI/RDG, IRI, IGMH, MEP
@@ -1775,7 +1857,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_density_descriptors
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke needs prepared inputs
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Natural bond orbitals: Lewis structure, hybrids, E(2)
@@ -1787,7 +1869,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: orthonormal NBOs, occupancies sum to N; textbook Lewis structures (water 99.97 %, benzene 97.1 %); ethane anti sigma CH -> sigma* CH 2.2 and benzene pi -> pi* 20.3 kcal/mol (literature ~2.5 and ~20); NRT not included
 - tests: test_nbo
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### IAO/IBO
@@ -1799,7 +1881,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_orbital_analysis
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### AdNDP, ELI-D
@@ -1835,7 +1917,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_chemical_indices
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Charges: Mulliken, NPA, Hirshfeld, VDD, CHELPG, MSK, QTAIM
@@ -1847,7 +1929,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_charges
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Loewdin charges (all Hamiltonians, 4c layout)
@@ -1859,7 +1941,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: agrees with an independent scalar route
 - tests: test_charges
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### CM5 charges (Hirshfeld mapped by Charge Model 5)
@@ -1871,7 +1953,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: parameters checked against two independent implementations; charge dipoles of H2O, NH3, HF, H2CO, HCN closer to experiment than Hirshfeld's by more than a factor 2
 - tests: test_charges
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Iterative Hirshfeld (Hirshfeld-I) charges
@@ -1883,7 +1965,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: fixed point independent of the starting promolecule to 1e-7; closer to CHELPG than Hirshfeld for H2O and OH-; pro-atoms are spherical RHF ions in the molecular basis
 - tests: test_charges
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Becke fuzzy-atom populations
@@ -1907,7 +1989,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_density_descriptors
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Conceptual DFT: chemical potential, hardness, softness, electrophilicity, local softness
@@ -1919,7 +2001,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: vertical I and A by delta-SCF with the same method and Hamiltonian; eta = I - A
 - tests: test_charges
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Conceptual DFT: dN_max, electrodonating/electroaccepting powers, nucleofugality, electrofugality
@@ -1931,7 +2013,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: identities w- - w+ = chi, dE_n - dE_e = 2 mu, omega = -mu dN_max/2 checked
 - tests: test_reactivity
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Conceptual DFT: dual descriptor, philicity, relative electro/nucleophilicity, Parr functions, frontier-orbital Fukui, Koopmans variants
@@ -1943,7 +2025,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: f+-, f0 and the Parr functions integrate to 1 and the dual descriptor to 0; carbonyl C electrophilic, O nucleophilic in all of them; Parr functions for collinear spin only
 - tests: test_reactivity
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Conceptual DFT: condensed linear response function, Fukui potential
@@ -1955,7 +2037,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: chi symmetric to 1e-7 and rows summing to zero without imposing either, negative semidefinite; v_f+ at O = Hellmann-Feynman derivative of E(N+1)-E(N) in Z_O to 1e-7
 - tests: test_reactivity
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Conceptual DFT: hardness kernel eta(r, r'), non-condensed response
@@ -1979,7 +2061,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: water dimer/aug-cc-pVDZ against Psi4 (DF, frozen core), mEh: elst -13.3757 (-13.3754), exch 11.2131 (11.2182), ind20 -4.5762 (-4.5753), exch-ind 2.4783 (2.4783), disp20 -3.5434 (-3.5429), exch-disp 0.6472 (0.6455), total -8.5828 (-8.5841); disp20 -> -C6/R^6 at long range
 - tests: test_sapt
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### ALMO-EDA, ETS-NOCV, higher-order SAPT (SAPT2+, open-shell SAPT)
@@ -2003,7 +2085,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_aim_dimer
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ## Extended systems: crystals, surfaces, materials
@@ -2017,7 +2099,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_scf_native
 - benchmark: none
-- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 16 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Crystals, slabs, chains (1D/2D/3D) with Gaussian orbitals and GTH pseudopotentials: HF and KS with k-point sampling
@@ -2029,7 +2111,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: H2 in a box: PBE = molecule to 1e-5 Eh, HF error falls as L^-3; Si LDA indirect gap 0.50 eV, direct 2.56 eV
 - tests: test_periodic
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Band structures and densities of states
@@ -2041,7 +2123,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: path vertices at the special points; DOS integrates to the valence electrons; Si valence width 12 eV
 - tests: test_periodic
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Wannier functions, electron-phonon coupling in solids, band topology
@@ -2065,7 +2147,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: KRHF/KMP2 on a 1x1x2 mesh = Gamma-point supercell / 2 to 1e-11; DFT+U: U = 0 is KS and dE/dU = E_U/U (Hellmann-Feynman) to 1e-9
 - tests: test_periodic
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Periodic CCSD (k points)
@@ -2077,7 +2159,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: KCCSD on a 1x1x2 mesh = Gamma-point CCSD of the doubled cell / 2 to 1e-10 Eh
 - tests: test_periodic
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Periodic GW/BSE, periodic EOM-CC
@@ -2103,7 +2185,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_dynamics
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Fewest-switches surface hopping and Ehrenfest dynamics (two-state models), exact wave packets
@@ -2115,7 +2197,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: Tully model 1 at k = 25: FSSH and Ehrenfest = exact split-operator branching within statistics
 - tests: test_qdynamics
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Nonadiabatic dynamics on ab initio curves (FCI + finite-difference-overlap couplings, diatomics)
@@ -2127,7 +2209,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: LiH X/A: strictly diabatic matrix returns E1, E2, d12; exact split-operator branching 0.195 vs FSSH 0.20 and Ehrenfest 0.18 at E = 0.4 Eh; counted as the wave packet is (beyond x_split at t_end), FSSH = exact within statistics at 0.1, 0.2 and 0.4 Eh (0.118/0.130, 0.139/0.157, 0.181/0.195); EDC decoherence is too low here; real LiH mass: adiabatic (< 1e-3) both ways
 - tests: test_nonadiabatic
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Multidimensional surface hopping (any dimension; EDC decoherence); on-the-fly SA-CASSCF couplings
@@ -2139,7 +2221,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: 2D conical intersection (linear vibronic coupling): FSSH upper-state population = exact wave packet, MAE 0.036 over 1500 au with recurrences; PySCF's analytic SA-CASSCF coupling = finite-difference CI overlaps to 1 %; ensembles of on-the-fly CASSCF trajectories are costly (about a minute per step for ethylene/6-31G* on 2 cores)
 - tests: test_nonadiabatic
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Car-Parrinello MD
@@ -2163,7 +2245,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: harmonic oscillator: classical limit with 1 bead, quantum <x^2> and <T> within 4 % with 64 beads; molecular potentials not yet connected
 - tests: test_qdynamics
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Ring-polymer MD rates, MCTDH
@@ -2187,7 +2269,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: F against an analytic barrier (extrema at -+L atanh(1/sqrt 3)); W1 + W2 = barrier exactly; HCN -> HNC IRC
 - tests: test_reactivity
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke needs prepared inputs
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Real-time TDHF/TDDFT (fixed nuclei): kick spectra, laser pulses, time-dependent charges, populations and frontier descriptors
@@ -2199,7 +2281,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: peaks = linear-response TDHF to 2e-3 Eh with second-order convergence in dt; energy, trace, idempotency conserved; absorbed energy = promoted electrons x excitation energy; closed shell, no range-separated hybrids
 - tests: test_rt_tddft
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Classical MD of rigid TIP3P water (RATTLE, NVE / stochastic velocity rescaling), g_OO(r)
@@ -2211,7 +2293,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: constraints to 1e-12 A; NVE drift < 1 meV/ps for 64 waters; <T> = 300 K; first g_OO peak 2.71 A (TIP3P 2.77)
 - tests: test_multiscale
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### General force fields for organic molecules (MMFF94/94s, UFF) and their MD
@@ -2223,7 +2305,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: gradients = finite differences (an RDKit position-caching quirk found by the energy test and worked around); n-butane gauche - anti 0.78 kcal/mol; NVE drift < 0.03 kcal/mol over 4 ps; thermostat at 300 K
 - tests: test_multiscale
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Biomolecular force fields (AMBER/CHARMM), PME, enhanced sampling, FEP/TI
@@ -2247,7 +2329,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_ts
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### NEB with climbing image (QST2/QST3)
@@ -2259,7 +2341,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_ts
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke needs prepared inputs
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Intrinsic reaction coordinate
@@ -2271,7 +2353,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_ts
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke needs prepared inputs
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Reaction networks: master equation (exact), rate equations, kinetic Monte Carlo, time scales
@@ -2283,7 +2365,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: A<->B and A->B->C equal the analytic solutions to 1e-12; 2A->B to 1e-7; KMC mean within 4 standard errors
 - tests: test_network
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Canonical variational TST along the IRC (projected Hessians)
@@ -2295,7 +2377,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: HCN <-> HNC: projected frequencies at s = 0 = saddle-point frequencies within 2 cm-1; k_GT(0) = catrina-rate TST; k_CVT <= k_TST
 - tests: test_vtst
 - benchmark: none
-- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke needs prepared inputs
+- measured: validation partly reproduced (E3: 3 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Double-ended growing-string method with climbing node
@@ -2307,7 +2389,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: Mueller-Brown: saddle point (-0.8220, 0.6243), E = -40.665, the intermediate minimum and second saddle on the path; molecular runs end with P-RFO and a Hessian certificate
 - tests: test_gsm
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke needs prepared inputs
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Multidimensional nuclear tunnelling along the IRC: zero- and small-curvature (ZCT, SCT)
@@ -2316,10 +2398,10 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: `catrina-vtst ts.json --reactant r_scf.json --tunnelling zct,sct`
 - code: src/catrina/vtst.py, src/catrina/kinetics.py, src/catrina/ts.py, src/catrina/geometry.py
 - dependencies: pyscf
-- restrictions: curved 2D model: SCT = ZCT at zero curvature, SCT > ZCT with curvature; Page-McIver curvature = geometric curvature of the computed path (1e-4 model, 3 % HCN on the RK4 IRC); no multidimensional exact reference yet, so E2. The SCT mass is the centrifugal-dominant form of Liu et al. 1993 eq. 14, identical to Pilgrim's implementation (test)
+- restrictions: against the exact 2D quantum rate (catrina.crp) on a curved valley: ZCT 0.86 (no curvature; = 1D semiclassical error) to 0.61 (c = 0.6, 150 K) of exact, SCT 1.4-4.9 times exact for c = 0.3-0.6 (small-curvature overshoot on this model); Page-McIver curvature = geometric curvature (1e-4 model, 3 % HCN); SCT mass = Pilgrim's (test)
 - tests: test_vtst
 - benchmark: none
-- measured: validation partly reproduced (E2: 3 passed, 1 skipped); smoke needs prepared inputs
+- measured: validation partly reproduced (E2: 3 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### One-dimensional tunnelling: exact quantum kappa, uniform semiclassical kappa, ring-polymer instanton
@@ -2331,7 +2413,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: exact P(E) = Poeschl-Teller analytic (1e-6); exact kappa = analytic Eckart (3e-5); semiclassical parabola = Bell (5e-4); instanton action -> WKB action; instanton kappa within 2-15 % of exact below 0.9 Tc
 - tests: test_tunnelling
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ring-polymer sampling)
@@ -2340,10 +2422,10 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: `catrina-tunnel eckart --barrier 12.55 --imag-freq 1097 --temperatures 300 --rpmd 32`
 - code: src/catrina/tunnelling.py, src/catrina/rpmd.py
 - dependencies: pyscf
-- restrictions: parabolic barrier = Bell's kappa within the sampling error (RPMD is exact there); one bead = classical; symmetric Eckart 4-21 % below the exact quantum kappa (500-200 K), as known for RPMD. One-dimensional barriers only (model potentials)
+- restrictions: parabolic barrier = Bell's kappa within the sampling error (RPMD is exact there); one bead = classical; symmetric Eckart 4-21 % below the exact quantum kappa (500-200 K), as known for RPMD; D dimensions: see below
 - tests: test_rpmd
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Multidimensional ring-polymer instanton (N beads, D dimensions, fluctuation prefactor)
@@ -2352,19 +2434,55 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - command: none
 - code: src/catrina/rpmd.py, src/catrina/tunnelling.py
 - dependencies: -
-- restrictions: separable 2D: independent of N within 1.2 %, = energy-domain 1D instanton (1 %), = exact quantum (2 %); curved 2D model: between ZCT and SCT (no exact 2D reference). Python API (catrina.rpmd) on analytic potentials; on-the-fly molecular instantons are not wired
+- restrictions: separable 2D: independent of N within 1.2 %, = 1D instanton (1 %), = exact quantum (2 %); curved valley (c = 0-0.6, 150-300 K): 1.06-1.16 times the exact 2D quantum rate. Python API on analytic potentials; on-the-fly molecular instantons are not wired
 - tests: test_rpmd
 - benchmark: none
 - measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### Large-curvature and optimized tunnelling (LCT, muOMT), molecular RPMD, quantum instanton
+### Exact 2D quantum cumulative reaction probability and thermal rate (coupled channels)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: none
+- code: src/catrina/crp.py, src/catrina/rpmd.py, src/catrina/tunnelling.py, src/catrina/vtst.py, src/catrina/lct.py
+- dependencies: -
+- restrictions: Numerov x sinc-DVR with exact discrete channel boundary conditions; unitarity 1e-14; separable = 1D exact x channels (2e-5); reference for SCT, instanton and RPMD (validation/tunnelling/curved_2d.json)
+- tests: test_crp
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### RPMD in D dimensions (planar centroid surface, mean-force integration, MCMC, recrossing)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: none
+- code: src/catrina/crp.py, src/catrina/rpmd.py, src/catrina/tunnelling.py, src/catrina/vtst.py, src/catrina/lct.py
+- dependencies: -
+- restrictions: separable 2D = 1D RPMD x transverse ring-polymer partition (1.5 %); curved valley, 300 K, 64 beads: 0.75-0.98 of the exact quantum rate; needs n >= 3 beta hbar omega_max beads; at 200 K and below not reliable (separable, 200 K, 96 beads: 0.37 of exact where 1D RPMD is within 21 %; the window-following MCMC misses a basin switch, shown by a 2-bead quadrature test); planes only (no interpolated bimolecular dividing surfaces)
+- tests: test_crp
+- benchmark: none
+- measured: validation reproduced (E3: independent reference); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Large-curvature tunnelling (straight lines) and muOMT along the IRC
+
+- status / evidence: **native / E2** (internal consistency)
+- command: `catrina-vtst ts_ts.json --reactant r_scf.json --tunnelling zct,sct,lct`
+- code: src/catrina/vtst.py, src/catrina/crp.py, src/catrina/rpmd.py, src/catrina/tunnelling.py, src/catrina/lct.py
+- dependencies: pyscf
+- restrictions: ground-state straight lines between equal-V_a^G points, full potential on the line + local ZPE (energies computed along the lines: 30 x 16 per run); = ZCT for a straight path; curved 2D valley: LCT 0.08-0.46 and SCT 1.9-3.7 of the exact rate (so muOMT = SCT there); HCN/HNC RHF/STO-3G runs end to end. No excited-state LCT channels (LCG4), so E2
+- tests: test_crp
+- benchmark: none
+- measured: validation reproduced (E2: internal identity); smoke not run
+- repair: only internal identities: needs an independent program or published reference (E3)
+
+### On-the-fly molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: ZCT/SCT along the IRC, 1D RPMD and model-potential instantons exist
+- restrictions: RPMD in D dimensions on analytic potentials (planar dividing surface) exists
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -2379,7 +2497,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: Marcus = classical limit of the exact golden rule (1e-12 with a classical bath); MLJ = exact golden rule within the thermal population of the quantum mode; Landau-Zener = time-dependent Schroedinger equation (1e-5); McConnell -> exact chain diagonalization; four-point reorganization from given energies only
 - tests: test_electron_transfer
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Electronic couplings: two-state splitting and generalized Mulliken-Hush from SA-CASSCF/NEVPT2
@@ -2391,7 +2509,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: ethylene dimer cation (HAB11, MRCI+Q): 513.9/273.2/143.8/73.8 meV at 3.5/4.0/4.5/5.0 A against 519.2/270.8/137.6/68.5; GMH = exact for two-state models
 - tests: test_electron_transfer
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### CDFT/FODFT couplings, PCET rates, spin-vibronic and SOC-mediated electron transfer
@@ -2415,7 +2533,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: c -> infinity = Schroedinger rectangular barrier (2e-5); Klein step = analytic; T + R = 1; resonances T = 1; packet propagation = stationary result (smooth barrier, 1e-5). One dimension, model potentials: no molecular or three-dimensional Dirac scattering
 - tests: test_dirac_scattering
 - benchmark: none
-- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E3: 10 passed, 1 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Transition-state theory rate constants; Wigner and Eckart tunnelling
@@ -2427,7 +2545,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: Eckart transmission = Schroedinger equation integrated numerically (1e-8); hbar^2 limit checked
 - tests: test_kinetics_thermo
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Bond scans (dissociation curves)
@@ -2439,7 +2557,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: also catrina-benchmark --dimer for Hamiltonian x method matrices
 - tests: test_benchmark
 - benchmark: none
-- measured: validation partly reproduced (E2: 4 passed, 1 skipped); smoke ran
+- measured: validation partly reproduced (E2: 4 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Genetic algorithm for clusters
@@ -2451,7 +2569,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_ga_dock
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Docking (Lamarckian GA, quantum rescoring)
@@ -2463,7 +2581,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_ga_dock
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke needs prepared inputs
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ## Solvation, environment and multiscale
@@ -2477,7 +2595,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_solvation
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### SMD solvation free energies
@@ -2489,7 +2607,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: 15 neutral solutes in water at M05-2X/6-31G* (tools/smd_validation.py): MSE -0.16, MUE 0.47 kcal/mol against the Minnesota Solvation Database; water itself is the one outlier (-8.9 vs -6.3 kcal/mol), and Q-Chem's independent SMD gives -8.75 (M06-2X/6-31G*): a property of SMD, not of the implementation
 - tests: test_methods_extra
 - benchmark: tools/smd_validation.py (15 systems; MSE -0.16, MUE 0.47 kcal/mol)
-- measured: validation reproduced (E4: independent reference; the benchmark campaign is a separate tool); smoke ran
+- measured: validation reproduced (E4: independent reference; the benchmark campaign is a separate tool); smoke not run
 - repair: none known (E4)
 
 ### COSMO-RS family: COSMO-SAC 2002 and COSMO-SAC-dsp activity coefficients
@@ -2501,7 +2619,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: dsp model = NIST reference values to 4e-5 in ln gamma (300 mixtures, tools/cosmosac_bell_check.py); ln gamma_inf on CATRINA's own surfaces MAE 0.66 over 9 pairs, as with the DMol3 profiles the parameters were fitted to (0.64); water in n-hexane ~6 too high with either surface (a model limit); 2002 model MAE 1.6
 - tests: test_cosmosac
 - benchmark: tools/cosmosac_validation.py (10 systems; ln gamma_inf MAE 1.19 (dsp, 10 pairs), 0.66 without water in n-hexane)
-- measured: validation reproduced (E4: independent reference; the benchmark campaign is a separate tool); smoke ran
+- measured: validation reproduced (E4: independent reference; the benchmark campaign is a separate tool); smoke not run
 - repair: none known (E4)
 
 ### Electrostatic embedding (point charges, QM/MM without the MM part)
@@ -2513,7 +2631,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_properties
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke needs prepared inputs
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### ONIOM2 with hydrogen link atoms (any two PySCF levels)
@@ -2525,7 +2643,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: equal levels = the real system to 1e-10; g-factor link geometry; ONIOM(MP2:HF) between HF and MP2
 - tests: test_multiscale
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### QM/MM electrostatic embedding in TIP3P water
@@ -2537,7 +2655,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: TIP3P energy = ASE to 1e-8; analytic QM gradients in the charges + LJ = finite differences to 1e-6
 - tests: test_multiscale
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### QM/MM with general force fields, polarizable MM, QM/MM MD
@@ -2561,7 +2679,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: --fde: accepted: rhf, uhf, rks, uks with nr, sfx2c1e, dkh1, dkh2, dkh3, dkh4, dkh5, zora, x2c1e, x2c1e-snso, zora-so; rhf/uhf/rks/uks subsystems
 - tests: test_embedding
 - benchmark: none
-- measured: validation partly reproduced (E2: 3 passed, 1 skipped); smoke needs prepared inputs
+- measured: validation partly reproduced (E2: 3 passed, 1 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)
@@ -2573,16 +2691,16 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: exact limits: one fragment = FCI (1e-9), impurities spanning the molecule = FCI (1e-7); one-site H6 within 1 mEh of FCI. No correlation-potential self-consistency, closed shells, FCI solver only
 - tests: test_advanced_correlation
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
-### Polarizable embedding, self-consistent DMET, Green's-function embedding
+### Polarizable embedding, Green's-function embedding
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: -
+- restrictions: self-consistent DMET: see correlation
 - tests: none
 - benchmark: none
 - measured: validation absent (nothing to reproduce); smoke not run
@@ -2597,7 +2715,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_properties
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ## Physical and chemical properties
@@ -2611,7 +2729,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_properties
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Static polarizability (analytic and finite field)
@@ -2623,7 +2741,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_properties
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Static first hyperpolarizability beta
@@ -2635,7 +2753,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: analytic CPHF (PySCF) = CATRINA's finite-field second derivatives of the dipole (1e-2 au)
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Molecular electron-phonon couplings
@@ -2647,7 +2765,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: analytic = finite differences; needs an optimized geometry (rotations otherwise mix in)
 - tests: test_methods_extra
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Electric field gradients (NR, X2C, 4c)
@@ -2659,7 +2777,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_properties
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Magnetizability (GIAO)
@@ -2671,7 +2789,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: PySCF-properties; common-origin result = finite magnetic field (complex RHF) to 1e-5 au; the GIAO tensor is independent of the molecule's position | --magnetizability: accepted: rhf, rks with nr; PySCF's GIAO magnetizability of nonrelativistic rhf/rks states
 - tests: test_magnetizability
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Orbital-relaxed correlated properties (MP2, CCSD)
@@ -2695,7 +2813,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_inputfile
 - benchmark: none
-- measured: validation partly reproduced (E2: 26 passed, 4 skipped); smoke ran
+- measured: validation partly reproduced (E2: 26 passed, 4 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Thermochemistry (ZPE, H, S, G; RRHO)
@@ -2707,7 +2825,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: S(298.15 K) of H2O within 0.2 J/(mol K) of JANAF with experimental frequencies
 - tests: test_kinetics_thermo
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Equilibrium constants K_p, K_c from thermochemistry
@@ -2719,7 +2837,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: K = kf/kb of TST through one transition state exactly; K_c = K_p (cRT/p)^-dn
 - tests: test_network
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke needs prepared inputs
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Solubility
@@ -2743,7 +2861,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_inputfile
 - benchmark: none
-- measured: validation partly reproduced (E2: 26 passed, 4 skipped); smoke ran
+- measured: validation partly reproduced (E2: 26 passed, 4 skipped); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ## Machine learning and quantum computing
@@ -2757,7 +2875,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: water HF/STO-3G: held-out MAE 0.15-0.4 mEh with 30-40 points; forces = finite differences of the mean; one molecule's surface (descriptor not permutation-invariant)
 - tests: test_ml_potential
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Neural-network potentials, neural wave functions, ML functionals
@@ -2781,7 +2899,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: largest-sigma sampling beats random sampling at equal cost (MAE and max error); 85-97 % of held-out errors within 2 sigma
 - tests: test_ml_potential
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Bayesian optimization of geometries or parameters
@@ -2805,7 +2923,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: H2: 15 Pauli strings, the qubit spectrum contains PySCF's FCI, VQE = FCI to 1e-8; LiH CAS(2,4) = CASCI; no hardware noise model
 - tests: test_quantum
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke ran
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ## Data, interoperability, certification and benchmarks
@@ -2819,7 +2937,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_wfn_fields, test_wavefunction_io, test_inputfile
 - benchmark: none
-- measured: validation partly reproduced (E3: 59 passed, 4 skipped); smoke ran
+- measured: validation partly reproduced (E3: 59 passed, 4 skipped); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Readers of ORCA .gbw and other programs' files
@@ -2831,7 +2949,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: -
 - tests: test_orca_gbw, test_wavefunction_io
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### QCSchema output (AtomicResult of catrina-scf results)
@@ -2843,7 +2961,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: validated by MolSSI's qcelemental models (optional dependency); energies and nuclear repulsion carried exactly; QCSchema input (running CATRINA from an AtomicInput) is not implemented
 - tests: test_interop
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### TREXIO export of any wave function CATRINA reads
@@ -2855,7 +2973,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: written by pyscf.tools.trexio; checked by rebuilding the SCF energy from the file with the TREXIO library alone (RHF and UHF, 1e-7 Eh) and the orthonormality of the stored orbitals; TREXIO import, CI vectors and relativistic spinors are not exported
 - tests: test_interop
 - benchmark: none
-- measured: validation reproduced (E3: independent reference); smoke needs prepared inputs
+- measured: validation reproduced (E3: independent reference); smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### Per-result certificate (what was checked and what was not)
@@ -2867,7 +2985,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: the Amoxtli summary at the end of every catrina-scf .log and its HTML report: SCF energy change and gradient against the thresholds, spin contamination, imaginary frequencies, correlation diagnostics (checked); basis-set convergence, SCF stability, relativistic effects (listed as not checked, with the tool that checks them); not yet in catrina-engine and catrina-job logs
 - tests: test_audit_fixes, test_log_beauty
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Reproducible validation of the atlas on an installation (catrina-validate: report per entry)
@@ -2891,7 +3009,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: the three spellings give the same commands; --convert writes one from another; the card editor of the interface completes keywords, blocks and options and marks the faulty line
 - tests: test_card_syntaxes, test_input_editor_gui
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Exact one-electron Dirac and QED references
@@ -2915,7 +3033,7 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: tested on Linux with a local scheduler; Windows (.bat in the installation folder), Miztli (LSF) and Nibi (Slurm) not yet run: the archive is how those results come back
 - tests: test_platform_check
 - benchmark: none
-- measured: validation reproduced (E2: internal identity); smoke ran
+- measured: validation reproduced (E2: internal identity); smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
 ### Distributed-memory (MPI) SCF of one molecule over several nodes (RHF/UHF/RKS/UKS)
@@ -2927,8 +3045,8 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: run under mpirun -np N; mpi4pyscf (GPL-3.0, fetched by the user with catrina-mpi fetch, never shipped); 2 processes = serial energy to 1e-9 Eh (RKS/PBE0, UHF). Its distributed CCSD hangs with PySCF 2.15 and is not offered
 - tests: test_mpi_scf
 - benchmark: none
-- measured: validation not reproduced (all tests skipped); smoke refused (stated reason)
-- repair: the example route is refused on the smoke molecule (stated reason): give a route that runs
+- measured: validation not reproduced (all tests skipped); smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
 ### MPI-distributed correlated methods and GPU kernels beyond J/K and QTAIM density products
 
@@ -2951,8 +3069,8 @@ Measured on: 1.0.0 (build afe3e1f 2026-12-29) / Linux-6.18.44-fc-v5796-x86_64-wi
 - restrictions: W4-11 (140 atomization energies), PBE0-D3(BJ)/def2-TZVP: MD -1.61, MAD 3.77, RMSD 5.47 kcal/mol, against published PBE0 MADs of 3.5-3.7 kcal/mol (large bases); ACCDB (GPL-3.0) is fetched by the user, not shipped; its unnumbered W4-11 geometries are in bohr (recognized). Other subsets: run, not yet benchmarked here
 - tests: test_benchsets
 - benchmark: validation/benchsets/W4-11_pbe0-d3bj_def2-tzvp.json (140 systems; MAD 3.77 kcal/mol (PBE0-D3(BJ)/def2-TZVP))
-- measured: validation reproduced (E4: independent reference; the benchmark campaign is a separate tool); smoke refused (stated reason)
-- repair: the example route is refused on the smoke molecule (stated reason): give a route that runs
+- measured: validation reproduced (E4: independent reference; the benchmark campaign is a separate tool); smoke not run
+- repair: none known (E4)
 
 ### NIST CCCBDB comparisons, WTMAD-2 over all of GMTKN55
 

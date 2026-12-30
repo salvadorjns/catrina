@@ -409,7 +409,13 @@ e("spectroscopy", "Orbital NMR shielding of open shells (UHF/UKS, GIAO)", "nativ
   "J. Chem. Phys. 118, 2550 (2003)",
   "= PySCF UHF/UKS NMR (NH2, after correcting its response for n_alpha != n_beta) to 1e-3 ppm; closed shell as "
   "UHF = RHF (1e-8). Orbital part only: contact and pseudocontact (pNMR) shifts are absent")
-e("spectroscopy", "Paramagnetic NMR shifts (contact, pseudocontact, g and A from the same state)", "absent", "E0")
+e("spectroscopy", "Paramagnetic NMR shielding (orbital + contact + pseudocontact, ZFS for S > 1/2)", "native", "E3",
+  f"{S} --method uhf --multiplicity 2 --pnmr 2", "test_pnmr",
+  "Van den Heuvel & Soncini, J. Chem. Phys. 138, 054113 (2013); Vaara, Rouf & Mares, J. Chem. Theory Comput. 11, "
+  "4840 (2015)",
+  "sigma = -(mu_B/g_N mu_N) g Z A equals d2F/dB dI of the spin Hamiltonian to 1e-7 (S = 1/2 ... 5/2 with ZFS); "
+  "UHF/UKS: orbital GIAO + PySCF g (n_alpha != n_beta fixed) and A, ZFS spin-spin; DHF: 4c g and A of the same "
+  "Kramers doublet (H atom: isotropic, pseudocontact = the missing QED g anomaly only), no 4c orbital part")
 e("spectroscopy", "NMR spin-spin couplings", "delegated", "E3", f"{S} --method rhf --ssc all", "test_spin_spin",
   "Helgaker, Jaszunski & Ruud, Chem. Rev. 99, 293 (1999)",
   "PySCF-properties; the Fermi-contact term = finite-field UHF second derivative (5e-5); PSO, DSO and SD only "

@@ -545,6 +545,8 @@ def _magnetic_body(args, mol, ctx, log):
             log(f"spin-spin coupling J({rows[-1]['pair']}) = {iso:.3f} Hz  (FC+SD+PSO+DSO)")
         out["spin_spin_couplings"] = {"pairs": rows, "note": "isotopes of PySCF's nuclear g-factors (most "
                                       "abundant magnetic isotope)"}
+    if getattr(args, "pnmr", "") and args.method in ("uhf", "uks"):
+        out["pnmr"] = _pnmr_nonrel(args, mol, s, r, log)
     if args.hyperfine and args.method in ("uhf", "uks"):
         from pyscf.prop import hfc
         if args.hamiltonian != "nr":
@@ -561,6 +563,52 @@ def _magnetic_body(args, mol, ctx, log):
             log(f"hyperfine {mol.atom_pure_symbol(a_)}{a_ + 1} (UHF/UKS): A_iso = {np.trace(t) / 3:.3f} MHz, "
                 f"principal " + ", ".join(f"{x:.3f}" for x in w) + " MHz")
     return out
+
+
+def _pnmr_nonrel(args, mol, s, r, log):
+    """Paramagnetic NMR shielding of a UHF/UKS state: orbital GIAO shielding (catrina.nmr), g tensor (PySCF
+    gtensor with CATRINA's n_alpha != n_beta fix), hyperfine A (PySCF hfc: FC + SD + PSO) and, for S >= 1, the
+    spin-spin ZFS D (PySCF zfs), all from the same determinant; combined by catrina.pnmr."""
+    import warnings
+    from catrina import nmr as NM, pnmr as PN
+    from catrina.pyscf_fixes import uhf_nmr_response
+    from pyscf.prop import gtensor, hfc
+    from pyscf.data.gyro import get_nuc_g_factor
+    if args.hamiltonian != "nr":
+        raise SystemExit("--pnmr with uhf/uks: nonrelativistic (four-component: --method dhf)")
+    mf = _pyscf_mf(args, mol, s, r)
+    atoms = [int(x) - 1 for x in args.pnmr.split(",")]
+    S = mol.spin / 2
+    T = float(args.pnmr_temperature)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with uhf_nmr_response():
+            go = (gtensor.uhf.GTensor if args.method == "uhf" else gtensor.uks.GTensor)(mf)
+            go.verbose = 0
+            g = np.asarray(go.kernel())
+        ho = (hfc.uhf.HFC if args.method == "uhf" else hfc.uks.HFC)(mf)
+        ho.verbose = 0
+        A = np.asarray(ho.kernel())
+        D = None
+        if S >= 1:
+            from pyscf.prop import zfs
+            D = np.asarray(zfs.uhf.ZeroFieldSplitting(mf).kernel()) * 29979.2458    # cm-1 -> MHz
+    sig_orb = NM._shielding_open_shell(s, r, nuclei=atoms)
+    rows = {}
+    for k, a_ in enumerate(atoms):
+        gn = get_nuc_g_factor(mol.atom_symbol(a_))
+        res = PN.shielding(g, A[a_] / gn, 1.0, T, S, D, sigma_orb_ppm=sig_orb[k])
+        lab = f"{mol.atom_pure_symbol(a_)}{a_ + 1}"
+        rows[lab] = {"sigma_orb_iso_ppm": float(np.trace(sig_orb[k]) / 3),
+                     "sigma_para_iso_ppm": res["isotropic_para_ppm"], "contact_ppm": res["contact_ppm"],
+                     "pseudocontact_ppm": res["pseudocontact_ppm"], "sigma_total_iso_ppm": res["isotropic_total_ppm"],
+                     "sigma_para_ppm": res["sigma_para_ppm"].tolist(), "A_MHz": A[a_].tolist(), "g_nuclear": gn}
+        log(f"pNMR {lab} ({T:g} K): sigma = {res['isotropic_total_ppm']:.2f} ppm = orbital "
+            f"{rows[lab]['sigma_orb_iso_ppm']:.2f} + contact {res['contact_ppm']:.2f} + pseudocontact "
+            f"{res['pseudocontact_ppm']:.2f}")
+    return {"temperature_K": T, "spin": S, "g": g.tolist(), "zfs_D_MHz": None if D is None else D.tolist(),
+            "nuclei": rows, "note": "sigma = sigma_orb - (mu_B / g_N mu_N) g Z A (Van den Heuvel & Soncini 2013; "
+            "Vaara et al. 2015), g, A, D and sigma_orb from the same UHF/UKS state; ZFS spin-spin part only"}
 
 
 def _current_density(args, mol, ctx, log):
@@ -1327,6 +1375,9 @@ def build_parser():
                    help="thermostat at --temperature: bussi (default; canonical sampling through velocity rescaling) or "
                         "berendsen (equilibration only: not canonical)")
     p.add_argument("--tau", type=float, default=100.0, help="thermostat coupling time (atomic units of time)")
+    p.add_argument("--pnmr", default="", metavar="ATOMS",
+                   help="paramagnetic NMR shielding (orbital + contact + pseudocontact) at these atoms (1-based)")
+    p.add_argument("--pnmr-temperature", type=float, default=298.15, help="pNMR temperature (K)")
     p.add_argument("--hyperfine", default="", metavar="ATOMS",
                    help="hyperfine A tensors of a Kramers doublet at these atoms (1-based, e.g. 1,3; dhf/dks)")
     p.add_argument("--g-nuclear", default="", help="nuclear g factors of the --hyperfine atoms (default 1 each)")
@@ -1709,6 +1760,37 @@ def _run(args, p, ctx):
                 log(f"hyperfine {mol.atom_pure_symbol(a)}{a + 1} (g_N = {gn}): A principal = "
                     + ", ".join(f"{x:.4f}" for x in hf_["principal_MHz"]) + f" MHz; along the magnetization axis "
                     f"{hf_['parallel_MHz']:.4f} MHz")
+        if getattr(args, "pnmr", ""):
+            if mol.nelectron % 2 == 0:
+                p.error("--pnmr with dhf/dks needs a Kramers doublet (odd number of electrons)")
+            from catrina import epr, pnmr as PN
+            _, S4, _ = d.matrices()
+            occ = d.mo_coeff[:, d.n_negative_energy:d.n_negative_energy + mol.nelectron]
+            from scipy.linalg import polar
+            g_sf = np.asarray(epr.g_tensor(mol, occ, S4)["g"])           # g[pseudo-spin, field]
+            # the Kramers pseudo-spin frame is arbitrary: rotate it onto the field frame (polar decomposition
+            # g = R P), so that g and A are given in the molecular frame; g Z A is unchanged
+            Rr, _ = polar(g_sf)
+            if np.linalg.det(Rr) < 0:
+                Rr = -Rr
+            gt = (Rr.T @ g_sf).T                                         # g[field, spin]
+            rows = {}
+            for a in [int(x) - 1 for x in args.pnmr.split(",")]:
+                At = Rr.T @ epr.a_tensor(mol, occ, S4, a, 1.0)["A_MHz"]     # per unit nuclear g, same frame
+                res = PN.shielding(gt, At, 1.0, float(args.pnmr_temperature), 0.5, None)
+                lab = f"{mol.atom_pure_symbol(a)}{a + 1}"
+                rows[lab] = {"sigma_para_iso_ppm": res["isotropic_para_ppm"], "contact_ppm": res["contact_ppm"],
+                             "pseudocontact_ppm": res["pseudocontact_ppm"],
+                             "sigma_para_ppm": res["sigma_para_ppm"].tolist()}
+                log(f"pNMR {lab} (4c, {args.pnmr_temperature:g} K): paramagnetic sigma = "
+                    f"{res['isotropic_para_ppm']:.2f} ppm (contact {res['contact_ppm']:.2f}, pseudocontact "
+                    f"{res['pseudocontact_ppm']:.2f})")
+            out["pnmr"] = {"temperature_K": float(args.pnmr_temperature), "g": np.asarray(gt).tolist(),
+                           "nuclei": rows, "note": "four-component g and A of the same Kramers doublet (spin-orbit "
+                           "to all orders; Dirac-Coulomb g has no QED anomaly, so g - g_e = -0.0023 appears in the "
+                           "pseudocontact part); pseudo-spin frame aligned with the field frame (polar decomposition); the orbital shielding of open-shell 4c states is not available, so "
+                           "only the paramagnetic part is given; A transverse components lack core polarization "
+                           "for Kramers-unrestricted determinants (see --hyperfine)"}
         if args.nmr:
             from catrina import nmr4c
             d.e_tot = e
@@ -1844,7 +1926,7 @@ def _run(args, p, ctx):
             for i, v in enumerate(isotropic(t)):
                 log(f"NMR shielding {mol.atom_pure_symbol(i)}{i + 1}: {v:.3f} ppm")
         if args.nics or args.nics_plane or args.magnetizability or args.ssc or (
-                args.hyperfine and args.method in ("uhf", "uks")):
+                (args.hyperfine or args.pnmr) and args.method in ("uhf", "uks")):
             from catrina.currents import CPHF_HISTORY, cphf_summary
             h0 = len(CPHF_HISTORY)
             out.update(_magnetic(args, mol, ctx, log))

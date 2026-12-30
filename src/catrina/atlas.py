@@ -226,7 +226,8 @@ e("correlation", "PNO-LMP2 (pair natural orbitals, Delta E_PNO, pair prescreenin
   "T_CutPNO -> 0 = canonical MP2 to 5e-12 Eh; water dimer/cc-pVDZ: 4e-6 Eh at 1e-8 (18 of 38 virtuals per pair); "
   "PNOs built in the full virtual space (no PAO domains): not linear scaling")
 e("correlation", "DLPNO-CCSD(T) (domain-based) and open-shell local CC", "absent", "E0",
-  note="LNO-CCSD(T) (closed shell) and PNO-LMP2 are the local methods CATRINA has")
+  note="LNO-CCSD(T) (closed shell) and PNO-LMP2 are the local methods CATRINA has; DLPNO through "
+       "catrina-external (ORCA)")
 e("correlation", "Frozen natural orbitals / spinors", "native", "E2", f"{C} ccsd(t) --fno 1e-4", "test_audit_fixes",
   "Taube & Bartlett, Collect. Czech. Chem. Commun. 70, 837 (2005)")
 e("correlation", "Multireference coupled cluster", "absent", "E0")
@@ -354,7 +355,7 @@ e("relativity", "Spin-orbit in NMR shielding (four-component DHF, all orders)", 
   "Szmytkowski & Stefanska, arXiv:1102.1811 (exact Dirac one-electron shielding)",
   "see 'Relativistic NMR shielding': spin-orbit is part of the 4c Hamiltonian; DKS, X2C/ZORA spin-orbit NMR absent")
 e("relativity", "Interfaces to DIRAC and ReSpect", "absent", "E0",
-  note="DIRAC (LGPL) is open source and a candidate for independent comparisons")
+  note="candidate for independent comparisons; ORCA/Gaussian are reachable through catrina-external")
 
 # ---------------------------------------------------------------------------------------------------- 2.4 basis
 e("basis", "Gaussian bases of the Basis Set Exchange (Pople, cc, def2, ANO, Dyall, x2c, -DK), offline", "native",

@@ -755,9 +755,9 @@ e("data", "Input cards in three spellings: ORCA-style keywords, CATRINA keywords
   "interface completes keywords, blocks and options and marks the faulty line")
 e("data", "Exact one-electron Dirac and QED references", "native", "E3", "", "test_qed,test_epr,test_hyperfine")
 e("data", "Distributed-memory (MPI) SCF of one molecule over several nodes (RHF/UHF/RKS/UKS)", "delegated", "E3",
-  "mpirun -np 8 catrina-mpi run mol.xyz --method rks --xc pbe0 --basis def2-tzvp", "test_mpi_scf",
+  "catrina-mpi run mol.xyz --method rks --xc pbe0 --basis def2-svp", "test_mpi_scf",
   "mpi4pyscf (github.com/pyscf/mpi4pyscf)",
-  "mpi4pyscf (GPL-3.0, fetched by the user with catrina-mpi fetch, never shipped); 2 processes = serial energy "
+  "run under mpirun -np N; mpi4pyscf (GPL-3.0, fetched by the user with catrina-mpi fetch, never shipped); 2 processes = serial energy "
   "to 1e-9 Eh (RKS/PBE0, UHF). Its distributed CCSD hangs with PySCF 2.15 and is not offered")
 e("data", "MPI-distributed correlated methods and GPU kernels beyond J/K and QTAIM density products", "absent",
   "E0", note="correlated methods run on one node (OpenMP); no GPU hardware was available to test further kernels")

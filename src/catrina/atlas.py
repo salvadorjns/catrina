@@ -683,7 +683,7 @@ e("dynamics", "Large-curvature tunnelling (straight lines) and muOMT along the I
   "Comput. 1, 1063 (2005); Liu et al., J. Am. Chem. Soc. 115, 2408 (1993)",
   "ground-state straight lines between equal-V_a^G points, full potential on the line + local ZPE (energies "
   "computed along the lines: 30 x 16 per run); = ZCT for a straight path; curved 2D valley: LCT 0.08-0.46 and SCT "
-  "1.9-3.7 of the exact rate (so muOMT = SCT there); HCN/HNC RHF/STO-3G runs end to end. No excited-state LCT "
+  "1.9-3.7 of the exact rate (so muOMT = SCT there); HCN -> HNC RHF/STO-3G, 300 K: ZCT 1129, SCT 2117, LCT 1374, muOMT 2233. No excited-state LCT "
   "channels (LCG4), so E2")
 e("dynamics", "On-the-fly molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton",
   "absent", "E0", note="RPMD in D dimensions on analytic potentials (planar dividing surface) exists")

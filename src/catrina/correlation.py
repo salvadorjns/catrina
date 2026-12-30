@@ -37,11 +37,11 @@ from catrina.manybody import METHODS as MANYBODY
 SINGLE = ("mp2", "cisd", "qcisd", "qcisd(t)", "ccsd", "ccsd(t)")
 # closed/open-shell scalar references only (spin-adapted PySCF solvers): spin-component-scaled MP2, full triples
 # and quadruples, Brueckner doubles
-SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)")
+SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)", "lno-ccsd", "lno-ccsd(t)")
 MULTI = ("casci", "casscf", "nevpt2", "caspt2", "mrcisd", "dmrg")
-METHODS = SINGLE + MANYBODY + SCALAR_ONLY + ("fci", "hci") + MULTI
+METHODS = SINGLE + MANYBODY + SCALAR_ONLY + ("fci", "hci", "cipsi") + MULTI
 # static (multiconfigurational reference) and dynamic correlation, as used by the benchmark matrix
-STATIC = ("casci", "casscf", "dmrg", "hci", "fci")
+STATIC = ("casci", "casscf", "dmrg", "hci", "cipsi", "fci")
 DYNAMIC = SINGLE + MANYBODY + SCALAR_ONLY + ("nevpt2", "caspt2", "mrcisd")
 
 # core orbitals (spatial) frozen by --frozen-core auto: the noble-gas cores (as ORCA and Gaussian do)
@@ -193,7 +193,7 @@ def run(args, mol, ctx, log):
     elif method in SCALAR_ONLY and (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c"):
         raise SystemExit(f"--correlation {method}: rhf/uhf references (spin-adapted solvers); with spin-orbit "
                          f"coupling use ccsd(t), qcisd(t), mp4, the coupled-pair methods or fci/hci")
-    elif (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c" or method in ("mrcisd", "dmrg", "hci")
+    elif (args.method == "ghf" or ctx["result"].mo_coeff.dtype.kind == "c" or method in ("mrcisd", "dmrg", "hci", "cipsi")
           or method in MANYBODY or (method == "caspt2" and args.method == "uhf")
           or (args.method == "uhf" and method in ("qcisd", "qcisd(t)"))
           or (args.method == "uhf" and fno > 0)):
@@ -375,6 +375,55 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
             qb, qp = rccsdt_q.kernel(s)
             out.update(e_quadruples=float(qp), e_quadruples_bracket=float(qb), e_ccsdt_corr=float(s.e_corr))
             out["e_corr"] += float(qp)
+    elif method in ("lno-ccsd", "lno-ccsd(t)"):
+        # local natural orbital CCSD(T) (Rolik & Kallay 2011; Ye & Berkelbach, J. Chem. Theory Comput. 20, 8948
+        # (2024); pyscf-forge, Apache-2.0): Pipek-Mezey occupied orbitals as fragments, MP2 natural orbitals per
+        # fragment, density-fitted integrals
+        try:
+            from pyscf.lno import LNOCCSD, LNOCCSD_T, ULNOCCSD, ULNOCCSD_T
+        except ImportError:
+            raise SystemExit("--correlation lno-ccsd(t) needs pyscf-forge (pip install pyscf-forge)")
+        from pyscf import lo
+        # fitting basis: the RI set of the orbital basis when it has one, else def2-universal-JKFIT (Weigend). PySCF's
+        # automatic even-tempered set for a basis given as data gave 2.9e-4 Eh of fitting error (water dimer/6-31G)
+        bn = str(getattr(args, "basis", "")).lower()
+        aux = (getattr(args, "auxbasis", "") if getattr(args, "auxbasis", "") not in ("", "auto") else "") or (
+            bn + "-ri" if bn.startswith(("cc-p", "aug-cc-p", "def2-")) else "def2-universal-jkfit")
+        mfd = mf.density_fit(auxbasis=aux)
+        mfd.get_hcore = lambda *a, **k: h
+        # LNO treats the orbitals as canonical for the density-fitted Fock operator, so the SCF is re-converged
+        # with density fitting from CATRINA's density (with the exact-integral orbitals the error was 2e-4 Eh)
+        mfd.verbose = 0
+        mfd.conv_tol = 1e-10
+        mfd.kernel(dm0=mf.make_rdm1())
+        if not mfd.converged:
+            raise SystemExit("lno-ccsd(t): the density-fitted SCF did not converge")
+        thr = float(getattr(args, "lno_thresh", 1e-5) or 1e-5)
+        if unr:
+            raise SystemExit("--correlation lno-ccsd(t): closed-shell rhf references here (ULNO is not wired)")
+        nocc = int(np.count_nonzero(mfd.mo_occ))
+        orbocc = mfd.mo_coeff[:, nf:nocc]
+        loc = lo.PipekMezey(mol, orbocc)
+        loc.verbose = 0
+        lc = loc.kernel()
+        for _ in range(50):
+            lc1, stable = loc.stability_jacobi(return_status=True)
+            if stable:
+                break
+            loc = lo.PipekMezey(mol, lc1)
+            loc.verbose, loc.init_guess = 0, None
+            lc = loc.kernel()
+        s = (LNOCCSD_T if method == "lno-ccsd(t)" else LNOCCSD)(mfd, lc, [[i] for i in range(lc.shape[1])],
+                                                                 frozen=frozen)
+        s.verbose = 0
+        s.lno_thresh = [10 * thr, thr]
+        s.kernel()
+        out.update(lno_thresh_occ_vir=[10 * thr, thr], fragments=int(lc.shape[1]),
+                   e_corr_lno_mp2=float(s.e_corr_pt2), e_corr_lno_ccsd=float(s.e_corr_ccsd),
+                   e_reference_density_fitted=float(mfd.e_tot), auxbasis=aux,
+                   note="density-fitted LNO on the density-fitted SCF; E(total) = E(reference) + E(corr, LNO); the "
+                        "canonical DF-CCSD(T) is reached as --lno-thresh -> 0 (tests)")
+        out["e_corr"] = float(s.e_corr_ccsd_t if method == "lno-ccsd(t)" else s.e_corr_ccsd)
     elif method in ("bccd", "bccd(t)"):
         from pyscf.cc import bccd
         s = cc.CCSD(mf, frozen=frozen)
@@ -1114,7 +1163,7 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
             out["_occupations"] = ("spin", occ_)
         out["e_total"] = e_ref + out["e_corr"]
         return out
-    if method in MULTI + ("hci",) and spinor and cas and cas[0] >= cas[1]:
+    if method in MULTI + ("hci", "cipsi") and spinor and cas and cas[0] >= cas[1]:
         log(f"  note: CAS({cas[0]},{cas[1]}) in spinors has a single determinant; for a spinor reference give the "
             f"number of spinors (twice the spatial orbitals), e.g. CAS({cas[0]},{2 * cas[1]})")
     if method in ("nevpt2", "caspt2", "casscf") and spinor:
@@ -1195,6 +1244,18 @@ def _spinor_route(method, H, e_scf, fc, cas, args, log, spinor):
                    cas_orbitals="reference (SCF) orbitals: CASCI-based " + method.upper(),
                    active_space={"electrons": ne, "orbitals": no})
         out["e_corr"] = float(r_["E_total"] - e_ref)
+        out["e_total"] = e_ref + out["e_corr"]
+        return out
+    if method == "cipsi":
+        from catrina.selected_ci import CIPSI
+        Ha = H.fold_core(nf) if nf else H
+        cp = CIPSI(Ha.h, Ha.eri, Ha.nelec, Ha.ecore, log=log)
+        tgt = float(getattr(args, "cipsi_pt2", 1e-5) or 1e-5)
+        cp.kernel(pt2_target=tgt, max_det=int(getattr(args, "cipsi_max_det", 200000) or 200000))
+        out.update(e_variational=float(cp.e_var[0]), e_pt2_correction=float(cp.e_pt2),
+                   e_extrapolated=float(cp.e_extrapolated), n_determinants=int(cp.dets.shape[0]),
+                   cipsi_pt2_target=tgt, cipsi_history=cp.history)
+        out["e_corr"] = float(cp.e_tot - e_ref)
         out["e_total"] = e_ref + out["e_corr"]
         return out
     if method == "hci":

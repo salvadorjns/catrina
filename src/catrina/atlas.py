@@ -149,7 +149,11 @@ e("correlation", "FCI", "native", "E3", f"{S} --method rhf --basis 6-31g --corre
   "Knowles & Handy, Chem. Phys. Lett. 111, 315 (1984)", "spinor FCI (own); scalar route through PySCF")
 e("correlation", "Heat-bath selected CI + PT2", "native", "E3", f"{S} --method rhf --basis 6-31g --correlation hci", "test_selected_ci",
   "Holmes, Tubman & Umrigar, J. Chem. Theory Comput. 12, 3674 (2016)")
-e("correlation", "Adaptive / other selected CI (ASCI, CIPSI)", "absent", "E0", note="HCI covers selected CI")
+e("correlation", "CIPSI (selection by the second-order energy, extrapolation to E_PT2 = 0)", "native", "E3",
+  f"{S} --method rhf --basis 6-31g --correlation cipsi --cipsi-pt2 1e-6", "test_advanced_correlation",
+  "Huron, Malrieu & Rancurel, J. Chem. Phys. 58, 5745 (1973); Garniron et al., J. Chem. Theory Comput. 15, 3591 (2019)",
+  "E_var + E_PT2 = FCI within 5e-8 Eh (LiH/6-31G, stretched N2/STO-3G, H2: exact); any spinor Hamiltonian")
+e("correlation", "ASCI and stochastic selected CI", "absent", "E0", note="CIPSI and HCI cover deterministic selection")
 e("correlation", "CASCI, CASSCF, RASSCF, GASSCF", "native", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation casscf --cas 2,2", "test_mcscf2c",
   "Roos, Taylor & Siegbahn, Chem. Phys. 48, 157 (1980); Olsen et al., J. Chem. Phys. 89, 2185 (1988)",
@@ -188,8 +192,14 @@ e("correlation", "Pair CC (pCCD/AP1roG) and DOCI", "native", "E3", "catrina-meth
   "DOCI = seniority-zero-masked FCI to 1e-13 Eh; pCCD = DOCI for H2 and within 0.3 mEh for H2O/6-31G; canonical "
   "RHF orbitals (no orbital optimization)")
 e("correlation", "Orbital-optimized CC, tailored CC", "absent", "E0")
-e("correlation", "Local CC: DLPNO/PNO-CCSD(T), LNO", "absent", "E0",
-  note="frozen natural orbitals (--fno) are the truncation CATRINA has; DLPNO through catrina-external (ORCA)")
+e("correlation", "Local natural orbital CCSD(T) (LNO-CCSD(T))", "delegated", "E3",
+  f"{S} --method rhf --basis 6-31g --frozen-core auto --correlation lno-ccsd(t) --lno-thresh 1e-5",
+  "test_advanced_correlation", "Rolik & Kallay, J. Chem. Phys. 135, 104111 (2011); Ye & Berkelbach, J. Chem. "
+  "Theory Comput. 20, 8948 (2024)",
+  "pyscf-forge (optional; no Windows wheel, built from source elsewhere); vanishing threshold = canonical "
+  "DF-CCSD(T) to 1e-6; the error shrinks monotonically with the threshold; closed-shell rhf only")
+e("correlation", "DLPNO/PNO-CCSD(T) and open-shell local CC", "absent", "E0",
+  note="LNO-CCSD(T) (closed shell) is the local CC CATRINA has; DLPNO through catrina-external (ORCA)")
 e("correlation", "Frozen natural orbitals / spinors", "native", "E2", f"{C} ccsd(t) --fno 1e-4", "test_audit_fixes",
   "Taube & Bartlett, Collect. Czech. Chem. Commun. 70, 837 (2005)")
 e("correlation", "Multireference coupled cluster", "absent", "E0")

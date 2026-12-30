@@ -262,3 +262,101 @@ def _threads():
         return numba.get_num_threads()
     except Exception:
         return 1
+
+
+class CIPSI(HeatBathCI):
+    """Configuration interaction by perturbation with multiconfigurational zeroth-order wave functions selected
+    iteratively (Huron, Malrieu & Rancurel, J. Chem. Phys. 58, 5745 (1973); Evangelista, J. Chem. Phys. 140, 124114
+    (2014); Garniron et al., J. Chem. Theory Comput. 15, 3591 (2019), Quantum Package 2.0).
+
+    Each iteration computes the Epstein-Nesbet contribution e_a = |sum_i H_ai c_i|^2 / (E_var - H_aa) of every
+    single and double excitation a of the variational space, adds the determinants with the largest |e_a| until
+    the space has grown by the factor ``growth``, and re-solves the CI problem; it stops when |E_PT2| < pt2_target
+    or the space reaches max_det. The estimates (E_var, E_PT2) of the last iterations are extrapolated linearly to
+    E_PT2 = 0, as Quantum Package does. Unlike HCI the selection criterion is the energy contribution itself."""
+
+    def _externals(self, nkeep, root=0):
+        """E_PT2 over all externals and the nkeep externals with the most negative contributions. The externals
+        are generated in hash batches sized to the memory budget, as in HeatBathCI.pt2 (water/6-31G with every
+        connection held at once exceeded 7 GB)."""
+        dets, c = self.dets, np.ascontiguousarray(self.ci[:, root])
+        ev = self.e_var[root] - self.ecore
+        nd = dets.shape[0]
+        nch = int(min(nd, 64 * max(1, _threads())))
+        bounds = np.linspace(0, nd, nch + 1).astype(np.int64)
+        counts = _pt2_count(dets, c, self.h, self.eri, self.norb, 0.0, bounds, self._buf)
+        ntot = int(counts.sum())
+        if ntot == 0:
+            return 0.0, np.zeros((0, 2), np.uint64), np.zeros(0)
+        try:
+            from catrina.engine.correlated import _budget_mb
+            budget = _budget_mb() * 2 ** 20
+        except Exception:
+            budget = 4e9
+        nb = 1
+        while nb < NSLOT and ntot * 128.0 / nb > 0.4 * budget:
+            nb *= 2
+        slots = np.arange(NSLOT)
+        e2, keep_d, keep_e = 0.0, np.zeros((0, 2), np.uint64), np.zeros(0)
+        for b in range(nb):
+            per_chunk = counts[:, slots % nb == b].sum(axis=1)
+            n = int(per_chunk.sum())
+            if n == 0:
+                continue
+            offsets = np.concatenate([[0], np.cumsum(per_chunk)[:-1]]).astype(np.int64)
+            lo = np.empty(n, np.uint64); hi = np.empty(n, np.uint64); v = np.empty(n, complex)
+            _pt2_fill(dets, c, self.h, self.eri, self.norb, 0.0, bounds, self._buf, nb, b, offsets, lo, hi, v)
+            order = np.lexsort((lo, hi))
+            lo, hi, v = lo[order], hi[order], v[order]
+            del order
+            start = np.ones(n, bool)
+            start[1:] = (lo[1:] != lo[:-1]) | (hi[1:] != hi[:-1])
+            idx = np.flatnonzero(start)
+            num = np.add.reduceat(v, idx)
+            ext = np.ascontiguousarray(np.stack([lo[idx], hi[idx]], axis=1), dtype=np.uint64)
+            del lo, hi, v, start
+            e = np.abs(num) ** 2 / (ev - g._diag(ext, self.h, self.eri, self.norb))
+            e2 += float(np.sum(e))
+            keep_d, keep_e = np.concatenate([keep_d, ext]), np.concatenate([keep_e, e])
+            if len(keep_e) > nkeep:
+                sel = np.argpartition(keep_e, nkeep - 1)[:nkeep]
+                keep_d, keep_e = keep_d[sel], keep_e[sel]
+        return e2, keep_d, keep_e
+
+    def kernel(self, pt2_target=1e-5, growth=2.0, max_det=200000, max_iter=40, nroots=1):
+        t0 = time.perf_counter()
+        ref = np.zeros((1, 2), np.uint64)
+        for p in range(self.nelec):
+            ref[0, p // 64] |= np.uint64(1) << np.uint64(p % 64)
+        self.dets = ref
+        e, c = self._solve(self.dets, nroots=nroots)
+        self.e_var, self.ci = e + self.ecore, c
+        self.history = []
+        for it in range(1, max_iter + 1):
+            nadd = int(max(1, min((growth - 1) * self.dets.shape[0], max_det - self.dets.shape[0])))
+            e_pt2, ext, ea = self._externals(nadd)
+            self.history.append({"ndet": int(self.dets.shape[0]), "e_var": float(self.e_var[0]), "e_pt2": e_pt2})
+            self.log(f"CIPSI {it}: {self.dets.shape[0]} determinants, E_var = {self.e_var[0]:.12f}, "
+                     f"E_PT2 = {e_pt2:.3e}")
+            if abs(e_pt2) < pt2_target or ext.shape[0] == 0 or self.dets.shape[0] >= max_det:
+                break
+            pick = np.argsort(ea)[:nadd]                       # most negative contributions first
+            new = _sorted_unique(np.concatenate([self.dets, ext[pick]]))
+            guess = np.zeros((new.shape[0], self.ci.shape[1]), complex)
+            pos = {(int(a), int(b)): k for k, (a, b) in enumerate(new)}
+            for I in range(self.dets.shape[0]):
+                guess[pos[(int(self.dets[I, 0]), int(self.dets[I, 1]))]] = self.ci[I]
+            self.dets = new
+            e, c = self._solve(new, guess=guess, nroots=nroots)
+            self.e_var, self.ci = e + self.ecore, c
+        self.e_pt2 = self.history[-1]["e_pt2"]
+        self.e_tot = float(self.e_var[0] + self.e_pt2)
+        h = self.history[-3:]
+        if len(h) >= 2:
+            x = np.array([q["e_pt2"] for q in h])
+            y = np.array([q["e_var"] for q in h])
+            self.e_extrapolated = float(np.polyval(np.polyfit(x, y, 1), 0.0))
+        else:
+            self.e_extrapolated = self.e_tot
+        self.seconds = time.perf_counter() - t0
+        return self.e_tot

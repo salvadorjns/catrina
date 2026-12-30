@@ -18,9 +18,10 @@ def _ints(mol):
 
 @pytest.mark.parametrize("atom,basis,tol_var,tol_tot", [
     # LiH: several determinants have |H_ai c_i| within 1e-12 of eps1, so threaded BLAS (Davidson) moves them in or
-    # out of the space from run to run: E(var) - E(FCI) spreads over 1.6-2.0e-6 and E(var+PT2) - E(FCI) over
-    # 0.7-1.1e-7 (identical runs with one thread); the bound covers that spread
-    ("Li 0 0 0; H 0 0 1.6", "6-31g", 2.5e-6, 1.5e-7),
+    # out of the space from run to run: E(var) - E(FCI) spreads over 1.6-2.0e-6 (this checkout, 1-4 threads) and
+    # reached 2.53e-6 on a clean install (Python 3.12, its own NumPy/OpenBLAS); E(var+PT2) - E(FCI) over
+    # 0.7-1.1e-7. The variational space at a fixed eps1 is not unique; the bound covers the measured spread
+    ("Li 0 0 0; H 0 0 1.6", "6-31g", 3.5e-6, 1.5e-7),
     # water: the GHF spinors of a closed shell are fixed only up to a spin rotation within each Kramers pair, and
     # the rotation the SCF lands on depends on the round-off of the run (thread count). The heat-bath space at
     # eps1 = 1e-4 is selected in that determinant basis, so it is not unique: 235-259 determinants, E(var) - E(FCI)

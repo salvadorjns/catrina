@@ -656,6 +656,8 @@ def main(argv=None):
     ap.add_argument("--qmc-seed", type=int, default=7)
     ap.add_argument("--fciqmc-initiator", type=float, default=3.0,
                     help="fciqmc: initiator threshold n_add (0 = the original, unbiased FCIQMC)")
+    ap.add_argument("--omegas", default="0,0.05,0.1", help="magnetizability: frequencies (au)")
+    ap.add_argument("--gauge-origin", default="0,0,0", help="magnetizability: common gauge origin (bohr)")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     if a.list or not a.task:
@@ -775,6 +777,26 @@ def t_dmc(mol, a):
     r.update(e_scf=float(mf.e_tot), note="fixed-node DMC with the RHF/ROHF nodes: exact for nodeless ground states "
                                          "(He, H2), an upper bound otherwise; statistical errors from blocking")
     return r
+
+
+@task("magnetizability", "frequency-dependent magnetizability xi(omega), RHF/TDHF (RPA), common gauge origin")
+def t_magnetizability(mol, a):
+    from catrina.magresp import MagneticResponse
+    mf = mean_field(mol, "rhf", a.xc, a.hamiltonian)
+    R = MagneticResponse(mf, origin=[float(x) for x in a.gauge_origin.split(",")])
+    om, _ = R.states()
+    rows = []
+    for w in [float(x) for x in a.omegas.split(",")]:
+        xi = R.magnetizability(w)
+        sos = R.xi_dia + R.para_sos(w)
+        rows.append({"omega_au": w, "xi_au": xi.tolist(), "xi_iso_au": float(np.trace(xi) / 3),
+                     "sos_minus_direct": float(np.abs(sos - xi).max())})
+        print(f"omega = {w:.4f} au: xi_iso = {np.trace(xi) / 3:.6f} au (dia {np.trace(R.xi_dia) / 3:.6f}); "
+              f"sum over states - direct = {rows[-1]['sos_minus_direct']:.1e}")
+    return {"e_scf": float(mf.e_tot), "frequencies": rows, "first_poles_au": om[:5].tolist(),
+            "gauge_origin_bohr": R.origin.tolist(),
+            "note": "1 au = 78.9104e-30 J/T^2; common gauge origin (origin dependent in finite bases); poles = "
+                    "TDHF singlet excitation energies"}
 
 
 @task("dmet", "density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)")

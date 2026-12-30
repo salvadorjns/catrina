@@ -409,6 +409,11 @@ e("spectroscopy", "Orbital NMR shielding of open shells (UHF/UKS, GIAO)", "nativ
   "J. Chem. Phys. 118, 2550 (2003)",
   "= PySCF UHF/UKS NMR (NH2, after correcting its response for n_alpha != n_beta) to 1e-3 ppm; closed shell as "
   "UHF = RHF (1e-8). Orbital part only: contact and pseudocontact (pNMR) shifts are absent")
+e("spectroscopy", "Frequency-dependent magnetizability (TDHF/RPA, common gauge)", "native", "E3",
+  "catrina-methods magnetizability mol.xyz --basis 6-31g* --omegas 0,0.1", "test_magresp",
+  "Helgaker, Jaszunski & Ruud, Chem. Rev. 99, 293 (1999)",
+  "omega = 0 = pyscf.prop.magnetizability (common gauge) to 2e-11 au; direct solution = sum over all RPA states "
+  "(1e-15); poles = TDHF excitation energies (1e-13); RHF only, no GIAO at finite frequency")
 e("spectroscopy", "Paramagnetic NMR shielding (orbital + contact + pseudocontact, ZFS for S > 1/2)", "native", "E3",
   f"{S} --method uhf --multiplicity 2 --pnmr 2", "test_pnmr",
   "Van den Heuvel & Soncini, J. Chem. Phys. 138, 054113 (2013); Vaara, Rouf & Mares, J. Chem. Theory Comput. 11, "

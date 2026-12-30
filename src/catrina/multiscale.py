@@ -38,6 +38,9 @@ def _bond(a, b):
 def oniom_model(atoms, model, cuts):
     """atoms: list of (symbol, xyz in A); model: indices in the model system; cuts: list of (i_model, j_real)
     bonds cut by the model. Returns the model-system atom list with H link atoms."""
+    bad = [i + 1 for i in list(model) + [k for c in cuts for k in c] if not 0 <= i < len(atoms)]
+    if bad:
+        raise SystemExit(f"ONIOM: atom numbers {sorted(set(bad))} are outside 1..{len(atoms)} of this structure")
     out = [atoms[i] for i in model]
     for i, j in cuts:
         si, xi = atoms[i]

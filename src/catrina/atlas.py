@@ -241,7 +241,7 @@ e("correlation", "Static/dynamic correlation diagnostics (T1, D1, D2, NOON)", "n
   f"{C} ccsd", "test_manybody", "Lee & Taylor, Int. J. Quantum Chem. 36, 199 (1989); "
   "Janssen & Nielsen, Chem. Phys. Lett. 290, 423 (1998)", "catrina.correlation_diagnostics")
 e("correlation", "Relativistic correlation (2c, 4c no-pair)", "native", "E3",
-  f"{S} --method dhf --basis dyall-v2z --correlation ccsd(t)", "test_ccsd,test_mcscf2c,test_correlation_matrix",
+  "catrina-scf h2.xyz --method dhf --basis cc-pvdz --correlation ccsd(t)", "test_ccsd,test_mcscf2c,test_correlation_matrix",
   "Visscher, Lee & Dyall, J. Chem. Phys. 105, 8769 (1996)",
   "method x Hamiltonian matrix (tools/correlation_matrix.py): 33 methods on rhf/uhf (nr, sfX2C, DKH2, ZORA), ghf "
   "(X2C, ZORA-SO) and 4c DHF; every method that is exact for two electrons equals FCI within 1e-9 Eh in all 125 "
@@ -631,10 +631,10 @@ e("environment", "COSMO-RS family: COSMO-SAC 2002 and COSMO-SAC-dsp activity coe
 e("environment", "Electrostatic embedding (point charges, QM/MM without the MM part)", "native", "E2",
   f"{S} --method rhf --point-charges q.txt", "test_properties")
 e("environment", "ONIOM2 with hydrogen link atoms (any two PySCF levels)", "native", "E3",
-  "catrina-multiscale oniom mol.xyz --model 1-7 --cuts 2-3", "test_multiscale",
+  "catrina-multiscale oniom solute.xyz --model 2,6 --cuts 2-1", "test_multiscale",
   "Svensson et al., J. Phys. Chem. 100, 19357 (1996); Chung et al., Chem. Rev. 115, 5678 (2015)",
   "equal levels = the real system to 1e-10; g-factor link geometry; ONIOM(MP2:HF) between HF and MP2")
-e("environment", "QM/MM electrostatic embedding in TIP3P water", "native", "E3", "catrina-multiscale qmmm ...",
+e("environment", "QM/MM electrostatic embedding in TIP3P water", "native", "E3", "catrina-multiscale qmmm dimer.xyz --nqm 3",
   "test_multiscale", "Senn & Thiel, Angew. Chem. Int. Ed. 48, 1198 (2009)",
   "TIP3P energy = ASE to 1e-8; analytic QM gradients in the charges + LJ = finite differences to 1e-6")
 e("environment", "QM/MM with general force fields, polarizable MM, QM/MM MD", "absent", "E0")

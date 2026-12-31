@@ -122,7 +122,8 @@ def cabs(mol, mf, ribasis, lindep=1e-8):
     return big, nsh, Cobs, Ccabs
 
 
-def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, two_electron_coupling=False):
+def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, two_electron_coupling=False,
+           mode="mp2", cabs_in_vab=False, return_coupling=False):
     """MP2-F12/3C(FIX) energy pieces (Eh): MP2 correlation in the orbital basis, the F12 doubles correction, the
     CABS singles correction and their sum.
     tau (nact, nact, nvir, nvir), PySCF order: doubles amplitudes that replace the MP2 ones in the geminal-doubles
@@ -204,7 +205,7 @@ def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, t
     # two-electron geminal-doubles coupling V^{kl}_{ab} = <kl| f12 Q12 r12^-1 |ab> (3C projector in the same RI
     # form as V: Q12 = 1 - sum_{pq in OBS} - sum_{m occ, q' CABS} (both orders)); enters only with CC amplitudes
     Vab = None
-    if tau is not None and two_electron_coupling:
+    if return_coupling or (tau is not None and (two_electron_coupling or mode == "f12b")):
         with f12_integrals():
             FGv = -phys("int2e_yp", beta, ket_all=False)[:, :, vir, vir] / beta          # <kl|f12 g|ab>
         Cv = Cobs[:nbo, nocc:nobs]
@@ -213,19 +214,30 @@ def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, t
             nobs, nobs - nocc, nobs, nobs - nocc)                                         # (p a | q b)
         Vab = FGv - np.einsum("klpq,paqb->klab", F[:, :, ob, ob], gobs, optimize=True)
         del gobs
-        g = big.intor("int2e", shls_slice=obs + obs + allsh + obs).reshape(nbo, nbo, big.nao_nr(), nbo)
-        W = np.einsum("mnls,mi,na,lQ,sb->iQab", g, Co[:nbo], Cv, Ccabs, Cv, optimize=True)  # (m a | q' b)
-        del g
-        Fmc, Fcm = F[:, :, o_all, cb], F[:, :, cb, o_all]
-        Vab -= np.einsum("klmq,mqab->klab", Fmc, W, optimize=True)
-        Vab -= np.einsum("klqm,mqba->klab", Fcm, W, optimize=True)                         # <q'm|g|ab> = <mq'|g|ba>
-        del W
+        if cabs_in_vab:          # the |ix><ix| + |xi><xi| terms of Eq. (28) of Knizia, Adler & Werner (2009)
+            g = big.intor("int2e", shls_slice=obs + obs + allsh + obs).reshape(nbo, nbo, big.nao_nr(), nbo)
+            W = np.einsum("mnls,mi,na,lQ,sb->iQab", g, Co[:nbo], Cv, Ccabs, Cv, optimize=True)  # (m a | q' b)
+            del g
+            Fmc, Fcm = F[:, :, o_all, cb], F[:, :, cb, o_all]
+            Vab -= np.einsum("klmq,mqab->klab", Fmc, W, optimize=True)
+            Vab -= np.einsum("klqm,mqba->klab", Fcm, W, optimize=True)                     # <q'm|g|ab> = <mq'|g|ba>
+            del W
 
     # C
     Fvc = F[:, :, vir, cb]
     tmp = np.einsum("klaq,bq->klab", Fvc, f[vir, cb], optimize=True)
     Cm = tmp + tmp.transpose(1, 0, 3, 2)
-    Ccpl = Cm if Vab is None else Cm + Vab                  # coupling of the geminal to the doubles amplitudes
+    if return_coupling:
+        # (V + C)^{kl}_{ab} for the CCSD-F12a doubles residual (Knizia, Adler & Werner 2009, Eq. 31)
+        return {"VC": Cm + Vab, "C": Cm, "Vab": Vab}
+    if mode in ("f12a", "f12b"):
+        # energy functional of Eq. (41) (+ Eq. (42) for F12b): 2cV + cBc + c (C [+ V_ab]) tau with the converged
+        # coupled CCSD amplitudes; the code below forms 2 c V_eff, hence the factor 1/2, and no T relaxation of B
+        Ccpl = 0.5 * (Cm if mode == "f12a" else Cm + Vab)
+        Crel = np.zeros_like(Cm)
+    else:
+        Ccpl = Cm if Vab is None else Cm + Vab              # coupling of the geminal to the doubles amplitudes
+        Crel = Ccpl
 
     # B
     B = Uf.copy()
@@ -292,11 +304,11 @@ def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, t
             Bijji = B[i, j, j, i] - fs * X[i, j, j, i]
             Vij, Vji = V[i, j, i, j], V[i, j, j, i]
             GD = Gab[i, j] * Dab[i, j] if tau is None else -tau[i, j]   # minus the doubles amplitudes
-            CDij = Ccpl[i, j] * Dab[i, j]
+            CDij = Crel[i, j] * Dab[i, j]
             Vij -= np.sum(Ccpl[i, j] * GD)
-            Bijij -= np.sum(Ccpl[i, j] * CDij)
+            Bijij -= np.sum(Crel[i, j] * CDij)
             Vji -= np.sum(Ccpl[j, i] * GD)
-            Bijji -= np.sum(Ccpl[j, i] * CDij)
+            Bijji -= np.sum(Crel[j, i] * CDij)
             kd = 1 if i == j else 2
             ts = t_(i, j, i, j) + t_(i, j, j, i)
             Es += kd * (2.0 * 0.25 * ts * kd * (Vij + Vji) + 0.125 * ts * kd * (Bijij + Bijji) * ts * kd)
@@ -316,6 +328,54 @@ def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, t
     log(f"MP2-F12/3C(FIX): MP2 {e_mp2:.12f}  F12 doubles {e_f12:.12f}  CABS singles {e_s:.12f}  "
         f"total correlation {out['e_corr']:.12f} Eh")
     return out
+
+
+def ccsd_f12ab(mf, ribasis, beta=1.0, frozen=0, triples=True, variant="f12b", log=print, cabs_in_vab=False,
+               conv_tol=1e-9):
+    """CCSD(T)-F12a / -F12b of Knizia, Adler & Werner, J. Chem. Phys. 130, 054104 (2009), closed shell, fixed
+    (SP) geminal amplitudes, 3C ansatz, CABS:
+      doubles residual + [V^{mn}_{ab} + C^{mn}_{ab}] T^{ij}_{mn}            (Eq. 31; V_ab with 1 - |rs><rs| by default)
+      E = E_CCSD(D) + sum (2T - T~)(2V + (B - e X) T + C D)                  (Eq. 41, F12a)
+                    + sum (2T - T~) tr[(W - K(F)) D]                         (Eq. 42, F12b)
+    D = T2 + t1 t1 of the coupled CCSD; (T) scaled by E_MP2-F12/E_MP2 (T*). The F12 corrections to the singles
+    residual (internal-external blocks of K(D + T), Eq. 38) are not included."""
+    from pyscf import cc as _cc
+    from pyscf.cc import rccsd as _rccsd
+    nfz = int(frozen)
+    f0 = mp2f12(mf, ribasis, beta=beta, frozen=nfz, log=log)
+    cp = mp2f12(mf, ribasis, beta=beta, frozen=nfz, log=lambda *a: None, return_coupling=True, cabs_in_vab=cabs_in_vab)
+    A = cp["VC"]                                                # (V + C)^{kl}_{ab}, kl active occupied
+    X = 0.375 * A + 0.125 * A.transpose(1, 0, 2, 3)             # sum_mn (V + C)^{mn}_{ab} T^{ij}_{mn}, SP amplitudes
+
+    class _F12aCCSD(_rccsd.RCCSD):
+        def update_amps(self, t1, t2, eris):
+            t1n, t2n = super().update_amps(t1, t2, eris)
+            nocc = t1.shape[0]
+            e = eris.mo_energy
+            eia = e[:nocc, None] - e[None, nocc:]
+            return t1n, t2n + X / (eia[:, None, :, None] + eia[None, :, None, :])
+    c = _F12aCCSD(mf, frozen=list(range(nfz)) if nfz else None)
+    c.verbose, c.conv_tol = 0, conv_tol
+    c.kernel()
+    if not c.converged:
+        raise SystemExit("CCSD-F12 did not converge")
+    tau = c.t2 + np.einsum("ia,jb->ijab", c.t1, c.t1)
+    fe = mp2f12(mf, ribasis, beta=beta, frozen=nfz, log=lambda *a: None, tau=tau, mode=variant, cabs_in_vab=cabs_in_vab)
+    e_cc = float(c.e_corr)
+    # direct check of the F12b term, Eq. (42) with SP amplitudes: sum_ij sum_ab D^ij_ab (5/8 V^ij_ab - 1/8 V^ji_ab)
+    Vb = cp["Vab"]
+    dEb = float(np.einsum("ijab,ijab->", tau, 0.625 * Vb - 0.125 * Vb.transpose(1, 0, 2, 3)))
+    dEc = float(np.einsum("ijab,ijab->", tau, 0.625 * cp["C"] - 0.125 * cp["C"].transpose(1, 0, 2, 3)))
+    e_t = float(c.ccsd_t()) if triples else 0.0
+    scale = (f0["e_mp2_corr"] + f0["e_f12_doubles"]) / f0["e_mp2_corr"]
+    e = e_cc + fe["e_f12_doubles"] + f0["e_cabs_singles"] + e_t * scale
+    log(f"CCSD{'(T)' if triples else ''}-{variant.upper()}: CCSD (coupled) {e_cc:.10f}  F12 {fe['e_f12_doubles']:.10f}  "
+        f"CABS singles {f0['e_cabs_singles']:.10f}" + (f"  (T*) {e_t * scale:.10f}" if triples else "")
+        + f"  total correlation {e:.10f} Eh")
+    return {"e_ccsd_coupled": e_cc, "e_f12": fe["e_f12_doubles"], "e_cabs_singles": f0["e_cabs_singles"],
+            "e_triples": e_t, "e_triples_scaled": e_t * scale, "triples_scale": scale, "e_corr": e,
+            "e_corr_ccsd_f12": e_cc + fe["e_f12_doubles"], "variant": variant, "dE_f12b_direct": dEb,
+            "dE_C_direct": dEc}
 
 
 def ccsd_t_f12(mf, f12, frozen=0, triples=True, log=print, coupled=False, ribasis=None, beta=1.0,

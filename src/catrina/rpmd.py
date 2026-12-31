@@ -652,3 +652,148 @@ def kappa_rpmd_lowT(V, dV, qstar, Vtop, mass, T, n, x_far, nq=24, sweeps=4000, n
     kr, _ = recrossing_mc(V, dV, qstar, mass, T, n, ntraj, t_end=t_end, seed=seed + 7)
     return {"kappa": static * kr, "static": static, "static_rel_error": lerr, "recrossing": kr, "beads": n,
             "qstar": qstar, **info}
+
+
+# ------------------------------------------------ low-temperature RPMD in D dimensions (pCN chains, as in 1D)
+def _pcn_chains_nd(V, G, plane_point, nvec, E, masses, T, n, kdiag, chains, sweeps, burn, rng, state=None):
+    """Fixed-centroid ring polymers in D dimensions with the centroid on the plane through plane_point normal to
+    nvec (transverse centroid coordinates u along the columns of E). Internal normal modes: preconditioned
+    Crank-Nicolson moves with the Gaussian prior of the free ring polymer plus the diagonal curvatures kdiag
+    (invariant under the move; the Metropolis ratio contains only V minus that harmonic part). Transverse centroid:
+    random-walk Metropolis. Returns (state, samples of the mean force sum_j n.grad V(q_j) / n, final positions)."""
+    beta = 1.0 / (KB_AU * T)
+    bn = beta / n
+    m = np.asarray(masses, float)
+    D = len(m)
+    C = _modes(n)
+    w = _omegas(n, bn)
+    var = 1.0 / (bn * (m[None, :] * w[1:, None] ** 2 + np.maximum(kdiag, 0.0)[None, :]))      # (n-1, D)
+    sd = np.sqrt(var)
+    if state is None:
+        Q = rng.standard_normal((chains, n - 1, D)) * sd
+        u = np.zeros((chains, D - 1))
+        s, su = 0.3, 0.05
+    else:
+        Q, u, s, su = state
+
+    def pos(Q, u):
+        return plane_point[None, None, :] + (u @ E.T)[:, None, :] + np.einsum("jk,tkd->tjd", C[:, 1:], Q)
+
+    def phi(Q, x):
+        return bn * np.sum(V(x), axis=1) - 0.5 * bn * np.sum(np.maximum(kdiag, 0.0)[None, None, :] * Q ** 2, axis=(1, 2))
+    x = pos(Q, u)
+    ph = phi(Q, x)
+    mf = []
+    for it in range(sweeps + burn):
+        Qn = math.sqrt(1 - s * s) * Q + s * rng.standard_normal(Q.shape) * sd
+        xn = pos(Qn, u)
+        pn = phi(Qn, xn)
+        ok = np.log(rng.random(chains)) < ph - pn
+        Q[ok], x[ok], ph[ok] = Qn[ok], xn[ok], pn[ok]
+        a1 = ok.mean()
+        un = u + su * rng.standard_normal(u.shape)
+        xn = pos(Q, un)
+        pn = phi(Q, xn)
+        ok2 = np.log(rng.random(chains)) < ph - pn
+        u[ok2], x[ok2], ph[ok2] = un[ok2], xn[ok2], pn[ok2]
+        if it < burn:
+            s = float(np.clip(s * (1.05 if a1 > 0.35 else 0.93), 1e-3, 1.0))
+            su = float(np.clip(su * (1.05 if ok2.mean() > 0.35 else 0.93), 1e-4, 5.0))
+        else:
+            mf.append(np.mean(G(x) @ nvec, axis=1))                  # (chains,) (1/n) sum_j n.grad V
+    return (Q, u, s, su), np.array(mf), x
+
+
+def rpmd_rate_nd_lowT(V, G, x_ts, normal, masses, T, n, xi_reactant, xi_end=0.0, hess_ts=None, npts=41, chains=64,
+                      sweeps=1500, burn=400, ntraj=1000, t_end=3000.0, dt=None, seed=1, replicas=3):
+    """RPMD rate numerator K = 2 pi hbar k Q_r (as rpmd_rate_nd) below the crossover temperature: the centroid free
+    energy along parallel planes n.(q_c - x_ts) = xi by thermodynamic integration of the mean force from the
+    reactant valley (harmonic there: analytic rho_c), every plane sampled by _pcn_chains_nd (the chains follow the
+    planes); dividing plane at the maximum of the free energy on [xi_reactant, xi_end]; recrossing from the chains
+    on that plane. replicas: independent seeds, error = spread of ln K_static."""
+    m = np.asarray(masses, float)
+    D = len(m)
+    nvec = np.asarray(normal, float)
+    nvec = nvec / np.linalg.norm(nvec)
+    x_ts = np.asarray(x_ts, float)
+    beta = 1.0 / (KB_AU * T)
+    bn = beta / n
+    Qf, _ = np.linalg.qr(np.column_stack([nvec, np.eye(D)]))
+    E = Qf[:, 1:D]
+    h = 1e-4
+    if hess_ts is None:
+        hess_ts = np.array([[(V(x_ts + h * (np.eye(D)[i] + np.eye(D)[j])) - V(x_ts + h * (np.eye(D)[i] - np.eye(D)[j]))
+                              - V(x_ts - h * (np.eye(D)[i] - np.eye(D)[j])) + V(x_ts - h * (np.eye(D)[i] + np.eye(D)[j])))
+                             / (4 * h * h) for j in range(D)] for i in range(D)])
+    kdiag = np.diag(np.asarray(hess_ts, float)).copy()
+    kdiag = kdiag - (kdiag @ (nvec ** 2)) * nvec ** 2                 # no curvature along the reaction direction
+    from scipy.optimize import minimize as _min
+    uR = _min(lambda uu: float(V(x_ts + xi_reactant * nvec + E @ uu)), np.zeros(D - 1), method="BFGS").x
+    xR = x_ts + xi_reactant * nvec + E @ uR
+    Hx = np.array([[(V(xR + h * (E[:, a] + E[:, b])) - V(xR + h * (E[:, a] - E[:, b]))
+                     - V(xR - h * (E[:, a] - E[:, b])) + V(xR - h * (E[:, a] + E[:, b]))) / (4 * h * h)
+                    for b in range(D - 1)] for a in range(D - 1)])
+    wR, UR = np.linalg.eigh(Hx)
+    HpR = E @ (UR * wR) @ UR.T @ E.T
+    C = _modes(n)
+    w = _omegas(n, bn)
+    log_rho_R = 0.5 * np.sum(np.log(m / (2 * math.pi * beta))) - beta * float(V(xR))
+    log_rho_R += 0.5 * (D - 1) * math.log(2 * math.pi / beta) - 0.5 * float(np.sum(np.log(wR)))
+    for kk in range(1, n):
+        A0 = bn * np.diag(m) * w[kk] ** 2
+        log_rho_R += 0.5 * (np.linalg.slogdet(A0)[1] - np.linalg.slogdet(A0 + bn * HpR)[1])
+    xs = np.linspace(xi_reactant, xi_end, npts)
+    mu = 1.0 / np.sum(nvec ** 2 / m)
+    runs = []
+    for r in range(replicas):
+        rng = np.random.default_rng(seed + 1000 * r)
+        state, fm, xsave = None, [], []
+        u0 = uR.copy()
+        for xi in xs:
+            # plane point: the constrained valley minimum, followed from plane to plane
+            u0 = _min(lambda uu: float(V(x_ts + xi * nvec + E @ uu)), u0, method="BFGS").x
+            pp = x_ts + xi * nvec + E @ u0
+            if state is not None:
+                state = (state[0], np.zeros_like(state[1]), state[2], state[3])
+            state, f, x = _pcn_chains_nd(V, G, pp, nvec, E, m, T, n, kdiag, chains, sweeps, burn, rng, state)
+            fm.append(float(f.mean()))
+            xsave.append(x.copy())
+        fm = np.array(fm)
+        from scipy.interpolate import CubicSpline
+        anti = CubicSpline(xs, fm).antiderivative()            # the mean force varies fast near the barrier
+        cum = anti(xs) - anti(xs[0])
+        log_rho = log_rho_R - beta * cum
+        k = int(np.argmin(log_rho))
+        runs.append({"log_rho": log_rho, "k": k, "x": xsave[k]})
+    lK = np.array([math.log(2 * math.pi) - 0.5 * math.log(2 * math.pi * beta * mu) + rr["log_rho"][rr["k"]] for rr in runs])
+    kst = int(round(np.mean([rr["k"] for rr in runs])))
+    xi_star = float(xs[kst])
+    # recrossing from the chains of the replicas on the dividing plane (one MC configuration per chain, re-used)
+    rng = np.random.default_rng(seed + 77)
+    pool = np.concatenate([rr["x"] for rr in runs]) if all(rr["k"] == kst for rr in runs) else runs[0]["x"]
+    idx = rng.integers(0, len(pool), ntraj)
+    Qn = np.einsum("jk,tjd->tkd", C, pool[idx])
+    P = rng.standard_normal((ntraj, n, D)) * np.sqrt(m / bn)
+    xi_dot0 = (P[:, 0, :] / m) @ nvec
+    if dt is None:
+        dt = min(0.05 * 2 * math.pi / max(w[-1], 1e-12), 5.0)
+    nsteps = int(t_end / dt)
+
+    def force(Qn):
+        q = np.einsum("jk,tkd->tjd", C, Qn)
+        return -np.einsum("jk,tjd->tkd", C, G(q))
+    f = force(Qn)
+    den = float(np.sum(xi_dot0 * (xi_dot0 > 0)))
+    plane0 = float(x_ts @ nvec) + xi_star
+    for it in range(nsteps):
+        P = P + 0.5 * dt * f
+        for d in range(D):
+            Qn[:, :, d], P[:, :, d] = _free_step(Qn[:, :, d], P[:, :, d], m[d], w, dt)
+        f = force(Qn)
+        P = P + 0.5 * dt * f
+    side = ((Qn[:, 0, :] / math.sqrt(n)) @ nvec > plane0).astype(float)
+    kr = float(np.sum(xi_dot0 * side) / den)
+    Ks = float(np.exp(lK.mean()))
+    return {"K": Ks * kr, "K_static": Ks, "static_rel_error": float(lK.std(ddof=1) / math.sqrt(len(lK))) if len(lK) > 1 else float("nan"),
+            "recrossing": kr, "xi_star": xi_star, "beads": n, "profile_xi": xs.tolist(),
+            "profile_log_rho": np.mean([rr["log_rho"] for rr in runs], axis=0).tolist()}

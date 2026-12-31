@@ -142,12 +142,17 @@ e("correlation", "CCSD(T)+F12 in the decoupled (additive) approximation, (T*) sc
   "cc-pVTZ-F12 -2.8 mEh, cc-pVQZ-F12 -3.5 mEh (plain CCSD(T)/QZ-F12 +14.6, CCSD(T)/cc-pV5Z +10.9); MP2-F12/QZ-F12 "
   "equals the MP2/cc-pV(5,6)Z limit to 0.2 mEh, so the 3 mEh overshoot is the bias of the additive scheme; closed "
   "shell, nonrelativistic")
-e("correlation", "CCSD(T)-F12a/b with geminal-amplitude coupling, open-shell and relativistic F12", "absent", "E0",
-  note="against the Ne CCSD(T)(FC) limit -128.869236 Eh (Feller & Peterson 2008), QZ-F12 total energies: decoupled "
-       "-3.5 mEh; Fock coupling of the geminal with the CCSD amplitudes (f12.ccsd_t_f12(coupled=True); reduces to "
-       "MP2-F12 exactly with MP2 amplitudes) -3.5; adding the two-electron coupling <kl|f12 Q12 g|ab> tau (and its "
-       "relaxation) +1.2 mEh (TZ: +4.3); the complete F12a/b terms were not available (paper not retrievable) and "
-       "are not implemented")
+e("correlation", "CCSD(T)-F12a and CCSD(T)-F12b (geminal coupled to the CC doubles residual)", "native", "E3",
+  f"{S} --method rhf --basis cc-pvdz-f12 --frozen-core auto --correlation ccsd(t)-f12b", "test_f12",
+  "Adler, Knizia & Werner, J. Chem. Phys. 127, 221106 (2007); Knizia, Adler & Werner, J. Chem. Phys. 130, 054104 "
+  "(2009)",
+  "doubles residual + (V + C) T (Eq. 31, V with 1 - |rs><rs|), Hylleraas-type energy with the coupled CCSD "
+  "amplitudes (Eq. 41), F12b: + Eq. 42 (checked term by term), (T*) scaling; H2O/aug-cc-pVDZ valence CCSD-F12, "
+  "gamma 1.5: F12a -293.46, F12b -287.01 mEh against -293.22, -287.27 in Table I of Knizia et al. (their "
+  "geometry, RI basis and Gaussian geminal differ); F12 corrections to the singles residual (Eq. 38) not included; "
+  "closed shell, nonrelativistic")
+e("correlation", "Open-shell and relativistic CCSD-F12", "absent", "E0",
+  note="CCSD(T)-F12a/b are closed-shell and nonrelativistic here")
 e("correlation", "CASPT2 (internally contracted)", "native", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation caspt2 --cas 2,2", "test_caspt2",
   "Andersson, Malmqvist, Roos, Sadlej & Wolinski, J. Phys. Chem. 94, 5483 (1990)")

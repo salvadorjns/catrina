@@ -37,7 +37,7 @@ from catrina.manybody import METHODS as MANYBODY
 SINGLE = ("mp2", "cisd", "qcisd", "qcisd(t)", "ccsd", "ccsd(t)")
 # closed/open-shell scalar references only (spin-adapted PySCF solvers): spin-component-scaled MP2, full triples
 # and quadruples, Brueckner doubles
-SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)", "lno-ccsd", "lno-ccsd(t)", "mp2-f12", "ccsd-f12", "ccsd(t)-f12", "pno-mp2")
+SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)", "lno-ccsd", "lno-ccsd(t)", "mp2-f12", "ccsd-f12", "ccsd(t)-f12", "ccsd-f12a", "ccsd(t)-f12a", "ccsd-f12b", "ccsd(t)-f12b", "pno-mp2")
 MULTI = ("casci", "casscf", "nevpt2", "caspt2", "ms-caspt2", "xms-caspt2", "qd-nevpt2", "mrcisd", "dmrg")
 METHODS = SINGLE + MANYBODY + SCALAR_ONLY + ("fci", "hci", "cipsi") + MULTI
 # static (multiconfigurational reference) and dynamic correlation, as used by the benchmark matrix
@@ -385,7 +385,7 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
                    note="PNO-LMP2 (Pipek-Mezey occupied, PNOs from semicanonical pair amplitudes in the canonical "
                         "virtual space, Delta E_PNO correction); = canonical MP2 as --pno-thresh -> 0")
         out["e_corr"] = float(res["e_corr"])
-    elif method in ("mp2-f12", "ccsd-f12", "ccsd(t)-f12"):
+    elif method in ("mp2-f12", "ccsd-f12", "ccsd(t)-f12", "ccsd-f12a", "ccsd(t)-f12a", "ccsd-f12b", "ccsd(t)-f12b"):
         # MP2-F12/3C(FIX) with a Slater geminal and CABS singles (catrina.f12; libcint built with its F12 integrals)
         from catrina import f12 as _f12
         if unr:
@@ -409,7 +409,17 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
                         "included; checked against Psi4/MPQC4 water/cc-pVDZ-F12 (4e-5 Eh: their 6-Gaussian fit of "
                         "the geminal)")
         out["e_corr"] = float(res["e_corr"])
-        if method != "mp2-f12":
+        if method.endswith(("f12a", "f12b")):
+            cc = _f12.ccsd_f12ab(mf, ri, beta=float(beta), frozen=nf, triples=method.startswith("ccsd(t)"),
+                                 variant=method[-4:], log=log)
+            out.update(cc)
+            out["e_corr"] = float(cc["e_corr"])
+            out["note"] = (f"CCSD{'(T)' if method.startswith('ccsd(t)') else ''}-{method[-4:].upper()} of Knizia, Adler & "
+                           "Werner, J. Chem. Phys. 130, 054104 (2009): (V + C) T coupling in the CCSD doubles residual, "
+                           "Hylleraas-type F12 energy with the coupled amplitudes (F12b: plus Eq. 42), SP geminal "
+                           "amplitudes, 3C/CABS, (T*) scaling; singles-residual F12 terms not included; H2O/aug-cc-pVDZ "
+                           "(gamma 1.5): F12a -293.46, F12b -287.01 mEh against -293.22, -287.27 of that paper")
+        elif method != "mp2-f12":
             cc = _f12.ccsd_t_f12(mf, res, frozen=nf, triples=method == "ccsd(t)-f12", log=log)
             out.update(cc)
             out["note"] = ("CCSD(T)+F12 in the decoupled (additive) approximation: CCSD(T) in the orbital basis plus "

@@ -1418,7 +1418,7 @@ def build_parser():
     p.add_argument("--correlation", default="", type=str.lower,
                    help="correlated energy on the HF reference: mp2, mp2.5, mp3, mp4(dq), mp4(sdq), mp4, scs-mp2, "
                         "sos-mp2, cisd, cisd+q, lccd, lccsd, cepa(1), cepa(3), acpf, aqcc, ccd, ccsd, ccsd(t), qcisd, "
-                        "qcisd(t), bccd, bccd(t), mp2-f12, ccsd-f12, ccsd(t)-f12, pno-mp2, ccsdt, ccsdt(q), ccsdtq, fci, hci, casci, casscf, nevpt2, caspt2, "
+                        "qcisd(t), bccd, bccd(t), mp2-f12, ccsd-f12, ccsd(t)-f12, ccsd(t)-f12a, ccsd(t)-f12b, pno-mp2, ccsdt, ccsdt(q), ccsdtq, fci, hci, casci, casscf, nevpt2, caspt2, "
                         "mrcisd, dmrg; with every Hamiltonian (nr, scalar dkh/zora/sfx2c1e, "
                         "spin-orbit x2c1e/zora-so on ghf, four-component dhf with Fermi nuclei, Uehling, Gaunt/Breit)")
     p.add_argument("--cas", default="", help="active space electrons,orbitals for casci/casscf/nevpt2/mrcisd/dmrg "

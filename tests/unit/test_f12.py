@@ -75,3 +75,18 @@ def test_geminal_doubles_coupling_reduces_to_mp2_f12():
     m.kernel()
     r1 = f12.mp2f12(mf, "cc-pvdz-f12-optri", beta=0.9, frozen=1, log=lambda *a: None, tau=m.t2)
     assert r1["e_f12_doubles"] == pytest.approx(r0["e_f12_doubles"], abs=1e-10)
+
+
+@pytest.mark.slow
+def test_ccsd_f12a_f12b_water_against_knizia_adler_werner_2009():
+    """H2O/aug-cc-pVDZ, valence CCSD-F12 correlation, gamma = 1.5: Table I of Knizia, Adler & Werner, J. Chem.
+    Phys. 130, 054104 (2009) gives F12a -293.22, F12b -287.27 mEh (their geometry, large RI basis and a 6-Gaussian
+    geminal; here the experimental geometry, OptRI and the exact Slater geminal): agreement within 0.5 mEh."""
+    from pyscf import gto, scf
+    mol = gto.M(atom="O 0 0 0; H 0 0.7569 0.5863; H 0 -0.7569 0.5863", basis="aug-cc-pvdz", verbose=0)
+    mf = scf.RHF(mol).run(conv_tol=1e-11)
+    a = f12.ccsd_f12ab(mf, "aug-cc-pvdz-optri", beta=1.5, frozen=1, triples=False, variant="f12a", log=lambda *x: None)
+    b = f12.ccsd_f12ab(mf, "aug-cc-pvdz-optri", beta=1.5, frozen=1, triples=False, variant="f12b", log=lambda *x: None)
+    assert a["e_corr_ccsd_f12"] * 1e3 == pytest.approx(-293.22, abs=0.5)
+    assert b["e_corr_ccsd_f12"] * 1e3 == pytest.approx(-287.27, abs=0.5)
+    assert b["dE_f12b_direct"] == pytest.approx(b["e_f12"] - a["e_f12"], abs=1e-9)

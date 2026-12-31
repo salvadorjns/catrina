@@ -244,7 +244,15 @@ e("correlation", "DMRG (MPS/MPO)", "delegated", "E3",
   "White, Phys. Rev. Lett. 69, 2863 (1992); Zhai et al., J. Chem. Phys. 159, 234801 (2023) (block2)",
   "block2, installed only when available on the platform; N2 CAS(6,6), M = 200: DMRG = exact CASCI to 3e-13 Eh; "
   "multireference cases beyond exact-CASCI size not yet benchmarked")
-e("correlation", "Tree tensor networks, PEPS, tensor hypercontraction", "absent", "E0")
+e("correlation", "THC-CCSD: least-squares tensor hypercontraction of the particle-particle ladder (nonrelativistic and X2C spinors)", "native", "E3",
+  "catrina-methods thc-ccsd h2o.xyz --basis cc-pvdz --frozen-core --check", "test_thc",
+  "Hohenstein, Parrish & Martinez, J. Chem. Phys. 137, 044103 (2012); Parrish, Hohenstein, Martinez & Sherrill, "
+  "J. Chem. Phys. 137, 224106 (2012); Lu & Ying, J. Comput. Phys. 302, 329 (2015) (interpolative points)",
+  "against the CCSD with the ladder from the same DF vectors: water/cc-pVDZ 150 points 1.5e-6 Eh, 200 points "
+  "4e-16 (full rank); water/aug-cc-pVDZ 150/250/350 points 1.2e-3/1.0e-4/8e-6 Eh, default threshold 1e-11; HBr/cc-pVDZ X2C-1e spinors (complex): 150 points 2e-8, 250 points 3e-12, imaginary part "
+  "< 1e-13; only the O(o^2 v^4) ladder is hypercontracted, the other blocks come from DF vectors (O(o v^3) memory); "
+  "Python implementation, slower than PySCF's CCSD for small molecules")
+e("correlation", "Tree tensor networks, PEPS; THC of all CCSD blocks (THC-CCSD with O(N^4) scaling)", "absent", "E0")
 e("correlation", "DMET, one-shot and self-consistent (FCI impurity solver)", "native", "E3",
   "catrina-methods dmet h8.xyz --basis sto-3g --dmet-fragments size:2 --dmet-self-consistent",
   "test_advanced_correlation", "Knizia & Chan, Phys. Rev. Lett. 109, 186404 (2012); J. Chem. Theory Comput. 9, "
@@ -707,6 +715,13 @@ e("dynamics", "One-dimensional tunnelling: exact quantum kappa, uniform semiclas
   "Bell, The Tunnel Effect in Chemistry (1980); Richardson & Althorpe, J. Chem. Phys. 131, 214106 (2009)",
   "exact P(E) = Poeschl-Teller analytic (1e-6); exact kappa = analytic Eckart (3e-5); semiclassical parabola = "
   "Bell (5e-4); instanton action -> WKB action; instanton kappa within 2-15 % of exact below 0.9 Tc")
+e("dynamics", "RPMD below the crossover temperature (1D): mean-force centroid PMF, free-energy-maximum dividing surface, MC-started recrossing", "native",
+  "E3", "", "test_rpmd", "Craig & Manolopoulos, J. Chem. Phys. 123, 034102 (2005)",
+  "asymmetric Eckart of Craig & Manolopoulos (natural units, 256 beads) against their published RPMD kappa: beta = "
+  "2, 4, 6, 8, 10, 12: 1.18, 1.97, 5.31, 27.5, 318, 6380 against 1.2, 2.0, 5.3, 28, 310, 6400 (the last with a "
+  "+-32 % statistical error in the static factor); validation/tunnelling/rpmd_asymmetric_eckart_lowT.json. "
+  "Preconditioned Crank-Nicolson moves of the internal modes (no importance weights). One dimension; the "
+  "D-dimensional sampler below still uses the older scheme")
 e("dynamics", "RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ring-polymer sampling)", "native",
   "E3", "catrina-tunnel eckart --barrier 12.55 --imag-freq 1097 --temperatures 300 --rpmd 32", "test_rpmd",
   "Craig & Manolopoulos, J. Chem. Phys. 122, 084106 (2005); 123, 034102 (2005)",
@@ -909,6 +924,13 @@ e("data", "Distributed-memory (MPI) SCF of one molecule over several nodes (RHF/
   "mpi4pyscf (github.com/pyscf/mpi4pyscf)",
   "run under mpirun -np N; mpi4pyscf (GPL-3.0, fetched by the user with catrina-mpi fetch, never shipped); 2 processes = serial energy "
   "to 1e-9 Eh (RKS/PBE0, UHF). Its distributed CCSD hangs with PySCF 2.15 and is not offered")
+e("data", "IQA/QTAIM of one molecule distributed over MPI ranks (mpirun catrina-scf --iqa)", "native", "E3",
+  f"{S} --method rhf --basis cc-pvdz --iqa qtaim", "test_mpi_iqa", "",
+  "run as mpirun -np N catrina-scf ...; mpi4py (BSD-2, optional extra catrina[mpi]); gradient paths of the grid points traced in slices, Poisson solves "
+  "split by basin (Coulomb) and by orbital-pair block (exchange and 2-RDM), checks split by pair, Allreduce: "
+  "2 ranks give the serial tables (water RHF/QTAIM and MP2 2-RDM/Becke, every IQA matrix to 1e-10); the pair "
+  "blocks also bound the memory (ethylene/cc-pVDZ MP2 IQA was killed on 8 GB before); the SCF is repeated on every rank; "
+  "the engine's ray-based QTAIM (catrina-engine) is not distributed over MPI (it uses the cores of one node)")
 e("data", "MPI-distributed correlated methods and GPU kernels beyond J/K and QTAIM density products", "absent",
   "E0", note="correlated methods run on one node (OpenMP); no GPU hardware was available to test further kernels")
 e("data", "Benchmark sets from ACCDB (GMTKN55, W4-11/W4-17, MGCDB84, Minnesota): fetch, run, statistics", "native",

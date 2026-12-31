@@ -346,6 +346,31 @@ def t_sctst(mol, a):
     return out
 
 
+@task("thc-ccsd", "CCSD with a tensor-hypercontracted (LS-THC) particle-particle ladder, nonrelativistic or X2C spinors")
+def t_thc_ccsd(mol, a):
+    from catrina import thc
+    C, nocc, h, ecore, e_scf = thc.reference(mol, two_component=a.thc_x2c, frozen_core=a.frozen_core, log=print)
+    B = thc._df_vectors(mol, C, a.auxbasis or "def2-universal-jkfit")
+    v = np.arange(nocc, C.shape[1])
+    X, Z, info = thc.ls_thc(mol, C, v, B, npts=a.thc_points or None, tol=a.thc_tol, log=print)
+    cc = thc.THCCCSD(h, B, nocc, X, Z, ecore, log=print)
+    cc.kernel(conv=1e-10)
+    out = {"e_scf": e_scf, "e_corr_thc_ccsd": cc.e_corr, "e_tot_thc_ccsd": cc.e_tot, "thc": info,
+           "reference": "X2C-1e spinors" if a.thc_x2c else "RHF spin orbitals",
+           "note": "LS-THC of the virtual-virtual pairs (points by pivoted QR on a DFT grid), ladder hypercontracted; "
+                   "the other blocks from density-fitting vectors"}
+    print(f"THC-CCSD: E_corr = {cc.e_corr:.12f}  E = {cc.e_tot:.12f} Eh  ({info['points']} THC points)")
+    if a.check:
+        from catrina.engine.ccsd_factorized import FactorizedCCSD
+        ref = FactorizedCCSD(h, B, B, nocc, ecore, log=print)
+        ref.kernel(conv=1e-10)
+        out["e_corr_df_ccsd"] = ref.e_corr
+        out["thc_error"] = cc.e_corr - ref.e_corr
+        print(f"DF-CCSD (same vectors, ladder from the vectors): E_corr = {ref.e_corr:.12f}; THC error "
+              f"{cc.e_corr - ref.e_corr:+.2e} Eh")
+    return out
+
+
 @task("amfx2c", "two-component X2C with atomic mean-field two-electron picture-change corrections (amfX2C, eamfX2C)")
 def t_amfx2c(mol, a):
     from catrina import amfx2c as AX
@@ -729,6 +754,9 @@ def main(argv=None):
     ap.add_argument("--doci-core", type=int, default=0, help="oo-doci: frozen doubly occupied core orbitals")
     ap.add_argument("--amf-correlation", default="", help="amfx2c: spinor correlation on the corrected Hamiltonian, "
                     "e.g. mp2,ccsd,ccsd(t) (frozen core: --doci-core N doubly occupied orbitals)")
+    ap.add_argument("--thc-points", type=int, default=0, help="thc-ccsd: number of THC points (0: by --thc-tol)")
+    ap.add_argument("--thc-tol", type=float, default=1e-6, help="thc-ccsd: relative pivot threshold of the points")
+    ap.add_argument("--thc-x2c", action="store_true", help="thc-ccsd: two-component X2C-1e spinor reference")
     ap.add_argument("--optimize-orbitals", action="store_true",
                     help="spinor-doci: Kramers-restricted orbital optimization of the spinor pairs")
     ap.add_argument("--nroots", type=int, default=3)
@@ -739,7 +767,7 @@ def main(argv=None):
     ap.add_argument("--solvent", default="water")
     ap.add_argument("--cosmosac-model", default="dsp", choices=["dsp", "2002"])
     ap.add_argument("--step", type=float, default=2e-3, help="hyperpol: finite field (au)")
-    ap.add_argument("--check", action="store_true", help="eph: also finite differences; pprpa: also ladder CCD; pccd: also DOCI; amfx2c: also the four-component DHF")
+    ap.add_argument("--check", action="store_true", help="eph: also finite differences; pprpa: also ladder CCD; pccd: also DOCI; amfx2c: also the four-component DHF; thc-ccsd: also the DF-CCSD")
     ap.add_argument("--tda", action="store_true", help="ecd, emission: Tamm-Dancoff approximation")
     ap.add_argument("--no-delta-scf", action="store_true", help="xas: CVS-TDDFT only, no Delta-SCF edge")
     ap.add_argument("--state", type=int, default=1, help="emission: excited state (1 = lowest)")

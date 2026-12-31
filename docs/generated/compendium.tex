@@ -521,6 +521,22 @@ MP2-F12 to the MP2 doubles correlation (the (T*) of Knizia, Adler and Werner).\p
 \noindent\textbf{Validation.} block2, installed only when available on the platform; N2 CAS(6,6), M = 200: DMRG = exact CASCI to 3e-13 Eh; multireference cases beyond exact-CASCI size not yet benchmarked. command: \texttt{catrina-scf mol.xyz -{}-method rhf -{}-basis cc-pvdz -{}-correlation dmrg -{}-cas 6,6 -{}-dmrg-bond-dim 200}. tests: \texttt{test\_cas\_starts\_dmrg}. reference: White, Phys. Rev. Lett. 69, 2863 (1992); Zhai et al., J. Chem. Phys. 159, 234801 (2023) (block2).\par
 \medskip
 
+\subsection*{THC-CCSD: least-squares tensor hypercontraction of the particle-particle ladder (nonrelativistic and X2C spinors)}
+\addcontentsline{toc}{subsection}{THC-CCSD: least-squares tensor hypercontraction of the particle-particle ladder (nonrelativistic and X2C spinors)}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
+\begin{align*}(ae|bf) \approx \sum_{PQ}\rho_P(ae)Z_{PQ}\rho_Q(bf),\quad \rho_P(ae)=\sum_\sigma X^*_{aP\sigma}X_{eP\sigma},\quad
+\mathbf Z = (\mathbf R^{T})^{+}\,\mathbf B^{T}\mathbf B\,\mathbf R^{+},\quad
+\sum_{ef}\tau^{ef}_{ij}(ae|bf)=\sum_{PQ}X^*_{aP}X^*_{bQ}Z_{PQ}\sum_{ef}\tau^{ef}_{ij}X_{eP}X_{fQ}\end{align*}
+\noindent\textbf{How CATRINA computes it.} Spin-orbital (or X2C spinor) values on a pruned DFT grid, weighted by $w^{1/4}$; the THC points are the
+first pivots of a column-pivoted QR of the pair-density matrix (interpolative decomposition, as in ISDF); $\mathbf Z$
+is the least-squares fit to the density-fitted integrals with the SVD pseudoinverse of $\mathbf R$ (not of
+$\mathbf R\mathbf R^\dagger$, which would square its condition number). The CCSD equations are those of the
+factorized spinor CCSD; only the ladder uses the THC factors, in blocks of $ij$ pairs of bounded memory.\par
+\noindent\textbf{Advantages.} The $O(o^2v^4)$ step becomes $O(o^2v^2N_P + o^2vN_P^2)$ and the $v^4$ tensor is never formed; the THC error is controlled by $N_P$ and vanishes at full rank; works for complex two-component spinors.\par
+\noindent\textbf{Limits.} Only the ladder is hypercontracted (the other blocks need $O(ov^3)$ memory); Python code, so small molecules run slower than PySCF's CCSD; no (T).\par
+\noindent\textbf{Validation.} against the CCSD with the ladder from the same DF vectors: water/cc-pVDZ 150 points 1.5e-6 Eh, 200 points 4e-16 (full rank); HBr/cc-pVDZ X2C-1e spinors (complex): 150 points 2e-8, 250 points 3e-12, imaginary part \textless{} 1e-13; only the O(o\textasciicircum{}2 v\textasciicircum{}4) ladder is hypercontracted, the other blocks come from DF vectors (O(o v\textasciicircum{}3) memory); Python implementation, slower than PySCF's CCSD for small molecules. command: \texttt{catrina-methods thc-ccsd h2o.xyz -{}-basis cc-pvdz -{}-frozen-core -{}-check}. tests: \texttt{test\_thc}. reference: Hohenstein, Parrish \& Martinez, J. Chem. Phys. 137, 044103 (2012); Parrish, Hohenstein, Martinez \& Sherrill, J. Chem. Phys. 137, 224106 (2012); Lu \& Ying, J. Comput. Phys. 302, 329 (2015) (interpolative points).\par
+\medskip
+
 \subsection*{DMET, one-shot and self-consistent (FCI impurity solver)}
 \addcontentsline{toc}{subsection}{DMET, one-shot and self-consistent (FCI impurity solver)}
 \noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
@@ -1702,6 +1718,21 @@ summary of every atomic property.\par
 \noindent\textbf{Validation.} exact P(E) = Poeschl-Teller analytic (1e-6); exact kappa = analytic Eckart (3e-5); semiclassical parabola = Bell (5e-4); instanton action -\textgreater{} WKB action; instanton kappa within 2-15 \% of exact below 0.9 Tc. command: \texttt{catrina-tunnel eckart -{}-barrier 10 -{}-imag-freq 1500}. tests: \texttt{test\_tunnelling}. reference: Bell, The Tunnel Effect in Chemistry (1980); Richardson \& Althorpe, J. Chem. Phys. 131, 214106 (2009).\par
 \medskip
 
+\subsection*{RPMD below the crossover temperature (1D): mean-force centroid PMF, free-energy-maximum dividing surface, MC-started recrossing}
+\addcontentsline{toc}{subsection}{RPMD below the crossover temperature (1D): mean-force centroid PMF, free-energy-maximum dividing surface, MC-started recrossing}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
+\begin{align*}\kappa_{\rm RPMD}=e^{-\beta[W(q^*)-V^\ddagger]}\,\kappa_r(q^*),\quad
+\frac{dW}{d\bar q}=\Big\langle\frac1n\sum_j V'(q_j)\Big\rangle_{\bar q},\quad
+\mathbf Q'=\sqrt{1-s^2}\,\mathbf Q+s\,\boldsymbol\xi\,\boldsymbol\sigma_{\rm free}\end{align*}
+\noindent\textbf{How CATRINA computes it.} The centroid potential of mean force is integrated from the reactant side; each mean force comes from a
+Markov chain at fixed centroid whose proposals (preconditioned Crank--Nicolson) leave the free ring polymer
+invariant, so only the potential enters the acceptance. The dividing surface is placed at the maximum of $W$, and
+the recrossing factor is computed from trajectories started from the same chains.\par
+\noindent\textbf{Advantages.} No importance weights, so it holds in deep tunnelling: it reproduces the published RPMD transmission coefficients of the asymmetric Eckart barrier up to $\beta=12$.\par
+\noindent\textbf{Limits.} One dimension; the statistical error grows at the lowest temperatures ($\pm32\,\%$ in the static factor at $\beta=12$ with five replicas).\par
+\noindent\textbf{Validation.} asymmetric Eckart of Craig \& Manolopoulos (natural units, 256 beads) against their published RPMD kappa: beta = 2, 4, 6, 8, 10, 12: 1.18, 1.97, 5.31, 27.5, 318, 6380 against 1.2, 2.0, 5.3, 28, 310, 6400 (the last with a +-32 \% statistical error in the static factor); validation/tunnelling/rpmd\_asymmetric\_eckart\_lowT.json. Preconditioned Crank-Nicolson moves of the internal modes (no importance weights). One dimension; the D-dimensional sampler below still uses the older scheme. tests: \texttt{test\_rpmd}. reference: Craig \& Manolopoulos, J. Chem. Phys. 123, 034102 (2005).\par
+\medskip
+
 \subsection*{RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ring-polymer sampling)}
 \addcontentsline{toc}{subsection}{RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ring-polymer sampling)}
 \noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
@@ -2179,6 +2210,20 @@ summary of every atomic property.\par
 \noindent\textbf{Advantages.} SCF of molecules too large for one node.\par
 \noindent\textbf{Limits.} SCF only; correlated methods stay on one node.\par
 \noindent\textbf{Validation.} run under mpirun -np N; mpi4pyscf (GPL-3.0, fetched by the user with catrina-mpi fetch, never shipped); 2 processes = serial energy to 1e-9 Eh (RKS/PBE0, UHF). Its distributed CCSD hangs with PySCF 2.15 and is not offered. command: \texttt{catrina-mpi run mol.xyz -{}-method rks -{}-xc pbe0 -{}-basis def2-svp}. tests: \texttt{test\_mpi\_scf}. reference: mpi4pyscf (github.com/pyscf/mpi4pyscf).\par
+\medskip
+
+\subsection*{IQA/QTAIM of one molecule distributed over MPI ranks (mpirun catrina-scf -{}-iqa)}
+\addcontentsline{toc}{subsection}{IQA/QTAIM of one molecule distributed over MPI ranks (mpirun catrina-scf -{}-iqa)}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
+\begin{align*}M^{AB}=\sum_g w_A(g)\,W_g\sum_{rs}Y_{rs}(g)\,u^{B}_{rs}(g),\quad
+Y_{rs}=\sum_{pq}\phi_p\phi_q\,\Gamma_{pq,rs},\quad \nabla^2u^B_{rs}=-4\pi\,w_B\,\phi_r\phi_s\end{align*}
+\noindent\textbf{How CATRINA computes it.} Every rank repeats the SCF and the grid; the gradient paths of the grid points are traced in contiguous
+slices and the basin labels gathered; the multicentre Poisson solves are split by basin (classical part) and by
+blocks of orbital pairs (exchange and 2-RDM parts); the partial matrices are summed with Allreduce. Only rank 0
+writes. The pair blocks also bound the memory of a single process.\par
+\noindent\textbf{Advantages.} The same tables as the serial run (bit for bit for two ranks) with the work of the expensive IQA steps divided between processes on several nodes; mpi4py is BSD-licensed.\par
+\noindent\textbf{Limits.} The SCF is not distributed (catrina-mpi does that through the GPL mpi4pyscf); the ray-based QTAIM of catrina-engine and the four-component IQA are not distributed.\par
+\noindent\textbf{Validation.} run as mpirun -np N catrina-scf ...; mpi4py (BSD-2, optional extra catrina[mpi]); gradient paths of the grid points traced in slices, Poisson solves split by basin (Coulomb) and by orbital-pair block (exchange and 2-RDM), checks split by pair, Allreduce: 2 ranks give the serial tables (water RHF/QTAIM and MP2 2-RDM/Becke, every IQA matrix to 1e-10); the pair blocks also bound the memory (ethylene/cc-pVDZ MP2 IQA was killed on 8 GB before); the SCF is repeated on every rank; the engine's ray-based QTAIM (catrina-engine) is not distributed over MPI (it uses the cores of one node). command: \texttt{catrina-scf mol.xyz -{}-method rhf -{}-basis cc-pvdz -{}-iqa qtaim}. tests: \texttt{test\_mpi\_iqa}.\par
 \medskip
 
 \subsection*{Benchmark sets from ACCDB (GMTKN55, W4-11/W4-17, MGCDB84, Minnesota): fetch, run, statistics}

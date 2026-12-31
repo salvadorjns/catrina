@@ -650,7 +650,8 @@ spin-free X2C Hamiltonian to $2.4\times10^{-9}$\,E$_h$ (\cli{catrina-methods spi
 one-dimensional reference sampler has a 46\,\% error there, so no reliable reference exists yet); Gaunt/Breit
 magnetic response (libcint has no magnetically balanced Gaunt integrals with London derivatives); on-the-fly
 molecular RPMD; the coupled CCSD(T)-F12a/b (Section~\ref{sec:tenthround} has the decoupled one);
-tensor-hypercontracted CCSD; MPI distribution of the QTAIM basins of one molecule.
+tensor-hypercontracted CCSD; MPI distribution of the QTAIM basins of one molecule (Section~\ref{sec:eleventhround}
+covers the last two and one-dimensional RPMD at low temperature).
 
 \section{The tenth round: amfX2C in CATRINA's own SCF and CCSD(T)+F12}\label{sec:tenthround}
 
@@ -666,3 +667,64 @@ and $-3.5$ with cc-pVQZ-F12. Conventional CCSD(T) is $+14.6$\,mE$_h$ off with cc
 MP2-F12 with cc-pVQZ-F12 equals the MP2 limit to 0.2\,mE$_h$. The remaining overshoot is therefore the known bias
 of the additive scheme: the MP2 basis-set error is larger than the CCSD one. The geminal--amplitude coupling of
 CCSD-F12a/b, which removes it, is not implemented, and the atlas lists it as absent.
+
+\section{The eleventh round: THC-CCSD, MPI IQA and RPMD in deep tunnelling}\label{sec:eleventhround}
+
+\paragraph{THC-CCSD.} \texttt{catrina.thc} writes the four-virtual integrals in least-squares tensor-hypercontracted
+form, $(ae|bf)\approx\sum_{PQ}\rho_P(ae)Z_{PQ}\rho_Q(bf)$ with $\rho_P(ae)=\sum_\sigma X^*_{aP\sigma}X_{eP\sigma}$ the
+spin-orbital (or X2C spinor) values on a set of grid points (Hohenstein, Parrish and Martinez 2012). The points are
+the first pivots of a column-pivoted QR of the weighted pair-density matrix on a pruned DFT grid (the interpolative
+decomposition of ISDF). $\mathbf Z=(\mathbf R^T)^+\mathbf B^T\mathbf B\,\mathbf R^+$ is the least-squares fit to the
+density-fitted integrals; it is taken with the SVD pseudoinverse of $\mathbf R$ itself. The first version inverted
+$\mathbf S=\mathbf R\mathbf R^\dagger$ and conjugated one factor; it was correct for real orbitals but not
+monotonic for complex spinors (HBr: 250 points worse than 150). In CCSD (\cli{catrina-methods thc-ccsd}) the
+particle--particle ladder becomes $\sum_{PQ}X^*_{aP}X^*_{bQ}Z_{PQ}\sum_{ef}\tau_{ij}^{ef}X_{eP}X_{fQ}$, of cost
+$O(o^2v^2N_P+o^2vN_P^2)$ and with no $v^4$ tensor; the other blocks come from the DF vectors.
+
+Against the CCSD with the ladder from the same DF vectors:
+\begin{itemize}
+\item water/cc-pVDZ: 150 points $1.5\times10^{-6}$\,E$_h$; 200 points exact (the full rank of the pair space);
+\item water/aug-cc-pVDZ: 150 points $1.2\times10^{-3}$, 250 points $1.0\times10^{-4}$, 350 points
+$8\times10^{-6}$\,E$_h$, the default threshold $10^{-11}$\,E$_h$;
+\item HBr/cc-pVDZ with complex X2C-1e spinors: 150 points $2\times10^{-8}$, 250 points $3\times10^{-12}$\,E$_h$,
+imaginary part below $10^{-13}$.
+\end{itemize}
+Only the ladder is hypercontracted, and the code is Python, so for small molecules it is slower than PySCF's CCSD;
+a THC-CCSD with every block factorized ($O(N^4)$) stays absent.
+
+\paragraph{IQA over MPI.} Started by \cli{mpirun -np N catrina-scf \ldots{} -{}-iqa qtaim}, every rank repeats the
+SCF and the grid. Three steps are split between the ranks:
+\begin{itemize}
+\item the gradient paths of the grid points, traced in slices;
+\item the multicentre Poisson solves, by basin for the classical part and by blocks of orbital pairs for the
+exchange and 2-RDM parts;
+\item the analytic row-sum checks, by pair.
+\end{itemize}
+The partial matrices are summed with Allreduce (mpi4py, BSD-2), and only rank 0 writes. Two ranks give the serial
+tables (water, RHF/QTAIM and MP2/Becke, every IQA matrix to $10^{-10}$; the test runs \cli{mpirun}). The pair blocks also cure a real
+fault of the serial code: for ethylene/cc-pVDZ the MP2 IQA held three arrays of 1176 pair densities on 286\,440
+points (2.7\,GB each) and was killed on the 8\,GB machine. In blocks of bounded memory it gives the same
+numbers (water MP2: $6\times10^{-14}$\,E$_h$). It is still expensive. The multicentre Poisson solves dominate:
+490 of 547\,s for ethylene/6-31G MP2 on the coarse grid, and the cc-pVDZ run on the normal grid did not finish in
+50\,min on one core. Those solves are what MPI splits: the MP2 (2-RDM) tables of two ranks also equal the serial
+ones. On this two-core machine two ranks with one thread each take the same time as one process with two threads
+(544 against 547\,s); the gain comes from adding nodes. The ray-based QTAIM of \cli{catrina-engine} and the four-component
+IQA are not distributed over MPI.
+
+\paragraph{RPMD below the crossover.} The one-dimensional samplers reweighted free ring polymers by
+$e^{-\beta_n\sum V}$, which fails in deep tunnelling. \texttt{rpmd.kappa\_rpmd\_lowT} works in three steps:
+\begin{enumerate}
+\item it integrates the centroid mean force from the reactant side;
+\item it samples each mean force by preconditioned Crank--Nicolson moves of the internal modes, which leave the free
+ring polymer invariant, so the acceptance involves only the potential;
+\item it puts the dividing surface at the maximum of the centroid free-energy profile and starts the recrossing
+trajectories from the same chains.
+\end{enumerate}
+An attempt at an exact windowed transfer-matrix reference did not converge with the window (the low potential at
+its edges dominates the trace) and was discarded. The external reference is the asymmetric Eckart barrier of Craig
+and Manolopoulos (2005, Table I, 256 beads, natural units). CATRINA gives $\kappa=$ 1.18, 1.97, 5.31, 27.5, 318 and
+6380 at $\beta=$ 2, 4, 6, 8, 10 and 12, against their 1.2, 2.0, 5.3, 28, 310 and 6400. The statistical error of the
+static factor is $\pm4\,\%$ at $\beta=10$ and $\pm32\,\%$ at $\beta=12$ with five replicas
+(\texttt{validation/tunnelling/rpmd\_asymmetric\_eckart\_lowT.json}). With the dividing surface fixed at the
+classical top, the recrossing factor at $\beta\ge8$ is small and its estimator noisy: 39.6 with 600 trajectories,
+30.5 with 3000. The $D$-dimensional sampler does not use the new scheme yet.

@@ -70,3 +70,31 @@ def test_multidimensional_instanton_separable_limit():
     assert max(ks) / min(ks) < 1.012
     assert ks[-1] == pytest.approx(TN.kappa_instanton_1d(s, Vs, M, T)[0], rel=0.01)
     assert ks[-1] == pytest.approx(TN.kappa_exact(s, Vs, M, T), rel=0.02)
+
+
+def _asym_eckart():
+    A, B, a = -18 / math.pi, 13.5 / math.pi, 8 / math.sqrt(3 * math.pi)
+    V = lambda q: A / (1 + np.exp(-2 * q / a)) + B / np.cosh(q / a) ** 2              # noqa: E731
+
+    def dV(q):
+        e = np.exp(-2 * q / a)
+        return A * (2 / a) * e / (1 + e) ** 2 - 2 * B / a * np.tanh(q / a) / np.cosh(q / a) ** 2
+    qt = -(a / 2) * math.log(2)
+    return V, dV, qt, float(V(np.array([qt]))[0])
+
+
+def test_low_temperature_rpmd_asymmetric_eckart_beta4():
+    """Craig & Manolopoulos (2005) Table I, beta = 4 (natural units): RPMD kappa = 2.0."""
+    V, dV, qt, Vt = _asym_eckart()
+    r = R.kappa_rpmd_lowT(V, dV, "auto", Vt, 1.0, 1 / (R.KB_AU * 4.0), 64, x_far=-12.0, x_end=0.5, sweeps=2000,
+                          ntraj=1000, t_end=40.0, replicas=2, npts=41)
+    assert 1.85 < r["kappa"] < 2.1 and r["recrossing"] > 0.95
+
+
+@pytest.mark.slow
+def test_low_temperature_rpmd_asymmetric_eckart_beta8_deep_tunnelling():
+    """beta = 8, below the crossover: RPMD kappa = 28 (exact quantum 26); importance weights are not used."""
+    V, dV, qt, Vt = _asym_eckart()
+    r = R.kappa_rpmd_lowT(V, dV, "auto", Vt, 1.0, 1 / (R.KB_AU * 8.0), 256, x_far=-12.0, x_end=0.5, sweeps=3000,
+                          ntraj=2000, t_end=60.0, replicas=3)
+    assert 24.0 < r["kappa"] < 32.0

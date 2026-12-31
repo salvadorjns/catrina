@@ -413,7 +413,11 @@ def qtaim_weights(mol, dm, grid, max_steps=600, log=None):
     lab[tiny] = np.argmin(dist[tiny] / rb[None], axis=1)
     todo = np.where(lab < 0)[0]
     t0 = time.time()
-    lab_t, nfb = ascend(P[todo])
+    from catrina import mpi_tasks as _M
+    sl = _M.chunk(len(todo))                    # MPI: each rank traces a contiguous slice of the points
+    lab_t, nfb = ascend(P[todo[sl]])
+    lab_t = _M.allgather_slices(lab_t.astype(np.int64), len(todo))
+    nfb = int(_M.allreduce(np.array([nfb], np.int64))[0])
     lab[todo] = lab_t
     W = np.zeros((len(P), natm))
     W[np.arange(len(P)), lab] = 1.0
@@ -471,6 +475,15 @@ class IQAResult:
         return d
 
 
+def _pair_blocks(npair, ng, budget_mb=None):
+    """Slices of the orbital pairs whose grid arrays (about eight of size ng x block in the exchange and 2-RDM
+    loops) fit in budget_mb (default CATRINA_IQA_BLOCK_MB or 400 MB): the pair densities are never all held."""
+    import os
+    mb = float(budget_mb or os.environ.get("CATRINA_IQA_BLOCK_MB", 400))
+    nb = int(max(1, min(npair, mb * 2 ** 20 / (8.0 * 8 * max(ng, 1)))))
+    return [slice(i, min(i + nb, npair)) for i in range(0, npair, nb)]
+
+
 def _nuclear_potential(mol, coords, b):
     """Potential of nucleus b (point or Gaussian model of mol) at the points: -Z erf(sqrt(zeta) r)/r."""
     from scipy.special import erf
@@ -500,6 +513,7 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
     Correlated: orbitals (nao, n) orthonormal, rdm1 (n, n) and rdm2 (n, n, n, n) spin traced, PySCF convention.
     e_ref: the energy of the same state (closure check)."""
     from pyscf.dft import numint
+    from catrina import mpi_tasks as _M
     if hamiltonian != "nr":
         raise NotImplementedError("iqa() partitions nonrelativistic states; four-component Dirac-Coulomb DHF states "
                                   "go through iqa_dirac() (catrina-scf --method dhf --iqa). X2C/DKH/ZORA, DKS, "
@@ -557,7 +571,11 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
                 Vnn[a, b] = Z[a] * Z[b] / np.linalg.norm(X[a] - X[b])
     # ----- classical Coulomb
     t0 = time.time()
-    U = grid.potential(Wat * rho[:, None])                                   # (g, B)
+    own = list(_M.mine(natm))                                                 # MPI: basins split between ranks
+    U = np.zeros((ng, natm))
+    if own:
+        U[:, own] = grid.potential(Wat[:, own] * rho[:, None])               # (g, B)
+    U = _M.allreduce(U)
     Mcl = np.einsum("ga,gb->ab", Wat * (W * rho)[:, None], U, optimize=True)               # unhalved
     # M^AB and M^BA are equal analytically; their difference measures the Poisson error of truncated sources,
     # and the symmetric mean keeps sum_AB M^AB (which is exact by linearity) unchanged
@@ -586,17 +604,29 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
             phi = ao0 @ o                                                      # (g, nocc)
             n = phi.shape[1]
             iu = np.triu_indices(n)
-            pair = phi[:, iu[0]] * phi[:, iu[1]]                               # (g, npair)
+            npair_s = len(iu[0])
             fac = np.where(iu[0] == iu[1], 1.0, 2.0)
-            Sat = np.einsum("ga,gp->ap", Wat * W[:, None], pair, optimize=True)              # atomic overlaps of the pairs
-            for b in range(natm):
-                u = grid.potential(Wat[:, b:b + 1] * pair)                     # (g, npair)
-                Mx[:, b] -= np.einsum("ga,gp,p->a", Wat * W[:, None], pair * u, fac, optimize=True)
-            DI += 2.0 * np.einsum("ap,bp,p->ab", Sat, Sat, fac, optimize=True)
+            WW = Wat * W[:, None]
+            Sat = np.zeros((natm, npair_s))
             if checks:
-                K = _analytic_potential_rows(mol, grid.coords, W, np.einsum("mi,nj->ijmn", o, o).reshape(-1, *dm_ao.shape)
-                                             [np.ravel_multi_index(iu, (n, n))])
-                rows_x -= np.einsum("ga,gp,pg,p->a", Wat * W[:, None], pair, K, fac, optimize=True)
+                odm = lambda q: np.einsum("mq,nq->qmn", o[:, iu[0][q]], o[:, iu[1][q]])        # noqa: E731
+            # orbital pairs in blocks of bounded memory; MPI: the blocks are split between ranks
+            for blk, q in enumerate(_pair_blocks(npair_s, ng)):
+                if blk % _M.size() != _M.rank():
+                    continue
+                pair = phi[:, iu[0][q]] * phi[:, iu[1][q]]                     # (g, nblock)
+                Sat[:, q] = WW.T @ pair                                        # atomic overlaps of the pairs
+                for b in range(natm):
+                    u = grid.potential(Wat[:, b:b + 1] * pair)
+                    Mx[:, b] -= WW.T @ ((pair * u) @ fac[q])
+                if checks:
+                    K = _analytic_potential_rows(mol, grid.coords, W, odm(q))  # (nblock, g)
+                    rows_x -= WW.T @ ((pair * K.T) @ fac[q])
+            Sat = _M.allreduce(Sat)
+            DI += 2.0 * np.einsum("ap,bp,p->ab", Sat, Sat, fac, optimize=True)
+        Mx = _M.allreduce(Mx)
+        if checks:
+            rows_x = _M.allreduce(rows_x)
         chk["exchange_pair_asymmetry_max_abs"] = float(np.max(np.abs(Mx - Mx.T)))
         Vx = 0.5 * (Mx + Mx.T)
         Vx[np.diag_indices(natm)] *= 0.5
@@ -635,18 +665,37 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
         n = C.shape[1]
         iu = np.triu_indices(n)
         npair = len(iu[0])
-        pair = Cg[:, iu[0]] * Cg[:, iu[1]]
         fac = np.where(iu[0] == iu[1], 1.0, 2.0)
         G = np.asarray(rdm2)
         # (pq|rs) is symmetric in p<->q and r<->s, so only the symmetrized 2-RDM contributes; fold it onto p<=q, r<=s
         Gs = 0.25 * (G + G.transpose(1, 0, 2, 3) + G.transpose(0, 1, 3, 2) + G.transpose(1, 0, 3, 2))
         Gp = Gs[iu[0], iu[1]][:, iu[0], iu[1]] * (fac[:, None] * fac[None, :])
+        del Gs
+        WW = Wat * W[:, None]
+        blocks = _pair_blocks(npair, ng)
+        pblk = lambda q: Cg[:, iu[0][q]] * Cg[:, iu[1][q]]                     # noqa: E731  (g, nblock)
         Mee = np.zeros((natm, natm))
-        Sat = np.einsum("ga,gp->ap", Wat * W[:, None], pair, optimize=True)
-        for b in range(natm):
-            u = grid.potential(Wat[:, b:b + 1] * pair)                         # (g, npair)
-            H = u @ Gp.T                                                       # (g, npair): sum_rs G_pq,rs u_rs
-            Mee[:, b] = np.einsum("ga,gp,gp->a", Wat * W[:, None], pair, H, optimize=True)
+        Sat = np.zeros((natm, npair))
+        rows = np.zeros(natm)
+        # M^AB = sum_g w_A(g) sum_rs Y_rs(g) u^B_rs(g), Y_rs = sum_pq pair_pq G_pq,rs, u^B = potential of w_B pair;
+        # pair blocks of bounded memory, the blocks split between MPI ranks
+        for blk, c in enumerate(blocks):
+            if blk % _M.size() != _M.rank():
+                continue
+            pc = pblk(c)
+            Sat[:, c] = WW.T @ pc
+            Y = np.zeros_like(pc)
+            for q in blocks:
+                Y += pblk(q) @ Gp[q, c]
+            for b in range(natm):
+                u = grid.potential(Wat[:, b:b + 1] * pc)
+                Mee[:, b] += WW.T @ np.sum(Y * u, axis=1)
+            if checks:
+                # row sums against the analytic potential of each orbital pair
+                dms = np.einsum("mq,nq->qmn", C[:, iu[0][c]], C[:, iu[1][c]])
+                K = _analytic_potential_rows(mol, grid.coords, W, dms)         # (nblock, g)
+                rows += WW.T @ np.sum(Y * K.T, axis=1)
+        Mee, Sat, rows = _M.allreduce(Mee), _M.allreduce(Sat), _M.allreduce(rows)
         chk["two_electron_pair_asymmetry_max_abs"] = float(np.max(np.abs(Mee - Mee.T)))
         Vee = 0.5 * (Mee + Mee.T)
         Vee[np.diag_indices(natm)] *= 0.5
@@ -655,11 +704,6 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
         pairS = np.einsum("ap,pq,bq->ab", Sat, Gp, Sat, optimize=True)
         DI_full = 2.0 * (np.outer(N, N) - pairS)
         if checks:
-            # row sums against the analytic potential of each orbital pair
-            dms = np.einsum("mi,nj->ijmn", C, C)[iu[0], iu[1]]
-            K = _analytic_potential_rows(mol, grid.coords, W, dms)             # (npair, g)
-            Hk = Gp @ K                                                        # (npair, g)
-            rows = np.einsum("ga,gp,pg->a", Wat * W[:, None], pair, Hk, optimize=True)
             chk["two_electron_row_sums_poisson_vs_analytic_max_abs"] = float(np.max(np.abs(Mee.sum(axis=1) - rows)))
         method = method or "correlated (1-RDM, 2-RDM)"
     E_self = T + np.diag(Vne) + np.diag(Vcl) + np.diag(Vxc)
@@ -675,7 +719,7 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
         chk["T_grid_minus_analytic"] = float(T.sum() - np.einsum("mn,mn", dm_ao, mol.intor("int1e_kin")))
         chk["Vne_grid_minus_analytic"] = float(Vne.sum() - np.einsum("mn,mn", dm_ao, mol.intor("int1e_nuc")))
     info = {"Z": Z.tolist(), "grid_points": ng, "grid_level": level, "lmax": grid.lmax, "partition_info": pinfo,
-            "seconds": round(time.time() - t_start, 1)}
+            "seconds": round(time.time() - t_start, 1), "mpi_ranks": _M.size()}
     if exc_atoms is not None:
         info["atomic_exc_DFA"] = exc_atoms.tolist()
         info["xc_partition"] = ("amalgamated (Maxwell, Martin Pendas & Popelier 2016): V_xc^AB = exact exchange of the "

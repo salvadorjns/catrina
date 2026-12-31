@@ -1,0 +1,15 @@
+{
+  "model": "asymmetric Eckart barrier V(q) = A/(1+exp(-2q/a)) + B/cosh^2(q/a), A = -18/pi, B = 13.5/pi, a = 8/sqrt(3 pi), hbar = m = kB = 1",
+  "reference": "Craig & Manolopoulos, J. Chem. Phys. 123, 034102 (2005), Table I (RPMD column, n = 256)",
+  "catrina": "catrina.rpmd.kappa_rpmd_lowT(qstar='auto', n=256, x_far=-12, x_end=0.5): mean-force static factor (pCN chains at fixed centroid), dividing surface at the maximum of the centroid free-energy profile, MC-started recrossing",
+  "settings": {"beta 2-8": "sweeps 3000, ntraj 2000, t_end 60, replicas 3", "beta 10-12": "sweeps 10000, ntraj 3000, t_end 60, replicas 5"},
+  "rows": [
+    {"beta": 2, "kappa_catrina": 1.179, "kappa_paper_rpmd": 1.2, "kappa_exact_qm": 1.2, "recrossing": 0.999, "qstar": -0.978},
+    {"beta": 4, "kappa_catrina": 1.973, "kappa_paper_rpmd": 2.0, "kappa_exact_qm": 2.0, "recrossing": 0.989, "qstar": -1.064},
+    {"beta": 6, "kappa_catrina": 5.31, "kappa_paper_rpmd": 5.3, "kappa_exact_qm": 5.3, "recrossing": 0.935, "qstar": -1.231},
+    {"beta": 8, "kappa_catrina": 27.5, "kappa_paper_rpmd": 28, "kappa_exact_qm": 26, "recrossing": 0.768, "qstar": -1.598},
+    {"beta": 10, "kappa_catrina": 317.9, "kappa_paper_rpmd": 310, "kappa_exact_qm": 250, "log_static_error": 0.039, "recrossing": 0.572, "qstar": -2.013},
+    {"beta": 12, "kappa_catrina": 6380, "kappa_paper_rpmd": 6400, "kappa_exact_qm": 4100, "log_static_error": 0.32, "recrossing": 0.385, "qstar": -2.44}
+  ],
+  "notes": "With the dividing surface fixed at the classical top (q = -0.903) the recrossing factor is small at beta >= 8 and its flux estimator noisy (beta 8: 39.6 with 600 trajectories, 30.5 with 3000); the free-energy maximum removes that. The importance-weighted samplers centroid_factor/recrossing are not used here."
+}

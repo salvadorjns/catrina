@@ -1484,6 +1484,21 @@ def main(argv=None):
                 "exact (screened, incremental) or cd")
     if args.method in ("rks", "uks", "gks", "dks") and not args.xc:
         p.error("Kohn-Sham methods need --xc")
+    from catrina import mpi_tasks
+    if mpi_tasks.size() > 1:
+        # started by mpirun/srun with several ranks: only the IQA of one molecule is distributed here (the SCF is
+        # repeated on every rank); a distributed SCF is catrina-mpi
+        if not args.iqa or args.method in ("dhf", "dks"):
+            p.error(f"catrina-scf under MPI ({mpi_tasks.size()} ranks) distributes the nonrelativistic --iqa "
+                    "(qtaim or becke) of one molecule; run other jobs with one process, or catrina-mpi for an MPI SCF")
+        if mpi_tasks.rank() > 0:
+            import atexit
+            import shutil
+            import tempfile
+            tmp = tempfile.mkdtemp(prefix=f"catrina_rank{mpi_tasks.rank()}_")
+            atexit.register(shutil.rmtree, tmp, True)
+            args.outdir = tmp                          # rank 0 alone writes the results
+            sys.stdout = open(os.devnull, "w")
     from catrina import resources
     try:
         args._resources = resources.apply(args.nprocs, args.memory, force=getattr(args, "force_memory", False))

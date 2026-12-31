@@ -511,3 +511,130 @@ def centroid_density_1d_exact(V, mass, T, n, x_c=0.0, L=None, npts=None, kmax=No
     delta = float(np.real(np.trapezoid(vals, ks)) / (2 * math.pi))
     return math.sqrt(mass / (2 * math.pi * beta)) + delta, {"L": L, "npts": npts, "kmax": kmax, "nk": nk,
                                                             "edge": float(abs(vals[0]) + abs(vals[-1]))}
+
+
+# ------------------------------------------------------------- low-temperature RPMD in 1D (no importance weights)
+def _pcn_chain(V, q0, mass, T, n, sweeps, burn=500, seed=1, step=0.5, thin=1):
+    """Fixed-centroid ring-polymer configurations (sweeps // thin, n) from preconditioned Crank-Nicolson moves of
+    the internal normal modes, Q' = sqrt(1 - s^2) Q + s xi sd: the free ring polymer is invariant under them, so
+    the Metropolis acceptance involves only the potential and does not fall with the number of beads. The step s
+    is adapted during the burn-in to about 40 % acceptance."""
+    beta = 1.0 / (KB_AU * T)
+    bn = beta / n
+    rng = np.random.default_rng(seed)
+    C = _modes(n)
+    w = _omegas(n, bn)
+    sd = 1.0 / np.sqrt(bn * mass * w[1:] ** 2)
+    Q = rng.standard_normal(n - 1) * sd
+    x = q0 + C[:, 1:] @ Q
+    e = float(np.sum(V(x)))
+    s, acc, tot, out = step, 0, 0, []
+    for it in range(sweeps + burn):
+        Qn = math.sqrt(1 - s * s) * Q + s * rng.standard_normal(n - 1) * sd
+        xn = q0 + C[:, 1:] @ Qn
+        en = float(np.sum(V(xn)))
+        if en <= e or rng.random() < math.exp(-bn * (en - e)):
+            Q, x, e = Qn, xn, en
+            acc += 1
+        tot += 1
+        if it < burn and it % 50 == 49:
+            s = float(np.clip(s * (1.3 if acc / tot > 0.4 else 0.75), 1e-3, 1.0))
+            acc = tot = 0
+        if it >= burn and (it - burn) % thin == 0:
+            out.append(x.copy())
+    return np.array(out)
+
+
+def static_factor_1d_meanforce(V, dV, mass, T, n, x_far, x_c=0.0, nq=24, sweeps=4000, burn=500, seed=1, replicas=3):
+    """log of the RPMD static factor rho_c(x_c) / rho_c(x_far) by thermodynamic integration of the centroid mean
+    force, F(qbar) = -<(1/n) sum_j V'(q_j)>_qbar, from x_far (reactant side, where the polymer is free) to x_c with
+    Gauss-Legendre points; each mean force from a _pcn_chain at fixed centroid. No importance weights enter, so it
+    holds below the crossover temperature, where exp(-beta_n sum V) reweighting of free polymers fails. Returns
+    (log factor, standard error over `replicas` independent seeds)."""
+    beta = 1.0 / (KB_AU * T)
+    gx, gw = np.polynomial.legendre.leggauss(nq)
+    qs = 0.5 * (x_c - x_far) * gx + 0.5 * (x_c + x_far)
+    ws = 0.5 * (x_c - x_far) * gw
+    res = []
+    for r in range(replicas):
+        W = 0.0
+        for j, (q0, wq) in enumerate(zip(qs, ws)):
+            xs = _pcn_chain(V, q0, mass, T, n, sweeps, burn, seed=seed + 1000 * r + j)
+            W += wq * float(np.mean(dV(xs)))                     # dW/dq = <(1/n) sum V'> = -F
+        res.append(-beta * W)
+    res = np.array(res)
+    return float(res.mean()), (float(res.std(ddof=1) / math.sqrt(len(res))) if len(res) > 1 else float("nan"))
+
+
+def recrossing_mc(V, dV, qstar, mass, T, n, ntraj=1000, t_end=None, dt=None, seed=2, thin=20, burn=1000):
+    """Transmission factor of ring-polymer trajectories started at the centroid dividing surface, with the
+    internal modes drawn from the fixed-centroid distribution by _pcn_chain (thinned) instead of reweighted free
+    polymers: valid at low temperature. Momenta thermal at beta_n; flux-weighted side function at t_end."""
+    beta = 1 / (KB_AU * T)
+    bn = beta / n
+    rng = np.random.default_rng(seed)
+    C = _modes(n)
+    w = _omegas(n, bn)
+    xs = _pcn_chain(V, qstar, mass, T, n, ntraj * thin, burn, seed=seed, thin=thin)[:ntraj]
+    Q = xs @ C                                        # normal-mode coordinates (C orthogonal)
+    P = rng.standard_normal((len(Q), n)) * math.sqrt(mass / bn)
+    pc0 = P[:, 0]
+    if dt is None:
+        dt = min(0.05 * (2 * math.pi / max(w[-1], 1e-12)), 5.0)
+    t_end = t_end or 4000.0
+    nsteps = int(t_end / dt)
+    F = lambda Q: -(dV(Q @ C.T)) @ C                   # noqa: E731
+    f = F(Q)
+    hist = []
+    for it in range(nsteps):
+        P = P + 0.5 * dt * f
+        Q, P = _free_step(Q, P, mass, w, dt)
+        f = F(Q)
+        P = P + 0.5 * dt * f
+        if it % 20 == 0 or it == nsteps - 1:
+            side = (Q[:, 0] / math.sqrt(n) > qstar).astype(float)
+            hist.append(float(np.sum(pc0 * side) / np.sum(pc0 * (pc0 > 0))))
+    return hist[-1], hist
+
+
+def free_energy_profile_1d(V, dV, mass, T, n, x_far, x_end, npts=61, sweeps=3000, burn=500, seed=1, replicas=3):
+    """Centroid free-energy profile W(q) - W(x_far) on a uniform grid from x_far to x_end by cumulative
+    integration (trapezoid) of the mean force from _pcn_chain samples; mean and standard error over replicas."""
+    qs = np.linspace(x_far, x_end, npts)
+    prof = []
+    for r in range(replicas):
+        mf = np.array([float(np.mean(dV(_pcn_chain(V, q, mass, T, n, sweeps, burn, seed=seed + 1000 * r + j))))
+                       for j, q in enumerate(qs)])
+        Wq = np.concatenate([[0.0], np.cumsum(0.5 * (mf[1:] + mf[:-1]) * np.diff(qs))])
+        prof.append(Wq)
+    prof = np.array(prof)
+    return qs, prof.mean(axis=0), (prof.std(axis=0, ddof=1) / math.sqrt(replicas) if replicas > 1 else 0 * qs)
+
+
+def kappa_rpmd_lowT(V, dV, qstar, Vtop, mass, T, n, x_far, nq=24, sweeps=4000, ntraj=1000, t_end=None, seed=1,
+                    replicas=3, x_end=None, npts=61):
+    """RPMD transmission coefficient relative to classical TST over the top Vtop (V(x_far) = 0 on the reactant
+    side), from the mean-force static factor and the MC-started recrossing factor (Craig & Manolopoulos,
+    J. Chem. Phys. 123, 034102 (2005), Eqs. 46-48). qstar="auto": the dividing surface at the maximum of the
+    centroid free-energy profile on [x_far, x_end] (the RPMD-QTST optimum), where the recrossing factor is closest
+    to one and its flux estimator least noisy; the RPMD rate itself does not depend on the choice."""
+    beta = 1.0 / (KB_AU * T)
+    info = {}
+    if isinstance(qstar, str) and qstar == "auto":
+        qs, Wq, We = free_energy_profile_1d(V, dV, mass, T, n, x_far, x_end, npts, sweeps, seed=seed,
+                                            replicas=replicas)
+        k = int(np.argmax(Wq))
+        if 0 < k < len(qs) - 1:                                    # parabolic refinement of the maximum
+            y0, y1, y2 = Wq[k - 1], Wq[k], Wq[k + 1]
+            h = qs[1] - qs[0]
+            den = y0 - 2 * y1 + y2
+            dq = 0.5 * h * (y0 - y2) / den if den != 0 else 0.0
+            qstar = float(qs[k] + dq)
+        else:
+            qstar = float(qs[k])
+        info = {"profile_q": qs.tolist(), "profile_W": Wq.tolist(), "profile_W_error": We.tolist()}
+    lf, lerr = static_factor_1d_meanforce(V, dV, mass, T, n, x_far, qstar, nq, sweeps, seed=seed, replicas=replicas)
+    static = math.exp(lf + beta * Vtop)
+    kr, _ = recrossing_mc(V, dV, qstar, mass, T, n, ntraj, t_end=t_end, seed=seed + 7)
+    return {"kappa": static * kr, "static": static, "static_rel_error": lerr, "recrossing": kr, "beads": n,
+            "qstar": qstar, **info}

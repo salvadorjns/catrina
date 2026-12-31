@@ -250,4 +250,15 @@ E^{\mathrm{F12}} = \sum_{ij}\big[2\,\mathbf c_{ij}^{\mathsf T}\mathbf V_{ij} + \
     how=r"Every spin-orbital method runs on the no-pair Hamiltonian of a four-component SCF (or the spinor Hamiltonian of a 2c one), complex arithmetic, frozen core folded into the one-electron part, virtual cutoff.",
     pros=r"One implementation of each method serves every Hamiltonian (method x Hamiltonian matrix of 33 methods).",
     limits=r"Complex algebra and the number of correlated spinors make it expensive; no Breit in the correlation step beyond the SCF."),
+"THC-CCSD: least-squares tensor hypercontraction of the particle-particle ladder (nonrelativistic and X2C spinors)": dict(
+    eq=r"""(ae|bf) \approx \sum_{PQ}\rho_P(ae)Z_{PQ}\rho_Q(bf),\quad \rho_P(ae)=\sum_\sigma X^*_{aP\sigma}X_{eP\sigma},\quad
+\mathbf Z = (\mathbf R^{T})^{+}\,\mathbf B^{T}\mathbf B\,\mathbf R^{+},\quad
+\sum_{ef}\tau^{ef}_{ij}(ae|bf)=\sum_{PQ}X^*_{aP}X^*_{bQ}Z_{PQ}\sum_{ef}\tau^{ef}_{ij}X_{eP}X_{fQ}""",
+    how=r"""Spin-orbital (or X2C spinor) values on a pruned DFT grid, weighted by $w^{1/4}$; the THC points are the
+first pivots of a column-pivoted QR of the pair-density matrix (interpolative decomposition, as in ISDF); $\mathbf Z$
+is the least-squares fit to the density-fitted integrals with the SVD pseudoinverse of $\mathbf R$ (not of
+$\mathbf R\mathbf R^\dagger$, which would square its condition number). The CCSD equations are those of the
+factorized spinor CCSD; only the ladder uses the THC factors, in blocks of $ij$ pairs of bounded memory.""",
+    pros=r"The $O(o^2v^4)$ step becomes $O(o^2v^2N_P + o^2vN_P^2)$ and the $v^4$ tensor is never formed; the THC error is controlled by $N_P$ and vanishes at full rank; works for complex two-component spinors.",
+    limits=r"Only the ladder is hypercontracted (the other blocks need $O(ov^3)$ memory); Python code, so small molecules run slower than PySCF's CCSD; no (T)."),
 }

@@ -151,4 +151,14 @@ NOTES = {
     how="Lamarckian genetic search of ligand poses with a classical score, best poses rescored quantum mechanically.",
     pros="Binding poses with a quantum final ranking.",
     limits="Rigid receptor; scoring-function quality."),
+"RPMD below the crossover temperature (1D): mean-force centroid PMF, free-energy-maximum dividing surface, MC-started recrossing": dict(
+    eq=r"""\kappa_{\rm RPMD}=e^{-\beta[W(q^*)-V^\ddagger]}\,\kappa_r(q^*),\quad
+\frac{dW}{d\bar q}=\Big\langle\frac1n\sum_j V'(q_j)\Big\rangle_{\bar q},\quad
+\mathbf Q'=\sqrt{1-s^2}\,\mathbf Q+s\,\boldsymbol\xi\,\boldsymbol\sigma_{\rm free}""",
+    how=r"""The centroid potential of mean force is integrated from the reactant side; each mean force comes from a
+Markov chain at fixed centroid whose proposals (preconditioned Crank--Nicolson) leave the free ring polymer
+invariant, so only the potential enters the acceptance. The dividing surface is placed at the maximum of $W$, and
+the recrossing factor is computed from trajectories started from the same chains.""",
+    pros=r"No importance weights, so it holds in deep tunnelling: it reproduces the published RPMD transmission coefficients of the asymmetric Eckart barrier up to $\beta=12$.",
+    limits=r"One dimension; the statistical error grows at the lowest temperatures ($\pm32\,\%$ in the static factor at $\beta=12$ with five replicas)."),
 }

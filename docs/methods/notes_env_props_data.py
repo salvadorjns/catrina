@@ -175,4 +175,13 @@ NOTES = {
     how="ACCDB fetched by the user (GPL), every reaction run with the chosen method, statistics against the reference values.",
     pros="Method assessment against standard databases.",
     limits="Full GMTKN55 campaigns have not been run here."),
+"IQA/QTAIM of one molecule distributed over MPI ranks (mpirun catrina-scf --iqa)": dict(
+    eq=r"""M^{AB}=\sum_g w_A(g)\,W_g\sum_{rs}Y_{rs}(g)\,u^{B}_{rs}(g),\quad
+Y_{rs}=\sum_{pq}\phi_p\phi_q\,\Gamma_{pq,rs},\quad \nabla^2u^B_{rs}=-4\pi\,w_B\,\phi_r\phi_s""",
+    how=r"""Every rank repeats the SCF and the grid; the gradient paths of the grid points are traced in contiguous
+slices and the basin labels gathered; the multicentre Poisson solves are split by basin (classical part) and by
+blocks of orbital pairs (exchange and 2-RDM parts); the partial matrices are summed with Allreduce. Only rank 0
+writes. The pair blocks also bound the memory of a single process.""",
+    pros="The same tables as the serial run (bit for bit for two ranks) with the work of the expensive IQA steps divided between processes on several nodes; mpi4py is BSD-licensed.",
+    limits="The SCF is not distributed (catrina-mpi does that through the GPL mpi4pyscf); the ray-based QTAIM of catrina-engine and the four-component IQA are not distributed."),
 }

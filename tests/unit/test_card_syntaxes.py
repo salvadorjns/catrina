@@ -147,7 +147,8 @@ def test_every_suggested_block_key_is_accepted(block, tmp_path):
             "spacing": "0.2", "stopafter": "scf", "states": "rhf", "laplacian": "1", "cluster": "nibi",
             "account": "def-x", "queue": "q", "partition": "p", "time": "1:00:00", "email": "x", "name": "n",
             "cores": "2", "memory": "2GB", "model": "cpcm", "solvent": "water", "epsilon": "78.4",
-            "environment": "env.xyz", "charge": "0", "kinetic": "tf", "xc": "pbe", "freezethaw": "true"}
+            "environment": "env.xyz", "charge": "0", "kinetic": "tf", "xc": "pbe", "freezethaw": "true",
+            "force_memory": "false"}
     (tmp_path / "env.xyz").write_text("1\n\nHe 0 0 5\n")
     for key in I.BLOCK_KEYS[block]:
         card = f"! HF STO-3G\n%{block}\n  {key} {vals[key]}\nend\n* xyz 0 1\n  H 0 0 0\n  H 0 0 0.74\n*\n"

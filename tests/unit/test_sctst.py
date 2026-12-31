@@ -34,3 +34,22 @@ def test_two_dimensional_valley_against_exact_crp():
         for T, t in tol.items():
             K = X.thermal_numerator([T], emax=0.09, ne=200)[0][T]
             assert S.thermal_numerator(v, [T], e0, 0.09, nmax=8)[T] / K == pytest.approx(1.0, abs=t)
+
+
+@pytest.mark.slow
+def test_molecular_saddle_h3(tmp_path):
+    """H + H2 saddle (UHF/STO-3G, linear H3): the SCTST normal modes reproduce catrina-ts's imaginary frequency
+    (3026i cm-1) to 1 cm-1 and the rigid-body modes are projected out (4 vibrations of a linear triatomic)."""
+    import json
+    import shutil
+    import subprocess
+    if shutil.which("catrina-ts") is None:
+        pytest.skip("catrina-ts not on PATH")
+    (tmp_path / "h3.xyz").write_text("3\n\nH 0 0 -0.93\nH 0 0 0\nH 0 0 0.93\n")
+    for cmd in (["catrina-ts", "h3.xyz"], ["catrina-methods", "sctst", "h3_ts.xyz"]):
+        subprocess.run(cmd + ["--method", "uhf", "--basis", "sto-3g", "--multiplicity", "2"], cwd=tmp_path,
+                       check=True, capture_output=True, timeout=1500)
+    d = json.loads((tmp_path / "h3_ts_sctst.json").read_text())
+    r = d.get("result", d)
+    assert r["imaginary_frequency_cm"] == pytest.approx(3026.2, abs=1.0)
+    assert len(r["frequencies_cm"]) == 3 and r["x_FF_cm"] < 0

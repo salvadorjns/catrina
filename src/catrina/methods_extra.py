@@ -312,6 +312,40 @@ def t_pccd(mol, a):
     return out
 
 
+@task("sctst", "SCTST rate constants at a saddle-point geometry (VPT2 by finite differences of SCF gradients)")
+def t_sctst(mol, a):
+    from catrina import sctst as S
+    from pyscf.data import elements
+    mf = mean_field(mol, a.method, a.xc, a.hamiltonian)
+    g = mf.nuc_grad_method()
+    g.verbose = 0
+    x0 = mol.atom_coords().ravel()
+    masses = np.repeat([elements.MASSES[elements.charge(mol.atom_pure_symbol(i))] * 1822.888486
+                        for i in range(mol.natm)], 3)
+    cache = {}
+
+    def run(x):
+        key = tuple(np.round(x, 9))
+        if key not in cache:
+            m2 = mol.set_geom_(x.reshape(-1, 3), unit="Bohr", inplace=False)
+            f = mf.__class__(m2) if not hasattr(mf, "xc") else mf.__class__(m2, xc=mf.xc)
+            f.verbose = 0
+            f.conv_tol = 1e-11
+            f.kernel(mf.make_rdm1())
+            gg = f.nuc_grad_method()
+            gg.verbose = 0
+            cache[key] = (f.e_tot, gg.kernel().ravel())
+        return cache[key]
+    v = S.vpt2_saddle(lambda x: run(x)[0], x0, masses, grad=lambda x: run(x)[1], molecule=True)
+    au2cm = 219474.6313705
+    out = {"e_saddle": v["V0"], "imaginary_frequency_cm": v["Omega"] * au2cm,
+           "frequencies_cm": (v["omega"] * au2cm).tolist(), "x_FF_cm": v["x_FF"] * au2cm,
+           "x_kF_over_i_cm": (v["y_F"] * au2cm).tolist(), "gradients": len(cache),
+           "note": "VPT2 at the saddle point without Coriolis terms; rates need the reactant partition function "
+                   "(catrina-rate); N(E) and theta(E) from catrina.sctst"}
+    return out
+
+
 @task("amfx2c", "two-component X2C with atomic mean-field two-electron picture-change corrections (amfX2C, eamfX2C)")
 def t_amfx2c(mol, a):
     from catrina import amfx2c as AX

@@ -31,12 +31,14 @@ import numpy as np
 
 
 def _hessian_from_grad(G, x, h=1e-4):
+    """Central differences of the gradient G; h a scalar or one step per coordinate."""
     n = len(x)
+    hv = np.broadcast_to(np.asarray(h, float), (n,))
     H = np.zeros((n, n))
     for i in range(n):
         e = np.zeros(n)
-        e[i] = h
-        H[:, i] = (G(x + e) - G(x - e)) / (2 * h)
+        e[i] = hv[i]
+        H[:, i] = (G(x + e) - G(x - e)) / (2 * hv[i])
     return 0.5 * (H + H.T)
 
 
@@ -52,7 +54,30 @@ def _grad_from_energy(V, h=1e-4):
     return G
 
 
-def vpt2_saddle(V, x_ts, masses, grad=None, step=None):
+def _rigid_body_projector(x, m):
+    """Projector on the internal (vibrational) space of a molecule in mass-weighted Cartesians (removes the three
+    translations and three (two for linear) rotations)."""
+    X = np.asarray(x, float).reshape(-1, 3)
+    mm = np.asarray(m, float).reshape(-1, 3)[:, 0]
+    sq = np.sqrt(mm)
+    com = (mm[:, None] * X).sum(0) / mm.sum()
+    Y = X - com
+    vec = []
+    for k in range(3):
+        t = np.zeros_like(X)
+        t[:, k] = sq
+        vec.append(t.ravel())
+    for k in range(3):
+        e = np.zeros(3)
+        e[k] = 1
+        vec.append((np.cross(e, Y) * sq[:, None]).ravel())
+    B = np.array(vec).T
+    U, sv, _ = np.linalg.svd(B, full_matrices=False)
+    U = U[:, sv > 1e-6 * sv.max()]
+    return np.eye(len(B)) - U @ U.T, U.shape[1]
+
+
+def vpt2_saddle(V, x_ts, masses, grad=None, step=None, molecule=False, cart_step=None):
     """VPT2 at a first-order saddle point. V(x) energy (hartree), x_ts saddle (bohr), masses (au, one per
     coordinate), grad(x) optional analytic gradient. Returns dict(V0, omega (bound, au), Omega (|imag|, au),
     x (bound x bound anharmonic constants), y_F (x_kF / i), x_FF, phi3, phi4)."""
@@ -61,8 +86,16 @@ def vpt2_saddle(V, x_ts, masses, grad=None, step=None):
     G = grad or _grad_from_energy(V)
     sm = 1 / np.sqrt(m)
     Gq = lambda q: G(x_ts + sm * q) * sm                              # gradient in mass-weighted coordinates
-    H = _hessian_from_grad(Gq, np.zeros_like(x_ts))
-    w2, L = np.linalg.eigh(H)
+    # Hessian step in every Cartesian: 0.005 bohr for SCF gradients (about 1e-7 noise), 1e-4 for analytic models
+    hc = (cart_step or (5e-3 if molecule else 1e-4)) * np.sqrt(m)
+    H = _hessian_from_grad(Gq, np.zeros_like(x_ts), hc)
+    if molecule:
+        P, nrb = _rigid_body_projector(x_ts, m)
+        w2a, La = np.linalg.eigh(P @ H @ P)
+        keep = np.argsort(np.abs(w2a))[nrb:]                          # drop the rigid-body null space
+        w2, L = w2a[keep], La[:, keep]
+    else:
+        w2, L = np.linalg.eigh(H)
     order = np.argsort(w2)
     w2, L = w2[order], L[:, order]
     if not (w2[0] < 0 and np.all(w2[1:] > 0)):
@@ -72,8 +105,8 @@ def vpt2_saddle(V, x_ts, masses, grad=None, step=None):
     hq = step or 0.02
     # Hessians in normal coordinates displaced along each mode Q_k (dimensionless step hq / sqrt|omega_k|)
     def Hn(qn):
-        return L.T @ _hessian_from_grad(Gq, L @ qn) @ L
-    H0 = L.T @ H @ L
+        return L.T @ _hessian_from_grad(Gq, L @ qn, hc) @ L
+    H0 = L.T @ H @ L                                                 # displacements stay in the internal space
     phi3 = np.zeros((n, n, n))
     phi4 = np.zeros((n, n, n, n))
     for k in range(n):

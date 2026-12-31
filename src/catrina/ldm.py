@@ -266,7 +266,10 @@ def main(argv=None):
     ap.add_argument("--network", type=float, default=0.05, help="list pairs with DI >= this (e)")
     ap.add_argument("-o", "--out", default="ldm", help="output stem")
     a = ap.parse_args(argv)
-    L = [LDM.from_state(s, a.di) for s in a.states]
+    try:
+        L = [LDM.from_state(s, a.di) for s in a.states]
+    except (FileNotFoundError, KeyError) as e:
+        raise SystemExit(f"catrina-ldm: {e}")
     if a.superatoms:
         L = [x.coarse(_groups(a.superatoms, x.labels)) for x in L]
     res = {"ldm": [x.to_dict() for x in L]}

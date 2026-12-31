@@ -1,0 +1,4877 @@
+{
+ "mode": "quick (slow end-to-end runs skipped)",
+ "environment": {
+  "date": "2026-12-31T02:26:06",
+  "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "python": "3.12.16",
+  "executable": "/home/claude/work/cleanhome11/.local/share/catrina/venv/bin/python",
+  "source_root": "/home/claude/work/cleanhome11/.local/share/catrina/source",
+  "catrina": "1.0.0 (build f66b616 2026-12-31)",
+  "libraries": {
+   "ase": "3.30.0",
+   "basis-set-exchange": "0.12",
+   "block2": "0.5.4",
+   "cclib": "1.8.1",
+   "h5py": "3.16.0",
+   "imageio-ffmpeg": "0.7.0",
+   "jax": "0.12.2",
+   "jaxlib": "0.12.2",
+   "llvmlite": "0.50.0",
+   "matplotlib": "3.11.2",
+   "numba": "0.68.1",
+   "numpy": "2.5.5",
+   "pillow": "13.0.0",
+   "psutil": "7.2.2",
+   "pyscf": "2.15.1",
+   "pyscf-properties": "0.1.0",
+   "pyside6-essentials": "6.12.1",
+   "pyyaml": "6.0.5",
+   "rdkit": "2026.9.3",
+   "scikit-image": "0.26.0",
+   "scipy": "1.18.1",
+   "shiboken6": "6.12.1",
+   "threadpoolctl": "3.8.0",
+   "vtk": "9.7.3",
+   "zquatev": "0.2.2",
+   "pytest": "9.2.0",
+   "cupy-cuda12x": null,
+   "gpu4pyscf-cuda12x": null,
+   "mpi4py": null
+  },
+  "differences_from_tested_set": [
+   {
+    "package": "imageio-ffmpeg",
+    "tested": "0.6.0",
+    "installed": "0.7.0"
+   },
+   {
+    "package": "jax",
+    "tested": "0.12.1",
+    "installed": "0.12.2"
+   },
+   {
+    "package": "jaxlib",
+    "tested": "0.12.1",
+    "installed": "0.12.2"
+   },
+   {
+    "package": "numpy",
+    "tested": "2.5.3",
+    "installed": "2.5.5"
+   },
+   {
+    "package": "pillow",
+    "tested": "13.0.0.post1",
+    "installed": "13.0.0"
+   },
+   {
+    "package": "pyyaml",
+    "tested": "6.0.3",
+    "installed": "6.0.5"
+   },
+   {
+    "package": "threadpoolctl",
+    "tested": "3.7.0",
+    "installed": "3.8.0"
+   },
+   {
+    "package": "vtk",
+    "tested": "9.7.2",
+    "installed": "9.7.3"
+   }
+  ]
+ },
+ "summary": {
+  "partly reproduced": 63,
+  "reproduced": 146,
+  "absent": 51,
+  "FAILED": 1,
+  "not reproduced": 1
+ },
+ "atlas_problems": [],
+ "entries": [
+  {
+   "family": "scf",
+   "item": "RHF",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "UHF",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "ROHF",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "scf",
+   "item": "GHF (generalized, spinor)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "DHF (four-component Dirac-Hartree-Fock)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native",
+    "test_superheavy_dirac",
+    "test_dirac_kinetic_balance"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 21,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 21 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "RKS / UKS / GKS",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "DKS (four-component Kohn-Sham)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_scf_native",
+    "test_hamiltonians"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 27,
+   "failed": 0,
+   "skipped": 5,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 27 passed, 5 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "ROKS",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "scf",
+   "item": "LDA, GGA, meta-GGA, hybrids, range-separated hybrids",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native",
+    "test_response"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 25,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 25 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "Double hybrids (B2PLYP, DSD-*)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_manybody"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 10 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "Dispersion D3(0/BJ/M/OP, ATM), D4",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_dispersion"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "scf",
+   "item": "Spin-DFT",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "Current-DFT, ensemble DFT",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "scf",
+   "item": "Orbital-free DFT",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "scf",
+   "item": "Maximum-overlap method (core holes, Delta-SCF)",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "scf",
+   "item": "Orbital-optimized and constrained HF",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "scf",
+   "item": "Semiempirical MNDO, AM1, PM3, PM6, PM7",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "scf",
+   "item": "GFN-xTB",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "scf",
+   "item": "RDMFT, multicomponent DFT",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "scf",
+   "item": "Initial guesses (minao, SAP, Hueckel, atom)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "Density fitting, Cholesky, seminumerical exchange",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native",
+    "test_cholesky_4c",
+    "test_integral_store"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 23,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 23 passed, 1 skipped)"
+  },
+  {
+   "family": "scf",
+   "item": "SCF convergence safeguards (level shift, damping, DIIS reset, rescue)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_audit_fixes"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 32,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "MP2 (RMP2, UMP2, spinor MP2)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_correlated_properties",
+    "test_manybody"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 14,
+   "failed": 0,
+   "skipped": 3,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 14 passed, 3 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "SCS-MP2, SOS-MP2",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_manybody"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 10 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "MP2.5, MP3",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_manybody"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 10 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "MP4(DQ), MP4(SDQ), MP4(SDTQ)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_manybody"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 10 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "MP5 and higher",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "RO-MP2 (RMP2 of Knowles et al.)",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_oomp2"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "MP2-F12/3C(FIX) with CABS singles",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_f12"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "CCSD(T)-F12, open-shell and relativistic F12",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "CASPT2 (internally contracted)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_caspt2"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 1 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "NEVPT2 (strongly contracted)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_mcscf2c"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 3 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "MS-CASPT2 and XMS-CASPT2 on SCF or SA-CASSCF orbitals (SS-SR contraction, level shift)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_ms_caspt2"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "QD-NEVPT2 and PC-NEVPT2 (fully internally contracted, Dyall H0)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_ms_caspt2"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "MS-MR contraction, extended MS-CASPT2 with rotated Fock (RMS), QD-SC-NEVPT2",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "CIS",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_tddft",
+    "test_response"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "CISD, CISD+Q (Davidson)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_manybody"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 10 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "Truncated CI of any level: CID, CISDT, CISDTQ, CISDTQP",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "FCI",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_manybody",
+    "test_selected_ci"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 13 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "Heat-bath selected CI + PT2",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_selected_ci"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "CIPSI (selection by the second-order energy, extrapolation to E_PT2 = 0)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_advanced_correlation"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "ASCI and stochastic selected CI",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "CASCI, CASSCF, RASSCF, GASSCF",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_mcscf2c"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 3 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "MRCISD (uncontracted)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_integration_ladder"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 14,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "Internally contracted MRCI",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "CCD, CCSD",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_ccsd",
+    "test_ccsd_factorized"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "CCSD(T)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_triples_memory",
+    "test_correlated_properties"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 2,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 5 passed, 2 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "CCSDT, CCSDT(Q), CCSDTQ (general order)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_cc_general"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "CCSDTQP",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "QCISD, QCISD(T)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_manybody"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 10 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "Brueckner CCD, BCCD(T)",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_bccd"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "Coupled-pair: LCCD, LCCSD (CEPA(0)), CEPA(1), CEPA(3), ACPF, AQCC",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_manybody"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 10 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "EOM-EE-CCSD (energies, transition moments)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_eom_properties"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "EOM-IP/EA-CCSD, Fock-space (0,1)/(1,0)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_eom_ip_ea"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "EOM-CCSDT",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "Orbital-optimized MP2 (OMP2)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_oomp2"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "Pair CC (pCCD/AP1roG) and DOCI",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_pccd"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "Orbital-optimized CC, tailored CC",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "Local natural orbital CCSD(T) (LNO-CCSD(T))",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_advanced_correlation"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "PNO-LMP2 (pair natural orbitals, Delta E_PNO, pair prescreening)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_pno"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "DLPNO-CCSD(T) (domain-based) and open-shell local CC",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "Frozen natural orbitals / spinors",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_audit_fixes"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 32,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "Multireference coupled cluster",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "DMRG (MPS/MPO)",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_cas_starts_dmrg"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "Tree tensor networks, PEPS, tensor hypercontraction",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "DMET, one-shot and self-consistent (FCI impurity solver)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_advanced_correlation"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "Local active space (LAS) and DMET with CC/DMRG solvers",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "Automatic active-space selection",
+   "status": "partial",
+   "evidence": "E3",
+   "tests": [
+    "test_cas_starts_dmrg"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "Phaseless AFQMC (RHF/UHF trial) with blocking error bars",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_advanced_correlation"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "Initiator FCIQMC (integer walkers, shift and projected energy)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_qmc"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "VMC and fixed-node DMC (Slater-Jastrow, tau -> 0)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_qmc"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "RMC, stochastic CC, multideterminant and backflow QMC",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "Orbital-optimized DOCI (seniority-zero geminals, Newton orbital steps)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_geminals"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 6 passed, 1 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "Kramers-paired spinor geminals: two-component (X2C-1e) spinor DOCI with spin-orbit coupling",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_geminals"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 6 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "Geminals beyond AP1roG (AGP, APSG); NOFT; density-matrix functionals",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "Multiconfiguration pair-density functional theory (MC-PDFT)",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "Direct RPA correlation energy",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "G0W0 and evGW quasiparticle energies",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "Fully self-consistent and quasiparticle self-consistent GW (scGW, qsGW)",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "GW-BSE excitations (BSE@G0W0)",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_gw_bse"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "ADC(2), ADC(2)-X, ADC(3): IP, EA, EE, CVS-IP",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "AGF2 (auxiliary second-order Green's function)",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "correlation",
+   "item": "Particle-particle RPA (correlation, double ionization/addition, excitations from N-2)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_pprpa"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "RPA + SOSEX (ring CCD)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_sosex"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "correlation",
+   "item": "Second Born self-energy (GF2) beyond AGF2",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "Dynamical mean-field theory",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "correlation",
+   "item": "Static/dynamic correlation diagnostics (T1, D1, D2, NOON)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_manybody"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 10 passed, 1 skipped)"
+  },
+  {
+   "family": "correlation",
+   "item": "Relativistic correlation (2c, 4c no-pair)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_ccsd",
+    "test_mcscf2c",
+    "test_correlation_matrix"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 13 passed, 1 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "Nonrelativistic Schroedinger",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "First-order Pauli corrections (mass-velocity, Darwin)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_zora_pauli"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 3 passed, 1 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "Breit-Pauli spin-orbit mean field (SOMF, perturbative)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_soc"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "relativity",
+   "item": "Douglas-Kroll-Hess DKH1-DKH5 (scalar)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_dkh_orders",
+    "test_hamiltonians"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 4,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 15 passed, 4 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "ZORA scalar and spin-orbit",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_zora_pauli"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 3 passed, 1 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "Spin-free X2C-1e",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "X2C-1e with spin-orbit",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native",
+    "test_picture_change"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 22 passed, 1 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "amfX2C and eamfX2C: two-electron scalar and spin-orbit picture-change corrections from atomic 4c densities",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_amfx2c"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 3,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 1 passed, 3 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "Screened-nucleus spin-orbit (SNSO)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_decomposition"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "relativity",
+   "item": "BSS, IOTC",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "relativity",
+   "item": "Dirac-Coulomb",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "Dirac-Coulomb-Gaunt",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_hamiltonians"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 4,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 11 passed, 4 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "Dirac-Coulomb-Breit",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_hamiltonians"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 4,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 11 passed, 4 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "Frequency-dependent (retarded) Breit",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "relativity",
+   "item": "Effective QED: Uehling, Flambaum-Ginges self-energy, Wichmann-Kroll",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_qed"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "relativity",
+   "item": "Finite nucleus: Gaussian and Fermi",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_nuclear"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 120,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "relativity",
+   "item": "Nuclear recoil (normal and specific mass shifts)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_recoil"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "relativity",
+   "item": "Nuclear polarization",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "relativity",
+   "item": "Picture-change corrections of operators and densities",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_picture_change"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "relativity",
+   "item": "Superheavy elements Z = 119-172",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_superheavy_dirac"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "relativity",
+   "item": "Factorial decomposition of relativistic effects (SR, SO1, SO2, 4c, Gaunt, Breit)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_decomposition"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "relativity",
+   "item": "Spin-orbit in correlated and excited states",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_response",
+    "test_mcscf2c"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 12,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 12 passed, 1 skipped)"
+  },
+  {
+   "family": "relativity",
+   "item": "Spin-orbit in NMR shielding (four-component DHF, all orders)",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_nmr4c"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "relativity",
+   "item": "Interfaces to DIRAC and ReSpect",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "basis",
+   "item": "Gaussian bases of the Basis Set Exchange (Pople, cc, def2, ANO, Dyall, x2c, -DK), offline",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_basis_registry"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "basis",
+   "item": "Decontracted bases, kinetic balance (RKB) of contracted bases",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_dirac_kinetic_balance"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "basis",
+   "item": "User bases (ORCA newgto, NWChem, Gaussian files)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_inputfile"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 26,
+   "failed": 0,
+   "skipped": 4,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 26 passed, 4 skipped)"
+  },
+  {
+   "family": "basis",
+   "item": "GIAO (London orbitals)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_nmr",
+    "test_currents"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 12,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 12 passed, 1 skipped)"
+  },
+  {
+   "family": "basis",
+   "item": "Auxiliary bases for RI/DF",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "basis",
+   "item": "Complete-basis-set extrapolation (X^-3, power, Karton-Martin, Feller)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_cbs_counterpoise"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "basis",
+   "item": "Counterpoise correction of BSSE (Boys-Bernardi)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_cbs_counterpoise"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "basis",
+   "item": "Slater-type orbitals, numerical atomic orbitals",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "basis",
+   "item": "Plane waves, wavelets, finite elements, real-space grids",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "basis",
+   "item": "Explicitly correlated (F12) bases",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_f12"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "IR: harmonic frequencies, normal modes, intensities",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_hamiltonians",
+    "test_ts"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 4,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 16 passed, 4 skipped)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Raman activities",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_properties"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "UV-Vis: TDHF/TDDFT (RPA, TDA), singlets/triplets, spin-orbit",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_tddft",
+    "test_response"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Fluorescence (excited-state minimum, emission, Stokes shift, radiative rate); T1 emission energy",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_excited"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Phosphorescence rates (SOMF couplings, TDA states, first-order perturbation; SO-CIS check)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_soc"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "NMR shielding (GIAO), NICS",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_nmr"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Orbital NMR shielding of open shells (UHF/UKS, GIAO)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_nmr_open_shell"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Frequency-dependent magnetizability (TDHF/RPA, common gauge)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_magresp"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Paramagnetic NMR shielding (orbital + contact + pseudocontact, ZFS for S > 1/2)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_pnmr"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "NMR spin-spin couplings",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_spin_spin"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Relativistic NMR shielding: four-component DHF, restricted magnetic balance, London orbitals",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_nmr4c"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Four-component DKS NMR shielding (London orbitals, RMB, XC basis terms, multicollinear kernel)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_nmr4c_dks"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 3,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 2 passed, 3 skipped)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Two-component (X2C-1e) NMR shielding by finite fields with field-dependent decoupling",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_nmr_x2c"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 1 passed, 1 skipped)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Relativistic spin-spin couplings, Gaunt/Breit NMR, correlated relativistic NMR",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "spectroscopy",
+   "item": "EPR g tensor (four-component Kramers doublets)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_epr"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "EPR hyperfine A tensor (four-component)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_hyperfine"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Zero-field splitting (spin-spin part)",
+   "status": "partial",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Moessbauer: quadrupole splitting (EFG)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_properties"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Electronic circular dichroism (rotatory strengths, length and velocity forms)",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "VCD, ROA",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "spectroscopy",
+   "item": "XPS core binding energies (Delta-SCF/MOM, CVS-ADC(2))",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "XAS (CVS-TDA/TDDFT) and XES (core-hole ground-state-orbital model)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_xray"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "PES: ionization energies (EOM-IP, delta-SCF)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_eom_ip_ea"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "EELS, THz",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Rotational constants",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_wavefunction_io"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 18,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Magnetically induced current density (GIAO), plane integrals, 2D/3D maps",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_currents"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 6 passed, 1 skipped)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Current density of open shells (UHF) and its spin part",
+   "status": "partial",
+   "evidence": "E2",
+   "tests": [
+    "test_currents"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 6 passed, 1 skipped)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Scalar-relativistic current density (sfX2C, DKH)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_currents"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 6 passed, 1 skipped)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Four-component induced current density (RMB, London spinors, spin-orbit to all orders)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_nmr4c",
+    "test_nmr4c_dks"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 3,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 10 passed, 3 skipped)"
+  },
+  {
+   "family": "spectroscopy",
+   "item": "Current density of excited states, frequency-dependent J(omega), two-component current",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "topology",
+   "item": "QTAIM: critical points, bond paths, basins, properties (four-component, X2C, NR)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_aim_summary",
+    "test_integration_ladder",
+    "test_wfn_fields"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 39,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "IQA (nonrelativistic)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_iqa"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 9,
+   "failed": 0,
+   "skipped": 3,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 9 passed, 3 skipped)"
+  },
+  {
+   "family": "topology",
+   "item": "Relativistic IQA: four-component Dirac-Hartree-Fock",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_iqa_dirac"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "IQA of X2C/DKH/ZORA and Dirac-Kohn-Sham states",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "topology",
+   "item": "ELF topology (attractors, basins, synaptic order)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_elf_topology"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 2 passed, 1 skipped)"
+  },
+  {
+   "family": "topology",
+   "item": "LOL, NCI/RDG, IRI, IGMH, MEP",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_density_descriptors"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "topology",
+   "item": "Natural bond orbitals: Lewis structure, hybrids, E(2)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_nbo"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "IAO/IBO",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_orbital_analysis"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "AdNDP, ELI-D",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "topology",
+   "item": "Laplacian of the density, source function, stress tensor",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_chemical_indices"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "topology",
+   "item": "Delocalization, multicenter and aromaticity indices (DI, MCI, Iring, PDI, HOMA)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_chemical_indices"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "topology",
+   "item": "Localization-delocalization matrices (LDM): closure, superatoms, eigenvalues, Frobenius and spectrum distances, reaction paths, delocalization network",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_ldm"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 4 passed, 1 skipped)"
+  },
+  {
+   "family": "topology",
+   "item": "Charges: Mulliken, NPA, Hirshfeld, VDD, CHELPG, MSK, QTAIM",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_charges"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "Loewdin charges (all Hamiltonians, 4c layout)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_charges"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "CM5 charges (Hirshfeld mapped by Charge Model 5)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_charges"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "Iterative Hirshfeld (Hirshfeld-I) charges",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_charges"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "Becke fuzzy-atom populations",
+   "status": "partial",
+   "evidence": "E2",
+   "tests": [
+    "test_chemical_indices"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "topology",
+   "item": "Conceptual DFT: Fukui functions (condensed, on a grid)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_density_descriptors"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "topology",
+   "item": "Conceptual DFT: chemical potential, hardness, softness, electrophilicity, local softness",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_charges"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "topology",
+   "item": "Conceptual DFT: dN_max, electrodonating/electroaccepting powers, nucleofugality, electrofugality",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_reactivity"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "topology",
+   "item": "Conceptual DFT: dual descriptor, philicity, relative electro/nucleophilicity, Parr functions, frontier-orbital Fukui, Koopmans variants",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_reactivity"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "topology",
+   "item": "Conceptual DFT: condensed linear response function, Fukui potential",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_reactivity"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "Conceptual DFT: hardness kernel eta(r, r'), non-condensed response",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "topology",
+   "item": "SAPT0 (all terms: elst10, exch10 S^inf and S^2, ind20,r, exch-ind20,r, delta HF, disp20, exch-disp20)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_sapt"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "topology",
+   "item": "ALMO-EDA, ETS-NOCV, higher-order SAPT (SAPT2+, open-shell SAPT)",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "topology",
+   "item": "Bond analysis of dimers (all AIMAll properties, Ehrenfest/Feynman forces)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_aim_dimer"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "extended",
+   "item": "Molecules, ions, radicals, complexes, clusters",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_scf_native"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 16 passed, 1 skipped)"
+  },
+  {
+   "family": "extended",
+   "item": "Crystals, slabs, chains (1D/2D/3D) with Gaussian orbitals and GTH pseudopotentials: HF and KS with k-point sampling",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_periodic"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "extended",
+   "item": "Band structures and densities of states",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_periodic"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "extended",
+   "item": "Wannier functions, electron-phonon coupling in solids, band topology",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "extended",
+   "item": "Periodic MP2 (k points) and DFT+U",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_periodic"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "extended",
+   "item": "Periodic CCSD (k points)",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_periodic"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "extended",
+   "item": "Periodic GW/BSE, periodic EOM-CC",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "dynamics",
+   "item": "Born-Oppenheimer MD (velocity Verlet), Bussi and Berendsen thermostats",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_dynamics"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Fewest-switches surface hopping and Ehrenfest dynamics (two-state models), exact wave packets",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_qdynamics"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Nonadiabatic dynamics on ab initio curves (FCI + finite-difference-overlap couplings, diatomics)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_nonadiabatic"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Multidimensional surface hopping (any dimension; EDC decoherence); on-the-fly SA-CASSCF couplings",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_nonadiabatic"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Car-Parrinello MD",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "dynamics",
+   "item": "Path-integral MD (PILE thermostat, normal modes), centroid-virial kinetic energy",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_qdynamics"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Ring-polymer MD rates, MCTDH",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "dynamics",
+   "item": "Reactivity along the reaction path: reaction force, reaction electronic flux, reaction works, profiles of mu, eta, omega, charges and Fukui functions",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_reactivity"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Real-time TDHF/TDDFT (fixed nuclei): kick spectra, laser pulses, time-dependent charges, populations and frontier descriptors",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_rt_tddft"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Classical MD of rigid TIP3P water (RATTLE, NVE / stochastic velocity rescaling), g_OO(r)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_multiscale"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "General force fields for organic molecules (MMFF94/94s, UFF) and their MD",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_multiscale"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Biomolecular force fields (AMBER/CHARMM), PME, enhanced sampling, FEP/TI",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "dynamics",
+   "item": "Transition-state search (P-RFO, Bofill)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_ts"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "NEB with climbing image (QST2/QST3)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_ts"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Intrinsic reaction coordinate",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_ts"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Reaction networks: master equation (exact), rate equations, kinetic Monte Carlo, time scales",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_network"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Canonical variational TST along the IRC (projected Hessians)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_vtst"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 3 passed, 1 skipped)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Double-ended growing-string method with climbing node",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_gsm"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Multidimensional nuclear tunnelling along the IRC: zero- and small-curvature (ZCT, SCT)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_vtst"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 3 passed, 1 skipped)"
+  },
+  {
+   "family": "dynamics",
+   "item": "One-dimensional tunnelling: exact quantum kappa, uniform semiclassical kappa, ring-polymer instanton",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_tunnelling"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 9,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ring-polymer sampling)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_rpmd"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Multidimensional ring-polymer instanton (N beads, D dimensions, fluctuation prefactor)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_rpmd"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Exact 2D quantum cumulative reaction probability and thermal rate (coupled channels)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_crp"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "RPMD in D dimensions (planar centroid surface, mean-force integration, MCMC, recrossing)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_crp"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Semiclassical transition-state theory (SCTST): VPT2 at the saddle point, Miller's multidimensional anharmonic transmission",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_sctst"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 2 passed, 1 skipped)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Large-curvature tunnelling (straight lines) and muOMT along the IRC",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_crp"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "dynamics",
+   "item": "On-the-fly molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "dynamics",
+   "item": "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, exact golden rule of displaced oscillators, Landau-Zener transmission and adiabaticity, McConnell superexchange",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_electron_transfer"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 19,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Electronic couplings: two-state splitting and generalized Mulliken-Hush from SA-CASSCF/NEVPT2",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_electron_transfer"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 19,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "CDFT/FODFT couplings, PCET rates, spin-vibronic and SOC-mediated electron transfer",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "dynamics",
+   "item": "Relativistic scattering and tunnelling: one-dimensional Dirac equation, stationary (transfer matrix) and time-dependent (split operator), transmission, reflection, Klein regime",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_dirac_scattering"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 10 passed, 1 skipped)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Transition-state theory rate constants; Wigner and Eckart tunnelling",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_kinetics_thermo"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Bond scans (dissociation curves)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_benchmark"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 4 passed, 1 skipped)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Genetic algorithm for clusters",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_ga_dock"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "dynamics",
+   "item": "Docking (Lamarckian GA, quantum rescoring)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_ga_dock"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "environment",
+   "item": "C-PCM, COSMO, IEF-PCM, SS(V)PE",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_solvation"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "environment",
+   "item": "SMD solvation free energies",
+   "status": "delegated",
+   "evidence": "E4",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E4: independent reference; the benchmark campaign is a separate tool)"
+  },
+  {
+   "family": "environment",
+   "item": "COSMO-RS family: COSMO-SAC 2002 and COSMO-SAC-dsp activity coefficients",
+   "status": "native",
+   "evidence": "E4",
+   "tests": [
+    "test_cosmosac"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E4: independent reference; the benchmark campaign is a separate tool)"
+  },
+  {
+   "family": "environment",
+   "item": "Electrostatic embedding (point charges, QM/MM without the MM part)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_properties"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "environment",
+   "item": "ONIOM2 with hydrogen link atoms (any two PySCF levels)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_multiscale"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "environment",
+   "item": "QM/MM electrostatic embedding in TIP3P water",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_multiscale"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "environment",
+   "item": "QM/MM with general force fields, polarizable MM, QM/MM MD",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "environment",
+   "item": "Frozen-density embedding",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_embedding"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 3 passed, 1 skipped)"
+  },
+  {
+   "family": "environment",
+   "item": "Density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_advanced_correlation"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "environment",
+   "item": "Polarizable embedding, Green's-function embedding",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "environment",
+   "item": "Uniform electric field (all Hamiltonians, before decoupling)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_properties"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "properties",
+   "item": "Dipole moment (finite field, all Hamiltonians)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_properties"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "properties",
+   "item": "Static polarizability (analytic and finite field)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_properties"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "properties",
+   "item": "Static first hyperpolarizability beta",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "properties",
+   "item": "Molecular electron-phonon couplings",
+   "status": "delegated",
+   "evidence": "E2",
+   "tests": [
+    "test_methods_extra"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "properties",
+   "item": "Electric field gradients (NR, X2C, 4c)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_properties"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "properties",
+   "item": "Magnetizability (GIAO)",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_magnetizability"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "properties",
+   "item": "Orbital-relaxed correlated properties (MP2, CCSD)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_correlated_properties"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 2,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 4 passed, 2 skipped)"
+  },
+  {
+   "family": "properties",
+   "item": "Geometry optimization (any level)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_inputfile"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 26,
+   "failed": 0,
+   "skipped": 4,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 26 passed, 4 skipped)"
+  },
+  {
+   "family": "properties",
+   "item": "Thermochemistry (ZPE, H, S, G; RRHO)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_kinetics_thermo"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "properties",
+   "item": "Equilibrium constants K_p, K_c from thermochemistry",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_network"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "properties",
+   "item": "Solubility",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "properties",
+   "item": "Natural orbitals and occupations",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_inputfile"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 26,
+   "failed": 0,
+   "skipped": 4,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 26 passed, 4 skipped)"
+  },
+  {
+   "family": "ml",
+   "item": "Gaussian-process potential-energy surfaces (Matern-5/2 ARD, analytic forces)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_ml_potential"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "ml",
+   "item": "Neural-network potentials, neural wave functions, ML functionals",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "ml",
+   "item": "Active learning and uncertainty quantification of GP surfaces",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_ml_potential"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "ml",
+   "item": "Bayesian optimization of geometries or parameters",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "ml",
+   "item": "Quantum computing: Jordan-Wigner qubit Hamiltonian, Pauli strings, VQE-UCCSD, phase estimation (exact state-vector simulation)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_quantum"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "data",
+   "item": "Wave-function files: Molden, WFX/WFN, cube, CATRINA checkpoints",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_wfn_fields",
+    "test_wavefunction_io",
+    "test_inputfile"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 59,
+   "failed": 0,
+   "skipped": 4,
+   "skip_reasons": [
+    "slow test: use --run-slow"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E3: 59 passed, 4 skipped)"
+  },
+  {
+   "family": "data",
+   "item": "Readers of ORCA .gbw and other programs' files",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_orca_gbw",
+    "test_wavefunction_io"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 23,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "data",
+   "item": "QCSchema output (AtomicResult of catrina-scf results)",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_interop"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "data",
+   "item": "TREXIO export of any wave function CATRINA reads",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_interop"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "data",
+   "item": "Per-result certificate (what was checked and what was not)",
+   "status": "partial",
+   "evidence": "E2",
+   "tests": [
+    "test_audit_fixes",
+    "test_log_beauty"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 36,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "data",
+   "item": "Memory guard and admission: orderly stop instead of a crash, suggested memory, forced runs",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_memguard"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "data",
+   "item": "Reproducible validation of the atlas on an installation (catrina-validate: report per entry)",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_validation_suite",
+    "test_compendium"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 1,
+   "skip_reasons": [
+    "the manual sources (tools/compendium.py, docs/methods) are not part of this installation"
+   ],
+   "failures": [],
+   "verdict": "partly reproduced (E2: 3 passed, 1 skipped)"
+  },
+  {
+   "family": "data",
+   "item": "Input cards in three spellings: ORCA-style keywords, CATRINA keywords (%options), YAML/JSON",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_card_syntaxes",
+    "test_input_editor_gui"
+   ],
+   "command": true,
+   "ran": false,
+   "identity": false,
+   "reference": null,
+   "passed": 17,
+   "failed": 1,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [
+    "test_every_suggested_block_key_is_accepted[resources]"
+   ],
+   "verdict": "FAILED (1 test(s))"
+  },
+  {
+   "family": "data",
+   "item": "Exact one-electron Dirac and QED references",
+   "status": "native",
+   "evidence": "E3",
+   "tests": [
+    "test_qed",
+    "test_epr",
+    "test_hyperfine"
+   ],
+   "command": null,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 12,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E3: independent reference)"
+  },
+  {
+   "family": "data",
+   "item": "Platform check: atlas, self-test, validation, environment and a scheduler round trip in one archive",
+   "status": "native",
+   "evidence": "E2",
+   "tests": [
+    "test_platform_check"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": null,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E2: internal identity)"
+  },
+  {
+   "family": "data",
+   "item": "Distributed-memory (MPI) SCF of one molecule over several nodes (RHF/UHF/RKS/UKS)",
+   "status": "delegated",
+   "evidence": "E3",
+   "tests": [
+    "test_mpi_scf"
+   ],
+   "command": true,
+   "ran": false,
+   "identity": false,
+   "reference": false,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 2,
+   "skip_reasons": [
+    "needs mpirun, mpi4py and mpi4pyscf (catrina-mpi fetch)"
+   ],
+   "failures": [],
+   "verdict": "not reproduced (all tests skipped)"
+  },
+  {
+   "family": "data",
+   "item": "MPI-distributed correlated methods and GPU kernels beyond J/K and QTAIM density products",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  },
+  {
+   "family": "data",
+   "item": "Benchmark sets from ACCDB (GMTKN55, W4-11/W4-17, MGCDB84, Minnesota): fetch, run, statistics",
+   "status": "native",
+   "evidence": "E4",
+   "tests": [
+    "test_benchsets"
+   ],
+   "command": true,
+   "ran": true,
+   "identity": true,
+   "reference": true,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "skip_reasons": [],
+   "failures": [],
+   "verdict": "reproduced (E4: independent reference; the benchmark campaign is a separate tool)"
+  },
+  {
+   "family": "data",
+   "item": "NIST CCCBDB comparisons, WTMAD-2 over all of GMTKN55",
+   "status": "absent",
+   "evidence": "E0",
+   "tests": [],
+   "verdict": "absent (nothing to reproduce)",
+   "command": null,
+   "ran": null,
+   "identity": null,
+   "reference": null
+  }
+ ],
+ "pytest_returncode": 1
+}

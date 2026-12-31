@@ -523,6 +523,11 @@ e("topology", "Laplacian of the density, source function, stress tensor", "nativ
 e("topology", "Delocalization, multicenter and aromaticity indices (DI, MCI, Iring, PDI, HOMA)", "native", "E2",
   "catrina-scf benzene.xyz --method rhf --aromaticity 1,2,3,4,5,6", "test_chemical_indices",
   "Bultinck, Ponec & Van Damme, J. Phys. Org. Chem. 18, 706 (2005)")
+e("topology", "Localization-delocalization matrices (LDM): closure, superatoms, eigenvalues, Frobenius and spectrum distances, reaction paths, delocalization network", "native", "E2",
+  "catrina-ldm h2o_catrina_v1.0.0_artifacts --superatoms 2,3", "test_ldm",
+  "Sumar, Ayers & Matta, Chem. Phys. Lett. 612, 190 (2014); Matta, Ayers & Cook, Electron Localization-Delocalization Matrices (Springer, 2024)",
+  "from the LI/DI of any QTAIM state of the engine (NR, X2C, 4c DHF; correlated from the 2-RDM); closure "
+  "sum_B zeta_AB = N(A) to 1e-6 e (water HF, N2 4c DHF/GCCSD/CASSCF); no independent LDM program run")
 e("topology", "Charges: Mulliken, NPA, Hirshfeld, VDD, CHELPG, MSK, QTAIM", "native", "E3",
   f"{S} --method rhf --charges all", "test_charges", "Barrera & Anderson, J. Comput. Chem. 45, 1152 (2024)")
 e("topology", "Loewdin charges (all Hamiltonians, 4c layout)", "native", "E3", f"{S} --method dhf --charges lowdin",

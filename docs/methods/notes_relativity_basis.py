@@ -5,8 +5,8 @@ NOTES = {
 \langle S|\hat H|S\rangle = \sum_{u\in O}h_{uu} + \tfrac12\sum_{u,v\in O}\langle uv\|uv\rangle,\quad
 \langle S - p + q|\hat H|S\rangle = \langle q\bar q\|p\bar p\rangle""",
     how=r"Kramers pairs built from the X2C-RHF spinors with the time-reversal operator $\hat K = -i\sigma_y\hat K_0$ (degenerate groups re-paired and orthonormalized), X2C-1e integrals in those spinors, the complex Hermitian pair Hamiltonian diagonalized.",
-    pros=r"Pair correlation with spin--orbit coupling included variationally; the starting point of relativistic geminals.",
-    limits=r"No orbital optimization of the Kramers pairs; X2C-1e (no two-electron picture change); combinatorial pair space."),
+    pros=r"Pair correlation with spin--orbit coupling included variationally; with Kramers-restricted orbital optimization ($\kappa = \begin{pmatrix}A & B\\ -B^* & A^*\end{pmatrix}$, $A$ anti-Hermitian, $B$ complex symmetric; analytic gradient from the seniority-zero spinor RDMs) the relativistic analogue of OO-DOCI, exact for two electrons.",
+    limits=r"X2C-1e (no two-electron picture change yet); combinatorial pair space; BFGS needs hundreds of iterations."),
 "Nonrelativistic Schroedinger": dict(
     eq=r"\hat H = -\sum_i\tfrac12\nabla_i^2 - \sum_{iA}\frac{Z_A}{r_{iA}} + \sum_{i<j}\frac{1}{r_{ij}} + \sum_{A<B}\frac{Z_AZ_B}{R_{AB}}",
     how=r"The default Hamiltonian; every method runs on it; it is the $c\to\infty$ limit checked by the relativistic tests.",

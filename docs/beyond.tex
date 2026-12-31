@@ -621,8 +621,13 @@ two-component one of the back-transformed density, as a fixed term of the two-co
 in the energy). Against four-component DHF: Ar $-6.8\times10^{-5}$\,E$_h$ (X2C-1e $+0.050$), Kr
 $-1.8\times10^{-3}$ (X2C-1e $+0.48$), HBr $-1.3\times10^{-3}$ (X2C-1e $+0.44$), occupied spinor energies within
 $2\times10^{-5}$--$4\times10^{-4}$\,E$_h$ (X2C-1e $0.04$--$0.33$). Spinor MP2 to CCSD(T) run on the corrected
-Hamiltonian: Ar MP2 within $8\times10^{-5}$\,E$_h$ of the four-component no-pair MP2. Not yet in catrina-scf's
-own SCF or the property routes (\cli{catrina-methods amfx2c}).
+Hamiltonian: Ar MP2 within $8\times10^{-5}$\,E$_h$ of the four-component no-pair MP2 (\cli{catrina-methods amfx2c}).
+The same correction runs inside CATRINA's own generalized HF (\cli{catrina-scf -{}-method ghf -{}-hamiltonian x2c1e
+-{}-amfx2c eamf -{}-point-nucleus}): $\Delta\mathbf F$ is carried from PySCF's $j$-adapted spinors to the
+spin-orbital basis with the unitary spinor transformation and projected on the contracted functions; in the
+correlated Hamiltonian it joins the one-electron operator and $\tfrac12\mathrm{Tr}(\Delta\mathbf F\mathbf D)$ leaves
+the core energy. Ar/unc-cc-pVDZ: the SCF equals the standalone route to $10^{-7}$\,E$_h$ and the spinor MP2 is
+$-528.814456796$\,E$_h$ in both. Not yet in the property routes, and only with Hartree--Fock references.
 
 \paragraph{SCTST.} \texttt{catrina.sctst} computes the VPT2 anharmonic constants at the saddle point (cubic and
 semi-diagonal quartic force constants by differences of gradients along the normal modes, the complex frequency of

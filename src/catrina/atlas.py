@@ -143,8 +143,11 @@ e("correlation", "CCSD(T)+F12 in the decoupled (additive) approximation, (T*) sc
   "equals the MP2/cc-pV(5,6)Z limit to 0.2 mEh, so the 3 mEh overshoot is the bias of the additive scheme; closed "
   "shell, nonrelativistic")
 e("correlation", "CCSD(T)-F12a/b with geminal-amplitude coupling, open-shell and relativistic F12", "absent", "E0",
-  note="the coupling of the geminal to the CC amplitudes (Adler, Knizia & Werner 2007) is not implemented: the "
-       "decoupled CCSD(T)+F12 overshoots by about 3 mEh for Ne")
+  note="against the Ne CCSD(T)(FC) limit -128.869236 Eh (Feller & Peterson 2008), QZ-F12 total energies: decoupled "
+       "-3.5 mEh; Fock coupling of the geminal with the CCSD amplitudes (f12.ccsd_t_f12(coupled=True); reduces to "
+       "MP2-F12 exactly with MP2 amplitudes) -3.5; adding the two-electron coupling <kl|f12 Q12 g|ab> tau (and its "
+       "relaxation) +1.2 mEh (TZ: +4.3); the complete F12a/b terms were not available (paper not retrievable) and "
+       "are not implemented")
 e("correlation", "CASPT2 (internally contracted)", "native", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation caspt2 --cas 2,2", "test_caspt2",
   "Andersson, Malmqvist, Roos, Sadlej & Wolinski, J. Phys. Chem. 94, 5483 (1990)")
@@ -488,7 +491,13 @@ e("spectroscopy", "Two-component (X2C-1e) NMR shielding by finite fields with fi
   "the nucleus (no GIAO), closed shells")
 e("spectroscopy", "Relativistic spin-spin couplings, Gaunt/Breit NMR, correlated relativistic NMR",
   "absent", "E0",
-  note="ReSpect and DIRAC are the references")
+  note="ReSpect and DIRAC are the references. Gaunt/Breit NMR: the common-gauge RKB route works and its response "
+       "kernel is verified by finite nuclear moments (Ne/cc-pVDZ: Gaunt +0.0501, Breit +0.0734 ppm both ways; "
+       "nmr4c.shielding_with_breit), but RKB shieldings are far from converged in practical bases (Ne DC 755.6, "
+       "560.5, 394.3, 442.7 ppm vs 555-566 with GIAO/RMB) and so is the correction (+0.05, -0.27, +0.10, +0.14); "
+       "libcint has the Gaunt field-derivative integrals int2e_cg/giao_ssa10ssp2 and the London ones "
+       "int2e_gssp1ssp2, but not the LS-SL ones with the field derivative that the RMB first-order Fock matrix also "
+       "needs; catrina-scf refuses Gaunt/Breit NMR")
 e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E3",
   f"{S} --method dhf --multiplicity 2 --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")
 e("spectroscopy", "EPR hyperfine A tensor (four-component)", "native", "E3", f"{S} --method dhf --multiplicity 2 --hyperfine 1",
@@ -743,8 +752,10 @@ e("dynamics", "RPMD in D dimensions (planar centroid surface, mean-force integra
   "Commun. 182, 92 (2011)",
   "static factor, separable, 300 K, 64 beads, against the exact transfer-matrix centroid density (new: "
   "catrina.rpmd.centroid_density_1d_exact): 1.0136, 1.0066, 0.9961 for three seeds; with curvature (c = 0.6) "
-  "three seeds scatter by +-20 % against a reported 2 % error, and at 200 K and below the sampler fails (0.24-0.37 "
-  "of exact), hence E2; the exact 1D reference itself is limited by double precision to rho_c/rho_free > 1e-11 "
+  "three seeds scatter by +-20 % against a reported 2 % error; at 200 K (c = 0, 96 beads) two runs give 9.83e-20 "
+  "and 6.34e-20 against the exact separable RPMD 8.31e-20 +- 3.5 % (1D low-temperature RPMD x transverse "
+  "ring-polymer partition function; 0.48 of the exact quantum rate), so the error is about +-25 %, hence E2; "
+  "xi_end > 0 places the plane at the free-energy maximum (not yet validated); the exact 1D reference itself is limited by double precision to rho_c/rho_free > 1e-11 "
   "(300 K here, not below the crossover); planes only, no on-the-fly molecular RPMD")
 e("dynamics", "Semiclassical transition-state theory (SCTST): VPT2 at the saddle point, Miller's multidimensional anharmonic transmission", "native", "E3",
   "catrina-methods sctst ts.xyz --method rhf --basis sto-3g", "test_sctst",

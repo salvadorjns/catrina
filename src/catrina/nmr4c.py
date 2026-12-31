@@ -58,7 +58,7 @@ def shielding_pyscf(mf, gauge="giao", nuclei=None, noninteracting=False, mb="RMB
         N._call_rmb_vhf1, N._call_giao_vhf1, N.gen_vind = saved
 
 
-def _pyscf_dhf_from(mol, d, tol=1e-6, xc=None, grid_level=None):
+def _pyscf_dhf_from(mol, d, tol=1e-6, xc=None, grid_level=None, interaction="coulomb"):
     """A PySCF DHF (or, with xc, DKS) object carrying CATRINA's converged spinors, after checking that PySCF's
     Fock operator (the one its NMR code linearizes) is diagonal in them with CATRINA's orbital energies."""
     from pyscf import scf
@@ -70,6 +70,8 @@ def _pyscf_dhf_from(mol, d, tol=1e-6, xc=None, grid_level=None):
             mf.grids.level = grid_level
     else:
         mf = scf.DHF(mol)
+        mf.with_gaunt = interaction in ("gaunt", "breit")
+        mf.with_breit = interaction == "breit"
     mf.verbose = 0
     mf.with_ssss = True
     C = np.asarray(d.mo_coeff)
@@ -83,7 +85,7 @@ def _pyscf_dhf_from(mol, d, tol=1e-6, xc=None, grid_level=None):
     off = float(np.abs(Fmo - np.diag(np.diag(Fmo)))[:, occ > 0].max())
     de = float(np.abs(np.real(np.diag(Fmo)) - e)[n_neg:n_neg + mol.nelectron + 20].max())
     if off > tol * 100 or de > tol * 100:
-        raise SystemExit(f"4c NMR: CATRINA's DHF state is not a solution of PySCF's Dirac-Coulomb Fock operator "
+        raise SystemExit(f"4c NMR: CATRINA's DHF state is not a solution of PySCF's Dirac-{interaction} Fock operator "
                          f"(max off-diagonal {off:.1e}, energies {de:.1e} Eh); the response would be inconsistent")
     mf.mo_coeff, mf.mo_energy, mf.mo_occ = C, e, occ
     mf.e_tot = float(getattr(d, "e_tot", 0.0) or 0.0)
@@ -94,9 +96,14 @@ def _pyscf_dhf_from(mol, d, tol=1e-6, xc=None, grid_level=None):
 def shielding(mol, d, gauge="giao", nuclei=None):
     """--nmr with --method dhf: shielding tensors (ppm) of CATRINA's DHF state. Refuses what PySCF's response
     does not include."""
-    if getattr(d, "interaction", "coulomb") != "coulomb":
-        raise SystemExit("4c NMR shielding: Dirac-Coulomb only (the Gaunt/Breit terms of the first-order Fock "
-                         "matrix are not implemented)")
+    inter = getattr(d, "interaction", "coulomb")
+    if inter != "coulomb":
+        raise SystemExit("4c NMR shielding: Dirac-Coulomb only. The Gaunt/Breit terms of the London (GIAO) and "
+                         "magnetically balanced first-order Fock matrix need LS-SL integrals with the field "
+                         "derivative that libcint does not provide; the common-gauge RKB correction that can be "
+                         "formed (catrina.nmr4c.shielding_with_breit, verified by finite fields) is not converged in "
+                         "practical bases (Ne: +0.05, -0.27, +0.10, +0.14 ppm for cc-pVDZ, cc-pVTZ, unc-cc-pVDZ, "
+                         "unc-cc-pVTZ), so it is not offered as a result")
     if getattr(d, "nuclear_model", None) is not None:
         raise SystemExit("4c NMR shielding: Gaussian or point nuclei only (Fermi/QED potentials are not in the "
                          "magnetic integrals)")
@@ -120,6 +127,57 @@ def shielding(mol, d, gauge="giao", nuclei=None):
     mf, chk = _pyscf_dhf_from(mol, d)
     t = shielding_pyscf(mf, gauge, nuclei)
     return t, chk
+
+
+def _cg_rkb(mf, nuc):
+    """Common-gauge (origin at nucleus nuc), restricted-kinetic-balance shielding tensor (ppm) of nucleus nuc from
+    the coupled response of PySCF's DHF object mf. The first-order Fock matrix of a common-gauge RKB field has no
+    two-electron part, so the Gaunt/Breit terms of mf enter only through the response kernel (mf.get_veff); PySCF's
+    make_h10rkb is called without with_gaunt (its branch for that only prints a message, and with a common origin
+    there is nothing to add)."""
+    from pyscf.prop.nmr import dhf as N
+    orig = N.make_h10rkb
+    try:
+        N.make_h10rkb = lambda mol, dm0, gauge_orig=None, with_gaunt=False, verbose=0: orig(mol, dm0, gauge_orig,
+                                                                                            False, verbose)
+        m = N.NMR(mf)
+        m.mb, m.verbose, m.conv_tol = "RKB", 0, 1e-10
+        m.gauge_orig = tuple(float(x) for x in mf.mol.atom_coord(nuc))
+        m.shielding_nuc = [nuc]
+        return np.asarray(m.kernel())[0]
+    finally:
+        N.make_h10rkb = orig
+
+
+def shielding_with_breit(mol, d, interaction, nuclei=None):
+    """Shielding tensors (ppm) of a Dirac-Coulomb-Gaunt or Dirac-Coulomb-Breit state:
+
+        sigma = sigma_DC(GIAO, RMB) + [sigma_DCG(cg, RKB) - sigma_DC(cg, RKB)],
+
+    the Gaunt/Breit correction from the coupled response with the common gauge origin at each nucleus (restricted
+    kinetic balance, where the field perturbation is a one-electron operator and the magnetic two-electron
+    interaction enters through the response kernel, self-consistently), added to the London-orbital Dirac-Coulomb
+    value. The DC state is a separate PySCF DHF calculation; the DCG/DCB state is CATRINA's (checked to solve
+    PySCF's Gaunt/Breit Fock operator). Verified against finite nuclear-moment fields on Kramers-unrestricted DHF:
+    the Gaunt correction of Ne/cc-pVDZ is +0.0501 ppm both ways, the Breit one +0.0734.
+    EXPERIMENTAL, NOT A RESULT: common-gauge RKB shieldings converge very slowly with the basis (Ne Dirac-Coulomb:
+    755.6, 560.5, 394.3, 442.7 ppm for cc-pVDZ, cc-pVTZ, unc-cc-pVDZ, unc-cc-pVTZ against 555-566 ppm with London
+    orbitals and RMB), and the correction is not converged either (+0.050, -0.274, +0.096, +0.137 ppm);
+    catrina-scf refuses Gaunt/Breit NMR for that reason."""
+    from pyscf import scf
+    mfg, chk = _pyscf_dhf_from(mol, d, interaction=interaction)
+    mf0 = scf.DHF(mol)
+    mf0.verbose, mf0.conv_tol, mf0.with_ssss = 0, 1e-11, True
+    mf0.kernel()
+    if not mf0.converged:
+        raise SystemExit("4c NMR with Gaunt/Breit: the Dirac-Coulomb reference did not converge")
+    nuc = list(range(mol.natm)) if nuclei is None else list(nuclei)
+    giao = shielding_pyscf(mf0, "giao", nuc)
+    corr = np.array([_cg_rkb(mfg, a) - _cg_rkb(mf0, a) for a in nuc])
+    chk.update({"interaction": interaction, "dirac_coulomb_giao_isotropic": [float(np.trace(x) / 3) for x in giao],
+                "breit_correction_isotropic": [float(np.trace(x) / 3) for x in corr],
+                "breit_correction_gauge": "common origin at each nucleus, RKB, coupled"})
+    return giao + corr, chk
 
 
 # ----------------------------------------------------------------------------------- 4c induced current density

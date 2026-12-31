@@ -165,3 +165,50 @@ def test_current_nonrelativistic_limit(keep_linear_dependence):
     finally:
         lib.param.LIGHT_SPEED = c0
     assert 1e-3 < dev[0] < 2e-2 and dev[1] < 1e-5
+
+
+@pytest.mark.slow
+def test_gaunt_breit_response_kernel_against_finite_nuclear_moment():
+    """Common-gauge RKB shielding of Ne with the Gaunt and Breit interactions in the SCF and the response kernel:
+    the coupled response equals d<h_B>/dm over Kramers-unrestricted DHF+Gaunt/Breit SCFs in a finite nuclear moment
+    (the corrections agree to 1e-4 ppm). The correction itself is not basis-converged, so catrina-scf refuses it."""
+    import warnings
+    warnings.filterwarnings("ignore")
+    from pyscf import gto, scf
+    from pyscf.data import nist
+    from pyscf.scf import dhf as D
+    from catrina import nmr4c
+    mol = gto.M(atom="Ne 0 0 0", basis="cc-pvdz", verbose=0)
+    R = mol.atom_coord(0)
+    mol.set_common_origin(R)
+    t1 = mol.intor("int1e_cg_sa10sp_spinor", 3)[2]
+    with mol.with_rinv_origin(R):
+        t01 = mol.intor("int1e_sa01sp_spinor", 3)[2]
+    n2c = t1.shape[0]
+
+    def blk(t):
+        h = np.zeros((2 * n2c, 2 * n2c), complex)
+        h[:n2c, n2c:], h[n2c:, :n2c] = .5 * t, .5 * t.conj().T
+        return h
+    hB, hm = blk(t1), blk(t01)
+    vals = {}
+    for inter in ("coulomb", "gaunt", "breit"):
+        base = scf.DHF(mol)
+        base.with_gaunt, base.with_breit, base.conv_tol = inter != "coulomb", inter == "breit", 1e-12
+        base.kernel()
+        h0, dm0 = base.get_hcore(), base.make_rdm1()
+        ex = []
+        for m in (1.0, -1.0):
+            mf = D.DHF(mol)
+            mf.with_gaunt, mf.with_breit, mf.conv_tol, mf.max_cycle = inter != "coulomb", inter == "breit", 1e-12, 200
+            H = h0 + m * nist.ALPHA ** 2 * hm
+            mf.get_hcore = lambda *a, H=H: H
+            mf.kernel(dm0)
+            assert mf.converged
+            ex.append(np.einsum("ij,ji", hB, mf.make_rdm1()).real)
+        vals[inter] = ((ex[0] - ex[1]) / 2 * 1e6, nmr4c._cg_rkb(base, 0)[2, 2])
+    for inter in ("gaunt", "breit"):
+        d_ff = vals[inter][0] - vals["coulomb"][0]
+        d_an = vals[inter][1] - vals["coulomb"][1]
+        assert d_ff == pytest.approx(d_an, abs=1e-4)
+    assert vals["gaunt"][1] - vals["coulomb"][1] == pytest.approx(0.0501, abs=2e-3)

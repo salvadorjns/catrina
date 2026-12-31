@@ -212,7 +212,7 @@ def instanton_rate(inst, masses, T, logQr):
 
 # ------------------------------------------------------------------------------- RPMD in D dimensions
 def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000, ntraj=2000, t_end=3000.0,
-                 dt=None, dynamics=True, seed=1, xi_reactant=-4.0, replicas=1):
+                 dt=None, dynamics=True, seed=1, xi_reactant=-4.0, replicas=1, xi_end=0.0):
     """With replicas > 1 the whole calculation is repeated with independent seeds and the error is the spread of
     the replicas (standard error of the mean of ln K): the single-run block error ignores the correlation between
     windows and was found too small by 2 (separable) to 10 times (curved valley) against the exact result.
@@ -233,14 +233,15 @@ def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000,
     V(q): q (..., D) -> (...); G(q): (..., D) -> (..., D)."""
     if replicas > 1:
         runs = [rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts, samples, ntraj, t_end, dt, dynamics,
-                             seed + 1000 * i, xi_reactant) for i in range(replicas)]
+                             seed + 1000 * i, xi_reactant, 1, xi_end) for i in range(replicas)]
         lk = np.log([r["K_static"] for r in runs])
         kr = np.array([r["recrossing"] for r in runs])
         Ks, se = float(np.exp(lk.mean())), float(lk.std(ddof=1) / math.sqrt(replicas))
         return {"K": Ks * float(kr.mean()), "K_static": Ks, "static_rel_error": se,
                 "static_rel_error_single_run": float(np.mean([r["static_rel_error"] for r in runs])),
                 "recrossing": float(kr.mean()), "recrossing_error": float(kr.std(ddof=1) / math.sqrt(replicas)),
-                "replicas": [{"K_static": r["K_static"], "recrossing": r["recrossing"]} for r in runs], "beads": n}
+                "replicas": [{"K_static": r["K_static"], "recrossing": r["recrossing"], "xi_star": r["xi_star"]}
+                             for r in runs], "xi_star": float(np.mean([r["xi_star"] for r in runs])), "beads": n}
     x_ts = np.asarray(x_ts, float)
     m = np.asarray(masses, float)
     D = len(m)
@@ -368,6 +369,11 @@ def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000,
                                                           for _ in range(chains)]) * 0.5
     nwin = 41
     xs = xi_reactant * (1 - np.sin(0.5 * math.pi * np.linspace(0, 1, nwin)))   # denser near the plane xi = 0
+    if xi_end > 0:
+        # windows past the saddle: the dividing plane goes to the maximum of the centroid free energy (the
+        # RPMD-QTST optimum), which below the crossover need not be the plane through the saddle point
+        xs = np.concatenate([xs, np.linspace(0.0, xi_end, 16)[1:]])
+    Zsave = []
     lp, q = log_pi(Z, xs[0])
     fmeans, ferrs, rho_pcn = [], [], 0.3
     sm = np.sqrt(m)
@@ -431,15 +437,22 @@ def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000,
         blk = vals[: len(vals) // nb_ * nb_].reshape(nb_, -1).mean(axis=1)
         fmeans.append(float(vals.mean()))
         ferrs.append(float(blk.std(ddof=1) / math.sqrt(nb_)))
+        Zsave.append(Z.copy())
     fm, fe = np.array(fmeans), np.array(ferrs)
     dxs = np.diff(xs)
-    integral = float(np.sum(0.5 * (fm[1:] + fm[:-1]) * dxs))
-    err_int = float(math.sqrt(np.sum((0.5 * dxs) ** 2 * (fe[1:] ** 2 + fe[:-1] ** 2))))
-    log_rho = log_rho_R - bn * integral
-    err_rel = bn * err_int
-    Zfinal = Z.copy()
+    cum = np.concatenate([[0.0], np.cumsum(0.5 * (fm[1:] + fm[:-1]) * dxs)])
+    cerr = np.concatenate([[0.0], np.sqrt(np.cumsum((0.5 * dxs) ** 2 * (fe[1:] ** 2 + fe[:-1] ** 2)))])
+    log_rho_prof = log_rho_R - bn * cum
+    if xi_end > 0:
+        kstar = int(np.argmin(log_rho_prof))
+    else:
+        kstar = len(xs) - 1                                     # the plane through the saddle point
+    xi_star = float(xs[kstar])
+    log_rho = float(log_rho_prof[kstar])
+    err_rel = float(bn * cerr[kstar])
+    Zfinal = Zsave[kstar]
     X0 = np.zeros((1, n, D))
-    X0[0, 0, :] = x_ts * math.sqrt(n)
+    X0[0, 0, :] = (x_ts + xi_star * nvec) * math.sqrt(n)
     mu = 1.0 / np.sum(nvec ** 2 / m)
     logK_static = math.log(2 * math.pi) - 0.5 * math.log(2 * math.pi * beta * mu) + log_rho
     kr, hist = 1.0, []
@@ -466,10 +479,11 @@ def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000,
             P = P + 0.5 * dt * f
             if it % 20 == 0 or it == nsteps - 1:
                 xi = (Qn[:, 0, :] / math.sqrt(n) - x_ts) @ nvec
-                hist.append(float(np.sum(wt * xi_dot0 * (xi > 0)) / den))
+                hist.append(float(np.sum(wt * xi_dot0 * (xi > xi_star)) / den))
         kr = hist[-1]
     return {"K": math.exp(logK_static) * kr, "K_static": math.exp(logK_static), "static_rel_error": float(err_rel),
-            "recrossing": kr, "recrossing_history": hist, "beads": n}
+            "recrossing": kr, "recrossing_history": hist, "beads": n, "xi_star": xi_star,
+            "profile_xi": xs.tolist(), "profile_log_rho": log_rho_prof.tolist()}
 
 
 # ------------------------------------------------------------------------------- exact 1D centroid density

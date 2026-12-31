@@ -63,3 +63,15 @@ def test_ccsd_t_f12_decoupled_neon_against_cbs():
     assert c["e_corr"] == pytest.approx(-0.326123919464, abs=2e-7)
     assert -0.3260 < val < -0.3240                      # within 3.5 mEh of the CBS limit, below it
     assert c["triples_scale"] == pytest.approx(1.11965, abs=1e-4)
+
+
+def test_geminal_doubles_coupling_reduces_to_mp2_f12():
+    """The coupling term V + sum_ab C^{kl}_{ab} T^{ab}_{ij} with the MP2 amplitudes passed explicitly gives the
+    MP2-F12/3C(FIX) energy exactly (Ne/cc-pVDZ-F12): the CC amplitudes enter the same slot in ccsd_t_f12(coupled)."""
+    from pyscf import gto, mp, scf
+    mf = scf.RHF(gto.M(atom="Ne 0 0 0", basis="cc-pvdz-f12", verbose=0)).run(conv_tol=1e-11)
+    r0 = f12.mp2f12(mf, "cc-pvdz-f12-optri", beta=0.9, frozen=1, log=lambda *a: None)
+    m = mp.MP2(mf, frozen=1)
+    m.kernel()
+    r1 = f12.mp2f12(mf, "cc-pvdz-f12-optri", beta=0.9, frozen=1, log=lambda *a: None, tau=m.t2)
+    assert r1["e_f12_doubles"] == pytest.approx(r0["e_f12_doubles"], abs=1e-10)

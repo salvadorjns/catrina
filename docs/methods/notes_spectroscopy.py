@@ -129,5 +129,5 @@ NOTES = {
     eq=r"\mathbf j(\mathbf r) = c\,\psi^\dagger\boldsymbol\alpha\psi = 2c\,\mathrm{Re}\big(\psi^{L\dagger}\boldsymbol\sigma\psi^S\big),\qquad \sigma_{K} = \alpha^2\int\frac{(\mathbf r - \mathbf R_K)\times\mathbf J(\mathbf r)}{|\mathbf r - \mathbf R_K|^3}d\mathbf r",
     how=r"First-order RMB/GIAO spinors of the 4c DHF or DKS response; the field-independent current operator applied to them; Biot--Savart reproduces the shielding.",
     pros=r"Currents with spin--orbit coupling to all orders (heavy-element aromaticity).",
-    limits=r"Closed shells, Dirac--Coulomb; no Gaunt/Breit response."),
+    limits=r"Closed shells, Dirac--Coulomb; Gaunt/Breit NMR is refused: the common-gauge RKB correction is verified by finite fields but not basis-converged, and the RMB/GIAO Gaunt terms are not implemented (Section~\ref{sec:twelfthround})."),
 }

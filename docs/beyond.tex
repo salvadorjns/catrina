@@ -534,8 +534,8 @@ with equal finite steps the self-consistent energy was not bilinear; the moment 
 the field step. With it X2C-1e equals PySCF's analytic four-component DHF shielding to 0.009\,ppm (HF) and
 0.05\,ppm (HCl) at $c=10^3$, and the difference grows as $1/c^2$ (54 and 51 times to $c=137$), as the missing
 two-electron spin--orbit and picture-change terms must. At the true $c$ X2C-1e gives 94--130\,\% of the
-four-component relativistic shift. Gaunt/Breit NMR still needs magnetically balanced Gaunt integrals with London
-derivatives, which libcint does not have.
+four-component relativistic shift. Gaunt/Breit NMR still needs the magnetically balanced Gaunt terms with London
+derivatives (Section~\ref{sec:twelfthround}: libcint has part of these integrals).
 
 \paragraph{RPMD samplers.} An exact reference for the static factor now exists in one dimension:
 \texttt{centroid\_density\_1d\_exact} integrates the fixed-centroid ring polymer by transfer matrices, the centroid
@@ -648,7 +648,7 @@ spin-free X2C Hamiltonian to $2.4\times10^{-9}$\,E$_h$ (\cli{catrina-methods spi
 
 \paragraph{What stays open.} RPMD in several dimensions at low temperature (a test at 150\,K showed that even the
 one-dimensional reference sampler has a 46\,\% error there, so no reliable reference exists yet); Gaunt/Breit
-magnetic response (libcint has no magnetically balanced Gaunt integrals with London derivatives); on-the-fly
+magnetic response (see Section~\ref{sec:twelfthround}); on-the-fly
 molecular RPMD; the coupled CCSD(T)-F12a/b (Section~\ref{sec:tenthround} has the decoupled one);
 tensor-hypercontracted CCSD; MPI distribution of the QTAIM basins of one molecule (Section~\ref{sec:eleventhround}
 covers the last two and one-dimensional RPMD at low temperature).
@@ -728,3 +728,58 @@ static factor is $\pm4\,\%$ at $\beta=10$ and $\pm32\,\%$ at $\beta=12$ with fiv
 (\texttt{validation/tunnelling/rpmd\_asymmetric\_eckart\_lowT.json}). With the dividing surface fixed at the
 classical top, the recrossing factor at $\beta\ge8$ is small and its estimator noisy: 39.6 with 600 trajectories,
 30.5 with 3000. The $D$-dimensional sampler does not use the new scheme yet.
+
+\section{The twelfth round: what was tried for coupled F12, Gaunt/Breit NMR and multidimensional RPMD}\label{sec:twelfthround}
+
+None of the three is solved. This section records what was built, what it was checked against, and why each
+stays open.
+
+\paragraph{Coupled CCSD(T)-F12.} The reference is the CCSD(T) frozen-core limit of Ne, $-128.869236\pm0.00002$\,E$_h$
+(Feller and Peterson 2008); the $X^{-3}$ extrapolation from cc-pV5Z and cc-pV6Z used in Section~\ref{sec:tenthround}
+lies 0.4\,mE$_h$ lower. In the 3C(FIX) functional the geminal couples to the conventional doubles through
+$V^{kl}_{ij}+\sum_{ab}C^{kl}_{ab}T^{ab}_{ij}$ and through the relaxation term $-\sum_{ab}C^2/D$. Two steps were
+tested:
+\begin{itemize}
+\item \texttt{f12.ccsd\_t\_f12(coupled=True)} puts the CCSD amplitudes $\tau=t_2+t_1t_1$ in that slot. With the MP2
+amplitudes it reproduces MP2-F12 to $5\times10^{-12}$\,E$_h$, which checks indices and signs. For Ne it changes the
+F12 correction by only 0.06\,mE$_h$.
+\item Adding the two-electron coupling $V^{kl}_{ab}=\langle kl|f_{12}Q_{12}r_{12}^{-1}|ab\rangle$ (3C projector in
+the RI form of $V$) to the same slot and to the relaxation reduces the F12 correction by 30\,\%.
+\end{itemize}
+Total QZ-F12 energies against the limit: decoupled $-3.5$\,mE$_h$, with the two-electron coupling $+1.2$\,mE$_h$
+(TZ-F12 $+4.3$). CCSD(T)-F12b is known to land within a few tenths of a mE$_h$, so further terms of the same order
+are missing. The papers that define them could not be read here (Adler, Knizia and Werner 2007 behind a bot block;
+Valeev 2008 with its equations as images). The option \texttt{two\_electron\_coupling} stays off by default, and the
+atlas keeps CCSD(T)-F12a/b as absent.
+
+\paragraph{Gaunt/Breit NMR.} With a common gauge origin and restricted kinetic balance, the field perturbation is a
+one-electron operator, so the magnetic two-electron interaction enters the shielding only through the response
+kernel. PySCF's \texttt{gen\_vind} uses the DHF object's \texttt{get\_veff}, which includes Gaunt and Breit
+(\texttt{nmr4c.shielding\_with\_breit}). This route is verified independently: Kramers-unrestricted DHF+Gaunt and
+DHF+Breit SCFs in a finite nuclear moment give $d\langle h_B\rangle/dm$ equal to the coupled response. The Gaunt
+correction for Ne/cc-pVDZ is $+0.0501$\,ppm both ways, the Breit one $+0.0734$. A first finite-field attempt failed
+because PySCF's \texttt{scf.DHF} returns the Kramers-restricted RDHF for closed shells, which cannot hold a
+time-odd perturbation.
+
+The route is still not a result. Common-gauge RKB shieldings converge very slowly with the basis: Ne
+Dirac--Coulomb gives 755.6, 560.5, 394.3 and 442.7\,ppm with cc-pVDZ, cc-pVTZ, unc-cc-pVDZ and unc-cc-pVTZ, against
+555--566 with London orbitals and RMB. The correction behaves the same way: $+0.05$, $-0.27$, $+0.10$, $+0.14$\,ppm.
+The proper route is GIAO and RMB with the Gaunt/Breit terms of the first-order Fock matrix. libcint has part of
+what it needs:
+\begin{itemize}
+\item it has the Gaunt field-derivative integrals \texttt{int2e\_cg/giao\_ssa10ssp2} and the London ones
+\texttt{int2e\_gssp1ssp2} (correcting an earlier statement in this manual that it has none);
+\item it lacks the LS--SL combinations with the field derivative, which would have to be assembled from scalar
+integrals.
+\end{itemize}
+\cli{catrina-scf} therefore refuses Gaunt/Breit NMR, now with this reason.
+
+\paragraph{RPMD in two dimensions below the crossover.} The reference is the exact separable RPMD for the uncoupled
+valley ($c=0$): the one-dimensional low-temperature RPMD of Section~\ref{sec:eleventhround} times the transverse
+ring-polymer partition function. At 200\,K with 96 beads it gives $8.31\times10^{-20}\pm3.5\,\%$, 0.48 of the exact
+quantum rate; RPMD underestimates deep tunnelling through symmetric barriers, as is known. The $D$-dimensional
+sampler gave $9.83\times10^{-20}$ and $6.34\times10^{-20}$ in two runs, while each run reported an error of about
+2\,\%. Its real error is therefore about $\pm25\,\%$. Moving the dividing plane to the free-energy maximum
+(\texttt{xi\_end}) cannot cure this, and that option is not yet validated. A sampler for $D$ dimensions built like
+the one-dimensional one is the next step; until then RPMD in $D$ dimensions stays at E2, and on-the-fly molecular
+RPMD is not attempted.

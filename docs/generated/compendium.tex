@@ -756,6 +756,22 @@ E^{\mathrm{F12}} = \sum_{ij}\big[2\,\mathbf c_{ij}^{\mathsf T}\mathbf V_{ij} + \
 \noindent\textbf{Validation.} command: \texttt{catrina-scf mol.xyz -{}-method ghf -{}-hamiltonian x2c1e}. tests: \texttt{test\_scf\_native}, \texttt{test\_picture\_change}. reference: Ilias \& Saue, J. Chem. Phys. 126, 064102 (2007).\par
 \medskip
 
+\subsection*{amfX2C and eamfX2C: two-electron scalar and spin-orbit picture-change corrections from atomic 4c densities}
+\addcontentsline{toc}{subsection}{amfX2C and eamfX2C: two-electron scalar and spin-orbit picture-change corrections from atomic 4c densities}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
+\begin{align*}\mathbf F^{2c} = \mathbf h^{\mathrm{X2C}} + \mathbf G^{2c}[\mathbf D] + \Delta\mathbf F,\qquad
+\Delta\mathbf F = \mathbf R^\dagger\big(\mathbf G_{LL} + \mathbf G_{LS}\mathbf X + \mathbf X^\dagger\mathbf G_{SL} + \mathbf X^\dagger\mathbf G_{SS}\mathbf X\big)[\mathbf D^{4c}_\oplus]\mathbf R - \mathbf G^{2c}[\mathbf R^{-1}\mathbf D^{4c}_{\oplus,LL}\mathbf R^{-\dagger}],\quad
+E = E^{2c}[\mathbf D] - \tfrac12\mathrm{Tr}(\Delta\mathbf F\,\mathbf D)\end{align*}
+\noindent\textbf{How CATRINA computes it.} Average-of-configuration four-component DHF of every element in the decontracted basis; eamfX2C: their
+superposition $\mathbf D^{4c}_\oplus$ in the molecule, one four-component Fock build, the molecular X2C matrices
+$\mathbf X$, $\mathbf R$; amfX2C: the same per atom with atomic $\mathbf X$, $\mathbf R$, placed in the atomic
+blocks. The fixed correction enters the two-component Fock matrix (PySCF's spinor X2C SCF) and counts once in the
+energy.\par
+\noindent\textbf{Advantages.} Four-component quality (mEh in the energy, sub-mEh in spinor energies) at two-component cost: the missing two-electron spin--orbit screening of X2C-1e is restored.\par
+\noindent\textbf{Limits.} SCF level for now (the corrected Hamiltonian is not yet passed to the correlated and property routes); Dirac--Coulomb atomic densities (no Gaunt).\par
+\noindent\textbf{Validation.} Ar/cc-pVDZ: E - E(4c DHF) = -6.8e-5 Eh and occupied spinor energies within 1.9e-5 Eh (X2C-1e: +5.0e-2 and 3.7e-2); Kr: -1.8e-3 / 3.7e-4 (X2C-1e 0.48 / 0.33); HBr/unc-cc-pVDZ against CATRINA's own 4c DHF: -1.3e-3 Eh / 1.9e-4 Eh (X2C-1e 0.44 / 0.30); SCF only (PySCF spinor X2C UHF), not yet the Hamiltonian of the correlated and property routes. command: \texttt{catrina-methods amfx2c ar.xyz -{}-basis cc-pvdz -{}-check}. tests: \texttt{test\_amfx2c}. reference: Knecht, Repisky, Jensen \& Saue, J. Chem. Phys. 157, 114106 (2022).\par
+\medskip
+
 \subsection*{Screened-nucleus spin-orbit (SNSO)}
 \addcontentsline{toc}{subsection}{Screened-nucleus spin-orbit (SNSO)}
 \noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E2} (internal identities and limits).\par

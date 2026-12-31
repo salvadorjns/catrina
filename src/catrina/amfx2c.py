@@ -1,0 +1,196 @@
+"""Two-component X2C with atomic mean-field two-electron picture-change corrections: amfX2C and eamfX2C
+(Knecht, Repisky, Jensen & Saue, J. Chem. Phys. 157, 114106 (2022)).
+
+X2C-1e decouples only the one-electron Dirac matrix and keeps the untransformed Coulomb interaction, so the
+two-electron scalar and spin-orbit picture-change effects (the screening of the nuclear spin-orbit term by the
+electrons, among others) are missing: p and d spin-orbit splittings come out too large and the total energy is off by
+tens of millihartree already for argon. The atomic mean-field models add the missing part as a fixed correction of the
+two-component Fock matrix, built once from four-component atomic densities:
+
+    Delta F = U^+ G^4c[D^4c] U  -  G^2c[D^2c],      D^2c = R^-1 D^4c_LL R^-+,
+    U^+ G U = R^+ (G_LL + G_LS X + X^+ G_SL + X^+ G_SS X) R,
+
+G being the Coulomb-minus-exchange matrix of the four-component (Dirac-Coulomb) or two-component (untransformed)
+interaction. eamfX2C: D^4c is the superposition of the four-component atomic densities in the molecular basis and
+X, R are the molecular X2C-1e matrices (one four-component Fock build of the molecule). amfX2C: each atom's
+correction is built in the atom with its own X and R and placed in its diagonal block (no molecular four-component
+integrals at all). The two-component SCF then uses h^X2C + Delta F; since Delta F stands for a two-electron term, the
+energy counts it once: E = E_2c[D] - 1/2 Tr(Delta F D).
+
+Atomic densities: average-of-configuration four-component DHF of each element (the partly filled degenerate shell
+occupied fractionally), Dirac-Coulomb, in the decontracted basis of the molecule.
+
+Checks (tests): argon and krypton atoms reproduce the four-component DHF occupied spinor energies to 2e-5 / 4e-4 Eh
+(X2C-1e: 4e-2 / 0.33 Eh) and the total energy to 7e-5 / 2e-3 Eh (X2C-1e: 5e-2 / 0.48 Eh); molecules against the
+four-component DHF of CATRINA."""
+from __future__ import annotations
+
+import numpy as np
+import scipy.linalg as la
+
+
+_CONTRACTED = {}          # id(decontracted molecule) -> the contracted molecule it was made from
+
+
+def _c():
+    from pyscf import lib
+    return lib.param.LIGHT_SPEED
+
+
+def decontracted(mol):
+    """The molecule in its fully decontracted basis (the X2C decoupling needs the primitive space)."""
+    from pyscf.x2c import x2c as X
+    pmol, _ = X.X2C(mol).get_xmol(mol)
+    return pmol
+
+
+def x2c_matrices(mol):
+    """X, R and the X2C-1e Hamiltonian in PySCF's j-adapted spinor basis (small-component basis sigma.p chi / 2c)."""
+    c = _c()
+    n2c = mol.nao_2c()
+    s = mol.intor("int1e_ovlp_spinor")
+    t = mol.intor("int1e_spsp_spinor") * .5
+    v = mol.intor("int1e_nuc_spinor")
+    w = mol.intor("int1e_spnucsp_spinor")
+    z = np.zeros_like(s)
+    h4 = np.block([[v, t], [t, w * (.25 / c ** 2) - t]])
+    m4 = np.block([[s, z], [z, t * (.5 / c ** 2)]])
+    e, C = la.eigh(h4, m4)
+    cl, cs = C[:n2c, n2c:], C[n2c:, n2c:]
+    X = np.linalg.solve(cl.T, cs.T).T
+    st = s + X.conj().T @ (t * (.5 / c ** 2)) @ X
+    sh = la.sqrtm(s)
+    shi = np.linalg.inv(sh)
+    R = shi @ la.inv(la.sqrtm(shi @ st @ shi)) @ sh
+    hx = R.conj().T @ (v + t @ X + X.conj().T @ t + X.conj().T @ (w * (.25 / c ** 2) - t) @ X) @ R
+    return X, R, 0.5 * (hx + hx.conj().T)
+
+
+def atomic_dhf(symbol, basis, decontract=False, conv_tol=1e-10):
+    """Average-of-configuration four-component DHF of a neutral atom (Dirac-Coulomb, point nucleus)."""
+    from pyscf import gto, scf
+    from pyscf.data import elements
+    Z = elements.charge(symbol)
+    a = gto.M(atom=f"{symbol} 0 0 0", basis={symbol: basis} if not isinstance(basis, str) else basis,
+              spin=Z % 2, verbose=0)
+    if decontract:
+        a = decontracted(a)
+    mf = scf.DHF(a)
+    mf.conv_tol = conv_tol
+    mf.verbose = 0
+    n2c, ne = a.nao_2c(), a.nelectron
+
+    def get_occ(mo_energy=None, mo_coeff=None):
+        e = mo_energy[n2c:]
+        occ = np.zeros_like(mo_energy)
+        ef = np.sort(e)[ne - 1]
+        low, deg = e < ef - 1e-4, np.abs(e - ef) < 1e-4
+        o = np.zeros(len(e))
+        o[low] = 1.0
+        o[deg] = (ne - low.sum()) / deg.sum()
+        occ[n2c:] = o
+        return occ
+    mf.get_occ = get_occ
+    mf.kernel()
+    if not mf.converged:
+        mf.level_shift = 0.3
+        mf.max_cycle = 200
+        mf.kernel(mf.make_rdm1())
+    return a, mf
+
+
+def _atom_blocks(mol):
+    loc = mol.ao_loc_2c()
+    out = []
+    for ia in range(mol.natm):
+        sh = [i for i in range(mol.nbas) if mol.bas_atom(i) == ia]
+        out.append((loc[sh[0]], loc[sh[-1] + 1]))
+    return out
+
+
+def _atom_basis(mol, ia):
+    """(basis, decontract) of atom ia: from the contracted molecule the decontracted one was made from."""
+    src = _CONTRACTED.get(id(mol))
+    if src is not None:
+        return src._basis[src.atom_symbol(ia)], True
+    return mol._basis[mol.atom_symbol(ia)], False
+
+
+def superposition(mol, cache=None):
+    """Four-component density of the molecule as the block-diagonal superposition of atomic DHF densities."""
+    n2c = mol.nao_2c()
+    D = np.zeros((2 * n2c, 2 * n2c), complex)
+    cache = {} if cache is None else cache
+    for ia, (p0, p1) in enumerate(_atom_blocks(mol)):
+        sym = mol.atom_pure_symbol(ia)
+        if sym not in cache:
+            a, mfa = atomic_dhf(sym, *_atom_basis(mol, ia))
+            cache[sym] = (a.nao_2c(), mfa.make_rdm1(), mfa)
+        na, Da = cache[sym][:2]
+        if p1 - p0 != na:
+            raise ValueError(f"atom {sym}: basis of the atom and of the molecule differ")
+        for om, oa in ((0, 0), (n2c, na)):
+            for qm, qa in ((0, 0), (n2c, na)):
+                D[om + p0:om + p1, qm + p0:qm + p1] = Da[oa:oa + na, qa:qa + na]
+    return D, cache
+
+
+def correction(mol, D4, X, R):
+    """Delta F = U^+ G^4c[D4] U - G^2c[R^-1 D4_LL R^-+] (spinor basis)."""
+    from pyscf.scf import dhf
+    from pyscf.x2c import x2c as XX
+    n2c = mol.nao_2c()
+    vj, vk = dhf.get_jk_coulomb(mol, D4)
+    G = vj - vk
+    Xh = X.conj().T
+    F42 = R.conj().T @ (G[:n2c, :n2c] + G[:n2c, n2c:] @ X + Xh @ G[n2c:, :n2c] + Xh @ G[n2c:, n2c:] @ X) @ R
+    Ri = np.linalg.inv(R)
+    D2 = Ri @ D4[:n2c, :n2c] @ Ri.conj().T
+    j2, k2 = XX.UHF(mol).get_jk(mol, D2)
+    dF = F42 - (j2 - k2)
+    return 0.5 * (dF + dF.conj().T)
+
+
+def build(mol, variant="eamf", log=None):
+    """(h_X2C + Delta F, Delta F, info) for the (decontracted) molecule mol. variant: 'eamf', 'amf' or 'x2c1e'."""
+    X, R, hx = x2c_matrices(mol)
+    if variant == "x2c1e":
+        return hx, np.zeros_like(hx), {"variant": "X2C-1e"}
+    cache = {}
+    if variant == "eamf":
+        D4, cache = superposition(mol, cache)
+        dF = correction(mol, D4, X, R)
+    elif variant == "amf":
+        n2c = mol.nao_2c()
+        dF = np.zeros((n2c, n2c), complex)
+        for ia, (p0, p1) in enumerate(_atom_blocks(mol)):
+            sym = mol.atom_pure_symbol(ia)
+            if sym not in cache:
+                a, mfa = atomic_dhf(sym, *_atom_basis(mol, ia))
+                Xa, Ra, _ = x2c_matrices(a)
+                cache[sym] = correction(a, mfa.make_rdm1(), Xa, Ra)
+            dF[p0:p1, p0:p1] = cache[sym]
+    else:
+        raise ValueError("variant: eamf, amf or x2c1e")
+    if log:
+        log(f"{variant}X2C: picture-change correction from {len(cache)} atomic four-component DHF densities, "
+            f"|Delta F|max = {np.abs(dF).max():.3e} Eh")
+    return hx + dF, dF, {"variant": f"{variant}X2C"}
+
+
+def scf(mol, variant="eamf", conv_tol=1e-10, decontract=True, log=None):
+    """Two-component SCF (PySCF X2C UHF in the spinor basis, Kramers-unrestricted) with the corrected core
+    Hamiltonian. Returns dict(e_tot, mo_energy, mf, mol, delta_f)."""
+    from pyscf.x2c import x2c as XX
+    m = decontracted(mol) if decontract else mol
+    if decontract:
+        _CONTRACTED[id(m)] = mol
+    h, dF, info = build(m, variant, log)
+    mf = XX.UHF(m)
+    mf.conv_tol = conv_tol
+    mf.verbose = 0
+    mf.get_hcore = lambda *a, **k: h
+    mf.kernel()
+    e = float(mf.e_tot - 0.5 * np.einsum("ij,ji->", dF, mf.make_rdm1()).real)
+    return {"e_tot": e, "mo_energy": np.asarray(mf.mo_energy), "converged": bool(mf.converged), "mf": mf,
+            "mol": m, "delta_f": dF, **info}

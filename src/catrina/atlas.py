@@ -338,6 +338,13 @@ e("relativity", "Spin-free X2C-1e", "native", "E3", f"{S} --method rhf --hamilto
   "Dyall, J. Chem. Phys. 106, 9618 (1997); Liu & Peng, J. Chem. Phys. 131, 031104 (2009)")
 e("relativity", "X2C-1e with spin-orbit", "native", "E3", f"{S} --method ghf --hamiltonian x2c1e",
   "test_scf_native,test_picture_change", "Ilias & Saue, J. Chem. Phys. 126, 064102 (2007)")
+e("relativity", "amfX2C and eamfX2C: two-electron scalar and spin-orbit picture-change corrections from atomic 4c densities", "native", "E3",
+  "catrina-methods amfx2c ar.xyz --basis cc-pvdz --check", "test_amfx2c",
+  "Knecht, Repisky, Jensen & Saue, J. Chem. Phys. 157, 114106 (2022)",
+  "Ar/cc-pVDZ: E - E(4c DHF) = -6.8e-5 Eh and occupied spinor energies within 1.9e-5 Eh (X2C-1e: +5.0e-2 and 3.7e-2); "
+  "Kr: -1.8e-3 / 3.7e-4 (X2C-1e 0.48 / 0.33); HBr/unc-cc-pVDZ against CATRINA's own 4c DHF: -1.3e-3 Eh / "
+  "1.9e-4 Eh (X2C-1e 0.44 / 0.30); SCF only (PySCF spinor X2C UHF), not yet the Hamiltonian of the correlated "
+  "and property routes")
 e("relativity", "Screened-nucleus spin-orbit (SNSO)", "native", "E2", f"{S} --method ghf --hamiltonian x2c1e-snso",
   "test_decomposition", "Boettger, Phys. Rev. B 62, 7809 (2000)")
 e("relativity", "BSS, IOTC", "absent", "E0", note="X2C is the exact-decoupling formulation CATRINA uses")

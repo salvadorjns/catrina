@@ -312,6 +312,35 @@ def t_pccd(mol, a):
     return out
 
 
+@task("amfx2c", "two-component X2C with atomic mean-field two-electron picture-change corrections (amfX2C, eamfX2C)")
+def t_amfx2c(mol, a):
+    from catrina import amfx2c as AX
+    rows = {}
+    for v in ("x2c1e", "amf", "eamf"):
+        r = AX.scf(mol, v, log=print)
+        rows[v] = r
+        print(f"{r['variant']:9s} E = {r['e_tot']:.10f} Eh  (converged {r['converged']})")
+    out = {"e_x2c1e": rows["x2c1e"]["e_tot"], "e_amfx2c": rows["amf"]["e_tot"], "e_eamfx2c": rows["eamf"]["e_tot"],
+           "basis": "decontracted (the X2C decoupling and the atomic 4c densities use the primitive basis)",
+           "occupied_spinor_energies_eamfx2c": np.sort(rows["eamf"]["mo_energy"])[:mol.nelectron].tolist()}
+    if a.check:
+        from pyscf import scf
+        pm = rows["eamf"]["mol"]
+        d = scf.DHF(pm)
+        d.conv_tol, d.verbose, d.max_cycle = 1e-10, 0, 200
+        d.kernel()
+        n2c = pm.nao_2c()
+        e4 = np.sort(d.mo_energy[n2c:])[:mol.nelectron]
+        out["e_dhf_4c"] = float(d.e_tot)
+        for v in ("x2c1e", "amf", "eamf"):
+            de = rows[v]["e_tot"] - d.e_tot
+            dd = float(np.abs(np.sort(rows[v]["mo_energy"])[:mol.nelectron] - e4).max())
+            out[f"{v}_minus_4c"] = de
+            out[f"{v}_spinor_energy_error_max"] = dd
+            print(f"  {v:6s} E - E(4c DHF) = {de:+.3e} Eh, occupied spinor energies within {dd:.2e} Eh")
+    return out
+
+
 @task("oo-doci", "orbital-optimized doubly occupied CI (seniority-zero geminal wave function, Newton orbital steps)")
 def t_oo_doci(mol, a):
     from catrina import geminals as G
@@ -659,7 +688,7 @@ def main(argv=None):
     ap.add_argument("--solvent", default="water")
     ap.add_argument("--cosmosac-model", default="dsp", choices=["dsp", "2002"])
     ap.add_argument("--step", type=float, default=2e-3, help="hyperpol: finite field (au)")
-    ap.add_argument("--check", action="store_true", help="eph: also finite differences; pprpa: also ladder CCD; pccd: also DOCI")
+    ap.add_argument("--check", action="store_true", help="eph: also finite differences; pprpa: also ladder CCD; pccd: also DOCI; amfx2c: also the four-component DHF")
     ap.add_argument("--tda", action="store_true", help="ecd, emission: Tamm-Dancoff approximation")
     ap.add_argument("--no-delta-scf", action="store_true", help="xas: CVS-TDDFT only, no Delta-SCF edge")
     ap.add_argument("--state", type=int, default=1, help="emission: excited state (1 = lowest)")

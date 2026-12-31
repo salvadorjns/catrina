@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_every_implemented_capability_is_described():
     tool = ROOT / "tools" / "compendium.py"
-    if not tool.exists():
-        pytest.skip("tools/compendium.py is not part of this installation")
+    if not tool.exists() or not (ROOT / "docs" / "methods").is_dir():
+        pytest.skip("the manual sources (tools/compendium.py, docs/methods) are not part of this installation")
     r = subprocess.run([sys.executable, "-W", "error", str(tool), "--check"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]

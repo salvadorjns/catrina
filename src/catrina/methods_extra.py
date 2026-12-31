@@ -399,8 +399,14 @@ def t_spinor_doci(mol, a):
     U, B = G.kramers_pairs(mol, mf.mo_coeff, mf.mo_energy, S)
     h, eri = G.x2c_spinor_integrals(mol, U, B, mf.get_hcore())
     e, v, confs = G.spinor_doci(h, eri, mol.nelectron // 2, mol.energy_nuc())
-    return {"e_x2c_rhf": float(mf.e_tot), "e_spinor_doci": e, "dimension": len(confs),
-            "note": "spinor DOCI in the X2C-RHF spinors (no orbital optimization); X2C-1e, nonrelativistic 2e operator"}
+    out = {"e_x2c_rhf": float(mf.e_tot), "e_spinor_doci": e, "dimension": len(confs),
+           "note": "spinor DOCI in the X2C-RHF spinors; X2C-1e, nonrelativistic 2e operator"}
+    if getattr(a, "optimize_orbitals", False):
+        r = G.oo_spinor_doci(mol, mf.get_hcore(), U, B, mol.nelectron // 2, mol.energy_nuc(), max_iter=3000, log=print)
+        out.update(e_oo_spinor_doci=r["e_tot"], converged=r["converged"], iterations=r["iterations"],
+                   gradient_max=r["gradient_max"],
+                   note="Kramers-restricted orbital-optimized spinor DOCI (BFGS, analytic gradient); X2C-1e")
+    return out
 
 
 @task("sosex", "direct RPA and RPA+SOSEX correlation energies from ring-CCD amplitudes")
@@ -714,6 +720,8 @@ def main(argv=None):
     ap.add_argument("--type", default="ip", choices=("ip", "ea", "ee"))
     ap.add_argument("--ncvs", type=int, default=0, help="adc: core-valence separation (number of core orbitals)")
     ap.add_argument("--doci-core", type=int, default=0, help="oo-doci: frozen doubly occupied core orbitals")
+    ap.add_argument("--optimize-orbitals", action="store_true",
+                    help="spinor-doci: Kramers-restricted orbital optimization of the spinor pairs")
     ap.add_argument("--nroots", type=int, default=3)
     ap.add_argument("--gw-flavor", default="g0w0", choices=("g0w0", "evgw"))
     ap.add_argument("--window", type=int, default=3, help="gw: orbitals around the gap")

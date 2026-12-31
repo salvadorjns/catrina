@@ -276,11 +276,13 @@ e("correlation", "Orbital-optimized DOCI (seniority-zero geminals, Newton orbita
   "number of orbital rotations: small molecules); closed shells, nonrelativistic; no OO-pCCD (DOCI is the "
   "variational counterpart)")
 e("relativity", "Kramers-paired spinor geminals: two-component (X2C-1e) spinor DOCI with spin-orbit coupling", "native", "E3",
-  "catrina-methods spinor-doci he.xyz --basis cc-pvdz", "test_geminals",
+  "catrina-methods spinor-doci he.xyz --basis cc-pvdz --optimize-orbitals", "test_geminals",
   "Li, Shao & Liu, J. Chem. Phys. 136, 144117 (2012) (relativistic coalescence; the explicitly correlated part is not implemented)",
   "two electrons in the natural spinors: = exact two-component FCI to 1e-13 Eh (He, Ne8+); nonrelativistic "
-  "Hamiltonian: = spatial DOCI to 1e-14 Eh (H6, three pairs); in the X2C-RHF spinors, without orbital "
-  "optimization of the Kramers pairs; no four-component geminals, no relativistic F12")
+  "Hamiltonian: = spatial DOCI to 1e-14 Eh (H6, three pairs); Kramers-restricted orbital optimization "
+  "(--optimize-orbitals: BFGS on the generators [[A, B], [-B*, A*]], analytic gradient = finite differences): He = "
+  "2c FCI to 1e-9 Eh, LiH/6-31G = spatial OO-DOCI on spin-free X2C to 2.4e-9 Eh; no four-component geminals, "
+  "no relativistic F12")
 e("correlation", "Geminals beyond AP1roG (AGP, APSG); NOFT; density-matrix functionals", "absent", "E0",
   note="AP1roG/pCCD and DOCI are in catrina-methods pccd; OO-DOCI and Kramers-paired spinor DOCI in oo-doci and spinor-doci")
 e("correlation", "Multiconfiguration pair-density functional theory (MC-PDFT)", "delegated", "E2",

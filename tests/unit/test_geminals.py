@@ -77,3 +77,52 @@ def test_spinor_doci_nonrelativistic_limit_is_spatial_doci():
     rh = scf.RHF(mol).run(conv_tol=1e-12)
     h1, g, ec = G._mo_integrals(rh, rh.mo_coeff, 0)
     assert G.spinor_doci(h, eri, 3, mol.energy_nuc())[0] == pytest.approx(G.doci_mo(h1, g, 3, ec)[0], abs=1e-9)
+
+
+def test_kramers_restricted_oo_spinor_doci():
+    """Kramers-restricted orbital optimization of the spinor DOCI: analytic gradient = finite differences along
+    the generators; for two electrons (He) the optimized pair function is the two-component FCI."""
+    from pyscf import gto, x2c
+    from scipy.linalg import expm
+    from catrina import geminals as G
+    mol = gto.M(atom="He 0 0 0", basis="cc-pvdz", verbose=0)
+    mf = x2c.RHF(mol)
+    mf.conv_tol = 1e-12
+    mf.kernel()
+    hc = mf.get_hcore()
+    U, B = G.kramers_pairs(mol, mf.mo_coeff, mf.mo_energy, mol.intor("int1e_ovlp_spinor"))
+    n = U.shape[1]
+    h, eri = G.x2c_spinor_integrals(mol, U, B, hc)
+    e, v, confs = G.spinor_doci(h, eri, 1)
+    g1, Gm = G.spinor_doci_rdms(v, confs, n)
+    assert np.real(np.einsum("uv,uv", h, g1) + 0.5 * np.einsum("uvwx,uvwx", G._phys(eri), Gm)) == pytest.approx(e, abs=1e-12)
+    W = G._orbital_gradient_matrix(h, eri, g1, Gm)
+    K = G.kramers_generators(n)[0]
+    C = np.hstack([U, B])
+
+    def E(t):
+        Cn = C @ expm(t * K)
+        hh, ee = G.x2c_spinor_integrals(mol, Cn[:, :n], Cn[:, n:], hc)
+        return G.spinor_doci(hh, ee, 1)[0]
+    assert (E(1e-5) - E(-1e-5)) / 2e-5 == pytest.approx(np.real(np.sum(W * K)), abs=1e-8)
+    r = G.oo_spinor_doci(mol, hc, U, B, 1, tol=1e-7)
+    assert r["converged"] and r["e_tot"] == pytest.approx(G.two_electron_spinor_fci(h, eri)[0], abs=1e-9)
+
+
+@pytest.mark.slow
+def test_oo_spinor_doci_light_molecule_equals_spatial_oo_doci():
+    """LiH/6-31G (spin-orbit negligible): the Kramers-restricted OO spinor DOCI equals the spatial OO-DOCI on the
+    spin-free X2C Hamiltonian to 1e-7 Eh."""
+    from pyscf import gto, scf, x2c
+    from pyscf.x2c import sfx2c1e
+    from catrina import geminals as G
+    mol = gto.M(atom="Li 0 0 0; H 0 0 1.6", basis="6-31g", verbose=0)
+    mf = x2c.RHF(mol)
+    mf.conv_tol = 1e-12
+    mf.kernel()
+    U, B = G.kramers_pairs(mol, mf.mo_coeff, mf.mo_energy, mol.intor("int1e_ovlp_spinor"))
+    r = G.oo_spinor_doci(mol, mf.get_hcore(), U, B, 2, mol.energy_nuc(), tol=1e-6, max_iter=3000)
+    rs = sfx2c1e.sfx2c1e(scf.RHF(mol))
+    rs.conv_tol = 1e-12
+    rs.run()
+    assert r["converged"] and r["e_tot"] == pytest.approx(G.oo_doci(rs, tol=1e-6)["e_tot"], abs=1e-7)

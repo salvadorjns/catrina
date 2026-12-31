@@ -719,6 +719,12 @@ e("dynamics", "RPMD in D dimensions (planar centroid surface, mean-force integra
   "three seeds scatter by +-20 % against a reported 2 % error, and at 200 K and below the sampler fails (0.24-0.37 "
   "of exact), hence E2; the exact 1D reference itself is limited by double precision to rho_c/rho_free > 1e-11 "
   "(300 K here, not below the crossover); planes only, no on-the-fly molecular RPMD")
+e("dynamics", "Semiclassical transition-state theory (SCTST): VPT2 at the saddle point, Miller's multidimensional anharmonic transmission", "native", "E3",
+  "python -c 'from catrina import sctst'", "test_sctst",
+  "Miller et al., Chem. Phys. Lett. 172, 62 (1990); Nguyen, Stanton & Barker, Chem. Phys. Lett. 499, 9 (2010)",
+  "1D Eckart: within 20 % of the exact quantum transmission from 5e-10 to 1; 2D curved valley against the exact "
+  "coupled-channel rate: separable 4-11 %, c = 0.3 37 % (200 K) / 7 % (500 K), c = 0.6 factor 3.8 at 200 K (local "
+  "expansion, like SCT); API on any potential with gradients; no Coriolis terms (rotating molecules)")
 e("dynamics", "Large-curvature tunnelling (straight lines) and muOMT along the IRC", "native", "E2",
   "catrina-vtst ts_ts.json --reactant r_scf.json --tunnelling zct,sct,lct", "test_crp",
   "Garrett, Truhlar, Wagner & Truhlar, J. Chem. Phys. 78, 4400 (1983); Fernandez-Ramos & Truhlar, J. Chem. Theory "

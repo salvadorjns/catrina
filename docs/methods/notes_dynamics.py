@@ -105,6 +105,12 @@ NOTES = {
     how="Constrained centroid sampling in normal modes with prior-preserving refreshes of the lowest modes, thermodynamic integration of the mean force, recrossing trajectories; independent replicas give the error.",
     pros="Multidimensional RPMD with an honest error bar.",
     limits="Unreliable with strong curvature and below 200 K (E2); planar dividing surface, analytic potentials."),
+"Semiclassical transition-state theory (SCTST): VPT2 at the saddle point, Miller's multidimensional anharmonic transmission": dict(
+    eq=r"""\Delta E = V_0 + \sum_k\omega_k(n_k + \tfrac12) + \sum_{k\le l}x_{kl}(n_k + \tfrac12)(n_l + \tfrac12) - E = \Omega_{\mathrm{eff}}\frac{\theta}{\pi} + x_{FF}\frac{\theta^2}{\pi^2},\quad
+\theta = \frac{2\pi\Delta E}{\Omega_{\mathrm{eff}} + \sqrt{\Omega_{\mathrm{eff}}^2 + 4x_{FF}\Delta E}},\quad N(E) = \sum_{\mathbf n}\frac{1}{1 + e^{2\theta(E,\mathbf n)}}""",
+    how=r"Normal modes of the saddle, cubic and semi-diagonal quartic force constants by finite differences of gradients along the modes, Mills' VPT2 anharmonic constants with the complex frequency of the reaction mode ($x_{kF}$ imaginary, $x_{FF}$ real), the cumulative reaction probability summed over bound-mode states and Boltzmann-integrated.",
+    pros="Multidimensional, anharmonic tunnelling without a reaction path: only the saddle point is needed.",
+    limits="Local (VPT2) expansion: large corner cutting is overestimated (factor 3.8 on the strongly curved model at 200 K); no Coriolis terms yet."),
 "Large-curvature tunnelling (straight lines) and muOMT along the IRC": dict(
     eq=r"\theta_{\mathrm{LC}}(E) = \frac{1}{\hbar}\int_0^{\xi_{\max}}\sqrt{2\mu[V_{\mathrm{eff}}(\xi) - E]}\,d\xi\ \ (\text{straight lines between } V_a^G(s_<) = V_a^G(s_>)),\quad P^{\mu\mathrm{OMT}} = \max(P^{\mathrm{SCT}}, P^{\mathrm{LCT}})",
     how="Tunnelling along straight lines between equal-energy points of the adiabatic potential, the full potential plus local zero-point energy on each line, the microcanonical optimized choice.",

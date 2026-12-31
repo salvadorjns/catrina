@@ -1726,6 +1726,17 @@ summary of every atomic property.\par
 \noindent\textbf{Validation.} static factor, separable, 300 K, 64 beads, against the exact transfer-matrix centroid density (new: catrina.rpmd.centroid\_density\_1d\_exact): 1.0136, 1.0066, 0.9961 for three seeds; with curvature (c = 0.6) three seeds scatter by +-20 \% against a reported 2 \% error, and at 200 K and below the sampler fails (0.24-0.37 of exact), hence E2; the exact 1D reference itself is limited by double precision to rho\_c/rho\_free \textgreater{} 1e-11 (300 K here, not below the crossover); planes only, no on-the-fly molecular RPMD. tests: \texttt{test\_crp}. reference: Craig \& Manolopoulos 2005; Suleimanov, Collepardo-Guevara \& Manolopoulos, Comput. Phys. Commun. 182, 92 (2011).\par
 \medskip
 
+\subsection*{Semiclassical transition-state theory (SCTST): VPT2 at the saddle point, Miller's multidimensional anharmonic transmission}
+\addcontentsline{toc}{subsection}{Semiclassical transition-state theory (SCTST): VPT2 at the saddle point, Miller's multidimensional anharmonic transmission}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
+\begin{align*}\Delta E = V_0 + \sum_k\omega_k(n_k + \tfrac12) + \sum_{k\le l}x_{kl}(n_k + \tfrac12)(n_l + \tfrac12) - E = \Omega_{\mathrm{eff}}\frac{\theta}{\pi} + x_{FF}\frac{\theta^2}{\pi^2},\quad
+\theta = \frac{2\pi\Delta E}{\Omega_{\mathrm{eff}} + \sqrt{\Omega_{\mathrm{eff}}^2 + 4x_{FF}\Delta E}},\quad N(E) = \sum_{\mathbf n}\frac{1}{1 + e^{2\theta(E,\mathbf n)}}\end{align*}
+\noindent\textbf{How CATRINA computes it.} Normal modes of the saddle, cubic and semi-diagonal quartic force constants by finite differences of gradients along the modes, Mills' VPT2 anharmonic constants with the complex frequency of the reaction mode ($x_{kF}$ imaginary, $x_{FF}$ real), the cumulative reaction probability summed over bound-mode states and Boltzmann-integrated.\par
+\noindent\textbf{Advantages.} Multidimensional, anharmonic tunnelling without a reaction path: only the saddle point is needed.\par
+\noindent\textbf{Limits.} Local (VPT2) expansion: large corner cutting is overestimated (factor 3.8 on the strongly curved model at 200 K); no Coriolis terms yet.\par
+\noindent\textbf{Validation.} 1D Eckart: within 20 \% of the exact quantum transmission from 5e-10 to 1; 2D curved valley against the exact coupled-channel rate: separable 4-11 \%, c = 0.3 37 \% (200 K) / 7 \% (500 K), c = 0.6 factor 3.8 at 200 K (local expansion, like SCT); API on any potential with gradients; no Coriolis terms (rotating molecules). command: \texttt{python -c 'from catrina import sctst'}. tests: \texttt{test\_sctst}. reference: Miller et al., Chem. Phys. Lett. 172, 62 (1990); Nguyen, Stanton \& Barker, Chem. Phys. Lett. 499, 9 (2010).\par
+\medskip
+
 \subsection*{Large-curvature tunnelling (straight lines) and muOMT along the IRC}
 \addcontentsline{toc}{subsection}{Large-curvature tunnelling (straight lines) and muOMT along the IRC}
 \noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E2} (internal identities and limits).\par

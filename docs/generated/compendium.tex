@@ -768,8 +768,8 @@ $\mathbf X$, $\mathbf R$; amfX2C: the same per atom with atomic $\mathbf X$, $\m
 blocks. The fixed correction enters the two-component Fock matrix (PySCF's spinor X2C SCF) and counts once in the
 energy.\par
 \noindent\textbf{Advantages.} Four-component quality (mEh in the energy, sub-mEh in spinor energies) at two-component cost: the missing two-electron spin--orbit screening of X2C-1e is restored.\par
-\noindent\textbf{Limits.} SCF level for now (the corrected Hamiltonian is not yet passed to the correlated and property routes); Dirac--Coulomb atomic densities (no Gaunt).\par
-\noindent\textbf{Validation.} Ar/cc-pVDZ: E - E(4c DHF) = -6.8e-5 Eh and occupied spinor energies within 1.9e-5 Eh (X2C-1e: +5.0e-2 and 3.7e-2); Kr: -1.8e-3 / 3.7e-4 (X2C-1e 0.48 / 0.33); HBr/unc-cc-pVDZ against CATRINA's own 4c DHF: -1.3e-3 Eh / 1.9e-4 Eh (X2C-1e 0.44 / 0.30); SCF only (PySCF spinor X2C UHF), not yet the Hamiltonian of the correlated and property routes. command: \texttt{catrina-methods amfx2c ar.xyz -{}-basis cc-pvdz -{}-check}. tests: \texttt{test\_amfx2c}. reference: Knecht, Repisky, Jensen \& Saue, J. Chem. Phys. 157, 114106 (2022).\par
+\noindent\textbf{Limits.} SCF and spinor single-reference correlation (MP2 to CCSD(T)) only; not yet in catrina-scf's own SCF or the property routes; Dirac--Coulomb atomic densities (no Gaunt).\par
+\noindent\textbf{Validation.} Ar/cc-pVDZ: E - E(4c DHF) = -6.8e-5 Eh and occupied spinor energies within 1.9e-5 Eh (X2C-1e: +5.0e-2 and 3.7e-2); Kr: -1.8e-3 / 3.7e-4 (X2C-1e 0.48 / 0.33); HBr/unc-cc-pVDZ against CATRINA's own 4c DHF: -1.3e-3 Eh / 1.9e-4 Eh (X2C-1e 0.44 / 0.30); spinor MP2/CISD/CCSD/CCSD(T) on the corrected Hamiltonian (-{}-amf-correlation): Ar MP2 within 8e-5 Eh of CATRINA's 4c no-pair MP2 (X2C-1e 0.05); not yet in catrina-scf's own SCF or the property routes. command: \texttt{catrina-methods amfx2c ar.xyz -{}-basis cc-pvdz -{}-check}. tests: \texttt{test\_amfx2c}. reference: Knecht, Repisky, Jensen \& Saue, J. Chem. Phys. 157, 114106 (2022).\par
 \medskip
 
 \subsection*{Screened-nucleus spin-orbit (SNSO)}

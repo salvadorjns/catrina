@@ -194,3 +194,25 @@ def scf(mol, variant="eamf", conv_tol=1e-10, decontract=True, log=None):
     e = float(mf.e_tot - 0.5 * np.einsum("ij,ji->", dF, mf.make_rdm1()).real)
     return {"e_tot": e, "mo_energy": np.asarray(mf.mo_energy), "converged": bool(mf.converged), "mf": mf,
             "mol": m, "delta_f": dF, **info}
+
+
+def correlate(mol, methods=("mp2",), variant="eamf", nfrozen=0, log=None):
+    """Spinor MP2 / CISD / CCSD / CCSD(T) (catrina.engine.correlated.single_reference) on the amfX2C/eamfX2C
+    Hamiltonian: h = h^X2C + Delta F in the SCF spinors, untransformed Coulomb integrals. The total energy is the
+    corrected SCF energy (Delta F counted once) plus the correlation energy. nfrozen: frozen core spinors."""
+    from catrina.engine.correlated import SpinorHamiltonian, single_reference
+    r = scf(mol, variant, log=log)
+    m, mf = r["mol"], r["mf"]
+    C = np.asarray(mf.mo_coeff)
+    order = np.argsort(mf.mo_energy)
+    C = C[:, order]
+    h = C.conj().T @ (mf.get_hcore()) @ C
+    eri_ao = m.intor("int2e_spinor")
+    eri = np.einsum("pi,qj,pqrs,rk,sl->ijkl", C.conj(), C, eri_ao, C.conj(), C, optimize=True)
+    H = SpinorHamiltonian(h, eri, m.nelectron, ecore=m.energy_nuc())
+    out = {"variant": r["variant"], "e_scf": r["e_tot"], "e_reference_uncorrected": H.reference_energy()}
+    alias = {"mp2": "gmp2", "cisd": "gcisd", "ccsd": "gccsd", "ccsd(t)": "gccsd_t"}
+    for meth in methods:
+        res = single_reference(alias.get(meth, meth), H, nfrozen, log=log or (lambda *a: None))
+        out[meth] = {"e_corr": float(res["e_corr"]), "e_tot": float(r["e_tot"] + res["e_corr"])}
+    return out

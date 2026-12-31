@@ -52,7 +52,7 @@ $\mathbf X$, $\mathbf R$; amfX2C: the same per atom with atomic $\mathbf X$, $\m
 blocks. The fixed correction enters the two-component Fock matrix (PySCF's spinor X2C SCF) and counts once in the
 energy.""",
     pros="Four-component quality (mEh in the energy, sub-mEh in spinor energies) at two-component cost: the missing two-electron spin--orbit screening of X2C-1e is restored.",
-    limits="SCF level for now (the corrected Hamiltonian is not yet passed to the correlated and property routes); Dirac--Coulomb atomic densities (no Gaunt)."),
+    limits="SCF and spinor single-reference correlation (MP2 to CCSD(T)) only; not yet in catrina-scf's own SCF or the property routes; Dirac--Coulomb atomic densities (no Gaunt)."),
 "Screened-nucleus spin-orbit (SNSO)": dict(
     eq=r"\hat h^{\mathrm{SO}}_{\mathrm{SNSO}} = \sum_A\sum_l\Big(1 - \sqrt{Q_l(Z_A)/Z_A}\Big)\,\hat h^{\mathrm{SO}}_{A,l}\quad(\text{nuclear spin--orbit term of atom } A \text{ in shell } l)",
     how=r"The one-electron X2C spin--orbit operator scaled shell by shell with Boettger's screening charges $Q_l$.",

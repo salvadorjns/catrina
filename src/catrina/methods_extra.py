@@ -357,6 +357,13 @@ def t_amfx2c(mol, a):
     out = {"e_x2c1e": rows["x2c1e"]["e_tot"], "e_amfx2c": rows["amf"]["e_tot"], "e_eamfx2c": rows["eamf"]["e_tot"],
            "basis": "decontracted (the X2C decoupling and the atomic 4c densities use the primitive basis)",
            "occupied_spinor_energies_eamfx2c": np.sort(rows["eamf"]["mo_energy"])[:mol.nelectron].tolist()}
+    if getattr(a, "amf_correlation", ""):
+        meths = [x.strip().lower() for x in a.amf_correlation.split(",") if x.strip()]
+        for v in ("x2c1e", "eamf"):
+            c = AX.correlate(mol, meths, v, nfrozen=2 * int(getattr(a, "doci_core", 0) or 0))
+            for mth in meths:
+                out[f"{v}_{mth}"] = c[mth]
+                print(f"{v:6s} {mth.upper():8s} E_corr = {c[mth]['e_corr']:.10f}  E = {c[mth]['e_tot']:.10f} Eh")
     if a.check:
         from pyscf import scf
         pm = rows["eamf"]["mol"]
@@ -720,6 +727,8 @@ def main(argv=None):
     ap.add_argument("--type", default="ip", choices=("ip", "ea", "ee"))
     ap.add_argument("--ncvs", type=int, default=0, help="adc: core-valence separation (number of core orbitals)")
     ap.add_argument("--doci-core", type=int, default=0, help="oo-doci: frozen doubly occupied core orbitals")
+    ap.add_argument("--amf-correlation", default="", help="amfx2c: spinor correlation on the corrected Hamiltonian, "
+                    "e.g. mp2,ccsd,ccsd(t) (frozen core: --doci-core N doubly occupied orbitals)")
     ap.add_argument("--optimize-orbitals", action="store_true",
                     help="spinor-doci: Kramers-restricted orbital optimization of the spinor pairs")
     ap.add_argument("--nroots", type=int, default=3)

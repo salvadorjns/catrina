@@ -45,3 +45,23 @@ def test_hbr_against_catrina_dhf(tmp_path):
     r1 = A.scf(mol, "x2c1e")
     assert abs(r["e_tot"] - d["e_tot"]) < 2e-3 and np.abs(np.sort(r["mo_energy"])[:36] - e4).max() < 3e-4
     assert abs(r1["e_tot"] - d["e_tot"]) > 0.3
+
+
+@pytest.mark.slow
+def test_correlated_eamfx2c_argon_against_4c_mp2(tmp_path):
+    """Ar/unc-cc-pVDZ, MP2 with 10 frozen core spinors: eamfX2C total energy within 1e-4 Eh of CATRINA's
+    four-component no-pair MP2 (X2C-1e: 5e-2 Eh)."""
+    if shutil.which("catrina-scf") is None:
+        pytest.skip("catrina-scf not on PATH")
+    from pyscf import gto
+    from catrina import amfx2c as A
+    (tmp_path / "ar.xyz").write_text("1\n\nAr 0 0 0\n")
+    r = subprocess.run(["catrina-scf", "ar.xyz", "--method", "dhf", "--basis", "unc-cc-pvdz", "--point-nucleus",
+                        "--correlation", "mp2", "--frozen-core", "5"], cwd=tmp_path, check=True,
+                       capture_output=True, text=True, timeout=3000)
+    import re
+    e4 = float(re.search(r"correlation MP2: .*E\(total\) = (-?[0-9.]+)", r.stdout).group(1))
+    mol = gto.M(atom="Ar 0 0 0", basis="unc-cc-pvdz", verbose=0)
+    e = A.correlate(mol, ("mp2",), "eamf", nfrozen=10)["mp2"]["e_tot"]
+    e1 = A.correlate(mol, ("mp2",), "x2c1e", nfrozen=10)["mp2"]["e_tot"]
+    assert abs(e - e4) < 1e-4 and abs(e1 - e4) > 0.04

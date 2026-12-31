@@ -30,7 +30,7 @@ ZORA, SNSO) it is the two-component relativistic SCF.""",
     pros=r"Spin is not a good quantum number: noncollinear magnetism, spin--orbit coupling in two components.",
     limits=r"Breaks spin symmetry even when it should not; complex arithmetic doubles the cost of UHF."),
 "DHF (four-component Dirac-Hartree-Fock)": dict(
-    eq=r"""\begin{pmatrix} \mathbf V & c\,\mathbf\Pi\\ c\,\mathbf\Pi^\dagger & \tfrac{1}{4c^2}\mathbf W - \mathbf T\end{pmatrix}
+    eq=r"""\begin{pmatrix} \mathbf V & c\,\boldsymbol\Pi\\ c\,\boldsymbol\Pi^\dagger & \tfrac{1}{4c^2}\mathbf W - \mathbf T\end{pmatrix}
 \begin{pmatrix}\mathbf C^L\\ \mathbf C^S\end{pmatrix} =
 \begin{pmatrix}\mathbf S & 0\\ 0 & \tfrac{1}{2c^2}\mathbf T\end{pmatrix}\begin{pmatrix}\mathbf C^L\\ \mathbf C^S\end{pmatrix}\varepsilon,
 \quad W_{\mu\nu} = \langle\chi_\mu|(\boldsymbol\sigma\cdot\mathbf p)V(\boldsymbol\sigma\cdot\mathbf p)|\chi_\nu\rangle""",

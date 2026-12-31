@@ -41,7 +41,7 @@ def tex(s):
     """Plain text from the atlas into LaTeX (the notes are written in LaTeX already)."""
     rep = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_", "{": r"\{",
            "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}", "<": r"\textless{}", ">": r"\textgreater{}"}
-    return "".join(rep.get(c, c) for c in str(s))
+    return "".join(rep.get(c, c) for c in str(s)).replace("--", "-{}-")
 
 
 def build():

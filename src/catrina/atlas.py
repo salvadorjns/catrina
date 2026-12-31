@@ -366,7 +366,7 @@ e("relativity", "Spin-orbit in correlated and excited states", "native", "E3",
 e("relativity", "Spin-orbit in NMR shielding (four-component DHF, all orders)", "delegated", "E3",
   "catrina-scf hf.xyz --method dhf --basis cc-pvdz --nmr", "test_nmr4c", "Komorovsky et al., J. Chem. Phys. 128, 104101 (2008); Cheng, Xiao & Liu, J. Chem. Phys. 130, 144102 (2009); "
   "Szmytkowski & Stefanska, arXiv:1102.1811 (exact Dirac one-electron shielding)",
-  "see 'Relativistic NMR shielding': spin-orbit is part of the 4c Hamiltonian; DKS, X2C/ZORA spin-orbit NMR absent")
+  "see 'Relativistic NMR shielding': spin-orbit is part of the 4c Hamiltonian (DHF and DKS); X2C-1e spin-orbit NMR by finite fields; ZORA spin-orbit NMR absent")
 e("relativity", "Interfaces to DIRAC and ReSpect", "absent", "E0",
   note="candidate for independent comparisons; ORCA/Gaussian are reachable through catrina-external")
 

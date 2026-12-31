@@ -987,8 +987,14 @@ def ci_states(method, H, nfrozen=0, cas=None, nroots=1, *, tol=1e-9, max_iter=30
     if max_det is None:
         max_det = _max_determinants(nroots)
     if ndet > max_det:
-        raise RuntimeError(f"{method}: {ndet} determinants exceed the limit of {max_det} (memory); freeze the core "
-                           f"(FrozenCore, or %corr frozencore N), reduce the active space or ask for more memory")
+        from catrina import memguard
+        need = ndet * 16 * 40 * max(1, nroots) / 0.6 / 2 ** 20
+        msg = (f"{method}: {ndet} determinants exceed the limit of {max_det} (memory): estimated "
+               f"{need / 1024:.1f} GB; suggested --memory {memguard.suggest_mb(need) / 1024:.0f}GB, or freeze the "
+               f"core (FrozenCore, or %corr frozencore N) or reduce the active space; --force-memory runs it anyway")
+        if not memguard.forced():
+            raise RuntimeError(msg)
+        log("[catrina memory] FORCED (--force-memory): " + msg)
     ci = gasci.GASCI(Hc.h, Hc.eri, Hc.nelec, spaces, ecore=Hc.ecore, log=log)
     e, X = ci.kernel(nroots=nroots, tol=tol, max_iter=max_iter, guess=guess)
     states = []

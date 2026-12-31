@@ -435,6 +435,8 @@ def parser():
     p.add_argument("--nprocs", "--cores", dest="nprocs", type=int, default=DEFAULTS["nprocs"],
                    help="CPU cores for the whole run (PySCF/BLAS threads and QTAIM workers); default: the batch "
                         "scheduler allocation, CATRINA_NPROCS, or the cores this process may use")
+    p.add_argument("--force-memory", action="store_true",
+                   help="run although the memory estimate says the job does not fit (catrina.memguard)")
     p.add_argument("--memory", "--ram", dest="memory", default=DEFAULTS["memory"],
                    help="memory for the whole run, e.g. 16GB or 4000MB (SCF max_memory, QTAIM RAM guard, correlated "
                         "methods); default: the scheduler allocation, CATRINA_MEMORY, or the machine's memory")

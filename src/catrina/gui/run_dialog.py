@@ -244,6 +244,13 @@ class RunDialog(QDialog):
         self.ram.setValue(min(float(getattr(o, "memory_gb", 0.0) or 0.0), self.ram.maximum()))
         self.ram.setToolTip("Memory for the whole run (--memory): SCF max_memory, QTAIM RAM guard, correlated methods")
         xf.addRow("RAM", self.ram)
+        self.force_mem = QCheckBox("Run even if the memory estimate does not fit")
+        self.force_mem.setChecked(bool(getattr(o, "force_memory", False)))
+        self.force_mem.setToolTip("CATRINA estimates the memory of every stage before it runs. If a stage does not "
+                                  "fit, it stops with the estimate and the memory it suggests; with this box ticked "
+                                  "it runs anyway (--force-memory). The program is still stopped before the "
+                                  "computer itself runs out of memory.")
+        xf.addRow(self.force_mem)
         self.mem = QDoubleSpinBox(); self.mem.setRange(0.2, 0.95); self.mem.setSingleStep(0.05)
         self.mem.setValue(o.memory_fraction)
         xf.addRow("Fraction of that RAM for QTAIM", self.mem)
@@ -399,5 +406,6 @@ class RunDialog(QDialog):
             extra_planes=[s.strip() for s in self.planes.text().split("|") if s.strip()],
             cubes=[k for k, c in self.cube_checks.items() if c.isChecked()], cube_spacing=self.cube_spacing.value(),
             wavefunction_export=self.wfn.isChecked(), threads=self.threads.value(), memory_gb=self.ram.value(),
+            force_memory=self.force_mem.isChecked(),
             memory_fraction=self.mem.value(), cleanup=self.cleanup.currentText(), gpu=self.gpu.currentData(),
             priority=self.prio.currentData(), extra_args=self.extra.text())

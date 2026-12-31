@@ -590,5 +590,16 @@ routine ended the process on a failed \texttt{malloc}. RLIMIT\_DATA counts reser
 counts use. The smoke run on two cores and 8\,GB (163 routes) reports the peak memory of every route: none was
 killed, the largest peak was 4.3\,GB.
 
+\paragraph{Memory admission and forcing.} Before a stage whose estimated memory does not fit (an active space of
+too many determinants, a spinor Hamiltonian, the first-order space of a spinor PT2, a CI vector in the engine)
+CATRINA does not refuse silently: it stops with the estimate, the budget and the memory it suggests
+(\texttt{--memory}, the estimate plus 25\,\% and the interpreter, in whole GB), and says how to run anyway.
+\texttt{--force-memory} on any command line, the keyword \texttt{ForceMemory} or \texttt{\%resources force\_memory
+true end} in a job card, or the box ``Run even if the memory estimate does not fit'' in the interface make the
+stage run; the watchdog then no longer enforces the budget, but still stops the program before the machine runs
+out of memory. A stage that then fails to allocate ends with status 75 and the size of the array it needed. The
+estimate printed at the start of every \cli{catrina-scf} run ends with the suggested \texttt{--memory} when a stage
+needs more than the budget for its in-memory algorithm.
+
 \paragraph{Licenses.} The license of pyscf-properties, which its metadata does not declare, is read from the
 license file it ships: Apache-2.0.

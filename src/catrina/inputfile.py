@@ -44,6 +44,7 @@ checkpoint ``<name>_stepN_<method>.cchk`` (restart file) and the job writes ``<n
 from __future__ import annotations
 
 import argparse
+import os
 import difflib
 import json
 import re
@@ -73,7 +74,7 @@ ERI_KEYS = {"ri": "df", "rijk": "df", "rijcosx": "df", "df": "df", "cd": "cd", "
             "exact": "exact"}
 SCF_CONV = {"loosescf": 1e-6, "sloppyscf": 1e-5, "normalscf": 1e-8, "strongscf": 1e-9, "tightscf": 1e-10,
             "verytightscf": 1e-11, "extremescf": 1e-12}
-FLAGS = {"recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--recoil", "qed": "--qed",
+FLAGS = {"forcememory": "--force-memory", "force-memory": "--force-memory", "recoil": "--recoil", "nuclearrecoil": "--recoil", "massshift": "--recoil", "qed": "--qed",
          "wk": "--wichmann-kroll", "wichmannkroll": "--wichmann-kroll",
          "vp": "--uehling", "vacuumpolarization": "--uehling", "opt": "--optimize", "freq": "--frequencies", "numfreq": "--frequencies", "raman": "--raman",
          "nmr": "--nmr", "polar": "--polarizability", "polarizability": "--polarizability", "efg": "--efg",
@@ -335,7 +336,7 @@ BLOCK_KEYS = {
     "qtaim": ("quality", "integration", "correlated", "cas", "roots", "frozen", "interaction", "cubes", "plane",
               "planes", "planegrid", "spacing", "stopafter", "states", "laplacian"),
     "cluster": ("cluster", "account", "queue", "partition", "time", "email", "name", "cores", "memory"),
-    "resources": ("cores", "memory"),
+    "resources": ("cores", "memory", "force_memory"),
     "cpcm": ("model", "solvent", "epsilon"),
     "fde": ("environment", "charge", "kinetic", "xc", "freezethaw"),
 }
@@ -767,6 +768,10 @@ def resolve(steps, base: Path, name: str):
                 elif k in ("memory", "ram"):
                     from catrina.resources import parse_memory
                     res["memory_mb"] = parse_memory(v, "MB")
+                elif k in ("force_memory", "forcememory"):
+                    # run although the memory estimate does not fit (every step and its child programs)
+                    if str(v).strip().lower() in ("1", "true", "yes", "on"):
+                        os.environ["CATRINA_FORCE_MEMORY"] = "1"
                 else:
                     res["cluster"][k] = v
         # ---- basis

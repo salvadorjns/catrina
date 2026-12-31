@@ -124,4 +124,12 @@ def report(rows):
         lines.append("  %-58s %10.1f MB  >=%7.1f s  %s%s" % (r["stage"], r["memory_mb"], r["seconds_rough"],
                                                             r["algorithm"], "" if r["fits"] else
                                                             "   ** does NOT fit the budget **"))
+    big = [r for r in rows if not r["fits"]]
+    if big:
+        from catrina.memguard import suggest_mb
+        need = max(r["memory_mb"] for r in big)
+        lines.append(f"  suggestion: --memory {suggest_mb(need) / 1024:.0f}GB for the in-memory algorithm of "
+                     f"{', '.join(r['stage'].split(' (')[0] for r in big)}; with less, PySCF stages switch to their "
+                     f"out-of-core / direct algorithms where they have one, and stages without one stop with the "
+                     f"estimate unless --force-memory is given")
     return "\n".join(lines)

@@ -20,6 +20,12 @@ Layers 1 and 3 are installed once when a CATRINA program starts (catrina.program
    (peak, budget, what was running) and the program exits with status 75 (EX_TEMPFAIL: rerun with more memory or a
    smaller job). Checkpoints already written stay (SCF .cchk, campaign state).
 
+Admission (memguard.admit): before a stage whose estimated memory exceeds the budget, the program stops with the
+estimate, the memory it suggests (--memory) and how to run anyway: --force-memory on any command line,
+ForceMemory in a job card, "Run even if the memory estimate does not fit" in the interface. Forced, the stage runs
+and the watchdog no longer enforces the budget; the floor on the machine's free memory still stops the program
+before the machine runs out (that protection cannot be switched off from a card).
+
 CATRINA_MEMGUARD=0 switches all of it off (for debugging); CATRINA_MEMGUARD_INTERVAL changes the polling period."""
 from __future__ import annotations
 
@@ -110,9 +116,12 @@ def _diagnostic(reason, used, budget, avail):
          "resident_mb": round(used or 0.0, 1), "peak_mb": round(max(_STATE["peak_mb"], used or 0.0), 1),
          "budget_mb": round(budget or 0.0, 1), "budget_source": _STATE.get("source"),
          "machine_available_mb": None if avail is None else round(avail, 1),
-         "advice": "rerun with more memory (--memory, a larger node), a smaller basis or active space, density "
-                   "fitting (--eri df) or a frozen-core / virtual cutoff; catrina-scf --estimate prints what each "
-                   "stage needs. Checkpoints written so far are kept."}
+         "suggested_memory": f"{suggest_mb(max(_STATE['peak_mb'], used or 0.0)) / 1024:.0f}GB",
+         "advice": f"rerun with more memory (--memory {suggest_mb(max(_STATE['peak_mb'], used or 0.0)) / 1024:.0f}GB "
+                   "or more, a larger node), or with --force-memory to go past the budget (the machine's own limit "
+                   "still applies), or with a smaller basis or active space, density fitting (--eri df) or a "
+                   "frozen-core / virtual cutoff; catrina-scf --estimate prints what each stage needs. Checkpoints "
+                   "written so far are kept."}
     try:
         p = Path.cwd() / f"{_STATE['program']}_memory_abort.json"
         p.write_text(json.dumps(d, indent=1), encoding="utf-8")
@@ -150,7 +159,7 @@ def _watch(budget0, interval):
     total = ps.virtual_memory().total / MB
     floor = max(200.0, 0.03 * total)
     while not _STATE["tripped"]:
-        budget = _STATE["budget_mb"] or budget0
+        budget = None if forced() else (_STATE["budget_mb"] or budget0)
         used, rows = tree_rss_mb(me)
         if used is not None:
             _STATE["peak_mb"] = max(_STATE["peak_mb"], used)
@@ -211,6 +220,35 @@ def machine_limit_mb(budget, environ=None):
             lim = 0.92 * ps.virtual_memory().total / MB
     floor = (budget or 0.0) * 1.02 + 64
     return max(lim or floor, floor)
+
+
+def forced(environ=None):
+    env = os.environ if environ is None else environ
+    return str(env.get("CATRINA_FORCE_MEMORY", "")).strip().lower() in ("1", "yes", "on", "true")
+
+
+def suggest_mb(need_mb):
+    """Memory to ask for: the estimate plus 25 % and the interpreter, rounded up to whole GB."""
+    import math
+    return 1024.0 * math.ceil((1.25 * float(need_mb) + 600.0) / 1024.0)
+
+
+def admit(what, need_mb, have_mb, advice="", log=None):
+    """Memory admission of one stage. need_mb, have_mb: estimate and budget (MB). Fits -> returns True. Does not
+    fit -> without --force-memory stops (SystemExit) with the estimate, the suggested --memory and how to force;
+    with it, warns and returns False."""
+    if not have_mb or need_mb <= have_mb:
+        return True
+    sug = suggest_mb(need_mb)
+    msg = (f"{what}: estimated {need_mb / 1024:.1f} GB, budget {have_mb / 1024:.1f} GB. Suggested: run with "
+           f"--memory {sug / 1024:.0f}GB (or on a node with that much)" + (f"; or {advice}" if advice else "") + ".")
+    if forced():
+        (log or (lambda t: sys.stderr.write(t + "\n")))(
+            "[catrina memory] FORCED (--force-memory): " + msg + " Running anyway; the guard still stops the "
+            "program before the machine itself runs out of memory.")
+        return False
+    raise SystemExit(msg + " To run anyway: --force-memory on the command line, ForceMemory in a job card, or "
+                           "'Run even if the memory estimate does not fit' in the interface.")
 
 
 def update_budget(mb, source):

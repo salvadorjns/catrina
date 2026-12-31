@@ -872,10 +872,10 @@ def _memory_check(args, mol, nact, log=print):
                 have = None
     log(f"correlation: {nact} correlated spinors, two-electron integrals {nact ** 4 * 16 / 1e9:.2f} GB "
         f"(about {need / 1e3:.1f} GB with the solver's copies)" + (f"; memory {have / 1e3:.1f} GB" if have else ""))
-    if have and need > 0.9 * have:
-        raise SystemExit(f"correlation needs about {need / 1e3:.1f} GB for {nact} correlated spinors and "
-                         f"{have / 1e3:.1f} GB are available: freeze the core (FrozenCore / --frozen-core auto), "
-                         f"use a smaller basis or ask for more memory")
+    if have:
+        from catrina import memguard
+        memguard.admit(f"correlation with {nact} correlated spinors", need, 0.9 * have,
+                       "freeze the core (FrozenCore / --frozen-core auto) or use a smaller basis", log)
 
 
 def _dirac_hamiltonian(args, mol, d):
@@ -1149,9 +1149,11 @@ def _cas_size_guard(method, ne, no, spin2, nroots=1):
     ndet = comb(no, na) * comb(no, nb)
     cap = _max_determinants(nroots)
     if ndet > cap:
-        raise SystemExit(f"{method.upper()}({ne},{no}): the active space has {ndet:.2e} determinants, too many for "
-                         f"the memory of this job (at most about {cap:.1e}); choose a smaller active space, or "
-                         f"DMRG({ne},{no}) for large ones")
+        from catrina import memguard
+        need = ndet * 16 * 40 * max(1, nroots) / 0.6 / 2 ** 20          # the inverse of _max_determinants
+        have = cap * 16 * 40 * max(1, nroots) / 0.6 / 2 ** 20
+        memguard.admit(f"{method.upper()}({ne},{no}) with {ndet:.2e} determinants", need, have,
+                       f"choose a smaller active space, or DMRG({ne},{no}) for large ones")
 
 
 def _pt2_guard(method, ncore, nact, nv, ne):
@@ -1159,9 +1161,13 @@ def _pt2_guard(method, ncore, nact, nv, ne):
     ndet = comb(nact, ne) * (1 + ncore * nv + comb(ncore, 2) * comb(nv, 2) + (ncore + nv) * nact
                              + comb(ncore, 2) * nact * nact + comb(nv, 2) * nact * nact)
     if ndet > 3e7:
-        raise SystemExit(f"spinor {method.upper()} works in the space of all double excitations out of the CAS: "
-                         f"about {ndet:.1e} determinants for {ncore} inactive and {nv} virtual spinors, too many; "
-                         f"freeze the core (--frozen-core auto / FrozenCore) or use a smaller basis")
+        from catrina import memguard
+        need = ndet * 16 * 30 / 2 ** 20                   # about 30 vectors of the first-order space
+        have = (memguard.budget_mb()[0] or 8000.0)
+        memguard.admit(f"spinor {method.upper()} in the space of double excitations out of the CAS "
+                       f"({ndet:.1e} determinants for {ncore} inactive and {nv} virtual spinors)",
+                       need, min(have, 3e7 * 16 * 30 / 2 ** 20) if need > have else have,
+                       "freeze the core (--frozen-core auto / FrozenCore) or use a smaller basis")
 
 
 def _sa_casscf_hamiltonian(args, ne, no, nst, nf, log):

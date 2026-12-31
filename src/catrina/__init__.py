@@ -46,6 +46,12 @@ NAME_STORY = (
 # diagnostic instead of the kernel's out-of-memory killer. Not for the graphical programs, not when imported as a
 # library, and not with CATRINA_MEMGUARD=0.
 _prog = _os.path.basename(_sys.argv[0] if _sys.argv and _sys.argv[0] else "")
+# --force-memory (any CATRINA program, the job cards and the interface): run although the memory estimate says
+# the job does not fit. Taken off the command line here so that every program accepts it; it reaches child
+# processes as CATRINA_FORCE_MEMORY=1 (catrina.memguard).
+if _prog.startswith("catrina") and "--force-memory" in _sys.argv[1:]:
+    _sys.argv = [a for a in _sys.argv if a != "--force-memory"]
+    _os.environ["CATRINA_FORCE_MEMORY"] = "1"
 if _prog.endswith(".exe"):
     _prog = _prog[:-4]
 if _prog.startswith("catrina-") and _prog not in ("catrina-studio", "catrina-view", "catrina-plot"):

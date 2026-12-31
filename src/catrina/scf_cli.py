@@ -1483,7 +1483,7 @@ def main(argv=None):
         p.error("Kohn-Sham methods need --xc")
     from catrina import resources
     try:
-        args._resources = resources.apply(args.nprocs, args.memory)
+        args._resources = resources.apply(args.nprocs, args.memory, force=getattr(args, "force_memory", False))
     except ValueError as exc:
         p.error(str(exc))
     if getattr(args, "scan", None):
@@ -1546,6 +1546,16 @@ def _run_with_report(args, p, argv):
         rep.w(f"ERROR: {type(exc).__name__}: {exc}")
         rep.finish(ok=False, err_file=err)
         print(f"CATRINA failed: {type(exc).__name__}: {exc}\n  details: {err}\n  output:  {rep.path}", flush=True)
+        if isinstance(exc, MemoryError):
+            import re as _re
+            from catrina import memguard as _mg
+            m_ = _re.search(r"([0-9.]+) (GiB|MiB|TiB)", str(exc))
+            need = float(m_.group(1)) * {"MiB": 1, "GiB": 1024, "TiB": 2 ** 20}[m_.group(2)] if m_ else None
+            print("  memory: this step did not fit in the memory of the machine"
+                  + (f"; it needs at least {need / 1024:.1f} GB for one array, suggested --memory "
+                     f"{_mg.suggest_mb(need) / 1024:.0f}GB on a larger node" if need else "")
+                  + "; or a smaller basis / active space, density fitting, a frozen core", flush=True)
+            return _mg.EXIT_MEMORY
         if isinstance(exc, KeyboardInterrupt):
             raise
         return 1

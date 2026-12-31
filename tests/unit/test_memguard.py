@@ -93,3 +93,30 @@ def test_scf_cli_over_budget_is_an_orderly_stop(tmp_path):
     if r.returncode == 75:
         d = json.loads((tmp_path / "catrina-scf_memory_abort.json").read_text())
         assert d["budget_mb"] == 400 and "Traceback" not in r.stderr
+
+
+def test_admission_suggests_and_can_be_forced(monkeypatch):
+    from catrina import memguard as M
+    monkeypatch.delenv("CATRINA_FORCE_MEMORY", raising=False)
+    assert M.admit("x", 100, 200)
+    with pytest.raises(SystemExit) as e:
+        M.admit("FCI(10,24)", 5000, 1000, "use DMRG")
+    t = str(e.value)
+    assert "--memory 7GB" in t and "--force-memory" in t and "ForceMemory" in t and "use DMRG" in t
+    monkeypatch.setenv("CATRINA_FORCE_MEMORY", "1")
+    seen = []
+    assert M.admit("FCI(10,24)", 5000, 1000, log=seen.append) is False and "FORCED" in seen[0]
+
+
+def test_force_flag_and_card(tmp_path):
+    """--force-memory is accepted by every program (taken off argv, CATRINA_FORCE_MEMORY=1) and by job cards
+    (ForceMemory keyword, %resources force_memory true)."""
+    r = subprocess.run([sys.executable, "-c", "import sys; sys.argv=['catrina-x','--force-memory','a']; import catrina, os;"
+                        "print(sys.argv[1:], os.environ.get('CATRINA_FORCE_MEMORY'))"], capture_output=True, text=True,
+                       env={k: v for k, v in os.environ.items() if k != "CATRINA_FORCE_MEMORY"})
+    assert r.stdout.strip() == "['a'] 1"
+    from catrina import inputfile as I
+    card = "! RHF sto-3g ForceMemory\n* xyz 0 1\nH 0 0 0\nH 0 0 0.74\n*\n"
+    steps = I.parse(card)
+    I.resolve(steps, tmp_path, "h2")
+    assert "--force-memory" in steps[0].scf_args

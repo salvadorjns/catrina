@@ -155,10 +155,12 @@ def resolve(nprocs=None, memory=None, environ=None):
             "scheduler": grant["scheduler"]}
 
 
-def apply(nprocs=None, memory=None, environ=None, pyscf=True):
+def apply(nprocs=None, memory=None, environ=None, pyscf=True, force=False):
     """Resolve the limits and export them (environment of this process and of its children, PySCF)."""
     env = os.environ if environ is None else environ
     r = resolve(nprocs, memory, env)
+    if force:
+        env["CATRINA_FORCE_MEMORY"] = "1"
     n = str(r["cores"])
     explicit = nprocs not in (None, "", 0, "0") or bool(env.get("CATRINA_NPROCS"))
     for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMBA_NUM_THREADS"):
@@ -308,4 +310,7 @@ def add_arguments(parser):
     parser.add_argument("--memory", "--ram", dest="memory", default=None,
                         help="memory to use, e.g. 16GB or 4000MB (default: the scheduler allocation, CATRINA_MEMORY, "
                              "or the memory of the machine)")
+    parser.add_argument("--force-memory", action="store_true",
+                        help="run although the memory estimate says the job does not fit (the suggestion is printed; "
+                             "the guard still stops the program before the machine itself runs out of memory)")
     return parser

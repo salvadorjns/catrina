@@ -96,6 +96,7 @@ class RunOptions:
     wavefunction_export: bool = True
     threads: int = 0                        # CPU cores (--nprocs); 0 = automatic
     memory_gb: float = 0.0                  # RAM for the run (--memory); 0 = automatic
+    force_memory: bool = False              # run although the memory estimate does not fit (--force-memory)
     memory_fraction: float = 0.8
     cleanup: str = "auto"
     gpu: str = "auto"                       # auto / on / off (CUDA graphics card through CuPy)
@@ -150,6 +151,8 @@ class RunOptions:
             a += ["--nprocs", str(self.threads)]
         if float(self.memory_gb or 0) > 0:
             a += ["--memory", f"{float(self.memory_gb):g}GB"]
+        if self.force_memory:
+            a += ["--force-memory"]
         a += ["--qtaim-memory-fraction", f"{self.memory_fraction:g}", "--qtaim-cleanup", self.cleanup]
         a += ["--gpu", self.gpu or "auto", "--process-priority", self.priority or "low"]
         if self.extra_args.strip():

@@ -35,6 +35,27 @@ NOTES = {"PySide6-Essentials": "LGPL-3.0 option used: dynamically linked, unmodi
          "mpi4pyscf": "GPL-3.0: catrina-mpi; fetched by the user (catrina-mpi fetch), never shipped"}
 
 
+def _from_license_file(name):
+    """SPDX id read from the license text the package ships (License-File), when its metadata names none."""
+    try:
+        files = metadata.files(name) or []
+    except metadata.PackageNotFoundError:
+        return ""
+    for f in files:
+        if f.name.upper().startswith(("LICENSE", "COPYING", "LICENCE")):
+            try:
+                t = " ".join(open(f.locate(), encoding="utf-8", errors="ignore").read().split()[:400])
+            except OSError:
+                continue
+            for key, spdx in (("Apache License Version 2.0", "Apache-2.0"), ("GNU LESSER GENERAL PUBLIC LICENSE", "LGPL"),
+                              ("GNU GENERAL PUBLIC LICENSE Version 3", "GPL-3.0"), ("GNU GENERAL PUBLIC LICENSE Version 2", "GPL-2.0"),
+                              ("Permission is hereby granted, free of charge", "MIT"),
+                              ("Redistribution and use in source and binary forms", "BSD")):
+                if key.lower() in t.lower():
+                    return spdx + " (license file of the package)"
+    return ""
+
+
 def row(name):
     try:
         m = metadata.metadata(name)
@@ -46,7 +67,8 @@ def row(name):
         lic = f if f and len(f) < 80 and "\n" not in f else ""
     if not lic or lic.upper() in ("BSD", "BSD LICENSE") or name in UPSTREAM and not m.get("License-Expression"):
         lic = UPSTREAM.get(name, lic or "; ".join(c.split("::")[-1].strip() for c in (m.get_all("Classifier") or [])
-                                                if c.startswith("License")) or "not declared")
+                                                if c.startswith("License")) or _from_license_file(name)
+                           or "not declared")
     return name, m["Version"], lic, NOTES.get(name, "")
 
 

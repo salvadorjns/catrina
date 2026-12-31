@@ -30,7 +30,7 @@ of an offline installer must ship each license text (the wheels contain them).
 | cclib | 1.8.1 | BSD License |  |
 | ase | 3.30.0 | LGPL-2.1-or-later |  |
 | PyYAML | 6.0.3 | MIT |  |
-| pyscf-properties | 0.1.0 | not declared |  |
+| pyscf-properties | 0.1.0 | Apache-2.0 (license file of the package) |  |
 
 ## Optional
 

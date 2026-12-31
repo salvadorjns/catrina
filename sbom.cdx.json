@@ -1,10 +1,10 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.5",
- "serialNumber": "urn:uuid:bda8ef5a-19a3-42ea-8a48-8998e1b090da",
+ "serialNumber": "urn:uuid:4fce8880-3141-4f1a-b542-7ad5218b7ddd",
  "version": 1,
  "metadata": {
-  "timestamp": "2026-12-30T19:55:41.355155+00:00",
+  "timestamp": "2026-12-31T02:44:22.487173+00:00",
   "component": {
    "type": "application",
    "name": "catrina",
@@ -406,7 +406,7 @@
    "purl": "pkg:pypi/pyscf-properties@0.1.0",
    "licenses": [
     {
-     "expression": "not declared"
+     "expression": "Apache-2.0 (license file of the package)"
     }
    ],
    "properties": [

@@ -75,7 +75,7 @@ CAPABILITIES = {
                           "none needed (four-component current operator, RMB London spinors, spin-orbit included); 4c DKS: the same with "
                           "the coupled multicollinear XC response",
         "reason": "nonrelativistic and scalar-relativistic rhf/uhf/rks/uks states, and closed-shell four-component "
-                  "Dirac-Coulomb DHF and DKS (LDA/GGA/global hybrids; --method dhf or dks); not two-component "
+                  "Dirac-Coulomb DHF and DKS (the fully relativistic current is four-component: --method dhf or dks; LDA/GGA/global hybrids); not two-component "
                   "(X2C/ZORA with spin-orbit) or open-shell 4c",
         "tests": ["tests/unit/test_currents*.py"], "manual": "theory: induced currents"},
     "fde": {

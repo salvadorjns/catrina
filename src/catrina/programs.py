@@ -59,6 +59,7 @@ ENTRY = {
     "catrina-run": ("catrina.cluster", "run_main"),
     "catrina-pack": ("catrina.cluster", "pack_main"),
     "catrina-field": ("catrina.fieldops", "main"),
+    "catrina-ldm": ("catrina.ldm", "main"),
     "catrina-benchmark": ("catrina.benchmark", "main"),
     "catrina-render": ("catrina.render.cli", "main"),
 }

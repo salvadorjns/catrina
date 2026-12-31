@@ -876,8 +876,14 @@ e("data", "Per-result certificate (what was checked and what was not)", "partial
   "against the thresholds, spin contamination, imaginary frequencies, correlation diagnostics (checked); basis-set "
   "convergence, SCF stability, relativistic effects (listed as not checked, with the tool that checks them); "
   "not yet in catrina-engine and catrina-job logs")
+e("data", "Memory guard and admission: orderly stop instead of a crash, suggested memory, forced runs", "native", "E2",
+  "catrina-scf mol.xyz --method rhf --basis cc-pvdz --correlation fci", "test_memguard", "",
+  "watchdog on the resident memory of the process tree and a floor on the machine's free memory, exit 75 with "
+  "<program>_memory_abort.json; stages that do not fit stop with the estimate and the suggested --memory, "
+  "--force-memory / ForceMemory / the interface box run them anyway; smoke run on 2 cores / 8 GB: 163 routes, "
+  "none killed, peak 4.3 GB; RLIMIT_DATA only on request (it counts reserved memory and broke PySCF C routines)")
 e("data", "Reproducible validation of the atlas on an installation (catrina-validate: report per entry)", "native",
-  "E2", "catrina-validate --family environment", "test_validation_suite", "",
+  "E2", "catrina-validate --family environment", "test_validation_suite, test_compendium", "",
   "the installers ship tests/ and its data; per entry: command parses, tests ran, internal identity (E2) and "
   "independent reference (E3) passed on this computer, skips with their reason, libraries against the tested set")
 e("data", "Input cards in three spellings: ORCA-style keywords, CATRINA keywords (%options), YAML/JSON", "native",

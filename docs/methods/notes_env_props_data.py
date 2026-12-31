@@ -140,6 +140,11 @@ NOTES = {
     how="The Amoxtli summary at the end of every log and in the HTML report lists every check of that run and every one not done.",
     pros="Each result says how far it can be trusted.",
     limits="Partial: not every method reports every check."),
+"Memory guard and admission: orderly stop instead of a crash, suggested memory, forced runs": dict(
+    eq=r"\text{stop if } \mathrm{RSS}_{\mathrm{tree}} > M_{\mathrm{budget}} \text{ or } M_{\mathrm{free}} < \max(200\,\mathrm{MB}, 0.03\,M_{\mathrm{total}}),\qquad M_{\mathrm{suggested}} = \lceil 1.25\,M_{\mathrm{need}} + 600\,\mathrm{MB}\rceil_{\mathrm{GB}}",
+    how=r"A watchdog thread in every command-line program samples the resident memory of the process and its children every 0.5 s; past the budget (--memory, the scheduler grant or 85 \% of the free memory) or the machine floor it terminates the largest child, interrupts the program and writes a diagnostic; stages with a memory estimate stop before they start, with the suggestion, unless forced.",
+    pros="A calculation never takes a small machine down; the user learns how much memory to ask for.",
+    limits="Forced runs can still fail to allocate (then exit 75 with the size needed); a C library that ignores failed allocations cannot be protected by a hard limit, which is therefore off by default."),
 "Reproducible validation of the atlas on an installation (catrina-validate: report per entry)": dict(
     eq=r"\text{verdict}(x) = f(\text{route parses}, \text{tests ran}, \text{E2 identities}, \text{E3 references})\quad\forall\,x\in\text{atlas}",
     how="The installers ship the test suite; catrina-validate runs the tests of every atlas entry on the installed copy and writes a report per entry.",

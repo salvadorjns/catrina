@@ -2105,6 +2105,16 @@ summary of every atomic property.\par
 \noindent\textbf{Validation.} the Amoxtli summary at the end of every catrina-scf .log and its HTML report: SCF energy change and gradient against the thresholds, spin contamination, imaginary frequencies, correlation diagnostics (checked); basis-set convergence, SCF stability, relativistic effects (listed as not checked, with the tool that checks them); not yet in catrina-engine and catrina-job logs. command: \texttt{catrina-scf mol.xyz -{}-method rhf -{}-basis sto-3g}. tests: \texttt{test\_audit\_fixes}, \texttt{test\_log\_beauty}.\par
 \medskip
 
+\subsection*{Memory guard and admission: orderly stop instead of a crash, suggested memory, forced runs}
+\addcontentsline{toc}{subsection}{Memory guard and admission: orderly stop instead of a crash, suggested memory, forced runs}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E2} (internal identities and limits).\par
+\begin{align*}\text{stop if } \mathrm{RSS}_{\mathrm{tree}} > M_{\mathrm{budget}} \text{ or } M_{\mathrm{free}} < \max(200\,\mathrm{MB}, 0.03\,M_{\mathrm{total}}),\qquad M_{\mathrm{suggested}} = \lceil 1.25\,M_{\mathrm{need}} + 600\,\mathrm{MB}\rceil_{\mathrm{GB}}\end{align*}
+\noindent\textbf{How CATRINA computes it.} A watchdog thread in every command-line program samples the resident memory of the process and its children every 0.5 s; past the budget (--memory, the scheduler grant or 85 \% of the free memory) or the machine floor it terminates the largest child, interrupts the program and writes a diagnostic; stages with a memory estimate stop before they start, with the suggestion, unless forced.\par
+\noindent\textbf{Advantages.} A calculation never takes a small machine down; the user learns how much memory to ask for.\par
+\noindent\textbf{Limits.} Forced runs can still fail to allocate (then exit 75 with the size needed); a C library that ignores failed allocations cannot be protected by a hard limit, which is therefore off by default.\par
+\noindent\textbf{Validation.} watchdog on the resident memory of the process tree and a floor on the machine's free memory, exit 75 with \textless{}program\textgreater{}\_memory\_abort.json; stages that do not fit stop with the estimate and the suggested -{}-memory, -{}-force-memory / ForceMemory / the interface box run them anyway; smoke run on 2 cores / 8 GB: 163 routes, none killed, peak 4.3 GB; RLIMIT\_DATA only on request (it counts reserved memory and broke PySCF C routines). command: \texttt{catrina-scf mol.xyz -{}-method rhf -{}-basis cc-pvdz -{}-correlation fci}. tests: \texttt{test\_memguard}.\par
+\medskip
+
 \subsection*{Reproducible validation of the atlas on an installation (catrina-validate: report per entry)}
 \addcontentsline{toc}{subsection}{Reproducible validation of the atlas on an installation (catrina-validate: report per entry)}
 \noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E2} (internal identities and limits).\par
@@ -2112,7 +2122,7 @@ summary of every atomic property.\par
 \noindent\textbf{How CATRINA computes it.} The installers ship the test suite; catrina-validate runs the tests of every atlas entry on the installed copy and writes a report per entry.\par
 \noindent\textbf{Advantages.} Any user can reproduce the evidence on their own machine.\par
 \noindent\textbf{Limits.} Slow tests run only with --full.\par
-\noindent\textbf{Validation.} the installers ship tests/ and its data; per entry: command parses, tests ran, internal identity (E2) and independent reference (E3) passed on this computer, skips with their reason, libraries against the tested set. command: \texttt{catrina-validate -{}-family environment}. tests: \texttt{test\_validation\_suite}.\par
+\noindent\textbf{Validation.} the installers ship tests/ and its data; per entry: command parses, tests ran, internal identity (E2) and independent reference (E3) passed on this computer, skips with their reason, libraries against the tested set. command: \texttt{catrina-validate -{}-family environment}. tests: \texttt{test\_validation\_suite}, \texttt{test\_compendium}.\par
 \medskip
 
 \subsection*{Input cards in three spellings: ORCA-style keywords, CATRINA keywords (\%options), YAML/JSON}

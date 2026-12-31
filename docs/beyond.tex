@@ -549,3 +549,42 @@ against a reported 2\,\%, and at 200\,K and below the sampler fails; \texttt{rep
 
 \paragraph{ORCA and Gaussian.} The launcher \cli{catrina-external} and the readers of ORCA and Gaussian files stay
 as they were.
+
+\section{The eighth round: the 4c DKS current, LDMs, pair wave functions and the memory guard}\label{sec:eighthround}
+
+\paragraph{Four-component DKS current.} The induced current of a closed-shell Dirac--Kohn--Sham state
+(\cli{catrina-scf --method dks --current-density}) uses the first-order spinors of the DKS NMR response (RMB,
+London orbitals, multicollinear exchange--correlation kernel); the current operator $c\boldsymbol\alpha$ does not
+depend on the field. Its Biot--Savart integral at each nucleus equals the DKS shielding tensor (HF/STO-3G, LDA,
+test\_nmr4c\_dks). The Miztli campaign now schedules the closed-shell Dirac--Coulomb current as the step
+\texttt{current-4c}, and its README no longer says that CATRINA has no four-component current.
+
+\paragraph{Localization--delocalization matrices.} \cli{catrina-ldm} builds
+$\zeta_{AA}=\mathrm{LI}(A)$, $\zeta_{AB}=\mathrm{DI}(A,B)/2$ from any QTAIM state folder of the engine (NR, X2C,
+4c, correlated through the 2-RDM), and reports the closure $\sum_B\zeta_{AB}-N(A)$, the localized and delocalized
+populations, eigenvalues, superatoms (groups summed, sum rules kept), Frobenius distances (same order or the best
+element-preserving permutation), spectrum distances, a reaction-path table and the delocalization network. The
+closure is $1.2\times10^{-6}$\,e for water HF/cc-pVDZ and $7\times10^{-8}$\,e for N$_2$ 4c DHF, GCCSD and
+CASSCF. No independent LDM program was run.
+
+\paragraph{Pair wave functions.} \texttt{catrina.geminals} adds orbital-optimized DOCI (generalized-Fock gradient
+from the seniority-zero 1- and 2-RDM, Newton steps with a finite-difference Hessian) and the Kramers-paired spinor
+DOCI. OO-DOCI equals FCI for two electrons to $10^{-11}$\,E$_h$ (Löwdin--Shull), and its gradient equals finite
+differences of its energy; water/6-31G lies 36\,mE$_h$ below DOCI in RHF orbitals and takes 15 minutes on two
+cores. The spinor DOCI pairs every spinor with its time-reversal partner; spin--orbit coupling makes the pair
+transfer elements complex. For two electrons in the natural spinors of the two-component FCI it equals that FCI to
+$10^{-13}$\,E$_h$ (He, Ne$^{8+}$), and with the nonrelativistic Hamiltonian it equals the spatial DOCI to
+$10^{-14}$\,E$_h$ (six H atoms, three pairs). Not done: orbital optimization of Kramers pairs, spinor pCCD, AGP and
+APSG, four-component geminals and relativistic F12.
+
+\paragraph{Memory guard.} Every command-line program runs under \texttt{catrina.memguard}: a budget (the
+\texttt{--memory} given, the scheduler grant, or 85\,\% of the free memory at start), a watchdog on the resident
+memory of the process and its children every 0.5\,s, a floor on the free memory of the machine, and RLIMIT\_DATA at
+the size of the machine as a backstop. Past the budget the program stops with status 75 and writes
+\texttt{<program>\_memory\_abort.json}. The hard limit is deliberately not the budget: PySCF's direct $J/K$
+driver reserves buffers it does not fill and does not check \texttt{malloc}, and a limit at the budget turned a
+working benzene CCSD into a segmentation fault. PySCF's \texttt{max\_memory} is now the budget minus what the
+process already holds. The smoke run reports the peak memory of every route.
+
+\paragraph{Licenses.} The license of pyscf-properties, which its metadata does not declare, is read from the
+license file it ships: Apache-2.0.

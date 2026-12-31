@@ -497,13 +497,14 @@ e("spectroscopy", "Scalar-relativistic current density (sfX2C, DKH)", "native", 
   f"{S} --method rhf --hamiltonian sfx2c1e --current-density", "test_currents")
 e("spectroscopy", "Four-component induced current density (RMB, London spinors, spin-orbit to all orders)",
   "native", "E3", "catrina-scf bz.xyz --method dhf --basis sto-3g --current-density --ring-current 1,2@1,2,3,4,5,6",
-  "test_nmr4c", "Bast, Juselius & Saue, Chem. Phys. 356, 187 (2009); Sulzer, Olejniczak, Bast & Saue, Phys. Chem. "
+  "test_nmr4c, test_nmr4c_dks", "Bast, Juselius & Saue, Chem. Phys. 356, 187 (2009); Sulzer, Olejniczak, Bast & Saue, Phys. Chem. "
   "Chem. Phys. 13, 20682 (2011)",
   "j = c psi^+ alpha psi from the first-order RMB/GIAO spinors (positive and negative energy); Biot-Savart of it "
   "= the 4c shielding tensor (1e-9 at fine grids; dia and para separately with a common origin); 1/c^2 limit = "
   "CATRINA's nonrelativistic current; translation invariant; benzene/STO-3G ring current 14.240 vs 14.245 nA/T "
-  "nonrelativistic. Closed-shell DHF only")
-e("spectroscopy", "Current density of excited states, frequency-dependent J(omega), 2c/DKS current", "absent", "E0",
+  "nonrelativistic. Closed-shell DHF and DKS (DKS: Biot-Savart = the DKS shielding, test_nmr4c_dks; LDA/GGA/"
+  "global hybrids with the multicollinear kernel)")
+e("spectroscopy", "Current density of excited states, frequency-dependent J(omega), two-component current", "absent", "E0",
   note="research frontier; GIMIC/ReSpect are the references")
 
 # ---------------------------------------------------------------------------------------------------- 2.6 topology

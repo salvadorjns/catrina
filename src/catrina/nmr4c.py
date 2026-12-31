@@ -248,12 +248,19 @@ class DiracCurrentDensity:
 
 def dirac_current(mol, d):
     """catrina-scf --method dhf --current-density: refusals as for shielding()."""
-    if getattr(d, "xc", None) or getattr(d, "interaction", "coulomb") != "coulomb" or \
+    if getattr(d, "interaction", "coulomb") != "coulomb" or \
             getattr(d, "nuclear_model", None) is not None or getattr(d, "ssss_approx", "full") != "full" or \
             mol.nelectron % 2:
-        raise SystemExit("4c current density: closed-shell Dirac-Coulomb DHF with full (SS|SS), point or Gaussian "
-                         "nuclei (no DKS, Gaunt/Breit, QED potentials or open shells)")
-    mf, chk = _pyscf_dhf_from(mol, d)
+        raise SystemExit("4c current density: closed-shell Dirac-Coulomb DHF or DKS with full (SS|SS), point or "
+                         "Gaussian nuclei (no Gaunt/Breit, QED potentials or open shells)")
+    xc = getattr(d, "xc", None)
+    mf, chk = (_pyscf_dhf_from(mol, d, tol=1e-5, xc=xc, grid_level=getattr(getattr(d, "grids", None), "level", None))
+               if xc else _pyscf_dhf_from(mol, d))
+    if xc:
+        from catrina.nmr4c_dks import DKSCurrentDensity
+        J = DKSCurrentDensity(mf)
+        J.consistency = chk
+        return J
     J = DiracCurrentDensity(mf)
     J.consistency = chk
     return J

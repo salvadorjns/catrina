@@ -68,14 +68,15 @@ CAPABILITIES = {
         "reason": "four-component dhf/dks or nonrelativistic uhf/uks states",
         "tests": [], "manual": "guide: EPR"},
     "current_density": {
-        "option": "--current-density", "methods": SCALAR_METHODS + ("dhf",),
+        "option": "--current-density", "methods": SCALAR_METHODS + ("dhf", "dks"),
         "hamiltonians": NR + ("sfx2c1e", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "dc"), "status": "available",
         "evidence": "E3",
         "picture_change": "scalar-relativistic route: not applied to the magnetic operators, no spin-orbit; 4c DHF: "
-                          "none needed (four-component current operator, RMB London spinors, spin-orbit included)",
+                          "none needed (four-component current operator, RMB London spinors, spin-orbit included); 4c DKS: the same with "
+                          "the coupled multicollinear XC response",
         "reason": "nonrelativistic and scalar-relativistic rhf/uhf/rks/uks states, and closed-shell four-component "
-                  "Dirac-Coulomb DHF (the fully relativistic current is four-component: --method dhf); not two-component "
-                  "(X2C/ZORA with spin-orbit), DKS or open-shell 4c",
+                  "Dirac-Coulomb DHF and DKS (LDA/GGA/global hybrids; --method dhf or dks); not two-component "
+                  "(X2C/ZORA with spin-orbit) or open-shell 4c",
         "tests": ["tests/unit/test_currents*.py"], "manual": "theory: induced currents"},
     "fde": {
         "option": "--fde", "methods": SCALAR_METHODS, "hamiltonians": ALL_HAMILTONIANS, "status": "available",

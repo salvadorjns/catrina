@@ -246,8 +246,8 @@ def level_steps(sysd, family, param, basis, st):
         base = ["catrina-scf", "mol.xyz", "--hamiltonian", param] + com
         S.append(("hf", base + ["--method", hf, "--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"] + RA + ["--outdir", "hf"]))
         if family == "scalar" and param != "zora":
-            # induced current density (GIAO): nonrelativistic, or scalar-relativistic (sfX2C, DKH). CATRINA has no
-            # current with spin-orbit coupling (it needs magnetic balance and London spinors) nor with ZORA
+            # induced current density (GIAO): nonrelativistic, or scalar-relativistic (sfX2C, DKH); the current with
+            # spin-orbit coupling is the four-component one (step current-4c); none with ZORA or two-component
             S.append(("current", base + ["--method", hf, "--current-density", "--current-plane", plane,
                                          "--no-current-animation", "--outdir", "current"]
                       + (["--current-relativistic"] if param != "nr" else []) + film_args(st)))
@@ -295,6 +295,11 @@ def level_steps(sysd, family, param, basis, st):
                                    "--dmrg-bond-dim", str(st["dmrg_bond_dim"]), "--post-hf-max-memory-mb", "$MEMMB"]))
         base = ["catrina-scf", "mol.xyz", "--method", "dhf", "--interaction", param] + com
         S.append(("dhf", base + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"] + RA + ["--outdir", "dhf"]))
+        if closed and param == "coulomb" and st.get("current_4c", True):
+            # four-component induced current (RMB, London spinors, spin-orbit to all orders): closed-shell
+            # Dirac-Coulomb DHF only; Gaunt/Breit magnetic response does not exist in CATRINA
+            S.append(("current-4c", base + ["--current-density", "--current-plane", plane, "--no-current-animation",
+                                            "--outdir", "current4c"] + film_args(st)))
         S.append(("dks", ["catrina-scf", "mol.xyz", "--method", "dks", "--xc", st["xc"], "--interaction", param] + com
                   + ["--wfx", "--aim-all", "--bond-analysis", "1,2", "--orbital-images", "5", "--orbital-plane", "vectors:0,0,0;1,0,0;0,0,1"] + RA + ["--outdir", "dks"]))
         for src, wfx in (("dhf", "dhf/mol_dhf_wavefunction/mol_dhf_4c.wfx"),
@@ -445,6 +450,8 @@ def blender_extras(jdir, steps, st):
                         + ["--outdir", "blender-" + od]))
         elif n == "current":
             out.append(("blender-current", _strip_render(a) + film_args(st)))
+        elif n == "current-4c":
+            out.append(("blender-current4c", _strip_render(a) + film_args(st)))
     if any(n.startswith("cube-") for n in done):
         r = st.get("render") or {}
         out.append(("blender-cubes", ["catrina-field", "render", "--engine", "blender", "fields",

@@ -639,7 +639,8 @@ def _current_density(args, mol, ctx, log):
     lab = getattr(J, "label", "GIAO, nonrelativistic")
     res = {"field_direction": field.tolist(), "gauge": "GIAO", "units": "au current density per au field",
            "hamiltonian": "Dirac-Coulomb (4c)" if four_c else args.hamiltonian,
-           "reference": "dhf" if four_c else getattr(s, "kind", ""),
+           "xc": getattr(args, "xc", None) if four_c and args.method == "dks" else None,
+           "reference": args.method if four_c else getattr(s, "kind", ""),
            "model": lab,
            "scope": ("first-order current induced by a static, uniform magnetic field (omega = 0; not J(omega)); "
                      "closed- or open-shell one-determinant reference; "

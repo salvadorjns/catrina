@@ -80,3 +80,19 @@ def test_translation_invariance_and_atom_isotropy():
     assert np.abs(a - b).max() < 1e-5
     t = np.asarray(DKSNMR(_dks("Ne 0 0 0", "lda,vwn")).shielding())[0]
     assert np.allclose(t, t[0, 0] * np.eye(3), atol=1e-6)
+
+
+def test_dks_current_biot_savart_is_dks_shielding():
+    """Closed-shell 4c DKS (LDA): Biot-Savart of the GIAO current at each nucleus = DKS shielding tensor."""
+    from pyscf import dft
+    from catrina import nmr4c
+    from catrina.nmr4c_dks import DKSCurrentDensity
+    mf = _dks("F 0 0 0; H 0 0 0.92", "lda,vwn", basis="sto-3g")
+    J = DKSCurrentDensity(mf)
+    g = dft.gen_grid.Grids(mf.mol)
+    g.level = 6
+    g.build()
+    Jg = nmr4c.current_density(mf, g.coords, "giao", J.mo10)
+    for a in range(2):
+        bs = nmr4c.biot_savart(Jg, g.coords, g.weights, mf.mol.atom_coord(a))
+        assert np.abs(bs - J.shielding_ppm[a]).max() < 5e-3 * max(1.0, np.abs(J.shielding_ppm[a]).max())

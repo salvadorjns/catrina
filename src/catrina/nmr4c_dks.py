@@ -191,8 +191,31 @@ class DKSNMR:
         from pyscf.prop.nmr import rhf as RN
         mo10, mo_e10 = RN.solve_mo1(obj, mf.mo_energy, C, occ, h1mo, s1mo, vind)
         obj.mo10, obj.mo_e10 = mo10, mo_e10
+        self.mo10 = mo10
         dia = obj.dia(mol, mf.make_rdm1())
         para = obj.para(mol, mo10, C, occ)[0]
         e11 = dia + para
         from pyscf.data import nist
         return e11 * nist.ALPHA ** 2 * 1e6
+
+
+class DKSCurrentDensity:
+    """J(r)[gamma, tau] = d j_gamma / d B_tau of a closed-shell 4c DKS state (RMB, London orbitals, coupled XC
+    response by multicollinear mcfun): the 4c current operator c alpha is field independent, so only the
+    first-order spinors change from the DHF case (catrina.nmr4c.current_density). Biot-Savart of it equals the DKS
+    shielding (test_nmr4c_dks)."""
+
+    label = "four-component DKS (Dirac-Coulomb), RMB London orbitals, spin-orbit coupling included"
+
+    def __init__(self, mf):
+        if getattr(mf, "collinear", "col") != "mcol" and hasattr(mf, "xc"):
+            mf.collinear = "mcol"
+        self.mf = mf
+        n = DKSNMR(mf)
+        self.shielding_ppm = n.shielding()
+        self.mo10 = n.mo10
+
+    def tensor(self, P, block=4000):
+        from catrina.nmr4c import current_density
+        J = current_density(self.mf, np.asarray(P, float).reshape(-1, 3), "giao", self.mo10, block=block)
+        return np.transpose(J, (1, 2, 0))

@@ -700,7 +700,7 @@ SCF and the grid. Three steps are split between the ranks:
 exchange and 2-RDM parts;
 \item the analytic row-sum checks, by pair.
 \end{itemize}
-The partial matrices are summed with Allreduce (mpi4py, BSD-2), and only rank 0 writes. The installers do not include mpi4py (it must match the MPI library of each machine); it goes into CATRINA's environment with \cli{\textasciitilde/.local/share/catrina/venv/bin/python -m pip install mpi4py} (checked on a clean install: the MPI test passes). Two ranks give the serial
+The partial matrices are summed with Allreduce (mpi4py, BSD-2), and only rank 0 writes. The installers do not include mpi4py (it must match the MPI library of each machine); it goes into CATRINA's environment with \cli{\textasciitilde/.local/share/catrina/bin/uv pip install -{}-python \textasciitilde/.local/share/catrina/venv/bin/python mpi4py} (the \texttt{uv} that the installer ships; the environment has no pip) (checked on a clean install: the MPI test passes). Two ranks give the serial
 tables (water, RHF/QTAIM and MP2/Becke, every IQA matrix to $10^{-10}$; the test runs \cli{mpirun}). The pair blocks also cure a real
 fault of the serial code: for ethylene/cc-pVDZ the MP2 IQA held three arrays of 1176 pair densities on 286\,440
 points (2.7\,GB each) and was killed on the 8\,GB machine. In blocks of bounded memory it gives the same

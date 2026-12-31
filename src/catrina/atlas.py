@@ -268,8 +268,21 @@ e("correlation", "VMC and fixed-node DMC (Slater-Jastrow, tau -> 0)", "native", 
   "no multideterminant trial, no wave-function optimization beyond a variance grid")
 e("correlation", "RMC, stochastic CC, multideterminant and backflow QMC", "absent", "E0",
   note="QMCPACK (NCSA open source) and CHAMP are open-source references")
+e("correlation", "Orbital-optimized DOCI (seniority-zero geminals, Newton orbital steps)", "native", "E3",
+  "catrina-methods oo-doci h2.xyz --basis 6-31g", "test_geminals",
+  "Limacher et al., J. Chem. Theory Comput. 9, 1394 (2013); Loewdin & Shull, Phys. Rev. 101, 1730 (1956)",
+  "two electrons: = FCI (PySCF) to 1e-11 Eh (H2, cc-pVDZ and 6-31G**); analytic orbital gradient = finite "
+  "differences of the energy; the Newton step uses a finite-difference Hessian (cost grows as the square of the "
+  "number of orbital rotations: small molecules); closed shells, nonrelativistic; no OO-pCCD (DOCI is the "
+  "variational counterpart)")
+e("relativity", "Kramers-paired spinor geminals: two-component (X2C-1e) spinor DOCI with spin-orbit coupling", "native", "E3",
+  "catrina-methods spinor-doci he.xyz --basis cc-pvdz", "test_geminals",
+  "Li, Shao & Liu, J. Chem. Phys. 136, 144117 (2012) (relativistic coalescence; the explicitly correlated part is not implemented)",
+  "two electrons in the natural spinors: = exact two-component FCI to 1e-13 Eh (He, Ne8+); nonrelativistic "
+  "Hamiltonian: = spatial DOCI to 1e-14 Eh (H6, three pairs); in the X2C-RHF spinors, without orbital "
+  "optimization of the Kramers pairs; no four-component geminals, no relativistic F12")
 e("correlation", "Geminals beyond AP1roG (AGP, APSG); NOFT; density-matrix functionals", "absent", "E0",
-  note="AP1roG/pCCD and DOCI are in catrina-methods pccd")
+  note="AP1roG/pCCD and DOCI are in catrina-methods pccd; OO-DOCI and Kramers-paired spinor DOCI in oo-doci and spinor-doci")
 e("correlation", "Multiconfiguration pair-density functional theory (MC-PDFT)", "delegated", "E2",
   "catrina-methods mcpdft mol.xyz --cas 2,2", "test_methods_extra",
   "Li Manni et al., J. Chem. Theory Comput. 10, 3669 (2014)",

@@ -312,6 +312,34 @@ def t_pccd(mol, a):
     return out
 
 
+@task("oo-doci", "orbital-optimized doubly occupied CI (seniority-zero geminal wave function, Newton orbital steps)")
+def t_oo_doci(mol, a):
+    from catrina import geminals as G
+    mf = mean_field(mol, "rhf", a.xc, "nr")
+    r = G.oo_doci(mf, ncore=int(getattr(a, "doci_core", 0) or 0), log=print)
+    return {"e_scf": float(mf.e_tot), "e_doci_rhf_orbitals": r["e_doci_initial"], "e_oo_doci": r["e_tot"],
+            "converged": r["converged"], "iterations": r["iterations"], "gradient_max": r["gradient_max"],
+            "pair_occupations": r["n_pair_occupations"]}
+
+
+@task("spinor-doci", "Kramers-paired spinor DOCI (two-component X2C-1e, spin-orbit included) in Kramers-restricted X2C spinors")
+def t_spinor_doci(mol, a):
+    from pyscf import x2c
+    from catrina import geminals as G
+    if mol.nelectron % 2:
+        raise SystemExit("spinor-doci: an even number of electrons (Kramers-even closed shell)")
+    mf = x2c.RHF(mol)
+    mf.conv_tol = 1e-11
+    mf.verbose = 0
+    mf.kernel()
+    S = mol.intor("int1e_ovlp_spinor")
+    U, B = G.kramers_pairs(mol, mf.mo_coeff, mf.mo_energy, S)
+    h, eri = G.x2c_spinor_integrals(mol, U, B, mf.get_hcore())
+    e, v, confs = G.spinor_doci(h, eri, mol.nelectron // 2, mol.energy_nuc())
+    return {"e_x2c_rhf": float(mf.e_tot), "e_spinor_doci": e, "dimension": len(confs),
+            "note": "spinor DOCI in the X2C-RHF spinors (no orbital optimization); X2C-1e, nonrelativistic 2e operator"}
+
+
 @task("sosex", "direct RPA and RPA+SOSEX correlation energies from ring-CCD amplitudes")
 def t_sosex(mol, a):
     from catrina import sosex as S
@@ -622,6 +650,7 @@ def main(argv=None):
     ap.add_argument("--adc-method", default="adc(2)", choices=("adc(2)", "adc(2)-x", "adc(3)"))
     ap.add_argument("--type", default="ip", choices=("ip", "ea", "ee"))
     ap.add_argument("--ncvs", type=int, default=0, help="adc: core-valence separation (number of core orbitals)")
+    ap.add_argument("--doci-core", type=int, default=0, help="oo-doci: frozen doubly occupied core orbitals")
     ap.add_argument("--nroots", type=int, default=3)
     ap.add_argument("--gw-flavor", default="g0w0", choices=("g0w0", "evgw"))
     ap.add_argument("--window", type=int, default=3, help="gw: orbitals around the gap")

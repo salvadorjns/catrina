@@ -16,6 +16,7 @@ def _cp():
 
 
 def test_current_steps_only_where_catrina_has_a_current_density():
+    """Scalar current for NR/sfX2C/DKH; the 4c current for closed-shell Dirac-Coulomb levels; nothing else."""
     CP, SY = _cp()
     st = CP.settings(str(LIB.parent))
     for s in SY.systems():
@@ -24,10 +25,12 @@ def test_current_steps_only_where_catrina_has_a_current_density():
             if fam == "scalar" and par != "zora":
                 assert "current" in names, lid
             else:
-                assert "current" not in names, lid        # no 2c/4c/ZORA current exists in CATRINA
+                assert "current" not in names, lid        # the scalar-current step: no 2c/ZORA current exists
+            # the four-component current: closed-shell Dirac-Coulomb only (no Gaunt/Breit or open-shell response)
+            assert ("current-4c" in names) == (fam == "4c" and par == "coulomb" and s["mult"] == 1), lid
     readme = (LIB.parent / "README.md").read_text()
     row4c = next(l for l in readme.splitlines() if l.startswith("| 4c-coulomb"))
-    assert "No induced current" in row4c and "induced-current plane for DC" not in readme
+    assert "current-4c" in row4c and "No current with Gaunt or Breit" in row4c
 
 
 def test_fallback_reference_geometry_is_flagged(tmp_path):

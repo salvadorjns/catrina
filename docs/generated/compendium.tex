@@ -261,6 +261,21 @@ MP2-F12 to the MP2 doubles correlation (the (T*) of Knizia, Adler and Werner).\p
 \noindent\textbf{Validation.} Ne frozen 1s, valence correlation against CCSD(T)/cc-pV(5,6)Z = -0.322537 Eh (PySCF): cc-pVDZ-F12 +5.7 mEh, cc-pVTZ-F12 -2.8 mEh, cc-pVQZ-F12 -3.5 mEh (plain CCSD(T)/QZ-F12 +14.6, CCSD(T)/cc-pV5Z +10.9); MP2-F12/QZ-F12 equals the MP2/cc-pV(5,6)Z limit to 0.2 mEh, so the 3 mEh overshoot is the bias of the additive scheme; closed shell, nonrelativistic. command: \texttt{catrina-scf mol.xyz -{}-method rhf -{}-basis cc-pvtz-f12 -{}-frozen-core auto -{}-correlation ccsd(t)-f12}. tests: \texttt{test\_f12}. reference: Knizia, Adler \& Werner, J. Chem. Phys. 130, 054104 (2009) for the (T*) scaling.\par
 \medskip
 
+\subsection*{CCSD(T)-F12a and CCSD(T)-F12b (geminal coupled to the CC doubles residual)}
+\addcontentsline{toc}{subsection}{CCSD(T)-F12a and CCSD(T)-F12b (geminal coupled to the CC doubles residual)}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
+\begin{align*}R^{ij}_{ab}\mathrel{+}=\sum_{mn}\big[V^{mn}_{ab}+C^{mn}_{ab}\big]T^{ij}_{mn},\quad
+E=E_{\rm CCSD}(\mathbf D)+\sum(2T-\tilde T)\big[2V+(\mathbf B-\epsilon\mathbf X)T+\mathbf C\mathbf D\big]
+\;\big(+\sum(2T-\tilde T)\,\mathrm{tr}[(\mathbf W-\mathbf K(\mathbf F))\mathbf D]\ \text{for F12b}\big)\end{align*}
+\noindent\textbf{How CATRINA computes it.} The constant coupling term is added to PySCF's closed-shell CCSD amplitude update (divided by the orbital
+energy denominators); $V^{mn}_{ab}=\langle ab|r_{12}^{-1}Q_{12}F_{12}|mn\rangle$ with the projector $1-|rs\rangle\langle rs|$,
+$C$ the Fock coupling of the 3C ansatz; the F12 energy is evaluated with the converged coupled amplitudes in
+CATRINA's MP2-F12/3C(FIX) machinery; the (T) is scaled by $E_{\rm MP2-F12}/E_{\rm MP2}$.\par
+\noindent\textbf{Advantages.} Near-CBS CCSD(T) at triple-zeta cost with the coupling that the additive scheme lacks; reproduces the published F12a/F12b values.\par
+\noindent\textbf{Limits.} Closed shell, nonrelativistic; the F12 terms of the singles residual are not included.\par
+\noindent\textbf{Validation.} doubles residual + (V + C) T (Eq. 31, V with 1 - |rs\textgreater{}\textless{}rs|), Hylleraas-type energy with the coupled CCSD amplitudes (Eq. 41), F12b: + Eq. 42 (checked term by term), (T*) scaling; H2O/aug-cc-pVDZ valence CCSD-F12, gamma 1.5: F12a -293.46, F12b -287.01 mEh against -293.22, -287.27 in Table I of Knizia et al. (their geometry, RI basis and Gaussian geminal differ); F12 corrections to the singles residual (Eq. 38) not included; closed shell, nonrelativistic. command: \texttt{catrina-scf mol.xyz -{}-method rhf -{}-basis cc-pvdz-f12 -{}-frozen-core auto -{}-correlation ccsd(t)-f12b}. tests: \texttt{test\_f12}. reference: Adler, Knizia \& Werner, J. Chem. Phys. 127, 221106 (2007); Knizia, Adler \& Werner, J. Chem. Phys. 130, 054104 (2009).\par
+\medskip
+
 \subsection*{CASPT2 (internally contracted)}
 \addcontentsline{toc}{subsection}{CASPT2 (internally contracted)}
 \noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
@@ -1138,6 +1153,23 @@ is removed from the core energy.\par
 \noindent\textbf{Validation.} one electron = 4c and = PySCF analytic 4c to 3e-3 ppm; many electrons = 4c DHF to 0.009 (F) / 0.05 ppm (Cl) at c = 1e3, difference \textasciitilde{} 1/c\textasciicircum{}2; true c: 94-130 \% of the 4c relativistic shift (no 2e spin-orbit); common gauge at the nucleus (no GIAO), closed shells. command: \texttt{catrina-methods nmr-x2c hcl.xyz -{}-basis 6-31g -{}-nmr-atoms 1}. tests: \texttt{test\_nmr\_x2c}. reference: Cheng, Xiao \& Liu, J. Chem. Phys. 131, 244113 (2009).\par
 \medskip
 
+\subsection*{Four-component NMR shielding with the Gaunt interaction (native UKB Dirac-Hartree-Fock, atoms)}
+\addcontentsline{toc}{subsection}{Four-component NMR shielding with the Gaunt interaction (native UKB Dirac-Hartree-Fock, atoms)}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
+\begin{align*}\sigma_{kl}=\frac{\partial\langle h_{B,k}\rangle}{\partial m_l},\quad
+h_B=\tfrac c2\,\mathbf B\cdot\langle g|(\mathbf r-\mathbf O)\times\boldsymbol\sigma|h\rangle,\quad
+h_m=\tfrac1c\,\mathbf m\cdot\Big\langle g\Big|\frac{(\mathbf r-\mathbf R)\times\boldsymbol\sigma}{|\mathbf r-\mathbf R|^3}\Big|h\Big\rangle,\quad
+V^{\rm G}=-\sum_k\frac{\alpha_k(1)\alpha_k(2)}{r_{12}}\end{align*}
+\noindent\textbf{How CATRINA computes it.} A Dirac--Hartree--Fock written in CATRINA in a scalar Gaussian basis: large functions $g$, small functions
+$h$ = Cartesian shells $l\pm1$ of every primitive (unrestricted kinetic balance), so that every integral, the Gaunt
+$(LS|LS)$ ones included, is an ordinary scalar libcint integral combined with Pauli matrices; Kramers-unrestricted
+complex SCF with DIIS; the shielding by finite nuclear moments (Hellmann--Feynman in the field, since the basis does
+not depend on it).\par
+\noindent\textbf{Advantages.} The Gaunt term enters the SCF and the response self-consistently; the small basis contains the magnetic balance, so the Gaunt correction converges with the basis (Ne: +0.134, +0.147 ppm), unlike common-gauge RKB.\par
+\noindent\textbf{Limits.} Common gauge origin at the nucleus (exact for atoms only); full SS|SS integrals in memory (small systems); no Breit retardation term.\par
+\noindent\textbf{Validation.} native 4c DHF in a scalar basis (catrina.dirac\_ukb): restricted to RKB it equals PySCF's DHF to 1e-9 Eh (Dirac-Coulomb and -Gaunt) and its analytic common-gauge RKB shielding (755.634 vs 755.632 ppm, Ne/cc-pVDZ; Gaunt +0.0501 ppm both ways); with unrestricted kinetic balance (Cartesian l+-1 small shells, which contain sigma.p chi and the common-gauge magnetic balance) Ne Dirac-Coulomb 557.79 / 557.96 ppm (unc-cc-pVDZ/TZ) against PySCF GIAO/RMB 558.13 / 558.30; Gaunt correction +0.134 / +0.147 ppm, converging (the RKB correction oscillates, +0.05 / -0.27); common gauge at the nucleus: exact for atoms, gauge-dependent for molecules (London orbitals not yet in this route; their scalar London-derivative integrals exist in libcint). command: \texttt{catrina-methods nmr4c-native ne.xyz -{}-basis unc-cc-pvtz -{}-atom 1 -{}-gaunt}. tests: \texttt{test\_dirac\_ukb}. reference: Komorovsky et al., J. Chem. Phys. 128, 104101 (2008); Cheng, Xiao \& Liu, J. Chem. Phys. 130, 144102 (2009).\par
+\medskip
+
 \subsection*{EPR g tensor (four-component Kramers doublets)}
 \addcontentsline{toc}{subsection}{EPR g tensor (four-component Kramers doublets)}
 \noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
@@ -1763,6 +1795,20 @@ the recrossing factor is computed from trajectories started from the same chains
 \noindent\textbf{Validation.} Numerov x sinc-DVR with exact discrete channel boundary conditions; unitarity 1e-14; separable = 1D exact x channels (2e-5); reference for SCT, instanton and RPMD (validation/tunnelling/curved\_2d.json). tests: \texttt{test\_crp}. reference: Miller, J. Chem. Phys. 62, 1899 (1975); Colbert \& Miller, J. Chem. Phys. 96, 1982 (1992).\par
 \medskip
 
+\subsection*{RPMD in D dimensions below the crossover (pCN chains, spline mean-force integration, free-energy-maximum plane)}
+\addcontentsline{toc}{subsection}{RPMD in D dimensions below the crossover (pCN chains, spline mean-force integration, free-energy-maximum plane)}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
+\begin{align*}\ln\rho_c(\xi)=\ln\rho_c(\xi_R)-\beta\int_{\xi_R}^{\xi}\Big\langle\frac1n\sum_j\mathbf n\cdot\nabla V(\mathbf q_j)\Big\rangle_{\xi'}d\xi',\quad
+K=\frac{2\pi}{\sqrt{2\pi\beta\mu}}\,\rho_c(\xi^*)\,\kappa_r\end{align*}
+\noindent\textbf{How CATRINA computes it.} Many fixed-centroid chains per plane, preconditioned Crank--Nicolson moves of the internal modes with a
+Gaussian prior that includes the transverse curvature, Metropolis moves of the transverse centroid; the planes
+are followed from the reactant valley (harmonic there, analytic $\rho_c$); the mean force is integrated with a
+cubic spline; the dividing plane at the free-energy maximum; recrossing from the chains on that plane.\par
+\noindent\textbf{Advantages.} Holds below the crossover temperature; reproduces the exact separable RPMD to about 1 % at 300 and 200 K.\par
+\noindent\textbf{Limits.} Planar dividing surfaces, analytic potentials; on-the-fly molecular RPMD is not wired.\par
+\noindent\textbf{Validation.} rpmd.rpmd\_rate\_nd\_lowT; separable 2D valley (c = 0) against the exact separable RPMD (1D low-temperature RPMD x transverse ring-polymer partition function): 300 K, 64 beads 1.570e-15 vs 1.5525e-15 (+1.1 \%); 200 K, 96 beads 9.87e-20 (61 planes) and 9.54e-20 (31 planes) vs 9.83e-20 +- 7 \% (the 1D reference needed 40000 sweeps: 8.31e-20 with 12000); RPMD = 0.57 of the exact quantum rate at 200 K; trapezoid integration of the mean force gave +7 \% at 300 K, hence the spline. tests: \texttt{test\_rpmd}. reference: Craig \& Manolopoulos, J. Chem. Phys. 123, 034102 (2005).\par
+\medskip
+
 \subsection*{RPMD in D dimensions (planar centroid surface, mean-force integration, MCMC, recrossing)}
 \addcontentsline{toc}{subsection}{RPMD in D dimensions (planar centroid surface, mean-force integration, MCMC, recrossing)}
 \noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E2} (internal identities and limits).\par
@@ -1770,7 +1816,7 @@ the recrossing factor is computed from trajectories started from the same chains
 \noindent\textbf{How CATRINA computes it.} Constrained centroid sampling in normal modes with prior-preserving refreshes of the lowest modes, thermodynamic integration of the mean force, recrossing trajectories; independent replicas give the error.\par
 \noindent\textbf{Advantages.} Multidimensional RPMD with an honest error bar.\par
 \noindent\textbf{Limits.} Unreliable with strong curvature and below 200 K (E2); planar dividing surface, analytic potentials.\par
-\noindent\textbf{Validation.} static factor, separable, 300 K, 64 beads, against the exact transfer-matrix centroid density (new: catrina.rpmd.centroid\_density\_1d\_exact): 1.0136, 1.0066, 0.9961 for three seeds; with curvature (c = 0.6) three seeds scatter by +-20 \% against a reported 2 \% error; at 200 K (c = 0, 96 beads) two runs give 9.83e-20 and 6.34e-20 against the exact separable RPMD 8.31e-20 +- 3.5 \% (1D low-temperature RPMD x transverse ring-polymer partition function; 0.48 of the exact quantum rate), so the error is about +-25 \%, hence E2; xi\_end \textgreater{} 0 places the plane at the free-energy maximum (not yet validated); the exact 1D reference itself is limited by double precision to rho\_c/rho\_free \textgreater{} 1e-11 (300 K here, not below the crossover); planes only, no on-the-fly molecular RPMD. tests: \texttt{test\_crp}. reference: Craig \& Manolopoulos 2005; Suleimanov, Collepardo-Guevara \& Manolopoulos, Comput. Phys. Commun. 182, 92 (2011).\par
+\noindent\textbf{Validation.} static factor, separable, 300 K, 64 beads, against the exact transfer-matrix centroid density (new: catrina.rpmd.centroid\_density\_1d\_exact): 1.0136, 1.0066, 0.9961 for three seeds; with curvature (c = 0.6) three seeds scatter by +-20 \% against a reported 2 \% error, hence E2; below the crossover use rpmd\_rate\_nd\_lowT (next entry); the exact 1D reference itself is limited by double precision to rho\_c/rho\_free \textgreater{} 1e-11 (300 K here, not below the crossover); planes only, no on-the-fly molecular RPMD. tests: \texttt{test\_crp}. reference: Craig \& Manolopoulos 2005; Suleimanov, Collepardo-Guevara \& Manolopoulos, Comput. Phys. Commun. 182, 92 (2011).\par
 \medskip
 
 \subsection*{Semiclassical transition-state theory (SCTST): VPT2 at the saddle point, Miller's multidimensional anharmonic transmission}

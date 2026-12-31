@@ -161,4 +161,13 @@ invariant, so only the potential enters the acceptance. The dividing surface is 
 the recrossing factor is computed from trajectories started from the same chains.""",
     pros=r"No importance weights, so it holds in deep tunnelling: it reproduces the published RPMD transmission coefficients of the asymmetric Eckart barrier up to $\beta=12$.",
     limits=r"One dimension; the statistical error grows at the lowest temperatures ($\pm32\,\%$ in the static factor at $\beta=12$ with five replicas)."),
+"RPMD in D dimensions below the crossover (pCN chains, spline mean-force integration, free-energy-maximum plane)": dict(
+    eq=r"""\ln\rho_c(\xi)=\ln\rho_c(\xi_R)-\beta\int_{\xi_R}^{\xi}\Big\langle\frac1n\sum_j\mathbf n\cdot\nabla V(\mathbf q_j)\Big\rangle_{\xi'}d\xi',\quad
+K=\frac{2\pi}{\sqrt{2\pi\beta\mu}}\,\rho_c(\xi^*)\,\kappa_r""",
+    how=r"""Many fixed-centroid chains per plane, preconditioned Crank--Nicolson moves of the internal modes with a
+Gaussian prior that includes the transverse curvature, Metropolis moves of the transverse centroid; the planes
+are followed from the reactant valley (harmonic there, analytic $\rho_c$); the mean force is integrated with a
+cubic spline; the dividing plane at the free-energy maximum; recrossing from the chains on that plane.""",
+    pros="Holds below the crossover temperature; reproduces the exact separable RPMD to about 1 % at 300 and 200 K.",
+    limits="Planar dividing surfaces, analytic potentials; on-the-fly molecular RPMD is not wired."),
 }

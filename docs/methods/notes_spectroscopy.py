@@ -130,4 +130,16 @@ NOTES = {
     how=r"First-order RMB/GIAO spinors of the 4c DHF or DKS response; the field-independent current operator applied to them; Biot--Savart reproduces the shielding.",
     pros=r"Currents with spin--orbit coupling to all orders (heavy-element aromaticity).",
     limits=r"Closed shells, Dirac--Coulomb; Gaunt/Breit NMR is refused: the common-gauge RKB correction is verified by finite fields but not basis-converged, and the RMB/GIAO Gaunt terms are not implemented (Section~\ref{sec:twelfthround})."),
+"Four-component NMR shielding with the Gaunt interaction (native UKB Dirac-Hartree-Fock, atoms)": dict(
+    eq=r"""\sigma_{kl}=\frac{\partial\langle h_{B,k}\rangle}{\partial m_l},\quad
+h_B=\tfrac c2\,\mathbf B\cdot\langle g|(\mathbf r-\mathbf O)\times\boldsymbol\sigma|h\rangle,\quad
+h_m=\tfrac1c\,\mathbf m\cdot\Big\langle g\Big|\frac{(\mathbf r-\mathbf R)\times\boldsymbol\sigma}{|\mathbf r-\mathbf R|^3}\Big|h\Big\rangle,\quad
+V^{\rm G}=-\sum_k\frac{\alpha_k(1)\alpha_k(2)}{r_{12}}""",
+    how=r"""A Dirac--Hartree--Fock written in CATRINA in a scalar Gaussian basis: large functions $g$, small functions
+$h$ = Cartesian shells $l\pm1$ of every primitive (unrestricted kinetic balance), so that every integral, the Gaunt
+$(LS|LS)$ ones included, is an ordinary scalar libcint integral combined with Pauli matrices; Kramers-unrestricted
+complex SCF with DIIS; the shielding by finite nuclear moments (Hellmann--Feynman in the field, since the basis does
+not depend on it).""",
+    pros="The Gaunt term enters the SCF and the response self-consistently; the small basis contains the magnetic balance, so the Gaunt correction converges with the basis (Ne: +0.134, +0.147 ppm), unlike common-gauge RKB.",
+    limits="Common gauge origin at the nucleus (exact for atoms only); full SS|SS integrals in memory (small systems); no Breit retardation term."),
 }

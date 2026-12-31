@@ -261,4 +261,14 @@ $\mathbf R\mathbf R^\dagger$, which would square its condition number). The CCSD
 factorized spinor CCSD; only the ladder uses the THC factors, in blocks of $ij$ pairs of bounded memory.""",
     pros=r"The $O(o^2v^4)$ step becomes $O(o^2v^2N_P + o^2vN_P^2)$ and the $v^4$ tensor is never formed; the THC error is controlled by $N_P$ and vanishes at full rank; works for complex two-component spinors.",
     limits=r"Only the ladder is hypercontracted (the other blocks need $O(ov^3)$ memory); Python code, so small molecules run slower than PySCF's CCSD; no (T)."),
+"CCSD(T)-F12a and CCSD(T)-F12b (geminal coupled to the CC doubles residual)": dict(
+    eq=r"""R^{ij}_{ab}\mathrel{+}=\sum_{mn}\big[V^{mn}_{ab}+C^{mn}_{ab}\big]T^{ij}_{mn},\quad
+E=E_{\rm CCSD}(\mathbf D)+\sum(2T-\tilde T)\big[2V+(\mathbf B-\epsilon\mathbf X)T+\mathbf C\mathbf D\big]
+\;\big(+\sum(2T-\tilde T)\,\mathrm{tr}[(\mathbf W-\mathbf K(\mathbf F))\mathbf D]\ \text{for F12b}\big)""",
+    how=r"""The constant coupling term is added to PySCF's closed-shell CCSD amplitude update (divided by the orbital
+energy denominators); $V^{mn}_{ab}=\langle ab|r_{12}^{-1}Q_{12}F_{12}|mn\rangle$ with the projector $1-|rs\rangle\langle rs|$,
+$C$ the Fock coupling of the 3C ansatz; the F12 energy is evaluated with the converged coupled amplitudes in
+CATRINA's MP2-F12/3C(FIX) machinery; the (T) is scaled by $E_{\rm MP2-F12}/E_{\rm MP2}$.""",
+    pros="Near-CBS CCSD(T) at triple-zeta cost with the coupling that the additive scheme lacks; reproduces the published F12a/F12b values.",
+    limits="Closed shell, nonrelativistic; the F12 terms of the singles residual are not included."),
 }

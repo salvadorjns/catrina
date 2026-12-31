@@ -783,3 +783,78 @@ sampler gave $9.83\times10^{-20}$ and $6.34\times10^{-20}$ in two runs, while ea
 (\texttt{xi\_end}) cannot cure this, and that option is not yet validated. A sampler for $D$ dimensions built like
 the one-dimensional one is the next step; until then RPMD in $D$ dimensions stays at E2, and on-the-fly molecular
 RPMD is not attempted.
+
+\section{The thirteenth round: CCSD(T)-F12a/b, native Gaunt NMR and two-dimensional RPMD below the crossover}\label{sec:thirteenthround}
+
+\paragraph{CCSD(T)-F12a and -F12b.} With the papers in hand, the approximations are implemented as Knizia, Adler
+and Werner (2009) define them:
+\begin{itemize}
+\item the doubles residual of CCSD gains $[V^{mn}_{ab}+C^{mn}_{ab}]T^{ij}_{mn}$ (their Eq.~31), with $V^{mn}_{ab}=\langle
+ab|r_{12}^{-1}Q_{12}F_{12}|mn\rangle$ and the projector $1-|rs\rangle\langle rs|$ (Eqs.~28 and 33). The term is added
+to PySCF's amplitude update;
+\item the energy is $E_{\rm CCSD}(\mathbf D)+\sum(2T-\tilde T)[2V+(\mathbf B-\epsilon\mathbf X)T+\mathbf C\mathbf D]$
+with the coupled amplitudes (Eq.~41); this is the functional that reduces exactly to MP2-F12/3C(FIX) at second
+order;
+\item F12b adds $\sum(2T-\tilde T)\,\mathrm{tr}[(\mathbf W-\mathbf K(\mathbf F))\mathbf D]$ (Eq.~42), checked term by
+term against a direct evaluation;
+\item the (T) is scaled by $E_{\rm MP2-F12}/E_{\rm MP2}$.
+\end{itemize}
+
+Against their Table~I (H$_2$O, valence CCSD-F12, $\gamma=1.5$; their geometry, large RI basis and six-Gaussian
+geminal differ from ours, which are the experimental geometry, OptRI and the exact Slater geminal):
+
+\begin{center}
+\begin{tabular}{lcccc}
+\hline
+ & AVDZ & paper & AVTZ & paper \\
+\hline
+F12a & $-293.46$ & $-293.22$ & $-298.54$ & $-298.50$ \\
+F12b & $-287.01$ & $-287.27$ & $-294.32$ & $-294.33$ \\
+\hline
+\end{tabular}
+\end{center}
+(mE$_h$). \cli{catrina-scf -{}-correlation ccsd(t)-f12a} and \cli{ccsd(t)-f12b} run them; the F12 terms of the
+singles residual (their Eq.~38) are not included. The additive and partially coupled schemes of
+Sections~\ref{sec:tenthround} and~\ref{sec:twelfthround} stay available for comparison.
+
+\paragraph{Native four-component NMR with the Gaunt term.} \texttt{catrina.dirac\_ukb} is a Dirac--Hartree--Fock
+written in CATRINA in a scalar Gaussian basis. The large functions are the molecule's basis. The small functions
+are, for every primitive, the Cartesian shells $l\pm1$ with the same exponent (unrestricted kinetic balance). This
+set contains the derivatives and the $r$-multiples of every large function exactly. A first version used spherical
+$l\pm1$ shells, which miss the $r^2\times(l-1)$ components, and was 28\,mE$_h$ off; the Cartesian set fixed it. With
+this basis:
+\begin{itemize}
+\item the small space contains $\boldsymbol\sigma\cdot\mathbf p\chi$ (restricted kinetic balance) and
+$\boldsymbol\sigma\cdot(\mathbf r\times\mathbf B)\chi$ (magnetic balance for a common gauge origin);
+\item every integral, the Gaunt $(LS|LS)$ ones included, is an ordinary scalar libcint integral combined with Pauli
+matrices, so nothing missing from libcint is needed.
+\end{itemize}
+
+Restricted to RKB (the exact projection of $\boldsymbol\sigma\cdot\mathbf p g$ onto the small set), the code equals
+PySCF's DHF to $1\times10^{-9}$\,E$_h$ with and without Gaunt. It also equals PySCF's analytic common-gauge RKB
+shielding (Ne/cc-pVDZ: 755.634 against 755.632\,ppm; Gaunt correction $+0.0501$\,ppm both ways). With the full UKB
+small space the Ne Dirac--Coulomb shielding is 557.79 and 557.96\,ppm (unc-cc-pVDZ, unc-cc-pVTZ), against PySCF's
+London-orbital RMB values 558.13 and 558.30. The Gaunt correction converges: $+0.134$ and $+0.147$\,ppm, while the
+common-gauge RKB correction oscillated ($+0.05$, $-0.27$).
+
+\cli{catrina-methods nmr4c-native} runs it. The gauge origin is at the nucleus, which is exact for atoms. For
+molecules the route needs London orbitals; their scalar London-derivative integrals (\texttt{int2e\_ig1},
+\texttt{int1e\_igovlp}, \ldots) exist in libcint, and that is the next step. The $(SS|SS)$ integrals are held in
+memory, so the route is for small systems.
+
+\paragraph{RPMD in two dimensions below the crossover.} \texttt{rpmd.rpmd\_rate\_nd\_lowT} builds the
+$D$-dimensional sampler on the one-dimensional scheme of Section~\ref{sec:eleventhround}:
+\begin{itemize}
+\item 48 fixed-centroid chains per plane;
+\item preconditioned Crank--Nicolson moves of the internal modes, with a Gaussian prior that includes the
+transverse curvature;
+\item Metropolis moves of the transverse centroid;
+\item planes followed from the harmonic reactant valley;
+\item the mean force integrated with a cubic spline (the trapezoid rule was 7\,\% off at 300\,K);
+\item the dividing plane at the free-energy maximum.
+\end{itemize}
+On the uncoupled valley it equals the exact separable RPMD: 300\,K $+1.1\,\%$; 200\,K $9.87\times10^{-20}$ against
+$9.83\times10^{-20}\pm7\,\%$. The apparent 19\,\% discrepancy of the previous round came from the single-chain
+one-dimensional reference itself, which needed 40\,000 sweeps to converge. Ratios of RPMD to the exact quantum rate
+at 200\,K are 0.57 ($c=0$) and 0.64 ($c=0.6$); the earlier sampler gave 0.24 for $c=0.6$. On-the-fly molecular RPMD
+remains to be wired.

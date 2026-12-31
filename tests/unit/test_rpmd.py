@@ -98,3 +98,23 @@ def test_low_temperature_rpmd_asymmetric_eckart_beta8_deep_tunnelling():
     r = R.kappa_rpmd_lowT(V, dV, "auto", Vt, 1.0, 1 / (R.KB_AU * 8.0), 256, x_far=-12.0, x_end=0.5, sweeps=3000,
                           ntraj=2000, t_end=60.0, replicas=3)
     assert 24.0 < r["kappa"] < 32.0
+
+
+@pytest.mark.slow
+def test_low_temperature_rpmd_2d_separable_equals_1d_times_transverse():
+    """rpmd_rate_nd_lowT on the uncoupled valley (c = 0) at 300 K equals the 1D low-temperature RPMD times the
+    transverse ring-polymer partition function (exact separable RPMD), here with 16 beads."""
+    from catrina import crp
+    AM = 1822.888486
+    _, Vq, Gq, Hq = crp.curved_channel_model(0.0)
+    T, n = 300.0, 16
+    r = R.rpmd_rate_nd_lowT(Vq, Gq, [0, 0], [1, 0], [AM, AM], T, n, xi_reactant=-3.0, xi_end=0.6, hess_ts=Hq([0, 0]),
+                            npts=31, chains=48, sweeps=600, burn=200, ntraj=600, replicas=2)
+    V1 = lambda q: 0.02 / np.cosh(q / 0.6) ** 2                                  # noqa: E731
+    dV1 = lambda q: -2 * 0.02 / np.cosh(q / 0.6) ** 2 * np.tanh(q / 0.6) / 0.6    # noqa: E731
+    k1 = R.kappa_rpmd_lowT(V1, dV1, "auto", 0.02, AM, T, n, x_far=-4.5, x_end=1.0, sweeps=8000, ntraj=1500,
+                           t_end=4000.0, replicas=3, npts=41)
+    beta = 1 / (R.KB_AU * T)
+    K1 = math.exp(-beta * 0.02) * k1["kappa"] / beta
+    qy = math.exp(R.log_rp_partition_harmonic(np.array([[0.6]]), [AM], T, n))
+    assert r["K"] / (K1 * qy) == pytest.approx(1.0, abs=0.06)

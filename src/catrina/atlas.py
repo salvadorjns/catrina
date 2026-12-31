@@ -494,15 +494,19 @@ e("spectroscopy", "Two-component (X2C-1e) NMR shielding by finite fields with fi
   "one electron = 4c and = PySCF analytic 4c to 3e-3 ppm; many electrons = 4c DHF to 0.009 (F) / 0.05 ppm (Cl) at "
   "c = 1e3, difference ~ 1/c^2; true c: 94-130 % of the 4c relativistic shift (no 2e spin-orbit); common gauge at "
   "the nucleus (no GIAO), closed shells")
-e("spectroscopy", "Relativistic spin-spin couplings, Gaunt/Breit NMR, correlated relativistic NMR",
+e("spectroscopy", "Four-component NMR shielding with the Gaunt interaction (native UKB Dirac-Hartree-Fock, atoms)", "native", "E3",
+  "catrina-methods nmr4c-native ne.xyz --basis unc-cc-pvtz --atom 1 --gaunt", "test_dirac_ukb",
+  "Komorovsky et al., J. Chem. Phys. 128, 104101 (2008); Cheng, Xiao & Liu, J. Chem. Phys. 130, 144102 (2009)",
+  "native 4c DHF in a scalar basis (catrina.dirac_ukb): restricted to RKB it equals PySCF's DHF to 1e-9 Eh "
+  "(Dirac-Coulomb and -Gaunt) and its analytic common-gauge RKB shielding (755.634 vs 755.632 ppm, Ne/cc-pVDZ; "
+  "Gaunt +0.0501 ppm both ways); with unrestricted kinetic balance (Cartesian l+-1 small shells, which contain "
+  "sigma.p chi and the common-gauge magnetic balance) Ne Dirac-Coulomb 557.79 / 557.96 ppm (unc-cc-pVDZ/TZ) "
+  "against PySCF GIAO/RMB 558.13 / 558.30; Gaunt correction +0.134 / +0.147 ppm, converging (the RKB correction "
+  "oscillates, +0.05 / -0.27); common gauge at the nucleus: exact for atoms, gauge-dependent for molecules "
+  "(London orbitals not yet in this route; their scalar London-derivative integrals exist in libcint)")
+e("spectroscopy", "Relativistic spin-spin couplings, Breit NMR, Gaunt NMR of molecules with London orbitals, correlated relativistic NMR",
   "absent", "E0",
-  note="ReSpect and DIRAC are the references. Gaunt/Breit NMR: the common-gauge RKB route works and its response "
-       "kernel is verified by finite nuclear moments (Ne/cc-pVDZ: Gaunt +0.0501, Breit +0.0734 ppm both ways; "
-       "nmr4c.shielding_with_breit), but RKB shieldings are far from converged in practical bases (Ne DC 755.6, "
-       "560.5, 394.3, 442.7 ppm vs 555-566 with GIAO/RMB) and so is the correction (+0.05, -0.27, +0.10, +0.14); "
-       "libcint has the Gaunt field-derivative integrals int2e_cg/giao_ssa10ssp2 and the London ones "
-       "int2e_gssp1ssp2, but not the LS-SL ones with the field derivative that the RMB first-order Fock matrix also "
-       "needs; catrina-scf refuses Gaunt/Breit NMR")
+  note="ReSpect and DIRAC are the references; Gaunt NMR of atoms is native (catrina.dirac_ukb)")
 e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E3",
   f"{S} --method dhf --multiplicity 2 --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")
 e("spectroscopy", "EPR hyperfine A tensor (four-component)", "native", "E3", f"{S} --method dhf --multiplicity 2 --hyperfine 1",
@@ -752,15 +756,20 @@ e("dynamics", "Exact 2D quantum cumulative reaction probability and thermal rate
   "J. Chem. Phys. 96, 1982 (1992)",
   "Numerov x sinc-DVR with exact discrete channel boundary conditions; unitarity 1e-14; separable = 1D exact x "
   "channels (2e-5); reference for SCT, instanton and RPMD (validation/tunnelling/curved_2d.json)")
+e("dynamics", "RPMD in D dimensions below the crossover (pCN chains, spline mean-force integration, free-energy-maximum plane)", "native",
+  "E3", "", "test_rpmd", "Craig & Manolopoulos, J. Chem. Phys. 123, 034102 (2005)",
+  "rpmd.rpmd_rate_nd_lowT; separable 2D valley (c = 0) against the exact separable RPMD (1D low-temperature RPMD "
+  "x transverse ring-polymer partition function): 300 K, 64 beads 1.570e-15 vs 1.5525e-15 (+1.1 %); 200 K, 96 "
+  "beads 9.87e-20 (61 planes) and 9.54e-20 (31 planes) vs 9.83e-20 +- 7 % (the 1D reference needed 40000 sweeps: "
+  "8.31e-20 with 12000); RPMD = 0.57 of the exact quantum rate at 200 K; trapezoid integration of the mean force "
+  "gave +7 % at 300 K, hence the spline")
 e("dynamics", "RPMD in D dimensions (planar centroid surface, mean-force integration, MCMC, recrossing)", "native",
   "E2", "", "test_crp", "Craig & Manolopoulos 2005; Suleimanov, Collepardo-Guevara & Manolopoulos, Comput. Phys. "
   "Commun. 182, 92 (2011)",
   "static factor, separable, 300 K, 64 beads, against the exact transfer-matrix centroid density (new: "
   "catrina.rpmd.centroid_density_1d_exact): 1.0136, 1.0066, 0.9961 for three seeds; with curvature (c = 0.6) "
-  "three seeds scatter by +-20 % against a reported 2 % error; at 200 K (c = 0, 96 beads) two runs give 9.83e-20 "
-  "and 6.34e-20 against the exact separable RPMD 8.31e-20 +- 3.5 % (1D low-temperature RPMD x transverse "
-  "ring-polymer partition function; 0.48 of the exact quantum rate), so the error is about +-25 %, hence E2; "
-  "xi_end > 0 places the plane at the free-energy maximum (not yet validated); the exact 1D reference itself is limited by double precision to rho_c/rho_free > 1e-11 "
+  "three seeds scatter by +-20 % against a reported 2 % error, hence E2; below the crossover use "
+  "rpmd_rate_nd_lowT (next entry); the exact 1D reference itself is limited by double precision to rho_c/rho_free > 1e-11 "
   "(300 K here, not below the crossover); planes only, no on-the-fly molecular RPMD")
 e("dynamics", "Semiclassical transition-state theory (SCTST): VPT2 at the saddle point, Miller's multidimensional anharmonic transmission", "native", "E3",
   "catrina-methods sctst ts.xyz --method rhf --basis sto-3g", "test_sctst",

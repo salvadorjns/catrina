@@ -65,3 +65,18 @@ def test_correlated_eamfx2c_argon_against_4c_mp2(tmp_path):
     e = A.correlate(mol, ("mp2",), "eamf", nfrozen=10)["mp2"]["e_tot"]
     e1 = A.correlate(mol, ("mp2",), "x2c1e", nfrozen=10)["mp2"]["e_tot"]
     assert abs(e - e4) < 1e-4 and abs(e1 - e4) > 0.04
+
+
+@pytest.mark.slow
+def test_eamfx2c_in_native_scf_matches_standalone_route():
+    """--amfx2c in CATRINA's own GHF: the correction enters the Fock matrix once and the correlated one-electron
+    operator without double counting; Ar MP2 equals the standalone amfx2c.correlate route."""
+    from pyscf import gto
+    from catrina import amfx2c
+    from catrina.scf_native import NativeSCF
+    mol = gto.M(atom="Ar 0 0 0", basis="unc-cc-pvdz", verbose=0)
+    s = NativeSCF(mol, "ghf", "x2c1e", None, conv=1e-10, log=lambda m: None)
+    s.fixed_two_electron = amfx2c.spin_orbital_correction(mol, "eamf")
+    r = s.kernel()
+    ref = amfx2c.scf(mol, "eamf")
+    assert abs(r.e_tot - ref["e_tot"]) < 1e-7

@@ -49,10 +49,13 @@ E = E^{2c}[\mathbf D] - \tfrac12\mathrm{Tr}(\Delta\mathbf F\,\mathbf D)""",
     how=r"""Average-of-configuration four-component DHF of every element in the decontracted basis; eamfX2C: their
 superposition $\mathbf D^{4c}_\oplus$ in the molecule, one four-component Fock build, the molecular X2C matrices
 $\mathbf X$, $\mathbf R$; amfX2C: the same per atom with atomic $\mathbf X$, $\mathbf R$, placed in the atomic
-blocks. The fixed correction enters the two-component Fock matrix (PySCF's spinor X2C SCF) and counts once in the
-energy.""",
+blocks. The fixed correction enters the two-component Fock matrix (PySCF's spinor X2C SCF, or CATRINA's own GHF
+through \texttt{catrina-scf --hamiltonian x2c1e --amfx2c eamf}, where $\Delta\mathbf F$ is carried from the
+$j$-adapted spinor basis to the spin-orbital one with the unitary spinor transformation) and counts once in the
+energy; in the correlated Hamiltonian it is added to the one-electron operator and $\tfrac12\mathrm{Tr}(\Delta\mathbf F\mathbf D)$
+is removed from the core energy.""",
     pros="Four-component quality (mEh in the energy, sub-mEh in spinor energies) at two-component cost: the missing two-electron spin--orbit screening of X2C-1e is restored.",
-    limits="SCF and spinor single-reference correlation (MP2 to CCSD(T)) only; not yet in catrina-scf's own SCF or the property routes; Dirac--Coulomb atomic densities (no Gaunt)."),
+    limits="SCF and spinor single-reference correlation (MP2 to CCSD(T)) only (standalone route and catrina-scf GHF); not yet in the property routes or with DFT references; Dirac--Coulomb atomic densities (no Gaunt)."),
 "Screened-nucleus spin-orbit (SNSO)": dict(
     eq=r"\hat h^{\mathrm{SO}}_{\mathrm{SNSO}} = \sum_A\sum_l\Big(1 - \sqrt{Q_l(Z_A)/Z_A}\Big)\,\hat h^{\mathrm{SO}}_{A,l}\quad(\text{nuclear spin--orbit term of atom } A \text{ in shell } l)",
     how=r"The one-electron X2C spin--orbit operator scaled shell by shell with Boettger's screening charges $Q_l$.",

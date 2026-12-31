@@ -796,8 +796,11 @@ def _ghf_hamiltonian(args, mol, ctx):
     from catrina.scf_native import one_electron
     r = ctx["result"]
     n = mol.nao_nr()
+    pc2e = getattr(ctx.get("scf"), "fixed_two_electron", None)      # amfX2C correction of the SCF (or None)
     if args.method == "ghf":
         h, _ = one_electron(mol, args.hamiltonian, True, ctx.get("nuclear_model"))
+        if pc2e is not None:
+            h = h + pc2e
         C = np.asarray(r.mo_coeff, complex)
         eps = np.asarray(r.mo_energy, float)
         occ = np.asarray(r.mo_occ, float)
@@ -829,6 +832,10 @@ def _ghf_hamiltonian(args, mol, ctx):
     _memory_check(args, mol, C.shape[1] - nf, log=getattr(args, "_log", print))
     from catrina.engine.correlated import spinorbital_hamiltonian
     H = spinorbital_hamiltonian(mol, h, C, nelec, nf)               # frozen core folded, AO integrals batched
+    if pc2e is not None and args.method == "ghf":
+        # the fixed amfX2C term enters the correlated one-electron operator; it stands for a two-electron term, so
+        # the reference energy counts it once (the constant 1/2 Tr(dF D) goes into the core energy)
+        H.ecore -= float(getattr(ctx["scf"], "e_fixed_two_electron", 0.0))
     args._spinor_C, args._spinor_nf = C, nf                       # the spinors of H (for natural-spinor starts)
     return H, float(ctx["result"].e_tot)
 

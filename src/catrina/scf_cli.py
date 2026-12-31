@@ -1187,6 +1187,9 @@ def build_parser():
     p.add_argument("--method", default="rhf", choices=["rhf", "uhf", "ghf", "rks", "uks", "gks", "dhf", "dks"],
                    help='r = restricted (closed shell), u = unrestricted (collinear spin), g = generalized (spinors; needed with spin-orbit Hamiltonians); hf = Hartree-Fock, ks = Kohn-Sham (with --xc); dhf/dks = four-component Dirac-Hartree-Fock / Dirac-Kohn-Sham')
     p.add_argument("--xc", default=None, help="exchange-correlation functional (libxc names, e.g. b3lyp, pbe0, tpss)")
+    p.add_argument("--amfx2c", choices=["eamf", "amf"], default=None,
+                   help="with --hamiltonian x2c1e and --method ghf: add the eamfX2C or amfX2C two-electron picture-change "
+                        "correction from atomic four-component DHF densities (Knecht et al. 2022)")
     p.add_argument("--hamiltonian", default="nr", choices=["nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora", "zora-so"],
                    help="one-electron Hamiltonian for rhf..gks (dhf/dks are always Dirac-Coulomb)")
     p.add_argument("--eri", default="exact", choices=["exact", "cd", "df", "sgx"],
@@ -1867,6 +1870,15 @@ def _run(args, p, ctx):
             log(f"double hybrid {args._double_hybrid.upper()}: SCF with {args.xc}, then the scaled MP2 part")
         s = NativeSCF(mol, args.method, args.hamiltonian, args.xc, args.eri, args.cd_tau, args.auxbasis,
                       args.grid_level, args.conv, args.max_iter, log=log, nuclear_model=nmodel, environment=env)
+        if getattr(args, "amfx2c", None):
+            if args.hamiltonian not in ("x2c1e", "x2c") or args.method != "ghf" or nmodel is not None:
+                raise SystemExit("--amfx2c: two-component X2C (--hamiltonian x2c1e) with --method ghf and a point "
+                                 "nucleus (--point-nucleus); the correction is built from Dirac-Hartree-Fock atoms, "
+                                 "so a DFT reference would need the functional's own atomic correction (not done)")
+            from catrina import amfx2c as _AX
+            s.fixed_two_electron = _AX.spin_orbital_correction(mol, args.amfx2c, log)
+            log(f"{args.amfx2c}X2C: two-electron scalar and spin-orbit picture-change correction from atomic "
+                f"four-component DHF densities added to the two-component Fock matrix (counted once in the energy)")
         if getattr(args, "_file_wavefunction", None) is not None and mol.cart:
             # WFX/WFN files hold uncontracted Cartesian primitives: with heavy atoms (shared exponents, the s-type
             # part of the d/f primitives) the basis is nearly linearly dependent (overlap eigenvalues ~1e-11)

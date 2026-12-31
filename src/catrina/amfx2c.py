@@ -216,3 +216,23 @@ def correlate(mol, methods=("mp2",), variant="eamf", nfrozen=0, log=None):
         res = single_reference(alias.get(meth, meth), H, nfrozen, log=log or (lambda *a: None))
         out[meth] = {"e_corr": float(res["e_corr"]), "e_tot": float(r["e_tot"] + res["e_corr"])}
     return out
+
+
+def spin_orbital_correction(mol, variant="eamf", log=None):
+    """Delta F in CATRINA's spin-orbital layout (all alpha AOs, then all beta) of the contracted molecule: built
+    in the decontracted basis that CATRINA's X2C-1e uses (scf_native._decontracted), transformed from PySCF's
+    j-adapted spinors with the unitary sph2spinor matrix and projected onto the contracted functions."""
+    import scipy.linalg
+    from catrina.scf_native import _decontracted
+    if mol.cart:
+        raise ValueError("amfX2C: spherical basis functions only")
+    pmol, P = _decontracted(mol)
+    if P.shape[0] != P.shape[1]:
+        _CONTRACTED[id(pmol)] = mol
+    _, dF, info = build(pmol, variant, log)
+    ca, cb = pmol.sph2spinor_coeff()
+    U = np.vstack([ca, cb])
+    dso = U @ dF @ U.conj().T
+    PP = scipy.linalg.block_diag(P, P)
+    out = PP.conj().T @ dso @ PP
+    return 0.5 * (out + out.conj().T)

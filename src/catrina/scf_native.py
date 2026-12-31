@@ -622,6 +622,10 @@ class NativeSCF:
         # P_scalar -> (energy, one-electron matrix n x n) added to the energy and to every spin block of F
         self.environment = environment
         self.e_environment = 0.0
+        # fixed two-electron correction of the Fock matrix (amfX2C/eamfX2C picture change, catrina.amfx2c): added
+        # to F and counted as a two-electron term in the energy, 1/2 Tr(M D)
+        self.fixed_two_electron = None
+        self.e_fixed_two_electron = 0.0
         self.method = method.lower()
         if self.method not in ("rhf", "uhf", "ghf", "rks", "uks", "gks"):
             raise ValueError(f"unknown SCF method {method!r}")
@@ -735,6 +739,10 @@ class NativeSCF:
             Jfull = scipy.linalg.block_diag(J, J)
             ej = 0.5 * float(np.einsum("ij,ji->", Jfull, dm).real)
             ek = 0.5 * float(np.einsum("ij,ji->", JK - Jfull, dm).real)
+            if self.fixed_two_electron is not None:
+                F = F + self.fixed_two_electron
+                self.e_fixed_two_electron = 0.5 * float(np.einsum("ij,ji->", self.fixed_two_electron, dm).real)
+                ek += self.e_fixed_two_electron
         if self.environment is not None:
             if self.kind == "r":
                 P = dm

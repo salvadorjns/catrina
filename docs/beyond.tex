@@ -649,4 +649,20 @@ spin-free X2C Hamiltonian to $2.4\times10^{-9}$\,E$_h$ (\cli{catrina-methods spi
 \paragraph{What stays open.} RPMD in several dimensions at low temperature (a test at 150\,K showed that even the
 one-dimensional reference sampler has a 46\,\% error there, so no reliable reference exists yet); Gaunt/Breit
 magnetic response (libcint has no magnetically balanced Gaunt integrals with London derivatives); on-the-fly
-molecular RPMD; CCSD(T)-F12; tensor-hypercontracted CCSD; MPI distribution of the QTAIM basins of one molecule.
+molecular RPMD; the coupled CCSD(T)-F12a/b (Section~\ref{sec:tenthround} has the decoupled one);
+tensor-hypercontracted CCSD; MPI distribution of the QTAIM basins of one molecule.
+
+\section{The tenth round: amfX2C in CATRINA's own SCF and CCSD(T)+F12}\label{sec:tenthround}
+
+\paragraph{eamfX2C in catrina-scf.} The correction of Section~\ref{sec:ninthround} also runs in CATRINA's own
+generalized HF (see the amfX2C paragraph there).
+
+\paragraph{CCSD(T)+F12, decoupled.} \cli{catrina-scf -{}-correlation ccsd(t)-f12} (and \cli{ccsd-f12}) adds the
+MP2-F12/3C(FIX) geminal doubles and CABS singles to the orbital-basis CCSD(T), with the triples scaled by
+$E_c(\mathrm{MP2\text{-}F12})/E_c(\mathrm{MP2})$, the (T*) of Knizia, Adler and Werner (2009). The reference is
+Ne with a frozen 1s. CCSD(T) extrapolated from cc-pV5Z and cc-pV6Z ($X^{-3}$) gives a valence correlation energy of
+$-0.322537$\,E$_h$. The decoupled F12 results are $+5.7$\,mE$_h$ from it with cc-pVDZ-F12, $-2.8$ with cc-pVTZ-F12
+and $-3.5$ with cc-pVQZ-F12. Conventional CCSD(T) is $+14.6$\,mE$_h$ off with cc-pVQZ-F12 and $+10.9$ with cc-pV5Z.
+MP2-F12 with cc-pVQZ-F12 equals the MP2 limit to 0.2\,mE$_h$. The remaining overshoot is therefore the known bias
+of the additive scheme: the MP2 basis-set error is larger than the CCSD one. The geminal--amplitude coupling of
+CCSD-F12a/b, which removes it, is not implemented, and the atlas lists it as absent.

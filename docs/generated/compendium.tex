@@ -248,6 +248,19 @@ E^{\mathrm{F12}} = \sum_{ij}\big[2\,\mathbf c_{ij}^{\mathsf T}\mathbf V_{ij} + \
 \noindent\textbf{Validation.} exact Slater geminal (libcint built with its F12 integrals by catrina-f12 build: git + cmake); water/cc-pVDZ-F12: MP2 and CABS singles = Psi4/MPQC4 to 1e-10, F12 doubles 4e-5 Eh from Psi4 (its 6-Gaussian fit); Ne frozen core -0.3197 Eh at QZ-F12 against the -0.320 limit; closed-shell rhf, nonrelativistic only. command: \texttt{catrina-scf mol.xyz -{}-method rhf -{}-basis cc-pvdz-f12 -{}-frozen-core auto -{}-correlation mp2-f12}. tests: \texttt{test\_f12}. reference: Werner, Adler \& Manby, J. Chem. Phys. 126, 164102 (2007); Kong, Bischoff \& Valeev, Chem. Rev. 112, 75 (2012).\par
 \medskip
 
+\subsection*{CCSD(T)+F12 in the decoupled (additive) approximation, (T*) scaling}
+\addcontentsline{toc}{subsection}{CCSD(T)+F12 in the decoupled (additive) approximation, (T*) scaling}
+\noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par
+\begin{align*}E_c = E_c^{\mathrm{CCSD}} + E^{\mathrm{F12}}_{\mathrm{doubles}} + E_{\mathrm{CABS\,singles}}
++ E_{(T)}\,\frac{E_c^{\mathrm{MP2}} + E^{\mathrm{F12}}_{\mathrm{doubles}}}{E_c^{\mathrm{MP2}}}\end{align*}
+\noindent\textbf{How CATRINA computes it.} CCSD and (T) in the orbital basis (PySCF RCCSD with CATRINA's frozen core); the geminal doubles and the
+CABS singles from CATRINA's MP2-F12/3C(FIX) with the exact Slater geminal; the triples scaled by the ratio of the
+MP2-F12 to the MP2 doubles correlation (the (T*) of Knizia, Adler and Werner).\par
+\noindent\textbf{Advantages.} Near-quintuple-zeta CCSD(T) at triple-zeta cost: for Ne the TZ-F12 result is within 3 mEh of the limit, closer than conventional CCSD(T)/cc-pV5Z.\par
+\noindent\textbf{Limits.} The geminal is not coupled to the CC amplitudes (CCSD-F12a/b do that), so the correction is the MP2 one and overshoots by a few mEh; closed shell and nonrelativistic only.\par
+\noindent\textbf{Validation.} Ne frozen 1s, valence correlation against CCSD(T)/cc-pV(5,6)Z = -0.322537 Eh (PySCF): cc-pVDZ-F12 +5.7 mEh, cc-pVTZ-F12 -2.8 mEh, cc-pVQZ-F12 -3.5 mEh (plain CCSD(T)/QZ-F12 +14.6, CCSD(T)/cc-pV5Z +10.9); MP2-F12/QZ-F12 equals the MP2/cc-pV(5,6)Z limit to 0.2 mEh, so the 3 mEh overshoot is the bias of the additive scheme; closed shell, nonrelativistic. command: \texttt{catrina-scf mol.xyz -{}-method rhf -{}-basis cc-pvtz-f12 -{}-frozen-core auto -{}-correlation ccsd(t)-f12}. tests: \texttt{test\_f12}. reference: Knizia, Adler \& Werner, J. Chem. Phys. 130, 054104 (2009) for the (T*) scaling.\par
+\medskip
+
 \subsection*{CASPT2 (internally contracted)}
 \addcontentsline{toc}{subsection}{CASPT2 (internally contracted)}
 \noindent\textbf{Status:} implemented in CATRINA; \textbf{evidence E3} (agrees with an independent reference).\par

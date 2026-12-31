@@ -48,3 +48,18 @@ def test_neon_valence_limit():
     # frozen-core MP2 limit of Ne is -0.320 Eh; conventional MP2/cc-pVTZ-F12 is 36 mEh short, MP2-F12 about 1 mEh
     assert r["e_mp2_corr"] > -0.29
     assert abs(r["e_corr"] - (-0.3200)) < 2e-3
+
+
+def test_ccsd_t_f12_decoupled_neon_against_cbs():
+    """CCSD(T)+F12 (decoupled, (T*) scaling) for Ne/cc-pVTZ-F12, frozen 1s: the valence correlation (CABS singles
+    excluded: they correct HF) lies 2.8 mEh below the CCSD(T)/cc-pV(5,6)Z limit -0.322537 Eh computed with PySCF,
+    against 14.6 mEh above for plain CCSD(T)/cc-pVTZ-F12 and 10.9 mEh for CCSD(T)/cc-pV5Z. The overshoot is the
+    known bias of the additive scheme (the MP2 basis-set error exceeds the CCSD one)."""
+    from pyscf import gto, scf
+    mf = scf.RHF(gto.M(atom="Ne 0 0 0", basis="cc-pvtz-f12", verbose=0)).run(conv_tol=1e-11)
+    r = f12.mp2f12(mf, "cc-pvtz-f12-optri", beta=1.0, frozen=1, log=lambda *a: None)
+    c = f12.ccsd_t_f12(mf, r, frozen=1, log=lambda *a: None)
+    val = c["e_corr"] - r["e_cabs_singles"]
+    assert c["e_corr"] == pytest.approx(-0.326123919464, abs=2e-7)
+    assert -0.3260 < val < -0.3240                      # within 3.5 mEh of the CBS limit, below it
+    assert c["triples_scale"] == pytest.approx(1.11965, abs=1e-4)

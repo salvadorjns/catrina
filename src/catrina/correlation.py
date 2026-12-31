@@ -37,7 +37,7 @@ from catrina.manybody import METHODS as MANYBODY
 SINGLE = ("mp2", "cisd", "qcisd", "qcisd(t)", "ccsd", "ccsd(t)")
 # closed/open-shell scalar references only (spin-adapted PySCF solvers): spin-component-scaled MP2, full triples
 # and quadruples, Brueckner doubles
-SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)", "lno-ccsd", "lno-ccsd(t)", "mp2-f12", "pno-mp2")
+SCALAR_ONLY = ("scs-mp2", "sos-mp2", "ccsdt", "ccsdt(q)", "ccsdtq", "bccd", "bccd(t)", "lno-ccsd", "lno-ccsd(t)", "mp2-f12", "ccsd-f12", "ccsd(t)-f12", "pno-mp2")
 MULTI = ("casci", "casscf", "nevpt2", "caspt2", "ms-caspt2", "xms-caspt2", "qd-nevpt2", "mrcisd", "dmrg")
 METHODS = SINGLE + MANYBODY + SCALAR_ONLY + ("fci", "hci", "cipsi") + MULTI
 # static (multiconfigurational reference) and dynamic correlation, as used by the benchmark matrix
@@ -385,13 +385,13 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
                    note="PNO-LMP2 (Pipek-Mezey occupied, PNOs from semicanonical pair amplitudes in the canonical "
                         "virtual space, Delta E_PNO correction); = canonical MP2 as --pno-thresh -> 0")
         out["e_corr"] = float(res["e_corr"])
-    elif method == "mp2-f12":
+    elif method in ("mp2-f12", "ccsd-f12", "ccsd(t)-f12"):
         # MP2-F12/3C(FIX) with a Slater geminal and CABS singles (catrina.f12; libcint built with its F12 integrals)
         from catrina import f12 as _f12
         if unr:
-            raise SystemExit("--correlation mp2-f12: closed-shell rhf references here")
+            raise SystemExit(f"--correlation {method}: closed-shell rhf references here")
         if args.hamiltonian != "nr":
-            raise SystemExit("--correlation mp2-f12: the nonrelativistic Hamiltonian only (the CABS Fock operator is "
+            raise SystemExit(f"--correlation {method}: the nonrelativistic Hamiltonian only (the CABS Fock operator is "
                              "built from the kinetic and nuclear-attraction integrals of the OBS+RI basis)")
         bn = str(getattr(args, "basis", "")).lower()
         ri = getattr(args, "f12_ri", "") or (bn + "-optri" if bn.endswith("-f12") or bn.startswith("aug-cc-p")
@@ -409,6 +409,13 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
                         "included; checked against Psi4/MPQC4 water/cc-pVDZ-F12 (4e-5 Eh: their 6-Gaussian fit of "
                         "the geminal)")
         out["e_corr"] = float(res["e_corr"])
+        if method != "mp2-f12":
+            cc = _f12.ccsd_t_f12(mf, res, frozen=nf, triples=method == "ccsd(t)-f12", log=log)
+            out.update(cc)
+            out["note"] = ("CCSD(T)+F12 in the decoupled (additive) approximation: CCSD(T) in the orbital basis plus "
+                           "the MP2-F12/3C(FIX) geminal and CABS-singles corrections, the (T) scaled by "
+                           "E(MP2-F12)/E(MP2) as in the (T*) of Knizia, Adler & Werner (2009); it neglects the "
+                           "coupling of the geminal to the CC amplitudes that CCSD-F12a/b keep")
     elif method in ("lno-ccsd", "lno-ccsd(t)"):
         # local natural orbital CCSD(T) (Rolik & Kallay 2011; Ye & Berkelbach, J. Chem. Theory Comput. 20, 8948
         # (2024); pyscf-forge, Apache-2.0): Pipek-Mezey occupied orbitals as fragments, MP2 natural orbitals per

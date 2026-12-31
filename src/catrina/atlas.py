@@ -135,8 +135,16 @@ e("correlation", "MP2-F12/3C(FIX) with CABS singles", "native", "E3",
   "exact Slater geminal (libcint built with its F12 integrals by catrina-f12 build: git + cmake); water/"
   "cc-pVDZ-F12: MP2 and CABS singles = Psi4/MPQC4 to 1e-10, F12 doubles 4e-5 Eh from Psi4 (its 6-Gaussian "
   "fit); Ne frozen core -0.3197 Eh at QZ-F12 against the -0.320 limit; closed-shell rhf, nonrelativistic only")
-e("correlation", "CCSD(T)-F12, open-shell and relativistic F12", "absent", "E0",
-  note="MP2-F12 is the explicitly correlated method CATRINA has")
+e("correlation", "CCSD(T)+F12 in the decoupled (additive) approximation, (T*) scaling", "native", "E3",
+  f"{S} --method rhf --basis cc-pvtz-f12 --frozen-core auto --correlation ccsd(t)-f12", "test_f12",
+  "Knizia, Adler & Werner, J. Chem. Phys. 130, 054104 (2009) for the (T*) scaling",
+  "Ne frozen 1s, valence correlation against CCSD(T)/cc-pV(5,6)Z = -0.322537 Eh (PySCF): cc-pVDZ-F12 +5.7 mEh, "
+  "cc-pVTZ-F12 -2.8 mEh, cc-pVQZ-F12 -3.5 mEh (plain CCSD(T)/QZ-F12 +14.6, CCSD(T)/cc-pV5Z +10.9); MP2-F12/QZ-F12 "
+  "equals the MP2/cc-pV(5,6)Z limit to 0.2 mEh, so the 3 mEh overshoot is the bias of the additive scheme; closed "
+  "shell, nonrelativistic")
+e("correlation", "CCSD(T)-F12a/b with geminal-amplitude coupling, open-shell and relativistic F12", "absent", "E0",
+  note="the coupling of the geminal to the CC amplitudes (Adler, Knizia & Werner 2007) is not implemented: the "
+       "decoupled CCSD(T)+F12 overshoots by about 3 mEh for Ne")
 e("correlation", "CASPT2 (internally contracted)", "native", "E3",
   f"{S} --method rhf --basis cc-pvdz --correlation caspt2 --cas 2,2", "test_caspt2",
   "Andersson, Malmqvist, Roos, Sadlej & Wolinski, J. Phys. Chem. 94, 5483 (1990)")

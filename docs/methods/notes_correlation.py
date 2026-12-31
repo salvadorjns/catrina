@@ -26,6 +26,14 @@ NOTES = {
     how=r"PySCF's ROMP2 cross-checked against CATRINA's orbital-invariant route.",
     pros=r"Spin-pure reference for open-shell perturbation theory.",
     limits=r"Not spin-pure at first order."),
+"CCSD(T)+F12 in the decoupled (additive) approximation, (T*) scaling": dict(
+    eq=r"""E_c = E_c^{\mathrm{CCSD}} + E^{\mathrm{F12}}_{\mathrm{doubles}} + E_{\mathrm{CABS\,singles}}
++ E_{(T)}\,\frac{E_c^{\mathrm{MP2}} + E^{\mathrm{F12}}_{\mathrm{doubles}}}{E_c^{\mathrm{MP2}}}""",
+    how=r"""CCSD and (T) in the orbital basis (PySCF RCCSD with CATRINA's frozen core); the geminal doubles and the
+CABS singles from CATRINA's MP2-F12/3C(FIX) with the exact Slater geminal; the triples scaled by the ratio of the
+MP2-F12 to the MP2 doubles correlation (the (T*) of Knizia, Adler and Werner).""",
+    pros="Near-quintuple-zeta CCSD(T) at triple-zeta cost: for Ne the TZ-F12 result is within 3 mEh of the limit, closer than conventional CCSD(T)/cc-pV5Z.",
+    limits="The geminal is not coupled to the CC amplitudes (CCSD-F12a/b do that), so the correction is the MP2 one and overshoots by a few mEh; closed shell and nonrelativistic only."),
 "MP2-F12/3C(FIX) with CABS singles": dict(
     eq=r"""\Psi^{(1)} = \sum \tfrac12 t_{ij}^{ab}|\Phi_{ij}^{ab}\rangle + \sum c\,\hat Q_{12}f(r_{12})|\Phi_{ij}^{kl}\rangle,\quad f(r_{12}) = -\frac{1}{\gamma}e^{-\gamma r_{12}},\qquad
 E^{\mathrm{F12}} = \sum_{ij}\big[2\,\mathbf c_{ij}^{\mathsf T}\mathbf V_{ij} + \mathbf c_{ij}^{\mathsf T}(\mathbf B - (\varepsilon_i+\varepsilon_j)\mathbf X)\mathbf c_{ij}\big],\ \ \mathbf c \text{ fixed by the cusp } (1/2, 1/4)""",

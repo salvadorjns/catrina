@@ -294,6 +294,30 @@ def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print):
     return out
 
 
+def ccsd_t_f12(mf, f12, frozen=0, triples=True, log=print):
+    """CCSD(T)+F12 in the decoupled approximation (CCSD(T)(F12+) style): the orbital-basis CCSD(T) correlation
+    plus the MP2-F12 geminal doubles and CABS singles of `f12` (the dict of mp2f12), with the triples scaled by
+    E_corr(MP2-F12 doubles)/E_corr(MP2), the (T*) of Knizia, Adler & Werner, J. Chem. Phys. 130, 054104 (2009)."""
+    from pyscf import cc as _cc
+    nfz = int(frozen)
+    c = _cc.CCSD(mf, frozen=list(range(nfz)) if nfz else None)
+    c.verbose = 0
+    c.conv_tol = 1e-9
+    c.kernel()
+    if not c.converged:
+        raise SystemExit("CCSD did not converge")
+    e_ccsd = float(c.e_corr)
+    e_t = float(c.ccsd_t()) if triples else 0.0
+    scale = (f12["e_mp2_corr"] + f12["e_f12_doubles"]) / f12["e_mp2_corr"]
+    e_ts = e_t * scale
+    e = e_ccsd + f12["e_f12_doubles"] + f12["e_cabs_singles"] + e_ts
+    log(f"CCSD{'(T)' if triples else ''}+F12: CCSD {e_ccsd:.12f}" + (f"  (T) {e_t:.12f}  (T*) {e_ts:.12f} "
+        f"(scale {scale:.5f})" if triples else "") + f"  F12 doubles {f12['e_f12_doubles']:.12f}  CABS singles "
+        f"{f12['e_cabs_singles']:.12f}  total correlation {e:.12f} Eh")
+    return {"e_ccsd_corr": e_ccsd, "e_triples": e_t, "e_triples_scaled": e_ts, "triples_scale": scale,
+            "e_corr": e, "f12_coupling": "decoupled (additive MP2-F12 correction)"}
+
+
 def main(argv=None):
     import argparse
     p = argparse.ArgumentParser(prog="catrina-f12", description="libcint with its F12 integrals for MP2-F12")

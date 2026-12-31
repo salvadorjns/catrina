@@ -34,8 +34,10 @@ print("survived")
 """
 
 
-def _run(tmp_path, *args, mem="400", interval="0.1"):
+def _run(tmp_path, *args, mem="400", interval="0.1", hard=False):
     env = dict(os.environ, CATRINA_MEMORY_MB=mem, CATRINA_MEMGUARD_INTERVAL=interval)
+    if hard:
+        env["CATRINA_MEMGUARD_HARD"] = "1"
     env.pop("CATRINA_MEMGUARD", None)
     return subprocess.run([sys.executable, "-c", PROG, *args], cwd=tmp_path, env=env, capture_output=True, text=True,
                           timeout=120)
@@ -51,8 +53,7 @@ def test_allocation_beyond_budget_stops_cleanly(tmp_path, mode):
 
 
 def test_watchdog_resident_above_budget(tmp_path):
-    """310 MB touched: below the hard limit (budget + 2 % + 64 MB) but, with the interpreter, above the 300 MB
-    budget: the watchdog interrupts the program."""
+    """310 MB touched, with the interpreter above the 300 MB budget: the watchdog interrupts the program."""
     r = _run(tmp_path, "resident", "310", mem="300")
     assert r.returncode == 75, r.stderr[-500:]
     d = json.loads((tmp_path / "catrina-mgtest_memory_abort.json").read_text())
@@ -60,9 +61,9 @@ def test_watchdog_resident_above_budget(tmp_path):
 
 
 def test_children_inherit_the_limit(tmp_path):
-    """The hard limit is the machine's size (not the budget): a child asking for 400 GB gets MemoryError instead of
-    an overcommitted mapping that the kernel would kill later."""
-    r = _run(tmp_path, "child")
+    """With CATRINA_MEMGUARD_HARD=1 the hard limit (the machine's size) reaches child processes: a child asking for
+    400 GB gets MemoryError instead of an overcommitted mapping."""
+    r = _run(tmp_path, "child", hard=True)
     assert r.returncode == 0 and "child 1 True" in r.stdout
 
 

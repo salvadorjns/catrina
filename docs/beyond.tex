@@ -579,12 +579,16 @@ APSG, four-component geminals and relativistic F12.
 
 \paragraph{Memory guard.} Every command-line program runs under \texttt{catrina.memguard}: a budget (the
 \texttt{--memory} given, the scheduler grant, or 85\,\% of the free memory at start), a watchdog on the resident
-memory of the process and its children every 0.5\,s, a floor on the free memory of the machine, and RLIMIT\_DATA at
-the size of the machine as a backstop. Past the budget the program stops with status 75 and writes
-\texttt{<program>\_memory\_abort.json}. The hard limit is deliberately not the budget: PySCF's direct $J/K$
-driver reserves buffers it does not fill and does not check \texttt{malloc}, and a limit at the budget turned a
-working benzene CCSD into a segmentation fault. PySCF's \texttt{max\_memory} is now the budget minus what the
-process already holds. The smoke run reports the peak memory of every route.
+memory of the process and its children every 0.5\,s, and a floor on the free memory of the machine. Past either,
+the largest child is terminated, the program stops with status 75 and writes \texttt{<program>\_memory\_abort.json};
+PySCF's \texttt{max\_memory} is the budget minus what the process already holds. A hard RLIMIT\_DATA limit is
+available (\texttt{CATRINA\_MEMGUARD\_HARD=1}) but off by default, for two failures found in testing: at the
+budget, a working benzene CCSD became a segmentation fault (PySCF's direct $J/K$ driver reserves buffers it does
+not fill and does not check \texttt{malloc}); at the size of the machine, the clean-install validation died with
+exit 1 when one long pytest process passed 7.4\,GB of \emph{reserved} data while holding about 2\,GB, and a PySCF C
+routine ended the process on a failed \texttt{malloc}. RLIMIT\_DATA counts reservations, not use; the watchdog
+counts use. The smoke run on two cores and 8\,GB (163 routes) reports the peak memory of every route: none was
+killed, the largest peak was 4.3\,GB.
 
 \paragraph{Licenses.} The license of pyscf-properties, which its metadata does not declare, is read from the
 license file it ships: Apache-2.0.

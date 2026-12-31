@@ -2,18 +2,18 @@
 the machine (or of its scheduler allocation) - it is never killed by the kernel's out-of-memory killer and never
 takes the machine down with it.
 
-Three layers, installed once when a CATRINA program starts (catrina.programs, every console script):
+Layers 1 and 3 are installed once when a CATRINA program starts (catrina.programs, every console script):
 
 1. Budget: the explicit --memory / CATRINA_MEMORY_MB / scheduler grant, else 85 % of the memory available when the
    program starts (on a 2-core, 8 GB laptop with 6 GB free: 5.1 GB). Sub-libraries are told the budget
    (PySCF max_memory, CATRINA's estimator and out-of-core switches: catrina.resources).
-2. Hard limit (Linux, macOS): RLIMIT_DATA of this process and of every child it starts is set to what the machine
-   (or the scheduler allocation) can hold - 92 % of the physical memory, or the grant - and never below the budget,
-   so an allocation that could not fit at all fails inside Python (MemoryError) instead of driving the machine into
-   swap or the kernel's OOM killer. It is deliberately not the (smaller) budget itself: some compiled libraries
-   (PySCF's direct J/K driver) reserve large buffers they never fill and do not check malloc, and a limit at the
-   budget turned such working calculations into crashes (found in testing: benzene CCSD at 400 MB). The budget is
-   enforced on the memory actually used, by layer 3. Children inherit the limit; their sum is watched by layer 3.
+2. Hard limit (opt-in, CATRINA_MEMGUARD_HARD=1; Linux, macOS): RLIMIT_DATA of this process and its children at
+   the size of the machine (92 % of the physical memory, or the scheduler grant). It is off by default because
+   RLIMIT_DATA counts reserved virtual memory, not memory in use: in testing, a long validation run (one pytest
+   process, many PySCF calculations) passed 7.4 GB of reserved data on an 8 GB machine while holding about 2 GB,
+   and a PySCF C routine whose malloc then failed ended the process with exit(1); with a limit at the budget, a
+   working benzene CCSD became a segmentation fault (the direct J/K driver reserves buffers it never fills and
+   does not check malloc). Memory in use is what exhausts a machine, and that is what layer 3 watches.
 3. Watchdog thread: every 0.5 s the resident memory of this process and of all its children is compared with the
    budget, and the free memory of the machine with a floor (3 % of it, at least 200 MB). Past either, the largest
    child is terminated, the main thread is interrupted, a diagnostic <program>_memory_abort.json is written
@@ -184,7 +184,8 @@ def install(program=None, environ=None, interval=None):
     _STATE.update(budget_mb=b, source=src, installed=True)
     if b:
         env.setdefault("CATRINA_MEMGUARD_BUDGET_MB", f"{b:.0f}")
-        _STATE["hard_limit_mb"] = set_hard_limit(machine_limit_mb(b, env))   # the watchdog enforces the budget
+        if str(env.get("CATRINA_MEMGUARD_HARD", "")).strip().lower() in ("1", "yes", "on", "true"):
+            _STATE["hard_limit_mb"] = set_hard_limit(machine_limit_mb(b, env))
     sys.excepthook = _excepthook
     iv = float(interval or env.get("CATRINA_MEMGUARD_INTERVAL", 0.5))
     t = threading.Thread(target=_watch, args=(b, iv), name="catrina-memguard", daemon=True)

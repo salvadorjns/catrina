@@ -1,0 +1,241 @@
+"""Memory guard: a CATRINA program stops in an orderly way, with a diagnostic, before it can exhaust the memory of
+the machine (or of its scheduler allocation) - it is never killed by the kernel's out-of-memory killer and never
+takes the machine down with it.
+
+Three layers, installed once when a CATRINA program starts (catrina.programs, every console script):
+
+1. Budget: the explicit --memory / CATRINA_MEMORY_MB / scheduler grant, else 85 % of the memory available when the
+   program starts (on a 2-core, 8 GB laptop with 6 GB free: 5.1 GB). Sub-libraries are told the budget
+   (PySCF max_memory, CATRINA's estimator and out-of-core switches: catrina.resources).
+2. Hard limit (Linux, macOS): RLIMIT_DATA of this process and of every child it starts is set to what the machine
+   (or the scheduler allocation) can hold - 92 % of the physical memory, or the grant - and never below the budget,
+   so an allocation that could not fit at all fails inside Python (MemoryError) instead of driving the machine into
+   swap or the kernel's OOM killer. It is deliberately not the (smaller) budget itself: some compiled libraries
+   (PySCF's direct J/K driver) reserve large buffers they never fill and do not check malloc, and a limit at the
+   budget turned such working calculations into crashes (found in testing: benzene CCSD at 400 MB). The budget is
+   enforced on the memory actually used, by layer 3. Children inherit the limit; their sum is watched by layer 3.
+3. Watchdog thread: every 0.5 s the resident memory of this process and of all its children is compared with the
+   budget, and the free memory of the machine with a floor (3 % of it, at least 200 MB). Past either, the largest
+   child is terminated, the main thread is interrupted, a diagnostic <program>_memory_abort.json is written
+   (peak, budget, what was running) and the program exits with status 75 (EX_TEMPFAIL: rerun with more memory or a
+   smaller job). Checkpoints already written stay (SCF .cchk, campaign state).
+
+CATRINA_MEMGUARD=0 switches all of it off (for debugging); CATRINA_MEMGUARD_INTERVAL changes the polling period."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import threading
+import time
+from pathlib import Path
+
+EXIT_MEMORY = 75
+_STATE = {"installed": False, "budget_mb": None, "peak_mb": 0.0, "tripped": None, "program": "catrina"}
+MB = 2.0 ** 20
+
+
+def _psutil():
+    try:
+        import psutil
+        return psutil
+    except Exception:
+        return None
+
+
+def budget_mb(environ=None):
+    env = os.environ if environ is None else environ
+    try:
+        from catrina.resources import memory_cap_mb, scheduler_grant
+        cap = memory_cap_mb(env)
+        if cap:
+            return float(cap), "explicit limit (CATRINA_MEMORY_MB)"
+        g = scheduler_grant(env)
+        if g.get("memory_mb"):
+            return float(g["memory_mb"]), f"{g['scheduler']} allocation"
+    except Exception:
+        pass
+    ps = _psutil()
+    if ps is not None:
+        vm = ps.virtual_memory()
+        return 0.85 * (vm.available / MB), "85 % of the memory available at start"
+    try:
+        pages, size = os.sysconf("SC_AVPHYS_PAGES"), os.sysconf("SC_PAGE_SIZE")
+        return 0.85 * pages * size / MB, "85 % of the memory available at start"
+    except (ValueError, OSError, AttributeError):
+        return None, "unknown"
+
+
+def set_hard_limit(mb):
+    """RLIMIT_DATA soft limit = mb (never above the hard limit). Returns the limit set, or None."""
+    try:
+        import resource
+    except ImportError:                                  # Windows: the watchdog alone
+        return None
+    lim = int(mb * MB)
+    try:
+        soft, hard = resource.getrlimit(resource.RLIMIT_DATA)
+        if hard != resource.RLIM_INFINITY:
+            lim = min(lim, hard)
+        if soft != resource.RLIM_INFINITY and soft <= lim:
+            return soft / MB
+        resource.setrlimit(resource.RLIMIT_DATA, (lim, hard))
+        return lim / MB
+    except (ValueError, OSError):
+        return None
+
+
+def tree_rss_mb(proc=None):
+    ps = _psutil()
+    if ps is None:
+        return None, []
+    p = proc or ps.Process()
+    try:
+        kids = p.children(recursive=True)
+    except Exception:
+        kids = []
+    tot, rows = 0.0, []
+    for q in [p] + kids:
+        try:
+            r = q.memory_info().rss / MB
+        except Exception:
+            continue
+        tot += r
+        rows.append((r, q))
+    return tot, rows
+
+
+def _diagnostic(reason, used, budget, avail):
+    d = {"program": _STATE["program"], "argv": sys.argv, "reason": reason, "time": time.strftime("%F %T"),
+         "resident_mb": round(used or 0.0, 1), "peak_mb": round(max(_STATE["peak_mb"], used or 0.0), 1),
+         "budget_mb": round(budget or 0.0, 1), "budget_source": _STATE.get("source"),
+         "machine_available_mb": None if avail is None else round(avail, 1),
+         "advice": "rerun with more memory (--memory, a larger node), a smaller basis or active space, density "
+                   "fitting (--eri df) or a frozen-core / virtual cutoff; catrina-scf --estimate prints what each "
+                   "stage needs. Checkpoints written so far are kept."}
+    try:
+        p = Path.cwd() / f"{_STATE['program']}_memory_abort.json"
+        p.write_text(json.dumps(d, indent=1), encoding="utf-8")
+        d["file"] = str(p)
+    except OSError:
+        pass
+    return d
+
+
+def _trip(reason, used, budget, avail, rows):
+    if _STATE["tripped"]:
+        return
+    _STATE["tripped"] = _diagnostic(reason, used, budget, avail)
+    me = os.getpid()
+    kids = sorted((r for r in rows if r[1].pid != me), key=lambda t: -t[0])
+    for _, q in kids:
+        try:
+            q.terminate()
+        except Exception:
+            pass
+    sys.stderr.write(f"\n[catrina memory guard] {reason}: {used:.0f} MB resident (budget {budget:.0f} MB). "
+                     f"Stopping in order; diagnostic: {_STATE['tripped'].get('file', '-')}\n")
+    sys.stderr.flush()
+    import _thread
+    _thread.interrupt_main()
+    # a main thread stuck in one long C call cannot be interrupted: give it 30 s, then leave with the status
+    threading.Timer(30.0, lambda: os._exit(EXIT_MEMORY)).start()
+
+
+def _watch(budget0, interval):
+    ps = _psutil()
+    if ps is None:
+        return
+    me = ps.Process()
+    total = ps.virtual_memory().total / MB
+    floor = max(200.0, 0.03 * total)
+    while not _STATE["tripped"]:
+        budget = _STATE["budget_mb"] or budget0
+        used, rows = tree_rss_mb(me)
+        if used is not None:
+            _STATE["peak_mb"] = max(_STATE["peak_mb"], used)
+            avail = ps.virtual_memory().available / MB
+            if budget and used > budget:
+                _trip("resident memory above the budget", used, budget, avail, rows)
+            elif avail < floor:
+                _trip(f"the machine has only {avail:.0f} MB free (floor {floor:.0f} MB)", used, budget or 0.0, avail, rows)
+        time.sleep(interval)
+
+
+def _excepthook(kind, value, tb, _old=sys.excepthook):
+    if issubclass(kind, MemoryError) or (issubclass(kind, KeyboardInterrupt) and _STATE["tripped"]):
+        d = _STATE["tripped"] or _diagnostic(f"allocation refused ({value or 'MemoryError'})", tree_rss_mb()[0],
+                                             _STATE["budget_mb"], None)
+        sys.stderr.write(f"\n[catrina memory guard] the calculation needs more memory than its budget "
+                         f"({_STATE['budget_mb'] or 0:.0f} MB, {_STATE.get('source')}); it stopped cleanly. "
+                         f"{d['advice']}\n")
+        sys.stderr.flush()
+        os._exit(EXIT_MEMORY)
+    _old(kind, value, tb)
+
+
+def install(program=None, environ=None, interval=None):
+    """Install the three layers (idempotent). Returns the state dict."""
+    env = os.environ if environ is None else environ
+    if _STATE["installed"] or str(env.get("CATRINA_MEMGUARD", "1")).strip() in ("0", "off", "no", "false"):
+        return _STATE
+    _STATE["program"] = program or Path(sys.argv[0] or "catrina").stem or "catrina"
+    b, src = budget_mb(env)
+    _STATE.update(budget_mb=b, source=src, installed=True)
+    if b:
+        env.setdefault("CATRINA_MEMGUARD_BUDGET_MB", f"{b:.0f}")
+        _STATE["hard_limit_mb"] = set_hard_limit(machine_limit_mb(b, env))   # the watchdog enforces the budget
+    sys.excepthook = _excepthook
+    iv = float(interval or env.get("CATRINA_MEMGUARD_INTERVAL", 0.5))
+    t = threading.Thread(target=_watch, args=(b, iv), name="catrina-memguard", daemon=True)
+    t.start()
+    return _STATE
+
+
+def machine_limit_mb(budget, environ=None):
+    """The hard limit: the scheduler grant if there is one, else 92 % of the physical memory; never below the
+    budget (+ 2 % + 64 MB)."""
+    env = os.environ if environ is None else environ
+    lim = None
+    try:
+        from catrina.resources import scheduler_grant
+        g = scheduler_grant(env)
+        if g.get("memory_mb"):
+            lim = float(g["memory_mb"])
+    except Exception:
+        pass
+    if lim is None:
+        ps = _psutil()
+        if ps is not None:
+            lim = 0.92 * ps.virtual_memory().total / MB
+    floor = (budget or 0.0) * 1.02 + 64
+    return max(lim or floor, floor)
+
+
+def update_budget(mb, source):
+    """A program that learns its budget after start (--memory) tightens the watchdog (the hard limit stays at the
+    machine's size, see the module notes)."""
+    if not _STATE["installed"] or not mb:
+        return
+    _STATE["budget_mb"], _STATE["source"] = float(mb), source
+    os.environ["CATRINA_MEMGUARD_BUDGET_MB"] = f"{float(mb):.0f}"
+
+
+def headroom_mb(mb):
+    """Memory left for the arrays of a calculation within a budget of mb: what this process already holds
+    (interpreter, libraries) is not available to PySCF's max_memory or CATRINA's out-of-core switches."""
+    used = tree_rss_mb()[0] or 0.0
+    return max(0.85 * (float(mb) - used), 0.3 * float(mb))
+
+
+def guarded(fn, program=None):
+    """Run fn() under the guard, turning MemoryError into the orderly exit (status 75)."""
+    install(program)
+    try:
+        return fn()
+    except MemoryError as e:
+        _excepthook(MemoryError, e, None)
+    except KeyboardInterrupt:
+        if _STATE["tripped"]:
+            _excepthook(KeyboardInterrupt, None, None)
+        raise

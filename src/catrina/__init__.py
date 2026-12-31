@@ -41,3 +41,16 @@ NAME_STORY = (
     "skeleton of a molecule: its atoms joined by bond paths. CATRINA dresses that skeleton "
     "with the full relativistic electron density."
 )
+
+# Every CATRINA command-line program runs under the memory guard (catrina.memguard): an orderly stop with a
+# diagnostic instead of the kernel's out-of-memory killer. Not for the graphical programs, not when imported as a
+# library, and not with CATRINA_MEMGUARD=0.
+_prog = _os.path.basename(_sys.argv[0] if _sys.argv and _sys.argv[0] else "")
+if _prog.endswith(".exe"):
+    _prog = _prog[:-4]
+if _prog.startswith("catrina-") and _prog not in ("catrina-studio", "catrina-view", "catrina-plot"):
+    try:
+        from catrina import memguard as _mg
+        _mg.install(_prog)
+    except Exception:
+        pass

@@ -120,6 +120,9 @@ def command(program, argv, python=None):
 def run(program, argv):
     mod, fn = ENTRY[program]
     sys.argv = [program, *argv]
+    if program not in ("catrina", "catrina-studio", "catrina-view", "catrina-plot"):
+        from catrina import memguard
+        memguard.install(program)
     r = getattr(importlib.import_module(mod), fn)()
     return r if isinstance(r, int) else 0
 

@@ -56,6 +56,8 @@ def _classify_failure(code, text):
     (out of memory); 'FAILED' = anything else (a traceback or error report: a defect to repair)."""
     if code < 0:
         return f"killed (signal {-code})"
+    if code == 75:
+        return "stopped by the memory guard"
     crashed = "Traceback (most recent call last)" in text or "CATRINA ERROR REPORT" in text or \
         "details: " in text and ".err" in text
     if code in (1, 2) and not crashed:
@@ -89,17 +91,28 @@ def smoke(entries, out, timeout=900, log=print):
             (d / f).write_text(SMOKE_FILES[key])
         exe = Path(sys.executable).with_name(argv[0])
         cmd = ([str(exe)] if exe.exists() else [sys.executable, "-m", "catrina.programs", argv[0]]) + argv[1:]
+        # a one-line wrapper reports the peak resident memory of the command's process tree (getrusage of its
+        # waited children), so the report shows what each route needs on this machine
+        peakf = d / ".peak_rss_kb"
+        wrap = [sys.executable, "-c", "import resource,subprocess,sys;r=subprocess.run(sys.argv[2:]);"
+                "open(sys.argv[1],'w').write(str(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss));"
+                "sys.exit(r.returncode)", str(peakf)] if os.name != "nt" else []
         t0 = time.time()
         try:
-            r = subprocess.run(cmd, cwd=d, capture_output=True, text=True, timeout=timeout,
+            r = subprocess.run(wrap + cmd, cwd=d, capture_output=True, text=True, timeout=timeout,
                                env=dict(os.environ, MPLBACKEND="Agg", QT_QPA_PLATFORM="offscreen"))
             tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
             state = "ran" if r.returncode == 0 else _classify_failure(r.returncode, r.stdout + r.stderr)
         except subprocess.TimeoutExpired:
             state, tail = f"timeout ({timeout} s)", []
-        res[x["item"]] = {"state": state, "seconds": round(time.time() - t0, 1), "command": " ".join(argv),
-                          "tail": tail if not state == "ran" else []}
-        log(f"  {state:24s} {time.time() - t0:7.1f} s  {x['route'][:90]}")
+        try:
+            peak = round(float(peakf.read_text()) / 1024.0, 1) if sys.platform != "darwin" else \
+                round(float(peakf.read_text()) / 2 ** 20, 1)
+        except (OSError, ValueError):
+            peak = None
+        res[x["item"]] = {"state": state, "seconds": round(time.time() - t0, 1), "peak_mb": peak,
+                          "command": " ".join(argv), "tail": tail if not state == "ran" else []}
+        log(f"  {state:24s} {time.time() - t0:7.1f} s  {peak or 0:8.0f} MB  {x['route'][:90]}")
         (work / "partial.json").write_text(json.dumps(res, indent=1))       # survives an interrupted run
     return res
 
@@ -294,8 +307,9 @@ def main(argv=None):
         (out / "smoke.json").write_text(json.dumps({"environment": environment(root), "summary": summ,
                                                      "routes": res}, indent=1))
         L = ["# CATRINA smoke run: every atlas route on small molecules", "", f"- {environment(root)['catrina']}", ""]
-        L += [f"- {k}: {v}" for k, v in summ.items()] + ["", "| entry | state | s | command |", "|---|---|---|---|"]
-        L += [f"| {k} | {v['state']} | {v.get('seconds', '')} | `{v.get('command', ', '.join(v.get('inputs', [])))}` |"
+        L += [f"- {k}: {v}" for k, v in summ.items()] + ["", "| entry | state | s | peak MB | command |", "|---|---|---|---|---|"]
+        L += [f"| {k} | {v['state']} | {v.get('seconds', '')} | {v.get('peak_mb') or ''} | "
+              f"`{v.get('command', ', '.join(v.get('inputs', [])))}` |"
               for k, v in res.items()]
         bad = {k: v for k, v in res.items() if v["state"].startswith(("FAILED", "timeout", "killed"))}
         if bad:

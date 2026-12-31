@@ -165,10 +165,20 @@ def apply(nprocs=None, memory=None, environ=None, pyscf=True):
         if explicit or not env.get(k):
             env[k] = n
     env["CATRINA_NPROCS"] = n
+    arrays_mb = None
     if r["memory_mb"] and r["memory_source"] != "machine":
         env["CATRINA_MEMORY_MB"] = f"{r['memory_mb']:.0f}"
-        # PySCF reads PYSCF_MAX_MEMORY (MB) for the default Mole.max_memory
-        env["PYSCF_MAX_MEMORY"] = f"{0.85 * r['memory_mb']:.0f}"
+        try:
+            from catrina import memguard
+            if environ is None:
+                memguard.update_budget(r["memory_mb"], r["memory_source"])
+            arrays_mb = memguard.headroom_mb(r["memory_mb"])
+        except Exception:
+            arrays_mb = 0.85 * r["memory_mb"]
+        r["arrays_mb"] = arrays_mb
+        # PySCF reads PYSCF_MAX_MEMORY (MB) for the default Mole.max_memory: the budget minus what the interpreter
+        # and the libraries already hold, so that the process as a whole stays inside the budget
+        env["PYSCF_MAX_MEMORY"] = f"{arrays_mb:.0f}"
     if environ is None:
         scratch_dir(env)                     # every temporary file of this run in one folder, removed at the end
     elif not env.get("PYSCF_TMPDIR"):
@@ -180,12 +190,11 @@ def apply(nprocs=None, memory=None, environ=None, pyscf=True):
             from pyscf import lib
             lib.num_threads(r["cores"])
             lib.param.TMPDIR = env["PYSCF_TMPDIR"]
-            if r["memory_mb"] and env.get("CATRINA_MEMORY_MB"):
-                lib.param.MAX_MEMORY = int(0.85 * r["memory_mb"])
-            if r["memory_mb"] and env.get("CATRINA_MEMORY_MB"):
+            if arrays_mb:
+                lib.param.MAX_MEMORY = int(arrays_mb)
                 from pyscf import __config__, gto
-                __config__.MAX_MEMORY = int(0.85 * r["memory_mb"])
-                gto.Mole.max_memory = int(0.85 * r["memory_mb"])    # class default read when a Mole is built
+                __config__.MAX_MEMORY = int(arrays_mb)
+                gto.Mole.max_memory = int(arrays_mb)    # class default read when a Mole is built
         except Exception:
             pass
     return r

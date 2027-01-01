@@ -1025,3 +1025,109 @@ equal the lowering of the X2C Hartree--Fock energy from the OBS to OBS + RI ($-8
 for the non-relativistic atom is poor for X2C. The relativistic shift of the Ar valence correlation is $-0.18$
 (DZ-F12) and $-0.14$\,mE$_h$ (TZ-F12), against $-0.21$ at CBS. The cusp and the commutator terms stay
 non-relativistic; two- and four-component F12 are not implemented.
+
+\section{The sixteenth round: correlated and open-shell London orbitals, RPMD for more than three atoms}\label{sec:sixteenthround}
+
+\paragraph{London orbitals at the MP2 level and for open shells.} \texttt{catrina.nmr\_london\_fd} computes
+$\sigma_{kl}=\partial^2E/\partial B_k\partial m_l$ by central finite differences of complex SCF and MP2 energies,
+$[E(b,m)-E(b,-m)-E(-b,m)+E(-b,-m)]/4bm$ with $b=2\times10^{-3}$ and $m=1$\,a.u. The London integrals are linearized
+in $B$, which is exact for the first $B$ derivative:
+$S^B=\tfrac{i}{2}\Delta\mathbf R\times\langle\mathbf r\rangle$, $h^B$ from $\tfrac{i}{2}\Delta\mathbf R\times
+\langle\mathbf r(T+V)\rangle$ and the orbital Zeeman term, $h^m$ the paramagnetic spin-orbit operator, $h^{Bm}$ its
+London part and the diamagnetic cross term, and $(pq|rs)^B$ from \texttt{int2e\_ig1}. $h^B$ and $h^{Bm}$ are
+Hermitized: as first built, $h^B$ had an anti-Hermitian part of order one per unit $B$, because $\mathbf r$ stands
+to the left of $T$. The RHF result is unchanged (it takes $\mathrm{Re\,Tr}$), but the complex UHF did not converge
+with it. The complex RHF/UHF runs in the non-orthogonal London basis; MP2 and UMP2 then use the complex orbitals.
+
+Checks:
+\begin{itemize}\itemsep0pt
+\item HF/6-31G for the HF molecule: the same as PySCF's analytic GIAO to $10^{-3}$\,ppm (F 375.2337/483.0021 against
+375.2327/483.0021).
+\item At a finite moment the complex RHF-MP2 and UHF energies equal independent spin-orbital GHF/GMP2 references to
+$10^{-9}$\,E$_h$.
+\item Translating the molecule changes the H shielding by $3\times10^{-4}$\,ppm (NH$_2$: 0.01\,ppm).
+\item The field-free UHF/UMP2 energies equal PySCF's.
+\end{itemize}
+
+For the HF molecule at aug-cc-pVTZ with frozen core, $\sigma_{\rm iso}$(F) is 414.02 (HF) and 425.08\,ppm (MP2), and
+$\sigma_{\rm iso}$(H) is 28.38 and 28.97\,ppm.
+
+For doublets the Curie term of Moon and Patchkovskii,
+$-\mu_{\rm B}\,S(S+1)\,\mathbf g\mathbf A^{\rm T}/(3kT\,g_N\mu_N)$, is added to the orbital shielding. $A$ comes from
+PySCF's UHF hyperfine code and $g$ defaults to $g_e$. For NH$_2$ at 298\,K the H total is 3583.5\,ppm, with
+$A_{\rm iso}=-134.8$\,MHz (26.5\,ppm per MHz, checked by hand). PySCF's UHF NMR crashes for open shells, and a
+repaired copy disagrees with GHF finite differences, which agree with CATRINA exactly; it is not used. Spins
+$S\geq1$ would need the zero-field splitting, which is not implemented. The route is non-relativistic, and the
+integrals are held in memory, which limits it to about 80 basis functions.
+
+\paragraph{RPMD for more than three atoms.} \texttt{catrina.rpmd\_reduced} treats A + B--X with A, B and the centre
+of mass of X on a symmetry axis. For X = CH$_3$, the four coordinates
+\begin{itemize}\itemsep0pt
+\item $r_1$ (A--B),
+\item $r_2$ (B to the CH$_3$ centre of mass),
+\item $d$ (C to the H$_3$ plane) and
+\item $\rho$ (the H$_3$ ring radius)
+\end{itemize}
+cover every a$_1$ motion of the C$_{3v}$ complex. The kinetic energy is exactly diagonal in them, with the masses of
+the mass-scaled Jacobi pair of $(r_1,r_2)$, $m_{\rm C}m_{\rm H_3}/m_{\rm X}$ for $d$ and $3m_{\rm H}$ for $\rho$. The
+Cartesian metric about the centre of mass equals $\mu\mathbf 1$ to $10^{-6}$.
+
+Three surfaces are built on the same grids:
+\begin{itemize}\itemsep0pt
+\item the relaxed surface $V_{\rm rel}(r_1,r_2)$;
+\item the vibrationally adiabatic surface, $V_{\rm rel}+\sum_i(n_i+\tfrac12)\hbar\omega_i$;
+\item the four-dimensional reaction-surface Hamiltonian of Carrington and Miller,
+$V_{\rm rel}+\tfrac12(\mathbf s-\mathbf s^*)^{\rm T}\mathbf K(\mathbf s-\mathbf s^*)$.
+\end{itemize}
+Here $\mathbf s^*(r_1,r_2)$ and $\mathbf K(r_1,r_2)$ come from UMP2 relaxations (18$\times$18 points) and
+$V_{\rm rel}$ from UCCSD(T) at $\mathbf s^*$ (36$\times$30 points), both with 6-31G**.
+
+For H + CH$_4$ the classical barrier is 18.18\,kcal/mol; the CCSD(T)/CBS value is about 14.8, so the small basis
+overestimates it. The imaginary frequency is 1856i\,cm$^{-1}$ on the relaxed surface and 1554i in four dimensions,
+where the umbrella joins the reaction mode. The spectator frequencies are 1427 and 3173\,cm$^{-1}$ in CH$_4$ and
+1082 and 3183 at the saddle. In the three-fragment corner ($r_1,r_2\geq8$\,bohr), the UHF/UMP2 relaxation is poor.
+That corner lies 0.14\,E$_h$ or more above the reactants; it is removed from the CAP grid and never reached by RPMD.
+
+Results, with $K=2\pi\hbar kQ_r$:
+\begin{center}\small
+\begin{tabular}{lrrr}
+\hline
+$T$ (K) & 1000 & 500 & 300\\
+\hline
+relaxed 2D: RPMD/exact CAP & 0.87 & 0.80 & 1.29\\
+4D RPMD / adiabatic-sum CAP & 0.57 & 0.57 & 0.32\\
+\hline
+\end{tabular}
+\end{center}
+The exact CAP values at $dx=0.04$ and 0.032\,bohr agree to $10^{-4}$. The adiabatic sum runs over the spectator
+levels (0,0) to (3,0), and it is not exact for the four-dimensional surface, because it keeps the reaction mode
+pure. Harmonic TST predicts a 4D/adiabatic ratio of 0.72 from that mixing alone. Multiplied by the 2D RPMD/exact
+ratio, that is close to what is found at 1000 and 500\,K. At 300\,K, below the 4D crossover temperature
+(356\,K, against 435\,K for the adiabatic surface), the lower imaginary frequency suppresses tunnelling further
+(0.32). No exact four-dimensional rate was computed, so this remains a comparison with an approximation.
+
+Checks of the four-dimensional machinery:
+\begin{itemize}\itemsep0pt
+\item With $\mathbf s^*$ and $\mathbf K$ frozen, $K_{\rm 4D}$ equals $K_{\rm 2D}$ times the ring-polymer partition
+function of the spectators to 0.91$\pm$0.07.
+\item With one bead it equals direct three-dimensional quadrature on the same planes (0.97 and 0.99 at 1000\,K, 0.89
+at 500\,K).
+\item Two different reference planes give 4.5 and 5.2$\times10^{-9}$ at 1000\,K.
+\end{itemize}
+
+Three problems were found and fixed this round:
+\begin{itemize}\itemsep0pt
+\item The saddle's imaginary mode is nearly perpendicular to the reactant valley ($n_x=0.024$). Planes normal to it
+cut the valley almost lengthwise, their minima lie 20--100\,bohr out, the chains cannot follow them, and $K$
+changed 8-fold with $\xi_R$. The planes are now tilted towards the reactant valley. The pure path direction fails
+instead: reactants and products then fall on the same side, and the recrossing factor is exactly 0.
+\item The spectator-spline derivatives were masked when either coordinate left the coarse grid, not only the one
+being differentiated.
+\item The CAP trace grew its random range by 16 vectors at a time and did not separate the overlapping absorbers of
+the three-body corner, which has an unphysical dip: more than 10 minutes per energy and an out-of-memory kill.
+The range now grows geometrically, is capped at about 1.5\,GB, and the corner is removed; H + H$_2$ is unchanged to
+all printed digits.
+\end{itemize}
+
+The spectators are harmonic about the relaxed path, the e modes are absent, and the surface is not
+full-dimensional; on-the-fly RPMD remains absent.

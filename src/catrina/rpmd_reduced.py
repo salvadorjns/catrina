@@ -1,0 +1,365 @@
+"""Molecular RPMD for reactions of more than three atoms in reduced coordinates, with exact quantum references on
+the same reduced surfaces.
+
+Model. A + B-X -> A-B + X with the atoms A, B and the centre of mass of the group X on a symmetry axis and X's
+internal motion kept to the totally symmetric coordinates compatible with that axis. For X = CH3 (H + CH4 -> H2 +
+CH3 along a C3 axis; also any A, B = H, D, Mu, ...) the four coordinates
+
+    r1 = z_B - z_A,   r2 = z_X - z_B,   d = z_H3 - z_C   (umbrella: C to the plane of the three H),
+    rho = radius of the H3 ring,
+
+span every a1 (totally symmetric) motion of the C3v complex, and the kinetic energy is exactly diagonal in the
+mass-scaled Jacobi coordinates of (r1, r2) plus d (mass m_C m_H3 / m_X) and rho (mass 3 m_H): the three H move
+radially and axially only, the ring does not rotate. The e modes are not included (their zero-point energy along
+the path is not added; stated wherever results are reported).
+
+Surfaces.
+  relaxed 2D:   V_rel(r1, r2) = min_s V(r1, r2, s)                       (catrina.rpmd_collinear.CollinearSurface)
+  adiabatic 2D: V_rel + sum_i hbar omega_i(r1, r2) / 2 of the two spectators
+  4D reaction-surface Hamiltonian (Carrington & Miller, J. Chem. Phys. 81, 3942 (1984)):
+                V(r1, r2, s) = V_rel(r1, r2) + 1/2 (s - s*(r1, r2))^T K(r1, r2) (s - s*(r1, r2)),
+with s* and K (the spectator Hessian) splined over (r1, r2). Dual level: s* and K from UMP2 on a coarse grid,
+V_rel from UCCSD(T) at s*(r1, r2) on the fine grid (CCSD(T)//MP2), both with the same basis.
+
+RPMD. The 2D surfaces go through catrina.rpmd_collinear.rpmd_rate (exact n-bead reactant ring polymer on the
+stretch cut); the 4D surface through catrina.rpmd.rpmd_rate_nd / rpmd_rate_nd_lowT in D = 4 with one mass
+(coordinates scaled to mu), and the same anharmonic correction of the reactant stretch (the cut at relaxed s).
+
+Exact references. catrina.crp_cap on the 2D surfaces (exact for them). For the 4D surface no exact rate is
+computed; the adiabatic 2D CAP result is the reference, and it neglects spectator excitation (non-adiabatic
+coupling), so agreement is expected only to the accuracy of the adiabatic approximation, a few tens of per cent.
+"""
+from __future__ import annotations
+
+import json
+import math
+import time
+
+import numpy as np
+
+from catrina import rpmd as R
+from catrina import rpmd_collinear as RC
+
+AMU = 1822.888486209
+M_H, M_D, M_C = 1.00782503223, 2.01410177812, 12.0
+BOHR_A = 0.529177210903
+
+
+# ------------------------------------------------------------------------------------------------ geometry
+class MethylAxial:
+    """A + B-CH3 along the C3 axis; coordinates (r1, r2, d, rho) in bohr as in the module docstring."""
+
+    def __init__(self, mA=M_H, mB=M_H, mC=M_C, mH=M_H):
+        self.mA, self.mB, self.mC, self.mH = mA, mB, mC, mH
+        self.m3 = 3 * mH
+        self.mX = mC + self.m3
+        self.spectator_masses_amu = np.array([mC * self.m3 / self.mX, self.m3])     # d, rho
+
+    def atoms(self, r1, r2, s):
+        d, rho = float(s[0]), float(s[1])
+        zA, zB = 0.0, r1
+        zX = r1 + r2
+        zC = zX - self.m3 / self.mX * d
+        z3 = zX + self.mC / self.mX * d
+        out = [("H", (0.0, 0.0, zA * BOHR_A)), ("H", (0.0, 0.0, zB * BOHR_A)), ("C", (0.0, 0.0, zC * BOHR_A))]
+        for k in range(3):
+            ph = 2 * math.pi * k / 3
+            out.append(("H", (rho * math.cos(ph) * BOHR_A, rho * math.sin(ph) * BOHR_A, z3 * BOHR_A)))
+        return out
+
+    def masses(self):
+        return (self.mA, self.mB, self.mX)
+
+
+def _energy_fn(level, basis):
+    """energy(atoms) at UMP2 or UCCSD(T) (doublet, C3v symmetry, frozen 1s of C)."""
+    from pyscf import cc, gto, mp, scf
+    state = {"dm": None}
+
+    def energy(atoms):
+        mol = gto.M(atom=atoms, basis=basis, spin=1, verbose=0, symmetry=True)
+        mf = scf.UHF(mol)
+        mf.conv_tol = 1e-10
+        mf.kernel(dm0=state["dm"] if state["dm"] is not None and state["dm"][0].shape[0] == mol.nao else None)
+        if not mf.converged:
+            mf = scf.newton(mf).run()
+        state["dm"] = mf.make_rdm1()
+        if level == "mp2":
+            return float(mp.UMP2(mf, frozen=1).run().e_tot)
+        c = cc.UCCSD(mf, frozen=1).run(conv_tol=1e-9)
+        return float(c.e_tot + c.ccsd_t())
+    return energy
+
+
+def relax_spectators(model, energy, r1, r2, s0, h=0.02, tol=2e-4, max_iter=8):
+    """Newton in (d, rho) from central-difference gradients and Hessians of the energy (9 points per step).
+    Returns s*, E(s*), K (Hessian at s*, Eh/bohr^2)."""
+    s = np.array(s0, float)
+    for _ in range(max_iter):
+        E = {}
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                if abs(i) + abs(j) <= 2:
+                    E[i, j] = energy(model.atoms(r1, r2, s + h * np.array([i, j])))
+        g = np.array([(E[1, 0] - E[-1, 0]) / (2 * h), (E[0, 1] - E[0, -1]) / (2 * h)])
+        K = np.array([[(E[1, 0] - 2 * E[0, 0] + E[-1, 0]) / h ** 2,
+                       (E[1, 1] - E[1, -1] - E[-1, 1] + E[-1, -1]) / (4 * h * h)], [0, 0]])
+        K[1, 1] = (E[0, 1] - 2 * E[0, 0] + E[0, -1]) / h ** 2
+        K[1, 0] = K[0, 1]
+        w, U = np.linalg.eigh(K)
+        step = -U @ ((U.T @ g) / np.maximum(w, 0.05))
+        step = np.clip(step, -0.15, 0.15)
+        s = s + step
+        if np.abs(step).max() < tol:
+            break
+    return s, E[0, 0], K
+
+
+def compute_grids(basis="6-31g**", r1_fine=None, r2_fine=None, r1_coarse=None, r2_coarse=None, model=None,
+                  path="hch4_grids.json", log=print):
+    """Coarse UMP2 relaxation grid (s*, K, E_MP2) and fine UCCSD(T) grid at the splined s*; checkpointed to path
+    (rerunning continues)."""
+    from scipy.interpolate import RectBivariateSpline
+    model = model or MethylAxial()
+    r1_coarse = r1_coarse or [0.9, 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2.0, 2.2, 2.5, 2.8, 3.3, 4.0, 5.0, 6.0, 8.0,
+                              10.0]
+    r2_coarse = r2_coarse or [1.5, 1.7, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.6, 2.8, 3.0, 3.3, 3.7, 4.2, 5.0, 6.0, 8.0,
+                              10.0]
+    r1_fine = r1_fine or ([round(0.9 + 0.1 * k, 2) for k in range(27)] + [3.75, 4.0, 4.5, 5.0, 5.5, 6.0, 7.0, 8.0,
+                                                                          10.0])
+    r2_fine = r2_fine or ([round(1.5 + 0.1 * k, 2) for k in range(21)] + [3.75, 4.0, 4.5, 5.0, 5.5, 6.0, 7.0, 8.0,
+                                                                          10.0])
+    try:
+        data = json.load(open(path))
+    except (OSError, ValueError):
+        data = {"basis": basis, "r1_coarse": r1_coarse, "r2_coarse": r2_coarse, "r1_fine": r1_fine,
+                "r2_fine": r2_fine, "coarse": {}, "fine": {}, "masses_amu": [model.mA, model.mB, model.mC, model.mH]}
+    e_low = _energy_fn("mp2", basis)
+    t0 = time.time()
+    # coarse: sweep r2 outward for each r1 from the far-H side, warm starts from the previous point
+    s_prev_row = None
+    for r1 in data["r1_coarse"][::-1]:
+        s_prev = s_prev_row
+        for j, r2 in enumerate(data["r2_coarse"]):
+            key = f"{r1:.3f},{r2:.3f}"
+            if key in data["coarse"]:
+                s_prev = np.array(data["coarse"][key]["s"])
+                if j == 0:
+                    s_prev_row = s_prev
+                continue
+            guess = s_prev if s_prev is not None else np.array([0.68, 1.94])
+            s, E, K = relax_spectators(model, e_low, r1, r2, guess)
+            data["coarse"][key] = {"s": s.tolist(), "E": E, "K": K.tolist()}
+            s_prev = s
+            if j == 0:
+                s_prev_row = s
+        json.dump(data, open(path, "w"))
+        log(f"coarse r1 = {r1}: done ({time.time() - t0:.0f} s)")
+    c1, c2 = np.array(data["r1_coarse"]), np.array(data["r2_coarse"])
+    S = np.array([[data["coarse"][f"{a:.3f},{b:.3f}"]["s"] for b in c2] for a in c1])
+    spl = [RectBivariateSpline(c1, c2, S[:, :, k], kx=3, ky=3, s=0) for k in range(2)]
+    e_high = _energy_fn("ccsd(t)", basis)
+    for r1 in data["r1_fine"][::-1]:
+        for r2 in data["r2_fine"]:
+            key = f"{r1:.3f},{r2:.3f}"
+            if key in data["fine"]:
+                continue
+            a, b = np.clip(r1, c1[0], c1[-1]), np.clip(r2, c2[0], c2[-1])
+            s = [float(spl[0].ev(a, b)), float(spl[1].ev(a, b))]
+            data["fine"][key] = {"s": s, "E": e_high(model.atoms(r1, r2, s))}
+        json.dump(data, open(path, "w"))
+        log(f"fine r1 = {r1}: done ({time.time() - t0:.0f} s)")
+    # separated fragments for the asymptote: H atom + CH4 (r1 = 10 bohr row, interaction < 1e-6 Eh checked by
+    # the caller against the r1 = 8 row)
+    return data
+
+
+# ------------------------------------------------------------------------------------------------ surfaces
+def _row_minimum(g1, g2, E):
+    """min over r2 of the bicubic spline of E at r1 = g1[-1] (the separated-reactant row)."""
+    from scipy.interpolate import RectBivariateSpline
+    from scipy.optimize import minimize_scalar
+    spl = RectBivariateSpline(g1, g2, E, kx=3, ky=3, s=0)
+    j = int(np.argmin(E[-1]))
+    lo, hi = g2[max(j - 1, 0)], g2[min(j + 1, len(g2) - 1)]
+    r = minimize_scalar(lambda t: float(spl.ev(g1[-1], t)), bounds=(lo, hi), method="bounded",
+                        options={"xatol": 1e-8})
+    return float(r.fun), float(r.x)
+
+
+class ReducedSurface:
+    """Relaxed 2D, adiabatic 2D and 4D reaction-surface potentials from the grids of compute_grids (or any dict
+    with the same keys). Units: bohr, Eh, atomic masses."""
+
+    def __init__(self, data, model=None):
+        from scipy.interpolate import RectBivariateSpline
+        self.data = data
+        mA, mB, mC, mH = data["masses_amu"]
+        self.model = model or MethylAxial(mA, mB, mC, mH)
+        self.r1f, self.r2f = np.array(data["r1_fine"], float), np.array(data["r2_fine"], float)
+        self.Ef = np.array([[data["fine"][f"{a:.3f},{b:.3f}"]["E"] for b in self.r2f] for a in self.r1f])
+        self.c1, self.c2 = np.array(data["r1_coarse"], float), np.array(data["r2_coarse"], float)
+        cs = [[data["coarse"][f"{a:.3f},{b:.3f}"] for b in self.c2] for a in self.c1]
+        S = np.array([[p["s"] for p in row] for row in cs])
+        K = np.array([[p["K"] for p in row] for row in cs])
+        self.s_spl = [RectBivariateSpline(self.c1, self.c2, S[:, :, k], kx=3, ky=3, s=0) for k in range(2)]
+        self.K_spl = [[RectBivariateSpline(self.c1, self.c2, K[:, :, i, j], kx=3, ky=3, s=0) for j in range(2)]
+                      for i in range(2)]
+        self.e_asymptote, self.r2_e = _row_minimum(self.r1f, self.r2f, self.Ef)
+        self.c2d = RC.CollinearSurface(self.r1f, self.Ef, self.model.masses(), self.e_asymptote, grid2=self.r2f)
+        self.mu = self.c2d.mu
+        self.ms = self.model.spectator_masses_amu * AMU
+        self.cs = np.sqrt(self.ms / self.mu)                       # u_k = cs_k s_k (scaled to mass mu)
+
+    # spectator properties on the coarse splines (clamped outside the grid)
+    def _cl(self, r1, r2):
+        return np.clip(r1, self.c1[0], self.c1[-1]), np.clip(r2, self.c2[0], self.c2[-1])
+
+    def s_star(self, r1, r2, dx=0, dy=0):
+        a, b = self._cl(r1, r2)
+        inside = 1.0                           # clamped outside: no derivative across the clamped direction
+        if dx:
+            inside = (r1 >= self.c1[0]) & (r1 <= self.c1[-1])
+        if dy:
+            inside = (r2 >= self.c2[0]) & (r2 <= self.c2[-1])
+        return np.stack([self.s_spl[k].ev(a, b, dx=dx, dy=dy) * inside for k in range(2)], axis=-1)
+
+    def K(self, r1, r2, dx=0, dy=0):
+        a, b = self._cl(r1, r2)
+        inside = 1.0                           # clamped outside: no derivative across the clamped direction
+        if dx:
+            inside = (r1 >= self.c1[0]) & (r1 <= self.c1[-1])
+        if dy:
+            inside = (r2 >= self.c2[0]) & (r2 <= self.c2[-1])
+        return np.stack([np.stack([self.K_spl[i][j].ev(a, b, dx=dx, dy=dy) * inside for j in range(2)], -1)
+                         for i in range(2)], -2)
+
+    def spectator_omegas(self, r1, r2):
+        Kt = self.K(r1, r2) / np.sqrt(self.ms[:, None] * self.ms[None, :])
+        w = np.linalg.eigvalsh(Kt)
+        return np.sqrt(np.clip(w, 0, None))
+
+    def adiabatic_surface(self, levels=(0, 0), zero="adiabatic"):
+        """CollinearSurface of V_rel + sum_i (n_i + 1/2) hbar omega_i(r1, r2) (harmonic spectators in levels n,
+        omega sorted ascending: umbrella-like first). zero: "adiabatic" (its own reactant asymptote) or
+        "classical" (the reactant minimum of V_rel, common to every level and to the 4D surface)."""
+        R1, R2 = np.meshgrid(self.r1f, self.r2f, indexing="ij")
+        Ead = self.Ef + ((np.asarray(levels, float) + 0.5) * self.spectator_omegas(R1, R2)).sum(-1)
+        e_as = _row_minimum(self.r1f, self.r2f, Ead)[0] if zero == "adiabatic" else self.e_asymptote
+        return RC.CollinearSurface(self.r1f, Ead, self.model.masses(), e_as, grid2=self.r2f)
+
+    # 4D reaction-surface Hamiltonian in coordinates q = (x, y, u1, u2), one mass mu
+    def V(self, q):
+        q = np.asarray(q, float)
+        r1, r2 = self.c2d.to_bonds(q[..., 0], q[..., 1])
+        dl = q[..., 2:] / self.cs - self.s_star(r1, r2)
+        Kq = self.K(r1, r2)
+        return self.c2d.V_bonds(r1, r2) + 0.5 * np.einsum("...i,...ij,...j->...", dl, Kq, dl)
+
+    def G(self, q):
+        q = np.asarray(q, float)
+        sf = self.c2d
+        r1, r2 = sf.to_bonds(q[..., 0], q[..., 1])
+        dl = q[..., 2:] / self.cs - self.s_star(r1, r2)
+        Kq = self.K(r1, r2)
+        Kd = np.einsum("...ij,...j->...i", Kq, dl)
+        g2 = sf.G(q[..., :2])                                    # d V_rel / d(x, y)
+        dV = []
+        for dx, dy in ((1, 0), (0, 1)):
+            ds = self.s_star(r1, r2, dx, dy)
+            dK = self.K(r1, r2, dx, dy)
+            dV.append(-np.einsum("...i,...i->...", Kd, ds) + 0.5 * np.einsum("...i,...ij,...j->...", dl, dK, dl))
+        d1, d2 = dV
+        gx = g2[..., 0] + d1 / sf.a
+        gy = g2[..., 1] - d1 * sf.fC * sf.a + d2 * sf.a
+        gu = Kd / self.cs
+        return np.concatenate([gx[..., None], gy[..., None], gu], axis=-1)
+
+    def hessian(self, q, h=1e-4):
+        q = np.asarray(q, float)
+        H = np.zeros((4, 4))
+        for i in range(4):
+            e = np.zeros(4)
+            e[i] = h
+            H[:, i] = (self.G(q + e) - self.G(q - e)) / (2 * h)
+        return 0.5 * (H + H.T)
+
+    def saddle(self, guess_bonds):
+        q2, v, _, _ = self.c2d.saddle(guess_bonds)
+        r1, r2 = self.c2d.to_bonds(*q2)
+        q = np.concatenate([q2, self.cs * self.s_star(r1, r2)])
+        for _ in range(50):
+            g = self.G(q)
+            H = self.hessian(q)
+            step = np.linalg.solve(H, g)
+            q = q - step
+            if np.abs(step).max() < 1e-9:
+                break
+        w, U = np.linalg.eigh(self.hessian(q))
+        return q, float(self.V(q)), w, U
+
+
+def reactant_point(surf, r1_ref):
+    """Point of the 4D reactant valley at r1 = r1_ref: r2 at the reactant minimum, spectators at s*."""
+    r2 = surf.r2_e
+    return np.array([*surf.c2d.to_scaled(r1_ref, r2), *(surf.cs * np.asarray(surf.s_star(r1_ref, r2)))])
+
+
+def rpmd_rate_4d(surf, T, nbeads, ts_guess, xi_reactant=None, lowT=None, seed=1, normal="tilted", tilt=0.5,
+                 r1_ref=8.0, **kw):
+    """RPMD K = 2 pi hbar k Q_r on the 4D reaction-surface Hamiltonian (same definition as
+    catrina.rpmd_collinear.rpmd_rate). In the harmonic limit K = Q^TS exp(-beta V^TS) kappa / beta: the reactant
+    partition function cancels, the spectators enter through the transition state.
+
+    normal: the family of parallel centroid planes (the RPMD rate does not depend on the dividing surface, the
+    recrossing factor compensates; the reference plane in the reactant valley does matter).
+      "imaginary": along the saddle point's imaginary mode n_ts (as rpmd_collinear). For H + CH4 n_ts is nearly
+        perpendicular to the reactant valley (n_x = 0.024): the reference plane cuts the valley almost lengthwise,
+        its constrained minimum lies 20 to 100 bohr out, the chains cannot follow it, and K changed 8-fold
+        between xi_reactant = -3 and -1.5.
+      "tilted" (default): n = n_ts + tilt n_path, normalized, n_path the unit vector from the reactant-valley
+        point at r1 = r1_ref to the saddle point; the reference plane passes through that point. The normal must
+        still separate the product valley (checked: raises otherwise). The pure path direction (tilt -> inf) does
+        not: reactants and products then lie on the same side (recrossing factor exactly 0, found)."""
+    q_ts, v_ts, w, U = surf.saddle(ts_guess)
+    n_ts = U[:, 0]
+    r1p, _ = surf.c2d.to_bonds(*(q_ts[:2] - 0.5 * n_ts[:2]))
+    r1m, _ = surf.c2d.to_bonds(*(q_ts[:2] + 0.5 * n_ts[:2]))
+    if r1m > r1p:
+        n_ts = -n_ts
+    if normal == "tilted":
+        qR = reactant_point(surf, r1_ref)
+        n_path = (q_ts - qR) / np.linalg.norm(q_ts - qR)
+        nvec = n_ts + tilt * n_path
+        nvec /= np.linalg.norm(nvec)
+        if xi_reactant is None:
+            xi_reactant = float(nvec @ (qR - q_ts))
+        # product side: the valley at r1 = 1.4 bohr, r2 = 6 bohr must lie at positive xi
+        r1P = float(surf.r1f[int(np.argmin(surf.Ef[:, -1]))])
+        qP = np.array([*surf.c2d.to_scaled(r1P, 6.0), *(surf.cs * np.asarray(surf.s_star(r1P, 6.0)))])
+        if nvec @ (qP - q_ts) <= 0:
+            raise ValueError("rpmd_rate_4d: the tilted planes do not separate the product valley; lower tilt")
+    else:
+        nvec = n_ts
+        if xi_reactant is None:
+            xi_reactant = -3.0
+    omega_b = math.sqrt(-w[0] / surf.mu)
+    Tc = omega_b / (2 * math.pi * R.KB_AU)
+    if lowT is None:
+        lowT = T < Tc
+    masses = [surf.mu] * 4
+    H = surf.hessian(q_ts)
+    if lowT:
+        r = R.rpmd_rate_nd_lowT(surf.V, surf.G, q_ts, nvec, masses, T, nbeads, xi_reactant, hess_ts=H, seed=seed,
+                                **kw)
+    else:
+        r = R.rpmd_rate_nd(surf.V, surf.G, q_ts, nvec, masses, T, nbeads, hess_ts=H, seed=seed,
+                           xi_reactant=xi_reactant, **kw)
+    n2 = nvec[:2] / np.linalg.norm(nvec[:2])
+    ratio, _ = surf.c2d.transverse_rp_ratio(q_ts[:2], n2, xi_reactant * np.linalg.norm(nvec[:2]), T, nbeads)
+    out = dict(r)
+    out.update(K_harmonic_reactant=r["K"], K=r["K"] * ratio, anharmonic_reactant_ratio=ratio,
+               crossover_temperature=Tc, saddle=q_ts.tolist(), barrier=v_ts,
+               imag_freq_cm1=omega_b * 219474.6313632, low_temperature_route=bool(lowT),
+               plane_normal=nvec.tolist(), xi_reactant=xi_reactant, normal=normal)
+    return out

@@ -80,11 +80,13 @@ class CAP2D:
         self.er, self.ep = er.ravel()[idx], ep.ravel()[idx]
         self.n = len(idx)
 
-    def N(self, E, rank=None, tol=1e-8, seed=7):
+    def N(self, E, rank=None, tol=1e-6, seed=7):
         """N(E) = 4 ||eps_p^1/2 G eps_r^1/2||_F^2. The operator has numerical rank about the number of open
         channels (its singular values squared are the reaction eigenprobabilities, the rest decays fast), so the
         norm is taken on a randomized range (Halko, Martinsson & Tropp, SIAM Rev. 53, 217 (2011)) with one power
-        iteration, enlarged by 16 vectors until it changes by less than tol (relative); rank=-1: all columns."""
+        iteration, enlarged geometrically (by max(16, k/2) vectors) until it changes by less than tol (relative);
+        rank=-1: all columns. Growing by a fixed 16 made the cost quadratic in the rank when the absorber held
+        many points (13 450 for H + CH4 on a 0.04 bohr grid: more than 10 min per energy)."""
         from scipy import sparse
         from scipy.sparse.linalg import splu
         A = (sparse.identity(self.n, format="csc") * E + 1j * sparse.diags(self.er + self.ep) - self.H).tocsc()
@@ -111,6 +113,7 @@ class CAP2D:
         k = int(rank or 16)
         Om = rng.standard_normal((len(rcols), k)) + 1j * rng.standard_normal((len(rcols), k))
         old = None
+        kmax = max(16, min(len(rcols), int(1.5e9 / (self.n * 16 * 4))))   # about 1.5 GB of work vectors
         while True:
             Y = M(Om)
             Y = M(MH(Y))                           # one power iteration
@@ -119,10 +122,16 @@ class CAP2D:
             if rank is not None or (old is not None and abs(val - old) <= tol * max(val, 1e-300)) \
                     or k >= len(rcols):
                 return 4.0 * val
+            if k >= kmax:
+                import warnings
+                warnings.warn(f"crp_cap.N: rank {k} reached the memory limit before converging at E = {E} "
+                              "(overlapping absorbers or a dissociative region below the energy?)")
+                return 4.0 * val
             old = val
-            more = rng.standard_normal((len(rcols), 16)) + 1j * rng.standard_normal((len(rcols), 16))
+            dk = min(max(16, k // 2), len(rcols) - k, max(kmax - k, 1))
+            more = rng.standard_normal((len(rcols), dk)) + 1j * rng.standard_normal((len(rcols), dk))
             Om = np.hstack([Om, more])
-            k += 16
+            k += dk
 
     def thermal_numerator(self, T_list, energies, kb=3.166811563e-6, e_ref=None):
         """K(T) = integral N(E) exp(-beta E) dE on the given energy grid (trapezoid)."""

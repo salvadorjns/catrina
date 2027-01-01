@@ -31,13 +31,15 @@ AMU = 1822.888486209
 
 
 class CollinearSurface:
-    def __init__(self, grid, energies, masses_amu, e_asymptote):
-        """grid: 1D array of bond lengths (bohr) used for both r1 and r2; energies[i, j] = E(r1 = grid[i], r2 =
-        grid[j]) in Eh (absolute); e_asymptote: E(A) + E(BC at r_e) (absolute)."""
+    def __init__(self, grid, energies, masses_amu, e_asymptote, grid2=None):
+        """grid: 1D array of bond lengths (bohr) for r1 (and for r2 unless grid2 is given); energies[i, j] =
+        E(r1 = grid[i], r2 = grid2[j]) in Eh (absolute); e_asymptote: E(A) + E(BC at r_e) (absolute). C may be
+        a pseudo-atom (a polyatomic group at its centre of mass, catrina.rpmd_reduced)."""
         from scipy.interpolate import RectBivariateSpline
         self.g = np.asarray(grid, float)
+        self.g2 = self.g if grid2 is None else np.asarray(grid2, float)
         self.E = np.asarray(energies, float) - e_asymptote
-        self.spl = RectBivariateSpline(self.g, self.g, self.E, kx=3, ky=3, s=0)
+        self.spl = RectBivariateSpline(self.g, self.g2, self.E, kx=3, ky=3, s=0)
         mA, mB, mC = (np.asarray(masses_amu, float) * AMU)
         M = mA + mB + mC
         self.muR = mA * (mB + mC) / M
@@ -61,9 +63,9 @@ class CollinearSurface:
     def V_bonds(self, r1, r2):
         """Spline inside the grid; beyond its outer edge the value at the edge (flat asymptotes); below its inner
         edge a steep quadratic wall, so that no flat plateau can trap a minimizer or a sampler."""
-        lo, hi = self.g[0], self.g[-1]
-        a, b = np.clip(r1, lo, hi), np.clip(r2, lo, hi)
-        wall = self.WALL * (np.clip(lo - r1, 0, None) ** 2 + np.clip(lo - r2, 0, None) ** 2)
+        lo, hi, lo2, hi2 = self.g[0], self.g[-1], self.g2[0], self.g2[-1]
+        a, b = np.clip(r1, lo, hi), np.clip(r2, lo2, hi2)
+        wall = self.WALL * (np.clip(lo - r1, 0, None) ** 2 + np.clip(lo2 - r2, 0, None) ** 2)
         return self.spl.ev(a, b) + wall
 
     def V(self, q):
@@ -74,10 +76,10 @@ class CollinearSurface:
     def G(self, q):
         q = np.asarray(q, float)
         r1, r2 = self.to_bonds(q[..., 0], q[..., 1])
-        lo, hi = self.g[0], self.g[-1]
-        a, b = np.clip(r1, lo, hi), np.clip(r2, lo, hi)
+        lo, hi, lo2, hi2 = self.g[0], self.g[-1], self.g2[0], self.g2[-1]
+        a, b = np.clip(r1, lo, hi), np.clip(r2, lo2, hi2)
         d1 = self.spl.ev(a, b, dx=1) * ((r1 >= lo) & (r1 <= hi)) - 2 * self.WALL * np.clip(lo - r1, 0, None)
-        d2 = self.spl.ev(a, b, dy=1) * ((r2 >= lo) & (r2 <= hi)) - 2 * self.WALL * np.clip(lo - r2, 0, None)
+        d2 = self.spl.ev(a, b, dy=1) * ((r2 >= lo2) & (r2 <= hi2)) - 2 * self.WALL * np.clip(lo2 - r2, 0, None)
         # r1 = x/a - fC a y, r2 = a y
         gx = d1 / self.a
         gy = -d1 * self.fC * self.a + d2 * self.a
@@ -170,7 +172,8 @@ def rpmd_rate(surf, T, nbeads, ts_guess, xi_reactant, lowT=None, seed=1, **kw):
 def exact_numerator(surf, temperatures, energies, dx=0.05, r_cap=4.5, e_min=3e-4, vmax=0.15, r_min=0.9):
     """Exact 2 pi hbar k Q_r on the same surface: CAP Green's function N(E) on the scaled grid (catrina.crp_cap)
     with Manolopoulos' transmission-free absorbers starting at r1 = r_cap (reactant end) and r2 = r_cap (product
-    end), reflection below ~1 % for asymptotic kinetic energies above e_min; grid points with V > vmax dropped."""
+    end), reflection below ~1 % for asymptotic kinetic energies above e_min; grid points with V > vmax dropped,
+    and the three-body corner where both absorbers overlap."""
     from catrina import crp_cap
     L = crp_cap.transmission_free_length(e_min, surf.mu)
     sr = surf.a                                                   # scaled length per unit r1 at fixed r2
@@ -185,9 +188,11 @@ def exact_numerator(surf, temperatures, energies, dx=0.05, r_cap=4.5, e_min=3e-4
     b1, b2 = surf.to_bonds(X, Y)
     inside = (b1 >= r_min) & (b2 >= r_min) & (b1 < r1max) & (b2 < r2max)
     Vg = np.where(inside, surf.V_bonds(b1, b2), 10.0)
-    mask = inside & (Vg < vmax)
     er = crp_cap.transmission_free(sr * (b1 - r_cap), e_min, surf.mu)
     ep = crp_cap.transmission_free(sp * (b2 - r_cap), e_min, surf.mu)
+    # the corner where both absorbers act is the three-body (A + B + C) region: dropped, so that the flux
+    # operator never couples the two absorbers directly (needed when that region lies below vmax)
+    mask = inside & (Vg < vmax) & ~((er > 0) & (ep > 0))
     cap = crp_cap.CAP2D(Vg, surf.mu, x, y, er, ep, mask=mask)
     K, E, Nv = cap.thermal_numerator(temperatures, energies)
     return K, E, Nv, {"grid_points": int(cap.n), "dx": dx, "r_cap": r_cap, "e_min": e_min, "vmax": vmax,

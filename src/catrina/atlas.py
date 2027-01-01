@@ -843,8 +843,22 @@ e("dynamics", "Molecular RPMD: collinear atom-diatom reactions on an ab initio s
   "the exact CAP rate on the same surface, RPMD/exact = 0.74, 0.70, 0.62, 0.48 at 1000, 500, 300, 200 K (static-factor errors 7, 14, 4, 4 %; recrossing 0.60-0.75; validation/tunnelling/rpmd_collinear_h3.json). Found and fixed: the "
   "reactant reference used the plane-projected Hessian (2x too large K with an oblique valley). Not on-the-fly "
   "(direct dynamics would need ~1e8 electronic-structure calls); full-dimensional polyatomic RPMD absent")
+e("dynamics", "Molecular RPMD for more than three atoms in reduced coordinates (A + B-CH3 along the C3 axis: all a1 "
+  "motions, 4D reaction-surface Hamiltonian), with exact CAP rates on the relaxed and vibrationally adiabatic 2D surfaces",
+  "native", "E2", "", "test_rpmd_reduced",
+  "Carrington & Miller, J. Chem. Phys. 81, 3942 (1984), doi:10.1063/1.448160; Bowman, Adv. Chem. Phys. 61, 115 "
+  "(1985); Suleimanov, Allen & Green, Comput. Phys. Commun. 184, 833 (2013), doi:10.1016/j.cpc.2012.10.017",
+  "catrina.rpmd_reduced: H + CH4 -> H2 + CH3 on UCCSD(T)//UMP2/6-31G** grids (1080 + 324 points; barrier 18.18 "
+  "kcal/mol, 1856i cm-1 relaxed 2D, 1554i cm-1 4D). Kinetic energy exactly diagonal (metric checked to 1e-6). "
+  "Relaxed 2D: RPMD/exact CAP = 0.87, 0.80, 1.29 at 1000, 500, 300 K. 4D RPMD: separable limit = 2D RPMD x "
+  "spectator ring-polymer q (0.91 +- 0.07); one bead = 3D quadrature on the same planes (0.97-0.99 at 1000 K); two "
+  "reference planes agree to 12 %; 4D RPMD / adiabatic-sum CAP = 0.57, 0.57, 0.32 (1000, 500, 300 K), the first two consistent with harmonic "
+  "TST (0.72) times RPMD/exact of the 2D surface: the adiabatic reference misses the mixing of the umbrella into "
+  "the reaction mode. Harmonic spectators about the relaxed path; e modes absent; validation/tunnelling/"
+  "rpmd_reduced_h_ch4.json")
 e("dynamics", "On-the-fly full-dimensional molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton",
-  "absent", "E0", note="collinear A + BC on a grid ab initio surface exists (catrina.rpmd_collinear)")
+  "absent", "E0", note="collinear A + BC (catrina.rpmd_collinear) and A + B-CH3 in the 4D a1 subspace "
+  "(catrina.rpmd_reduced) on grid ab initio surfaces exist")
 e("dynamics", "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, exact golden rule of displaced oscillators, "
   "Landau-Zener transmission and adiabaticity, McConnell superexchange", "native", "E3",
   "catrina-et rate --model mlj --coupling 10 --dG -0.4 --reorganization 0.2 --mode 1500,1.0",

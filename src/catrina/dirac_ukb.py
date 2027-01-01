@@ -84,6 +84,17 @@ class DiracUKB:
         nL = mol.nao_nr()
         nS = self.smol.nao_nr()
         self.nL, self.nS = nL, nS
+        # memory admission: the four-index integral classes are held in memory (x3 complex for London terms)
+        try:
+            from catrina import memguard
+            need = 8.0 * (nL ** 4 + 2 * nL ** 2 * nS ** 2 + nS ** 4 + (2 * (nL * nS) ** 2 if gaunt else 0)) / 2 ** 20
+            need *= 2.5                                           # einsum intermediates of the Fock build
+            memguard.admit("native 4c DHF (UKB, integrals in memory)", need, memguard.budget_mb()[0],
+                           advice="a smaller basis", log=log)
+        except SystemExit:
+            raise
+        except Exception:                                          # noqa: BLE001 - no guard available
+            pass
         c2s = np.eye(nLc) if mol.cart else mol.cart2sph_coeff()
         Tt = np.zeros((nLc + nS, nL + nS))
         Tt[:nLc, :nL] = c2s

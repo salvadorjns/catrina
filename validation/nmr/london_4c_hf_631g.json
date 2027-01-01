@@ -1,0 +1,62 @@
+{
+ "system": "HF, r = 0.917 A, 6-31G, Dirac-Coulomb(-Gaunt) DHF, London orbitals; values [xx, zz] in ppm",
+ "catrina": {
+  "H_rkb": [
+   20.554034813486414,
+   43.219806594726975
+  ],
+  "F_ukb": [
+   372.82732316916827,
+   479.4099277274426
+  ],
+  "H_ukb": [
+   24.449798505003788,
+   43.39079423901499
+  ],
+  "F_ukb_gaunt": [
+   372.7538018424672,
+   479.476733227795
+  ],
+  "H_ukb_gaunt": [
+   24.420216758156855,
+   43.3927427243097
+  ],
+  "F_ukb_gaunt_translated": [
+   372.7537137001968,
+   479.47666210357346
+  ]
+ },
+ "pyscf_giao_dhf": {
+  "F_rkb": [
+   559.2831,
+   641.7403
+  ],
+  "H_rkb": [
+   20.5541,
+   43.2198
+  ],
+  "F_rmb": [
+   376.5776,
+   483.1849
+  ],
+  "H_rmb": [
+   24.4514,
+   43.3891
+  ]
+ },
+ "pyscf_common_gauge_at_F": {
+  "F_rkb": [
+   454.4104,
+   641.7403
+  ],
+  "H_rkb": [
+   12.4803,
+   43.2198
+  ]
+ },
+ "catrina_rkb_london_F": [
+  559.2831336,
+  641.7402681
+ ],
+ "notes": "PySCF 2.15 pyscf.prop.nmr.dhf has no Gaunt term (it prints 'NMR gaunt part not implemented'). The translated molecule (F at 0.7,-1.1,2.3 A) gives F 372.7537/479.4767 with Gaunt."
+}

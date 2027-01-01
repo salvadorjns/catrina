@@ -503,11 +503,24 @@ e("spectroscopy", "Four-component NMR shielding with the Gaunt interaction (nati
   "Gaunt +0.0501 ppm both ways); with unrestricted kinetic balance (Cartesian l+-1 small shells, which contain "
   "sigma.p chi and the common-gauge magnetic balance) Ne Dirac-Coulomb 557.79 / 557.96 ppm (unc-cc-pVDZ/TZ) "
   "against PySCF GIAO/RMB 558.13 / 558.30; Gaunt correction +0.134 / +0.147 ppm, converging (the RKB correction "
-  "oscillates, +0.05 / -0.27); common gauge at the nucleus: exact for atoms, gauge-dependent for molecules "
-  "(London orbitals not yet in this route; their scalar London-derivative integrals exist in libcint)")
-e("spectroscopy", "Relativistic spin-spin couplings, Breit NMR, Gaunt NMR of molecules with London orbitals, correlated relativistic NMR",
+  "oscillates, +0.05 / -0.27); atoms: common gauge at the nucleus (exact for them); molecules: see the London-"
+  "orbital entry below")
+e("spectroscopy", "Four-component NMR shielding of molecules with London orbitals, Dirac-Coulomb and Dirac-Coulomb-Gaunt (native UKB)", "native", "E3",
+  "catrina-methods nmr4c-native hf.xyz --basis 6-31g --atom 1 --gaunt", "test_dirac_london",
+  "London, J. Phys. Radium 8, 397 (1937); Komorovsky et al., J. Chem. Phys. 128, 104101 (2008); Cheng, Xiao & Liu, "
+  "J. Chem. Phys. 130, 144102 (2009)",
+  "catrina.dirac_london: London phases on every large and small function, analytic field gradient (Pulay-type "
+  "terms: r-weighted one-electron integrals from a raised Cartesian basis, exact to 2e-16; two-electron terms from "
+  "libcint int2e_ig1 over the Coulomb and Gaunt classes) and moment derivative by Richardson-extrapolated central "
+  "differences. RKB + London = PySCF's GIAO DHF shielding: HF/6-31G F 559.2831 / 641.7403 ppm (xx / zz), H 20.5540 / "
+  "43.2198 against 559.2831 / 641.7403 and 20.5541 / 43.2198; translating the molecule changes sigma by 1e-4 ppm "
+  "(common gauge: ~100 ppm); UKB Dirac-Coulomb F 372.83 / 479.41 (PySCF GIAO/RMB 376.58 / 483.18: a different small "
+  "space); Gaunt correction F -0.074 / +0.067, H -0.030 / +0.002 ppm. Closed shells; cost ~10 min per nucleus "
+  "with Gaunt for HF/6-31G (two cores)")
+e("spectroscopy", "Relativistic spin-spin couplings, Breit (retarded) NMR, correlated relativistic NMR",
   "absent", "E0",
-  note="ReSpect and DIRAC are the references; Gaunt NMR of atoms is native (catrina.dirac_ukb)")
+  note="ReSpect and DIRAC are the references; Gaunt NMR of atoms and molecules (London orbitals) is native "
+       "(catrina.dirac_ukb, catrina.dirac_london)")
 e("spectroscopy", "EPR g tensor (four-component Kramers doublets)", "native", "E3",
   f"{S} --method dhf --multiplicity 2 --gtensor", "test_epr", "Breit, Nature 122, 649 (1928) (exact Dirac g of H-like ions)")
 e("spectroscopy", "EPR hyperfine A tensor (four-component)", "native", "E3", f"{S} --method dhf --multiplicity 2 --hyperfine 1",

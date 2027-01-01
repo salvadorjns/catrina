@@ -346,24 +346,29 @@ def t_sctst(mol, a):
     return out
 
 
-@task("nmr4c-native", "four-component NMR shielding with the Gaunt term: native UKB Dirac-Hartree-Fock, finite nuclear moments")
+@task("nmr4c-native", "four-component NMR shielding with the Gaunt term: native UKB Dirac-Hartree-Fock, London orbitals for molecules")
 def t_nmr4c_native(mol, a):
+    from catrina import dirac_london as DL
     from catrina import dirac_ukb as U
     nuc = int(a.atom) - 1
     out = {}
+    london = mol.natm > 1 and not getattr(a, "common_gauge", False)
     for g in ((False, True) if a.gaunt else (False,)):
-        s, info = U.shielding(mol, nuc, gaunt=g, restrict="ukb")
+        if london:
+            s, info = DL.shielding_london(mol, nuc, gaunt=g, restrict="ukb")
+        else:
+            s, info = U.shielding(mol, nuc, gaunt=g, restrict="ukb")
         key = "dirac_coulomb_gaunt" if g else "dirac_coulomb"
         out[key] = {"tensor_ppm": s.tolist(), "isotropic_ppm": float(np.trace(s) / 3), "e_tot": info["e_tot"]}
         print(f"{key}: sigma_iso({mol.atom_pure_symbol(nuc)}{nuc + 1}) = {np.trace(s) / 3:.4f} ppm  (E = {info['e_tot']:.10f} Eh)")
     if a.gaunt:
         out["gaunt_correction_ppm"] = out["dirac_coulomb_gaunt"]["isotropic_ppm"] - out["dirac_coulomb"]["isotropic_ppm"]
         print(f"Gaunt correction: {out['gaunt_correction_ppm']:+.4f} ppm")
-    out["note"] = ("unrestricted kinetic balance (small basis: Cartesian l+-1 shells of every primitive; contains "
-                   "sigma.p chi and the common-gauge magnetic balance), common gauge origin at the nucleus: exact "
-                   "for atoms, gauge-dependent for molecules (London orbitals not yet in this route)")
-    if mol.natm > 1:
-        print("warning: common gauge origin at the nucleus; for molecules the result depends on the origin")
+    out["gauge"] = "London orbitals (catrina.dirac_london)" if london else "common gauge origin at the nucleus"
+    out["note"] = ("unrestricted kinetic balance (small basis: Cartesian l+-1 shells of every primitive); molecules "
+                   "use London orbitals on every large and small function, with the analytic London field gradient "
+                   "and central differences in the nuclear moment (Richardson-extrapolated); atoms the common gauge "
+                   "at the nucleus, which is exact for them")
     return out
 
 
@@ -776,6 +781,8 @@ def main(argv=None):
     ap.add_argument("--amf-correlation", default="", help="amfx2c: spinor correlation on the corrected Hamiltonian, "
                     "e.g. mp2,ccsd,ccsd(t) (frozen core: --doci-core N doubly occupied orbitals)")
     ap.add_argument("--gaunt", action="store_true", help="nmr4c-native: also with the Gaunt interaction (correction)")
+    ap.add_argument("--common-gauge", action="store_true",
+                    help="nmr4c-native: common gauge origin at the nucleus instead of London orbitals for molecules")
     ap.add_argument("--thc-points", type=int, default=0, help="thc-ccsd: number of THC points (0: by --thc-tol)")
     ap.add_argument("--thc-tol", type=float, default=1e-6, help="thc-ccsd: relative pivot threshold of the points")
     ap.add_argument("--thc-x2c", action="store_true", help="thc-ccsd: two-component X2C-1e spinor reference")

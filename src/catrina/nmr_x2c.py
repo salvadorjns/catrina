@@ -30,7 +30,9 @@ import numpy as np
 
 
 def magnetic_matrices(mol, nucleus, origin):
-    """h0, S0 and the first-order matrices (common gauge, RMB) of the 4c one-electron problem."""
+    """h0, S0 and the first-order matrices (RMB) of the 4c one-electron problem; origin=None: London orbitals
+    (GIAO spinors, PySCF's integrals of pyscf.prop.nmr.dhf: make_h10giao + make_h10rmb one-electron parts,
+    make_s10, dia)."""
     from pyscf import lib, scf
     from pyscf.prop.nmr import dhf as N
     c = lib.param.LIGHT_SPEED
@@ -39,6 +41,33 @@ def magnetic_matrices(mol, nucleus, origin):
     mf = scf.DHF(mol)
     h0 = mf.get_hcore()
     S0 = mf.get_ovlp()
+    if origin is None:
+        t1 = mol.intor("int1e_giao_sa10sp_spinor", 3)
+        v1 = mol.intor("int1e_giao_sa10nucsp_spinor", 3)
+        tg = mol.intor("int1e_spgsp_spinor", 3)
+        vg = mol.intor("int1e_gnuc_spinor", 3)
+        wg = mol.intor("int1e_spgnucsp_spinor", 3)
+        s10 = N.make_s10(mol, None, "RMB")
+        with mol.with_rinv_origin(mol.atom_coord(nucleus)):
+            t01 = mol.intor("int1e_sa01sp_spinor", 3)
+            t11 = mol.intor("int1e_giao_sa10sa01_spinor", 9) + mol.intor("int1e_spgsa01_spinor", 9)
+        h10 = np.zeros((3, n4c, n4c), complex)
+        for i in range(3):
+            t1cc = t1[i] + t1[i].conj().T
+            h10[i, :n2c, n2c:] += t1cc * .5 + tg[i].conj().T * .5
+            h10[i, n2c:, :n2c] += t1cc * .5 + tg[i] * .5
+            h10[i, :n2c, :n2c] += vg[i]
+            h10[i, n2c:, n2c:] += -t1cc * .5 + (v1[i] + v1[i].conj().T) * (.25 / c ** 2) + wg[i] * (.25 / c ** 2) \
+                - tg[i] * .5
+        h01 = np.zeros((3, n4c, n4c), complex)
+        for m in range(3):
+            h01[m, :n2c, n2c:] = .5 * t01[m]
+            h01[m, n2c:, :n2c] = .5 * t01[m].conj().T
+        h11 = np.zeros((3, 3, n4c, n4c), complex)
+        for i in range(9):
+            h11[i // 3, i % 3, n2c:, :n2c] = t11[i] * .5
+            h11[i // 3, i % 3, :n2c, n2c:] = t11[i].conj().T * .5
+        return h0, S0, h10, s10, h01, h11
     with mol.with_common_origin(origin):
         t1 = mol.intor("int1e_cg_sa10sp_spinor", 3)
         v1 = mol.intor("int1e_cg_sa10nucsp_spinor", 3)
@@ -95,13 +124,36 @@ def _field(mats, B, mu):
     return 0.5 * (h + h.conj().T), 0.5 * (S + S.conj().T)
 
 
+def _giao_g1(mol, D):
+    """First-order (London) two-electron Fock matrices of the two-component Coulomb interaction (large-component
+    spinor basis, X2C-1e) for a density D: g(B) = g + B (A_pqrs + A_rspq), A = int2e_g1_spinor (the field
+    derivative of the bra pair), all four contractions. PySCF's CPHF contraction (_call_giao_vhf1) keeps only
+    the bra-pair terms, enough at the field-free density; at a finite field and finite moment the density carries
+    a current and the ket-pair terms enter the mixed derivative (without them sigma_xx of F in HF came out at
+    4.6e5 ppm)."""
+    from pyscf.scf import _vhf
+    Dc = np.ascontiguousarray(D)
+    vx = _vhf.rdirect_mapdm("int2e_g1_spinor", "s1", ("lk->s1ij", "ji->s1kl", "jk->s1il", "li->s1kj"), Dc, 3,
+                            mol._atm, mol._bas, mol._env)
+    J = vx[0] + vx[1]
+    K = vx[2] + vx[3]
+    return J - K
+
+
 def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=True, four_component=False, conv=1e-12, log=None,
-              components=None):
+              components=None, gauge="nucleus", amf=None):
     """Shielding tensor (ppm) of one nucleus. four_component=True (non-interacting only) gives the 4c reference by
-    the same finite fields."""
+    the same finite fields. gauge: "nucleus" (common origin at the nucleus, or origin), or "london" (GIAO
+    spinors: origin-independent for molecules; the field also enters the two-electron integrals, through
+    int2e_g1_spinor). amf: None, "amf" or "eamf": the field-free atomic mean-field picture-change correction
+    (catrina.amfx2c) added to every two-component Hamiltonian."""
     from pyscf import lib
     from pyscf.data import nist
-    origin = mol.atom_coord(nucleus) if origin is None else np.asarray(origin, float)
+    london = gauge == "london"
+    if london:
+        origin = None
+    else:
+        origin = mol.atom_coord(nucleus) if origin is None else np.asarray(origin, float)
     mats = magnetic_matrices(mol, nucleus, origin)
     n2c = mol.nao_2c()
     nel = mol.nelectron
@@ -112,6 +164,10 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
             raise ValueError("four-component finite fields only for non-interacting electrons here")
         from pyscf.x2c import x2c
         S2 = np.ascontiguousarray(mats[1][:n2c, :n2c])
+    dF = None
+    if amf:
+        from catrina import amfx2c
+        _, dF, _ = amfx2c.build(mol, amf, log)
 
     def energy(B, mu):
         nonlocal dm_ref
@@ -128,13 +184,28 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
         mf = x2c.UHF(mol)
         mf.verbose = 0
         mf.conv_tol = conv
+        if dF is not None:
+            h2 = h2 + dF
         h2 = np.ascontiguousarray(h2)
+        S2b = np.ascontiguousarray(S[:n2c, :n2c]) if london else S2
         mf.get_hcore = lambda *a, **k: h2
-        mf.get_ovlp = lambda *a, **k: S2
+        mf.get_ovlp = lambda *a, **k: S2b
+        if london and np.any(B):
+            veff0 = mf.get_veff
+
+            def get_veff(mol_=None, dm=None, *a, **k):
+                # full rebuild (no incremental dm_last / vhf_last: the field term would be added again every cycle)
+                v = veff0(mol_ if mol_ is not None else mol, dm)
+                g1 = _giao_g1(mol, dm)
+                return v + np.einsum("k,kij->ij", B, g1)
+            mf.get_veff = get_veff
         mf.kernel(dm0=dm_ref)
         if dm_ref is None:
             dm_ref = mf.make_rdm1()
-        return float(mf.e_tot)
+        e = float(mf.e_tot)
+        if dF is not None:
+            e -= float(0.5 * np.real(np.einsum("ij,ji->", dF, mf.make_rdm1())))
+        return e
     if interacting:
         energy(np.zeros(3), np.zeros(3))
 

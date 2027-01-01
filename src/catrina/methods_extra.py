@@ -868,6 +868,8 @@ def main(argv=None):
     ap.add_argument("--fciqmc-initiator", type=float, default=3.0,
                     help="fciqmc: initiator threshold n_add (0 = the original, unbiased FCIQMC)")
     ap.add_argument("--nmr-atoms", default="", help="nmr-x2c: nuclei (1-based; default all)")
+    ap.add_argument("--nmr-amf", default="", choices=("", "amf", "eamf"),
+                    help="nmr-x2c: add the atomic mean-field (amf) or extended (eamf) picture-change correction")
     ap.add_argument("--omegas", default="0,0.05,0.1", help="magnetizability: frequencies (au)")
     ap.add_argument("--gauge-origin", default="0,0,0", help="magnetizability: common gauge origin (bohr)")
     ap.add_argument("--json", default="")
@@ -1011,20 +1013,24 @@ def t_magnetizability(mol, a):
                     "TDHF singlet excitation energies"}
 
 
-@task("nmr-x2c", "two-component X2C-1e NMR shielding (finite fields, field-dependent decoupling, common gauge at each nucleus)")
+@task("nmr-x2c", "two-component X2C-1e NMR shielding (finite fields, field-dependent decoupling; London spinors by default, or the common gauge at each nucleus)")
 def t_nmr_x2c(mol, a):
     from catrina import nmr_x2c as X
     if mol.spin:
         raise SystemExit("nmr-x2c: closed shells")
     atoms = [int(x) - 1 for x in a.nmr_atoms.split(",")] if a.nmr_atoms else list(range(mol.natm))
+    gauge = "nucleus" if a.common_gauge else "london"
+    amf = getattr(a, "nmr_amf", "") or None
     rows = {}
     for at in atoms:
-        t = X.shielding(mol, at)
+        t = X.shielding(mol, at, gauge=gauge, amf=amf)
         lab = f"{mol.atom_pure_symbol(at)}{at + 1}"
         rows[lab] = {"tensor_ppm": t.tolist(), "isotropic_ppm": float(np.trace(t) / 3)}
-        print(f"X2C-1e shielding {lab}: {np.trace(t) / 3:.3f} ppm (common gauge origin at the nucleus)")
-    return {"shielding": rows, "note": "X2C-1e (nonrelativistic two-electron operator), restricted magnetic balance, "
-                                       "decoupling at every field point; no London orbitals (origin at the nucleus)"}
+        print(f"X2C-1e shielding {lab}: {np.trace(t) / 3:.3f} ppm ({'London spinors' if gauge == 'london' else 'common gauge origin at the nucleus'})")
+    return {"shielding": rows, "gauge": gauge, "amf": amf,
+            "note": "X2C-1e (nonrelativistic two-electron operator" + (f" + {amf}X2C picture-change correction" if amf else "")
+                    + "), restricted magnetic balance, decoupling at every field point; London spinors (GIAO) with the "
+                      "field in the two-electron integrals (int2e_g1_spinor), integral-direct; --common-gauge: origin at the nucleus"}
 
 
 @task("dmet", "density matrix embedding theory (one-shot, FCI impurity solver, chemical-potential fit)")

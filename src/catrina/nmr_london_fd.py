@@ -31,19 +31,21 @@ ALPHA2 = (1.0 / 137.035999084) ** 2
 
 
 class LondonFD:
-    def __init__(self, mol, nucleus):
+    def __init__(self, mol, nucleus, direct=None):
         from pyscf.gto.mole import conc_mol
         self.mol = mol
+        # two-electron backend: the four-index tensors in memory when they fit (fastest for small molecules),
+        # else integral-direct J/K (PySCF's libcint drivers, plain and London int2e_ig1 integrals) and MP2 from
+        # (ia|jb) transformed in batches: no n^4 array at all (YbF/x2c-SVPall needed 7.2 GB in memory)
+        n = mol.nao_nr()
+        need = 16.0 * 5 * n ** 4 / 2 ** 20
         try:
             from catrina import memguard
-            n = mol.nao_nr()
-            need = 16.0 * 5 * n ** 4 / 2 ** 20                 # complex ERIs (field copy, ig1 x 3 real, MP2 block)
-            memguard.admit("London finite-field NMR (four-index integrals in memory)", need,
-                           memguard.budget_mb()[0], advice="a smaller basis")
-        except SystemExit:
-            raise
+            budget = memguard._STATE.get("budget_mb") or memguard.budget_mb()[0] or 0.0
         except Exception:                                      # noqa: BLE001
-            pass
+            budget = 0.0
+        self.direct = bool(direct) if direct is not None else not (budget and need < 0.5 * budget)
+        self._eri_cache = {}
         cm = mol.copy()
         cm.cart = True
         cm.build(False, False)
@@ -143,6 +145,71 @@ class LondonFD:
         d = np.einsum("k,kpqrs->pqrs", b, ig)
         return e0 - 1j * (d + np.transpose(d, (2, 3, 0, 1)))
 
+    # ------------------------------------------------------------------ two-electron backends
+    def jk(self, b, D):
+        """J_pq = sum_rs g(b)_pqrs D_sr and K_pq = sum_rs g(b)_psrq D_sr for one complex matrix D (or a stack)."""
+        b = np.asarray(b, float)
+        Ds = np.asarray(D, complex)
+        single = Ds.ndim == 2
+        Ds = Ds[None] if single else Ds
+        if not self.direct:
+            key = tuple(np.round(b, 14))
+            g = self._eri_cache.get(key)
+            if g is None:
+                self._eri_cache = {key: self.eri(b)}
+                g = self._eri_cache[key]
+            J = np.array([np.einsum("pqrs,sr->pq", g, d) for d in Ds])
+            K = np.array([np.einsum("psrq,sr->pq", g, d) for d in Ds])
+        else:
+            from pyscf.scf import hf as _hf
+            from pyscf.scf import jk as _jk
+            mol = self.mol
+            parts = [x for d in Ds for x in (d.real, d.imag)]
+            vj, vk = _hf.get_jk(mol, np.array(parts), hermi=0)
+            vj = vj.reshape(len(Ds), 2, *vj.shape[-2:])
+            vk = vk.reshape(len(Ds), 2, *vk.shape[-2:])
+            J = vj[:, 0] + 1j * vj[:, 1]
+            K = vk[:, 0] + 1j * vk[:, 1]
+            if np.any(b):
+                scripts = ["ijkl,lk->ij", "ijkl,ji->kl", "ijkl,jk->il", "ijkl,li->kj"]
+                dms, sc = [], []
+                for x in parts:
+                    dms += [x] * 4
+                    sc += scripts
+                out = _jk.get_jk(mol, dms, sc, intor="int2e_ig1", aosym="s1", comp=3, hermi=0)
+                out = [np.asarray(o) for o in out]                      # each (3, n, n)
+                for i_d in range(len(Ds)):
+                    acc = []
+                    for part in range(2):
+                        base = (2 * i_d + part) * 4
+                        jb = np.einsum("k,kpq->pq", b, out[base] + out[base + 1])
+                        kb = np.einsum("k,kpq->pq", b, out[base + 2] + out[base + 3])
+                        acc.append((jb, kb))
+                    # g_B = -i b (ig1_pqrs + ig1_rspq); D = Dr + i Di
+                    J[i_d] += -1j * (acc[0][0] + 1j * acc[1][0])
+                    K[i_d] += -1j * (acc[0][1] + 1j * acc[1][1])
+        return (J[0], K[0]) if single else (J, K)
+
+    def ovov(self, b, Co1, Cv1, Co2, Cv2):
+        """(ia|jb)(b) = sum g(b)_pqrs C1o*_pi C1v_qa C2o*_rj C2v_sb."""
+        b = np.asarray(b, float)
+        if not self.direct:
+            key = tuple(np.round(b, 14))
+            g = self._eri_cache.get(key)
+            if g is None:
+                self._eri_cache = {key: self.eri(b)}
+                g = self._eri_cache[key]
+            return np.einsum("pqrs,pi,qa,rj,sb->iajb", g, Co1.conj(), Cv1, Co2.conj(), Cv2, optimize=True)
+        mol = self.mol
+        loc = mol.ao_loc_nr()
+        out = _transform(mol, "int2e", None, Co1, Cv1, Co2, Cv2, loc)
+        for k in range(3):
+            if b[k] != 0:
+                t1 = _transform(mol, "int2e_ig1", k, Co1, Cv1, Co2, Cv2, loc)
+                t2 = _transform(mol, "int2e_ig1", k, Co2, Cv2, Co1, Cv1, loc).transpose(2, 3, 0, 1)
+                out = out - 1j * b[k] * (t1 + t2)
+        return out
+
     def energy(self, b, m, mp2=True, dm0=None, conv=1e-12, frozen=0):
         """Complex closed-shell RHF (and MP2) energy for field b (3,) and moment m (3,)."""
         mol = self.mol
@@ -150,7 +217,6 @@ class LondonFD:
         S = self.S0 + np.einsum("k,kpq->pq", b, self.SB)
         h = (self.h0 + np.einsum("l,lpq->pq", m, self.hm) + np.einsum("k,kpq->pq", b, self.hB)
              + np.einsum("k,l,klpq->pq", b, m, self.hBm))
-        g = self.eri(b)
         nocc = mol.nelectron // 2
         w, U = np.linalg.eigh(S)
         X = U / np.sqrt(w)
@@ -160,8 +226,7 @@ class LondonFD:
         E_old = 0.0
         hist_F, hist_e = [], []
         for it in range(200):
-            J = np.einsum("pqrs,sr->pq", g, D)
-            K = np.einsum("psrq,sr->pq", g, D)
+            J, K = self.jk(b, D)
             F = h + 2 * J - K
             E = float(np.real(np.einsum("qp,pq->", D, h + F))) + mol.energy_nuc()
             err = X.conj().T @ (F @ D @ S - S @ D @ F) @ X
@@ -184,13 +249,14 @@ class LondonFD:
             if abs(E - E_old) < conv and np.abs(err).max() < 1e-9:
                 break
             D, E_old = Dn, E
-        F = h + 2 * np.einsum("pqrs,sr->pq", g, D) - np.einsum("psrq,sr->pq", g, D)
+        J, K = self.jk(b, D)
+        F = h + 2 * J - K
         e, c = np.linalg.eigh(X.conj().T @ F @ X)
         C = X @ c
         out = {"e_hf": E, "dm": D}
         if mp2:
             Co, Cv = C[:, frozen:nocc], C[:, nocc:]
-            ov = np.einsum("pqrs,pi,qa,rj,sb->iajb", g, Co.conj(), Cv, Co.conj(), Cv, optimize=True)
+            ov = self.ovov(b, Co, Cv, Co, Cv)
             eo, ev = e[frozen:nocc], e[nocc:]
             den = eo[:, None, None, None] - ev[None, :, None, None] + eo[None, None, :, None] - ev[None, None, None, :]
             t = ov / den
@@ -208,7 +274,6 @@ class LondonFD:
         S = self.S0 + np.einsum("k,kpq->pq", b, self.SB)
         h = (self.h0 + np.einsum("l,lpq->pq", m, self.hm) + np.einsum("k,kpq->pq", b, self.hB)
              + np.einsum("k,l,klpq->pq", b, m, self.hBm))
-        g = self.eri(b)
         na, nb = mol.nelec
         w, U = np.linalg.eigh(S)
         X = U / np.sqrt(w)
@@ -220,8 +285,9 @@ class LondonFD:
             D = np.asarray(dm0, complex)
         E_old, hist_F, hist_e = 0.0, [], []
         for it in range(300):
-            J = np.einsum("pqrs,sr->pq", g, D[0] + D[1])
-            F = np.array([h + J - np.einsum("psrq,sr->pq", g, D[s_]) for s_ in range(2)])
+            Jst, Kst = self.jk(b, np.array([D[0], D[1]]))
+            J = Jst[0] + Jst[1]
+            F = np.array([h + J - Kst[s_] for s_ in range(2)])
             E = float(np.real(0.5 * sum(np.einsum("qp,pq->", D[s_], h + F[s_]) for s_ in range(2)))) + mol.energy_nuc()
             err = np.array([X.conj().T @ (F[s_] @ D[s_] @ S - S @ D[s_] @ F[s_]) @ X for s_ in range(2)])
             hist_F.append(F)
@@ -248,12 +314,13 @@ class LondonFD:
             D, E_old = Dn, E
         else:
             raise RuntimeError("complex UHF did not converge")
-        J = np.einsum("pqrs,sr->pq", g, D[0] + D[1])
+        Jst, Kst = self.jk(b, np.array([D[0], D[1]]))
+        J = Jst[0] + Jst[1]
         out = {"e_hf": E, "dm": D}
         if mp2:
             Cs, es = [], []
             for s_ in range(2):
-                e, c = np.linalg.eigh(X.conj().T @ (h + J - np.einsum("psrq,sr->pq", g, D[s_])) @ X)
+                e, c = np.linalg.eigh(X.conj().T @ (h + J - Kst[s_]) @ X)
                 Cs.append(X @ c)
                 es.append(e)
             nocc = (na, nb)
@@ -262,7 +329,7 @@ class LondonFD:
                 for s2 in range(2):
                     Co1, Cv1 = Cs[s1][:, frozen:nocc[s1]], Cs[s1][:, nocc[s1]:]
                     Co2, Cv2 = Cs[s2][:, frozen:nocc[s2]], Cs[s2][:, nocc[s2]:]
-                    ov = np.einsum("pqrs,pi,qa,rj,sb->iajb", g, Co1.conj(), Cv1, Co2.conj(), Cv2, optimize=True)
+                    ov = self.ovov(b, Co1, Cv1, Co2, Cv2)
                     eo1, ev1 = es[s1][frozen:nocc[s1]], es[s1][nocc[s1]:]
                     eo2, ev2 = es[s2][frozen:nocc[s2]], es[s2][nocc[s2]:]
                     den = (eo1[:, None, None, None] - ev1[None, :, None, None] + eo2[None, None, :, None]
@@ -278,11 +345,13 @@ class LondonFD:
 
 
 def shielding(mol, nucleus, b=2e-3, m=1.0, mp2=True, components=(0, 1, 2), frozen=0, sign_pso=1.0, log=print,
-              reference=None):
+              reference=None, direct=None):
     """Shielding tensor (ppm) of `nucleus` at the HF and (mp2=True) MP2 levels with London orbitals; returns
     {'hf': (3,3), 'mp2': (3,3)} (only the requested diagonal/columns filled)."""
-    L = LondonFD(mol, nucleus)
+    L = LondonFD(mol, nucleus, direct=direct)
     L.set_moment_operators(sign_pso)
+    if L.direct:
+        log("London finite fields: integral-direct two-electron terms (the four-index tensors do not fit in memory)")
     sig = {"hf": np.zeros((3, 3)), "mp2": np.zeros((3, 3))}
     if reference is None:
         reference = "uhf" if mol.spin else "rhf"
@@ -348,4 +417,38 @@ def paramagnetic_shielding(mol, nucleus, temperature=298.15, g=None, mp2=False, 
            "temperature_K": temperature, "g_nuclear": gN}
     log(f"pNMR sigma_iso: orbital {np.trace(orb[lev]) / 3:.3f}, contact+pseudocontact {np.trace(sig_t) / 3:.3f}, "
         f"total {np.trace(tot) / 3:.3f} ppm at {temperature} K")
+    return out
+
+
+def _transform(mol, intor, comp, A, B, Cc, D, ao_loc, max_block_mb=None):
+    """sum A*_pi B_qa C*_rj D_sb (pq|rs) over AO integrals computed in batches of shells of the first index
+    (component comp of a 3-component intor, or None), block size from the memory budget."""
+    if max_block_mb is None:
+        try:
+            from catrina import memguard
+            bud = memguard._STATE.get("budget_mb") or memguard.budget_mb()[0] or 2000.0
+            max_block_mb = max(100.0, min(2000.0, 0.2 * bud))
+        except Exception:                                      # noqa: BLE001
+            max_block_mb = 1000.0
+    nbas = mol.nbas
+    n = int(ao_loc[-1])
+    out = np.zeros((A.shape[1], B.shape[1], Cc.shape[1], D.shape[1]), complex)
+    per_row = n ** 3 * 8 * (3 if comp is not None else 1) / 1e6
+    i0 = 0
+    while i0 < nbas:
+        i1 = i0 + 1
+        while i1 < nbas and (ao_loc[i1 + 1] - ao_loc[i0]) * per_row <= max_block_mb:
+            i1 += 1
+        if comp is None:
+            blk = mol.intor(intor, shls_slice=(i0, i1, 0, nbas, 0, nbas, 0, nbas))
+        else:
+            blk = mol.intor(intor, comp=3, shls_slice=(i0, i1, 0, nbas, 0, nbas, 0, nbas))[comp]
+        a0, a1 = int(ao_loc[i0]), int(ao_loc[i1])
+        blk = blk.reshape(a1 - a0, n, n, n)
+        e = np.einsum("ijkl,ls->ijks", blk, D, optimize=True)
+        del blk
+        e = np.einsum("ijks,kr->ijrs", e, Cc.conj(), optimize=True)
+        e = np.einsum("ijrs,jq->iqrs", e, B, optimize=True)
+        out += np.einsum("iqrs,ip->pqrs", e, A[a0:a1].conj(), optimize=True)
+        i0 = i1
     return out

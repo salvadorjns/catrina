@@ -90,3 +90,17 @@ def test_doublet_contact_prefactor():
     pref = -1e6 * nist.PLANCK * 1e6 * nist.BOHR_MAGNETON / (5.58569468 * nist.NUC_MAGNETON) * S * (S + 1) / (
         3 * nist.BOLTZMANN * T) * nist.G_ELECTRON
     assert pref == pytest.approx(-26.5, abs=0.2)
+
+
+def test_integral_direct_equals_in_memory():
+    """The integral-direct two-electron backend (no n^4 arrays; chosen by itself when they do not fit) gives the
+    in-memory result, HF and MP2, closed and open shell."""
+    mol = gto.M(atom="H 0 0 0; F 0 0 0.917", basis="6-31g", verbose=0)
+    a = N.shielding(mol, 0, components=(0,), direct=False, log=Q)
+    b = N.shielding(mol, 0, components=(0,), direct=True, log=Q)
+    assert b["hf"][0, 0] == pytest.approx(a["hf"][0, 0], abs=1e-3)
+    assert b["mp2"][0, 0] == pytest.approx(a["mp2"][0, 0], abs=1e-3)
+    nh2 = gto.M(atom="N 0 0 0.140; H 0 0.803 -0.488; H 0 -0.803 -0.488", basis="6-31g", spin=1, verbose=0)
+    a = N.shielding(nh2, 1, components=(0,), direct=False, log=Q)
+    b = N.shielding(nh2, 1, components=(0,), direct=True, log=Q)
+    assert b["mp2"][0, 0] == pytest.approx(a["mp2"][0, 0], abs=1e-3)

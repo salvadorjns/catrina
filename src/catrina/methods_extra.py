@@ -379,8 +379,16 @@ def t_nmr_london(mol, a):
     mp2 = bool(getattr(a, "mp2", False))
     if getattr(a, "four_component", False):
         from catrina import dirac_london_fd as DF
+        if mol.spin == 1:
+            r = DF.paramagnetic_shielding(mol, nuc, temperature=float(a.temperature or 298.15), gaunt=a.gaunt)
+            out = {k: (np.asarray(v).tolist() if hasattr(v, "__len__") else v) for k, v in r.items()}
+            out["note"] = ("four-component doublet (Kramers pair): sigma_orb from Kramers-unrestricted DHF states "
+                           "magnetized along each axis with the magnetization pinned; Curie term -(1/kT) sum_u "
+                           "<dH/dB>_u <dH/dm>_u over the three polarized states; g and A (MHz) from the same "
+                           "first derivatives; HF level; no zero-field splitting (doublets only)")
+            return out
         if mol.spin != 0:
-            raise SystemExit("catrina-methods nmr-london --four-component: closed shells only")
+            raise SystemExit("catrina-methods nmr-london --four-component: closed shells and doublets")
         s = DF.shielding(mol, nuc, gaunt=a.gaunt, mp2=mp2)
         out = {lev: {"tensor_ppm": s[lev].tolist(), "isotropic_ppm": float(np.trace(s[lev]) / 3)}
                for lev in (("hf", "mp2") if mp2 else ("hf",))}
@@ -815,7 +823,8 @@ def main(argv=None):
     ap.add_argument("--gaunt", action="store_true", help="nmr4c-native, nmr-london --four-component: also with the Gaunt interaction")
     ap.add_argument("--mp2", action="store_true", help="nmr-london: also at the MP2 level")
     ap.add_argument("--four-component", action="store_true",
-                    help="nmr-london: four-component Dirac-Coulomb (with --gaunt: -Gaunt) HF/MP2, closed shells")
+                    help="nmr-london: four-component Dirac-Coulomb (with --gaunt: -Gaunt) HF/MP2 (closed shells), "
+                         "HF pNMR with g and A (doublets)")
     ap.add_argument("--temperature", type=float, default=298.15, help="nmr-london (doublets): temperature (K)")
     ap.add_argument("--common-gauge", action="store_true",
                     help="nmr4c-native: common gauge origin at the nucleus instead of London orbitals for molecules")

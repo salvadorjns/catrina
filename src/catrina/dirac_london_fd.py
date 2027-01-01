@@ -133,12 +133,17 @@ class LondonFD4C:
         return F
 
     # ------------------------------------------------------------------ SCF at finite (b, m)
-    def scf(self, b=0.0, k=0, m=0.0, l=0, dm0=None, conv=1e-12, err_tol=None, max_cycle=300):
+    def scf(self, b=0.0, k=0, m=0.0, l=0, dm0=None, conv=1e-12, err_tol=None, max_cycle=300, hextra=None,
+            pin=None):
+        """pin = (u, Lambda): penalty 1/2 Lambda sum_(a perp u) <Sigma_a>^2 keeping the magnetization of a
+        Kramers-unrestricted state along u (it vanishes at the field-free solution polarized along u)."""
         d = self.d
         if err_tol is None:
             err_tol = self.err_tol * max(1.0, (d.c / 137.035999084) ** 2)
         G = self.g(b, k)
         h = d.h0 + b * self.lon.hB[k] + m * self.hm[l] + b * m * self.hmB[l, k]
+        if hextra is not None:
+            h = h + hextra
         S = d.s + b * self.lon.SB[k]
         w, U = np.linalg.eigh(S)
         keep = w > 1e-9 * w.max()
@@ -151,16 +156,31 @@ class LondonFD4C:
             Cm = X @ V
             pos = np.where(e > -c2)[0]
             return e, Cm, pos
+        def occupy(Cm, pos):
+            return Cm[:, pos[:nel]] @ Cm[:, pos[:nel]].conj().T
         if dm0 is None:
             e, Cm, pos = solve(h)
-            D = Cm[:, pos[:nel]] @ Cm[:, pos[:nel]].conj().T
+            D = occupy(Cm, pos)
         else:
             D = dm0
+        if pin is not None:
+            u, Lam = np.asarray(pin[0], float), float(pin[1])
+            Sg = _spin_ops(d)
+            perp = [a for a in range(3) if abs(u[a]) < 0.5]
+
+        def fock_energy(D):
+            F = h + 0.5 * self.fock2(G, D)
+            E = float(np.real(np.einsum("ij,ji", D, h) + 0.5 * np.einsum("ij,ji", D, F - h))) + d.enuc
+            if pin is not None:
+                for a in perp:
+                    sa = float(np.real(np.einsum("ij,ji", D, Sg[a])))
+                    F = F + Lam * sa * Sg[a]
+                    E += 0.5 * Lam * sa * sa
+            return F, E
         fs, es = [], []
         E_old = 0.0
         for it in range(max_cycle):
-            F = h + 0.5 * self.fock2(G, D)
-            E = float(np.real(np.einsum("ij,ji", D, h) + 0.5 * np.einsum("ij,ji", D, F - h))) + d.enuc
+            F, E = fock_energy(D)
             err = X.conj().T @ (F @ D @ S - S @ D @ F) @ X
             fs.append(F); es.append(err)
             if len(fs) > 10:
@@ -177,7 +197,7 @@ class LondonFD4C:
             except np.linalg.LinAlgError:
                 Fd = F
             e, Cm, pos = solve(Fd)
-            Dn = Cm[:, pos[:nel]] @ Cm[:, pos[:nel]].conj().T
+            Dn = occupy(Cm, pos)
             # tight orbital convergence: the MP2 energy is not stationary, its error is first order in the
             # orbital error (1e-6 in the commutator spoiled the c -> infinity check by 4 %); the floor of the commutator
             # grows with c^2 (the -2c^2 of the small-small block), hence the scaled tolerance
@@ -189,9 +209,8 @@ class LondonFD4C:
         else:
             raise RuntimeError(f"LondonFD4C SCF did not converge (dE {abs(E - E_old):.1e}, commutator "
                                f"{np.abs(err).max():.1e})")
-        F = h + 0.5 * self.fock2(G, D)
+        F, E = fock_energy(D)
         e, Cm, pos = solve(F)
-        E = float(np.real(np.einsum("ij,ji", D, h) + 0.5 * np.einsum("ij,ji", D, F - h))) + d.enuc
         return {"e_hf": E, "dm": D, "mo_energy": e[pos], "mo_coeff": Cm[:, pos], "G": G}
 
     # ------------------------------------------------------------------ no-pair MP2
@@ -259,3 +278,137 @@ def shielding(mol, nucleus=0, gaunt=False, restrict="ukb", b=2e-3, m=0.5, mp2=Tr
                                                           (("hf", "mp2") if mp2 else ("hf",))) + " ppm")
     out.update(n_large=L.d.nL, n_small=L.d.nS, gaunt=gaunt, restrict=restrict, b=b, m=m)
     return out
+
+
+# ---------------------------------------------------------------------------------------------- open shells
+def nr_guess(L):
+    """4c density from a converged non-relativistic UHF (ground state found with PySCF's stability analysis):
+    large components = the UHF orbitals, small = (1/2c) sigma.p of them projected on the small basis (the RKB
+    map of DiracUKB), Loewdin-orthonormalized in the 4c metric. A core-Hamiltonian guess put the KU DHF of
+    NH2 into a state 0.096 Eh too high."""
+    from pyscf import scf as _scf
+    d = L.d
+    mol = d.mol
+    mf = _scf.UHF(mol)
+    mf.conv_tol = 1e-10
+    mf.kernel()
+    mo, st, _, _ = mf.stability(return_status=True)
+    if not st:
+        mf.kernel(dm0=mf.make_rdm1(mo, mf.mo_occ))
+    nL, nS = d.nL, d.nS
+    Pk = np.array([np.linalg.solve(d.SSS, d.Pi[k].conj().T) for k in range(3)])
+    X = np.einsum("kst,knm->sntm", PAULI, Pk).reshape(2 * nS, 2 * nL)
+    na, nb = mol.nelec
+    vecs = []
+    for spin, C, n in ((0, mf.mo_coeff[0], na), (1, mf.mo_coeff[1], nb)):
+        for i in range(n):
+            v = np.zeros(2 * nL, complex)
+            v[spin * nL:(spin + 1) * nL] = C[:, i]
+            vecs.append(v)
+    Lg = np.array(vecs).T
+    C4 = np.vstack([Lg, X @ Lg / (2 * d.c)])
+    w, U = np.linalg.eigh(C4.conj().T @ d.s @ C4)
+    C4 = C4 @ (U / np.sqrt(w)) @ U.conj().T
+    return C4 @ C4.conj().T
+
+
+def _spin_ops(d):
+    """4c spin matrices Sigma_k = sigma_k (x) metric, in the L and S blocks (Tr(D Sigma_k) = <sigma_k>)."""
+    nL = d.nL
+    out = []
+    from catrina.dirac_ukb import PAULI as P
+    for k in range(3):
+        M = np.zeros((d.n4, d.n4), complex)
+        M[:2 * nL, :2 * nL] = np.kron(P[k], d.SLL)
+        M[2 * nL:, 2 * nL:] = np.kron(P[k], d.SSS)
+        out.append(M)
+    return out
+
+
+def _spin_rotation(d, axis, angle):
+    from catrina.dirac_ukb import PAULI as P
+    n = np.asarray(axis, float)
+    nn = np.linalg.norm(n)
+    if nn < 1e-14:
+        return np.eye(d.n4, dtype=complex)
+    n = n / nn
+    u = math.cos(angle / 2) * np.eye(2) - 1j * math.sin(angle / 2) * np.einsum("k,kab->ab", n, P)
+    return np.block([[np.kron(u, np.eye(d.nL)), np.zeros((2 * d.nL, 2 * d.nS))],
+                     [np.zeros((2 * d.nS, 2 * d.nL)), np.kron(u, np.eye(d.nS))]])
+
+
+def polarized_doublets(L, log=print):
+    """Three Kramers-unrestricted DHF solutions of a doublet with the magnetization along x, y, z: a bare KU
+    solution is spin-rotated towards each axis and re-converged. Returns [(D, E, <sigma>)]."""
+    d = L.d
+    Sg = _spin_ops(d)
+    r0 = L.scf(dm0=nr_guess(L))
+    D0 = r0["dm"]
+    m0 = np.real([np.einsum("ij,ji", D0, S) for S in Sg])
+    out = []
+    for u in np.eye(3):
+        mhat = m0 / np.linalg.norm(m0)
+        axis = np.cross(mhat, u)
+        ang = math.acos(max(-1.0, min(1.0, float(mhat @ u))))
+        if np.linalg.norm(axis) < 1e-10 and ang > 1:
+            axis = np.array([1.0, 0, 0]) if abs(u[0]) < 0.9 else np.array([0, 1.0, 0])
+        U = _spin_rotation(d, axis, ang)
+        r = L.scf(dm0=U @ D0 @ U.conj().T)
+        mv = np.real([np.einsum("ij,ji", r["dm"], S) for S in Sg])
+        log(f"  KU doublet along {'xyz'[int(np.argmax(u))]}: E = {r['e_hf']:.10f}  <sigma> = "
+            + " ".join(f"{x:+.5f}" for x in mv))
+        out.append((r["dm"], r["e_hf"], mv))
+    return out
+
+
+def paramagnetic_shielding(mol, nucleus=0, temperature=298.15, gaunt=False, restrict="ukb", b=2e-3, m=0.5,
+                           c=None, pin=100.0, log=print):
+    """Four-component shielding of a doublet (Kramers pair, no zero-field splitting):
+
+        sigma_kl = sigma_orb,kl - (1/kT) sum_u <dH/dB_k>_u <dH/dm_l>_u,
+
+    the Curie term from the first derivatives in three Kramers-unrestricted DHF states polarized along u = x, y,
+    z (for an effective spin 1/2: sum_u <M>_u <N>_u = Tr(M N)/2 over the doublet, the thermal covariance),
+    dE/dB_k analytic with London orbitals (catrina.dirac_london.LondonUKB.gradient), dE/dm_l = Tr(D h_m,l);
+    sigma_orb,kk by finite fields on the KU state magnetized along k, with the magnetization pinned by a penalty
+    1/2 Lambda sum_(a perp k) <Sigma_a>^2 (LondonFD4C.scf(pin=...)), extrapolated from Lambda and 2 Lambda.
+    Without the pin the KU magnetization is a free rotor (the three orientations agree in energy to 1e-8 Eh)
+    and the fields rotate it: sigma_orb came out -334468 ppm. (Within a Kramers doublet a time-even operator is
+    a multiple of the identity, so the exact sigma_orb does not depend on the orientation.) Two time-reversal-
+    symmetric references were tried and dropped: a half-filled Kramers pair (1/4 J of self-interaction, NH2
+    0.19 Eh too high) and a Kramers-restricted average of configuration with Guest-Saunders coupling blocks (it
+    collapsed into the negative-energy continuum). Also returns g (g_ku = 4 <dH/dB_k>_u) and A (MHz)."""
+    from pyscf.data import nist
+    from pyscf.data.gyro import get_nuc_g_factor
+    if mol.nelectron % 2 == 0:
+        raise ValueError("paramagnetic_shielding (4c): doublets, odd electron count")
+    L = LondonFD4C(mol, nucleus, gaunt=gaunt, restrict=restrict, c=c, log=log)
+    d = L.d
+    # orbital part: sigma_kk from the KU state magnetized along k (the field then exerts no torque on it), with
+    # the magnetization pinned (penalty Lambda and 2 Lambda, extrapolated linearly in 1/Lambda)
+    states = polarized_doublets(L, log=log)
+    orb = np.zeros((3, 3))
+    orb_lam = np.zeros((2, 3))
+    for k in range(3):
+        u = np.eye(3)[k]
+        D = states[k][0]
+        for j, lam in enumerate((pin, 2 * pin)):
+            v = {}
+            for sb in (1, -1):
+                for sm in (1, -1):
+                    v[sb, sm] = L.scf(sb * b, k, sm * m, k, dm0=D, pin=(u, lam))["e_hf"]
+            orb_lam[j, k] = (v[1, 1] - v[1, -1] - v[-1, 1] + v[-1, -1]) / (4 * b * m) * 1e6
+        orb[k, k] = 2 * orb_lam[1, k] - orb_lam[0, k]
+    # Curie part
+    Mu = np.array([L.lon.gradient(D, d.h0) for D, _, _ in states])                      # (u, k)
+    Nu = np.array([[float(np.real(np.einsum("ij,ji", D, L.hm[l]))) for l in range(3)] for D, _, _ in states])
+    kT = nist.BOLTZMANN * temperature / nist.HARTREE2J
+    curie = -np.einsum("uk,ul->kl", Mu, Nu) / kT * 1e6
+    g = 4.0 * Mu.T                                                                       # g[k, u]
+    gN = get_nuc_g_factor(mol.atom_symbol(nucleus))
+    mu_N = 0.5 * nist.E_MASS / nist.PROTON_MASS                                      # a.u.
+    A = 2.0 * gN * mu_N * Nu.T * nist.HARTREE2J / nist.PLANCK / 1e6                 # A[l, u] MHz
+    total = orb + curie
+    return {"orbital": orb, "orbital_at_lambda": orb_lam.tolist(), "temperature_dependent": curie, "total": total, "g": g, "A_MHz": A,
+            "isotropic_ppm": float(np.trace(total) / 3), "E_ku": [e for _, e, _ in states],
+            "magnetization": [list(mv) for _, _, mv in states], "temperature": temperature, "gaunt": gaunt}

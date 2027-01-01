@@ -542,8 +542,12 @@ e("spectroscopy", "Relativistic correlated NMR shielding: four-component Dirac-C
   "(Coulomb, Gaunt); finite-B derivative = analytic London gradient (error O(b^2), 1e-4 at b = 4e-3); HF = analytic-B "
   "UKB result; H2 (Z = 1) MP2 shift = non-relativistic London MP2 to 2e-4 ppm. HF/6-31G DC: sigma_iso(F) 408.35 (HF), "
   "420.37 (MP2) vs NR 411.16, 423.27; sigma_iso(H) 30.76, 30.82 vs 30.59, 30.71. Integrals in memory: small "
-  "molecules (HCl/STO-3G yes, HBr/STO-3G no); small bases do not converge relativistic corrections; closed shells "
-  "only")
+  "molecules (HCl/STO-3G yes, HBr/STO-3G no); small bases do not converge relativistic corrections. Doublets "
+  "(eighteenth round): sigma_orb from KU DHF states magnetized along each axis with the magnetization pinned "
+  "(unpinned, the fields rotate the free KU magnetization: -334468 ppm), Curie term from three polarized KU states, "
+  "g and A from the same first derivatives; H atom g = 1.9999636 (Breit 1.9999645), A = 1330.0 MHz (UHF 1331.6); "
+  "NH2/STO-3G H: orbital 17.41 (NR UHF 17.46), Curie 3095.1 (NR with g = 2: 3097.9), A_iso -116.92 (-117.09) MHz; "
+  "HF level, Kramers doublets only (no zero-field splitting)")
 e("spectroscopy", "NMR shielding with London orbitals at the MP2 level (closed shells) and UHF/UMP2 orbital shielding with the Curie term of doublets (pNMR)", "native", "E3",
   "catrina-methods nmr-london hf.xyz --basis cc-pvtz --atom 1 --mp2", "test_nmr_london_fd",
   "London, J. Phys. Radium 8, 397 (1937); Moon & Patchkovskii, in Calculation of NMR and EPR Parameters (Wiley-VCH, "

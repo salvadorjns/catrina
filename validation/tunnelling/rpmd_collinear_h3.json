@@ -1,0 +1,72 @@
+{
+ "system": "collinear H + H2 on FCI/cc-pVTZ (CATRINA grid surface)",
+ "surface": {
+  "r_e_H2": 1.4033537658723962,
+  "E_asymptote": -1.6721464980633232,
+  "saddle_bonds": [
+   1.7575162701820726,
+   1.7575162701820697
+  ],
+  "barrier_kcal": 9.938021788325408,
+  "imag_cm1": 1488.943796073224
+ },
+ "K_definition": "2 pi hbar k Q_r (atomic units, per unit length of the mass-scaled reactant coordinate)",
+ "exact_cap": {
+  "K": {
+   "200.0": 5.836460678673106e-17,
+   "250.0": 2.0751919554805624e-14,
+   "300.0": 1.228151579439504e-12,
+   "400.0": 2.393483044996864e-10,
+   "500.0": 6.248596620322799e-09,
+   "700.0": 2.9260696775820363e-07,
+   "1000.0": 5.958953689904543e-06
+  },
+  "cap": {
+   "grid_points": 26665,
+   "dx": 0.045,
+   "r_cap": 4.5,
+   "e_min": 0.0003,
+   "vmax": 0.15,
+   "cap": "Manolopoulos transmission-free"
+  }
+ },
+ "rpmd": {
+  "1000.0": {
+   "beads": 16,
+   "K_rpmd": 4.404353670376226e-06,
+   "static_rel_error": 0.0693413949494016,
+   "recrossing": 0.7485794828819682,
+   "K_exact": 5.958953689904543e-06,
+   "ratio": 0.7391152708298325,
+   "route": "mean-force MCMC"
+  },
+  "200.0": {
+   "beads": 64,
+   "K_rpmd": 2.8186969197276127e-17,
+   "static_rel_error": 0.04364500444723608,
+   "recrossing": 0.6012700696922493,
+   "K_exact": 5.836460678673106e-17,
+   "ratio": 0.4829462708499616,
+   "route": "below crossover (pCN chains)"
+  },
+  "300.0": {
+   "beads": 48,
+   "K_rpmd": 7.553407064797184e-13,
+   "static_rel_error": 0.04435481867734425,
+   "recrossing": 0.6069774264742624,
+   "K_exact": 1.228151579439504e-12,
+   "ratio": 0.6150223792607391,
+   "route": "below crossover (pCN chains)"
+  },
+  "500.0": {
+   "beads": 24,
+   "K_rpmd": 4.376676860283556e-09,
+   "static_rel_error": 0.14264747675000375,
+   "recrossing": 0.7008777908350473,
+   "K_exact": 6.248596620322799e-09,
+   "ratio": 0.7004255717274096,
+   "route": "mean-force MCMC"
+  }
+ },
+ "harmonic_QTST_1000K": 6.309e-06
+}

@@ -135,6 +135,22 @@ e("correlation", "MP2-F12/3C(FIX) with CABS singles", "native", "E3",
   "exact Slater geminal (libcint built with its F12 integrals by catrina-f12 build: git + cmake); water/"
   "cc-pVDZ-F12: MP2 and CABS singles = Psi4/MPQC4 to 1e-10, F12 doubles 4e-5 Eh from Psi4 (its 6-Gaussian "
   "fit); Ne frozen core -0.3197 Eh at QZ-F12 against the -0.320 limit; closed-shell rhf, nonrelativistic only")
+e("correlation", "Open-shell MP2-F12/3C(FIX): UHF and semicanonical ROHF (RMP2-F12) references, SP geminal", "native", "E3",
+  f"catrina-scf oh.xyz --basis cc-pvtz-f12 --multiplicity 2 --method uhf --correlation mp2-f12 --frozen-core 1",
+  "test_f12", "Knizia & Werner, J. Chem. Phys. 128, 154103 (2008); Werner, Adler & Manby, J. Chem. Phys. 126, 164102 (2007)",
+  "catrina.f12_open: every closed-shell intermediate per spin block of the two electrons; with the spin-flip geminal on "
+  "an RHF reference = the closed-shell code to 1e-14 Eh (MP2, F12 doubles, CABS singles); frozen-core correlation "
+  "against MP2 CBS(aug-cc-pVQZ/5Z), cc-pVTZ-F12: OH +1.33, CH2 +0.19, N +0.48 mEh (UHF), +1.33, +0.13, +0.39 (ROHF "
+  "vs ROMP2); the SP ansatz (no spin flip, needed for different alpha/beta orbitals) leaves 1.34 mEh for H2O at TZ "
+  "where the spin-adapted one leaves 0.00; validation/f12/open_shell_mp2f12.json")
+e("correlation", "Scalar-relativistic MP2-F12 (sfX2C-1e)", "native", "E2",
+  f"{S} --method rhf --hamiltonian sfx2c1e --basis cc-pvtz-f12 --correlation mp2-f12", "test_f12",
+  "Peng & Reiher, Theor. Chem. Acc. 131, 1081 (2012) (sfX2C-1e); Werner, Adler & Manby (2007)",
+  "one sfX2C-1e matrix in the OBS + RI basis, SCF redone with its OBS block; the CABS singles equal the OBS -> OBS+RI "
+  "lowering of the X2C-HF energy (Ar/cc-pVDZ-F12: -81.4 vs -81.9 mEh: the non-relativistically contracted core); "
+  "relativistic shift of the Ar valence MP2 correlation: -0.18 (DZ-F12), -0.14 (TZ-F12) against -0.21 mEh at "
+  "CBS(aug-cc-pVQZ/5Z-DK); cusp and commutators non-relativistic, the relativistic coalescence not imposed, no "
+  "two-component or 4c F12; validation/f12/ar_sfx2c_mp2f12.json")
 e("correlation", "CCSD(T)+F12 in the decoupled (additive) approximation, (T*) scaling", "native", "E3",
   f"{S} --method rhf --basis cc-pvtz-f12 --frozen-core auto --correlation ccsd(t)-f12", "test_f12",
   "Knizia, Adler & Werner, J. Chem. Phys. 130, 054104 (2009) for the (T*) scaling",
@@ -804,8 +820,21 @@ e("dynamics", "Large-curvature tunnelling (straight lines) and muOMT along the I
   "computed along the lines: 30 x 16 per run); = ZCT for a straight path; curved 2D valley: LCT 0.08-0.46 and SCT "
   "1.9-3.7 of the exact rate (so muOMT = SCT there); HCN -> HNC RHF/STO-3G, 300 K: ZCT 1129, SCT 2117, LCT 1374, muOMT 2233. No excited-state LCT "
   "channels (LCG4), so E2")
-e("dynamics", "On-the-fly molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton",
-  "absent", "E0", note="RPMD in D dimensions on analytic potentials (planar dividing surface) exists")
+e("dynamics", "Exact cumulative reaction probability with complex absorbing potentials (any 2D geometry)", "native", "E3",
+  "", "test_crp_cap", "Seideman & Miller, J. Chem. Phys. 96, 4412 (1992); Manolopoulos, J. Chem. Phys. 117, 9552 (2002)",
+  "catrina.crp_cap: N(E) = 4 Tr[eps_r G+ eps_p G] on a grid (8th-order finite differences, one sparse LU per "
+  "energy, randomized trace), transmission-free absorbers; = the Numerov coupled-channel CRP of the curved valley to "
+  "1e-4 (0.7 % at 0.6 mEh above threshold); reaches L-shaped A + BC geometries that catrina.crp cannot")
+e("dynamics", "Molecular RPMD: collinear atom-diatom reactions on an ab initio surface computed by CATRINA, with the exact quantum rate on it",
+  "native", "E2", "", "test_crp_cap",
+  "Craig & Manolopoulos, J. Chem. Phys. 123, 034102 (2005), doi:10.1063/1.1954769; Delves, Nucl. Phys. 20, 275 (1960)",
+  "catrina.rpmd_collinear: H + H2 on FCI/cc-pVTZ (675 points, spline within 0.002 kcal/mol of off-grid FCI; barrier "
+  "9.938 kcal/mol, 1489i cm-1); mass-scaled Jacobi coordinates; exact n-bead reactant ring polymer; RPMD against "
+  "the exact CAP rate on the same surface, RPMD/exact = 0.74, 0.70, 0.62, 0.48 at 1000, 500, 300, 200 K (static-factor errors 7, 14, 4, 4 %; recrossing 0.60-0.75; validation/tunnelling/rpmd_collinear_h3.json). Found and fixed: the "
+  "reactant reference used the plane-projected Hessian (2x too large K with an oblique valley). Not on-the-fly "
+  "(direct dynamics would need ~1e8 electronic-structure calls); full-dimensional polyatomic RPMD absent")
+e("dynamics", "On-the-fly full-dimensional molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton",
+  "absent", "E0", note="collinear A + BC on a grid ab initio surface exists (catrina.rpmd_collinear)")
 e("dynamics", "Electron-transfer rates: Marcus, Marcus-Levich-Jortner, exact golden rule of displaced oscillators, "
   "Landau-Zener transmission and adiabaticity, McConnell superexchange", "native", "E3",
   "catrina-et rate --model mlj --coupling 10 --dG -0.4 --reorganization 0.2 --mode 1500,1.0",

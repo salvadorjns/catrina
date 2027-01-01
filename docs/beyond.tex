@@ -932,3 +932,96 @@ even-electron open shell (O$_2$, CH$_2$ triplets) converged to the Kramers-paire
 the high-spin state; it now starts from the UHF density carried to the large-component spinor basis. Results:
 \texttt{validation/compat/}.
 
+
+\section{The fifteenth round: London orbitals for the Gaunt NMR of molecules, molecular RPMD, open-shell and relativistic F12}\label{sec:fifteenthround}
+
+\paragraph{London orbitals in the four-component NMR.} \texttt{catrina.dirac\_london} puts a London phase
+$\exp[-\tfrac{i}{2}(\mathbf B\times(\mathbf R_\mu-\mathbf O))\cdot\mathbf r]$ on every large and small function of the
+scalar-basis Dirac--Hartree--Fock of \texttt{catrina.dirac\_ukb}. The shielding is
+\begin{equation*}
+\sigma_{kl}=\frac{\partial}{\partial m_l}\Big[\frac{\partial E}{\partial B_k}\Big]_{B=0},\qquad
+\frac{\partial E}{\partial B_k}=\mathrm{Tr}(D\,h^{B_k})+\sum_{pqrs}A^{(k)}_{pqrs}\Gamma_{pqrs}-\mathrm{Tr}(W S^{B_k}),\quad W=DFD,
+\end{equation*}
+with the field derivative analytic (the energy is stationary, so only the explicit derivatives of the integrals
+enter, as in a nuclear gradient) and the moment derivative by central differences at $\pm m$ and $\pm m/2$
+(Richardson). The $r$-weighted one-electron integrals come from a ``raised'' Cartesian basis: $(\mathbf r-\mathbf
+R_\mu)_b\chi_\mu$ is exactly a Cartesian function of the same shell with one exponent raised (checked to
+$2\times10^{-16}$). The two-electron terms use libcint's \texttt{int2e\_ig1} (whose convention, $-\tfrac12(\mathbf
+R_p-\mathbf R_q)\times(p\,\mathbf r\,q|rs)$, was checked against explicit integrals) over the Coulomb classes and the
+Gaunt classes $(LS|LS)$, $(LS|SL)$, $(SL|LS)$, $(SL|SL)$. Checks:
+\begin{itemize}
+\item with the small space cut to restricted kinetic balance, the result equals PySCF's GIAO Dirac--Hartree--Fock
+shielding (HF/6-31G, xx and zz, ppm): F 559.2831 and 641.7403 (PySCF 559.2831, 641.7403), H 20.5540 and 43.2198
+(20.5541, 43.2198);
+\item translating the molecule changes $\sigma$ by $10^{-4}$\,ppm (a common gauge origin moves it by about 100\,ppm);
+\item the two-electron evaluator reproduces $\mathrm{Tr}[D\,G(D)]$ for Coulomb and Gaunt to $10^{-13}$.
+\end{itemize}
+With unrestricted kinetic balance: F 372.83 and 479.41\,ppm (PySCF's GIAO with restricted magnetic balance 376.58,
+483.18: a different small space). The Gaunt correction, which PySCF does not implement: F $-0.074$ (xx) and $+0.067$
+(zz), H $-0.030$ and $+0.002$\,ppm. It is run by \cli{catrina-methods nmr4c-native} for every molecule
+(\texttt{--common-gauge} to opt out); closed shells; about ten minutes per nucleus with Gaunt for HF/6-31G on two cores.
+
+\paragraph{Exact reaction probabilities with absorbing potentials.} \texttt{catrina.crp\_cap} computes
+$N(E)=4\,\mathrm{Tr}[\epsilon_rG^\dagger\epsilon_pG]$ (Seideman and Miller) on a grid with eighth-order finite
+differences, one sparse LU per energy and a randomized trace (the operator's rank is the number of open channels),
+with Manolopoulos' transmission-free absorbers. On the curved-valley model it equals the Numerov coupled-channel
+result to $10^{-4}$ (0.7\,\% only $0.6$\,mE$_h$ above threshold). Unlike the Numerov route it works for the L-shaped
+valleys of A + BC.
+
+\paragraph{Molecular RPMD.} \texttt{catrina.rpmd\_collinear} computes RPMD rates of collinear atom--diatom
+reactions on an ab initio surface made by CATRINA, and the exact quantum rate on the same surface. For H + H$_2$:
+675 FCI/cc-pVTZ energies (with linear symmetry: 1\,s each), a bicubic spline that reproduces off-grid FCI points to
+0.002\,kcal/mol, barrier 9.938\,kcal/mol, $1489i$\,cm$^{-1}$, crossover temperature 341\,K. The exact n-bead
+reactant ring polymer replaces the harmonic one. Two errors were found and fixed in the D-dimensional RPMD code on
+the way: the internal ring-polymer modes at the reactant plane used the Hessian projected onto the plane, which is
+wrong when the reactant valley crosses the planes obliquely (the static factor came out twice too large), and the
+constrained plane minima started at a fixed point that can sit on a flat plateau. Results
+($K=2\pi\hbar kQ_r$, a.u.):
+\begin{center}\small
+\begin{tabular}{rrrrr}
+\hline
+$T$ (K) & beads & RPMD & exact (CAP) & RPMD/exact\\
+\hline
+1000 & 16 & $4.40\times10^{-6}$ ($\pm7\,\%$) & $5.96\times10^{-6}$ & 0.74\\
+500 & 24 & $4.38\times10^{-9}$ ($\pm14\,\%$) & $6.25\times10^{-9}$ & 0.70\\
+300 & 48 & $7.55\times10^{-13}$ ($\pm4\,\%$) & $1.23\times10^{-12}$ & 0.62\\
+200 & 64 & $2.82\times10^{-17}$ ($\pm4\,\%$) & $5.84\times10^{-17}$ & 0.48\\
+\hline
+\end{tabular}
+\end{center}
+The static factor at 1000\,K equals harmonic quantum TST ($6.3\times10^{-6}$) within its error; the RPMD
+transmission coefficient (0.75 at 1000\,K against 0.94 classically) is what keeps RPMD below the exact rate. That
+RPMD underestimates this symmetric reaction, increasingly below the crossover, is the known trend for H + H$_2$ in
+three dimensions, but no published collinear RPMD numbers were available to compare with. Direct on-the-fly RPMD
+of polyatomic molecules is not implemented: it would need about $10^8$ electronic-structure calls.
+
+\paragraph{Open-shell and relativistic MP2-F12.} \texttt{catrina.f12\_open} builds every intermediate of the
+closed-shell MP2-F12/3C(FIX) for the spin blocks of the two electrons; each closed-shell term $t+t^{\rm T}$ (the same
+one-electron operator acting on electron 2, then on electron 1) becomes $t(s_1,s_2)+t(s_2,s_1)^{\rm T}$. With the
+spin-flip geminal on an RHF reference it equals the closed-shell code to $10^{-14}$\,E$_h$, term by term. For open
+shells it uses the SP amplitudes ($\tfrac12$ opposite spin, $\tfrac14$ same spin), with UHF or semicanonical ROHF
+(RMP2-F12) references. Frozen-core correlation energies against MP2 CBS (aug-cc-pVQZ/5Z), cc-pVTZ-F12, in mE$_h$:
+\begin{center}\small
+\begin{tabular}{lrrr}
+\hline
+ & UHF & ROHF & closed shell\\
+\hline
+OH & +1.33 & +1.33 & \\
+CH$_2$ ($^3$B$_1$) & +0.19 & +0.13 & \\
+N ($^4$S) & +0.48 & +0.39 & \\
+H$_2$O & +1.34 (SP) & & 0.00 (spin-adapted)\\
+\hline
+\end{tabular}
+\end{center}
+The SP ansatz gives up about 1.3\,mE$_h$ where pairs of doubly occupied orbitals dominate; spin-flip terms need the
+same orbitals for both spins and are not possible with UHF or semicanonical orbitals. The four-index integrals are
+now transformed in batches of shells and $J$, $K$ built directly: H$_2$O/cc-pVTZ-F12 had been killed by the kernel at
+5.9\,GB, and now runs in about 100\,MB.
+
+With \texttt{--hamiltonian sfx2c1e}, one sfX2C-1e matrix of the OBS + RI basis enters every Fock matrix, and the SCF
+is redone with its OBS block. An X2C matrix built in the OBS alone and mixed with one of the larger basis gave
+$-0.08$ to $-0.14$\,E$_h$ of spurious singles. With one matrix, the CABS singles for Ar/cc-pVDZ-F12 ($-81.4$\,mE$_h$)
+equal the lowering of the X2C Hartree--Fock energy from the OBS to OBS + RI ($-81.9$\,mE$_h$): the core contracted
+for the non-relativistic atom is poor for X2C. The relativistic shift of the Ar valence correlation is $-0.18$
+(DZ-F12) and $-0.14$\,mE$_h$ (TZ-F12), against $-0.21$ at CBS. The cusp and the commutator terms stay
+non-relativistic; two- and four-component F12 are not implemented.

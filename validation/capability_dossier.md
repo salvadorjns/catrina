@@ -4,8 +4,8 @@ One record per atlas entry: where the code is, how it is run, what it needs, whe
 
 ## Repairs by kind
 
-- for E4: 141
-- only internal identities: 73
+- for E4: 144
+- only internal identities: 75
 - not implemented: 51
 - none known (E4): 3
 - the missing part (see the restrictions) is not implemented: 1
@@ -354,7 +354,7 @@ One record per atlas entry: where the code is, how it is run, what it needs, whe
 
 - status / evidence: **native / E3** (independent program or published/exact reference)
 - command: `catrina-scf mol.xyz --method rhf --basis cc-pvdz-f12 --frozen-core auto --correlation mp2-f12`
-- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py, src/catrina/f12_open.py
 - dependencies: pyscf
 - restrictions: exact Slater geminal (libcint built with its F12 integrals by catrina-f12 build: git + cmake); water/cc-pVDZ-F12: MP2 and CABS singles = Psi4/MPQC4 to 1e-10, F12 doubles 4e-5 Eh from Psi4 (its 6-Gaussian fit); Ne frozen core -0.3197 Eh at QZ-F12 against the -0.320 limit; closed-shell rhf, nonrelativistic only
 - tests: test_f12
@@ -362,11 +362,35 @@ One record per atlas entry: where the code is, how it is run, what it needs, whe
 - measured: validation not run; smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
+### Open-shell MP2-F12/3C(FIX): UHF and semicanonical ROHF (RMP2-F12) references, SP geminal
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-scf oh.xyz --basis cc-pvtz-f12 --multiplicity 2 --method uhf --correlation mp2-f12 --frozen-core 1`
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py, src/catrina/f12_open.py
+- dependencies: pyscf
+- restrictions: catrina.f12_open: every closed-shell intermediate per spin block of the two electrons; with the spin-flip geminal on an RHF reference = the closed-shell code to 1e-14 Eh (MP2, F12 doubles, CABS singles); frozen-core correlation against MP2 CBS(aug-cc-pVQZ/5Z), cc-pVTZ-F12: OH +1.33, CH2 +0.19, N +0.48 mEh (UHF), +1.33, +0.13, +0.39 (ROHF vs ROMP2); the SP ansatz (no spin flip, needed for different alpha/beta orbitals) leaves 1.34 mEh for H2O at TZ where the spin-adapted one leaves 0.00; validation/f12/open_shell_mp2f12.json
+- tests: test_f12
+- benchmark: none
+- measured: validation not run; smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Scalar-relativistic MP2-F12 (sfX2C-1e)
+
+- status / evidence: **native / E2** (internal consistency)
+- command: `catrina-scf mol.xyz --method rhf --hamiltonian sfx2c1e --basis cc-pvtz-f12 --correlation mp2-f12`
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py, src/catrina/f12_open.py
+- dependencies: pyscf
+- restrictions: one sfX2C-1e matrix in the OBS + RI basis, SCF redone with its OBS block; the CABS singles equal the OBS -> OBS+RI lowering of the X2C-HF energy (Ar/cc-pVDZ-F12: -81.4 vs -81.9 mEh: the non-relativistically contracted core); relativistic shift of the Ar valence MP2 correlation: -0.18 (DZ-F12), -0.14 (TZ-F12) against -0.21 mEh at CBS(aug-cc-pVQZ/5Z-DK); cusp and commutators non-relativistic, the relativistic coalescence not imposed, no two-component or 4c F12; validation/f12/ar_sfx2c_mp2f12.json
+- tests: test_f12
+- benchmark: none
+- measured: validation not run; smoke not run
+- repair: only internal identities: needs an independent program or published reference (E3)
+
 ### CCSD(T)+F12 in the decoupled (additive) approximation, (T*) scaling
 
 - status / evidence: **native / E3** (independent program or published/exact reference)
 - command: `catrina-scf mol.xyz --method rhf --basis cc-pvtz-f12 --frozen-core auto --correlation ccsd(t)-f12`
-- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py, src/catrina/f12_open.py
 - dependencies: pyscf
 - restrictions: Ne frozen 1s, valence correlation against CCSD(T)/cc-pV(5,6)Z = -0.322537 Eh (PySCF): cc-pVDZ-F12 +5.7 mEh, cc-pVTZ-F12 -2.8 mEh, cc-pVQZ-F12 -3.5 mEh (plain CCSD(T)/QZ-F12 +14.6, CCSD(T)/cc-pV5Z +10.9); MP2-F12/QZ-F12 equals the MP2/cc-pV(5,6)Z limit to 0.2 mEh, so the 3 mEh overshoot is the bias of the additive scheme; closed shell, nonrelativistic
 - tests: test_f12
@@ -378,7 +402,7 @@ One record per atlas entry: where the code is, how it is run, what it needs, whe
 
 - status / evidence: **native / E3** (independent program or published/exact reference)
 - command: `catrina-scf mol.xyz --method rhf --basis cc-pvdz-f12 --frozen-core auto --correlation ccsd(t)-f12b`
-- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py, src/catrina/f12_open.py
 - dependencies: pyscf
 - restrictions: doubles residual + (V + C) T (Eq. 31, V with 1 - |rs><rs|), Hylleraas-type energy with the coupled CCSD amplitudes (Eq. 41), F12b: + Eq. 42 (checked term by term), (T*) scaling; H2O/aug-cc-pVDZ valence CCSD-F12, gamma 1.5: F12a -293.46, F12b -287.01 mEh against -293.22, -287.27 in Table I of Knizia et al. (their geometry, RI basis and Gaussian geminal differ); F12 corrections to the singles residual (Eq. 38) not included; closed shell, nonrelativistic
 - tests: test_f12
@@ -1514,7 +1538,7 @@ One record per atlas entry: where the code is, how it is run, what it needs, whe
 
 - status / evidence: **native / E3** (independent program or published/exact reference)
 - command: `catrina-scf mol.xyz --basis cc-pvtz-f12 --correlation mp2-f12`
-- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py
+- code: src/catrina/scf_cli.py, src/catrina/correlation.py, src/catrina/f12.py, src/catrina/f12_open.py
 - dependencies: pyscf
 - restrictions: cc-pVXZ-F12 with their OptRI sets (Yousaf & Peterson 2008) for the CABS
 - tests: test_f12
@@ -1686,19 +1710,31 @@ One record per atlas entry: where the code is, how it is run, what it needs, whe
 - command: `catrina-methods nmr4c-native ne.xyz --basis unc-cc-pvtz --atom 1 --gaunt`
 - code: src/catrina/methods_extra.py, src/catrina/dirac_ukb.py
 - dependencies: pyscf
-- restrictions: native 4c DHF in a scalar basis (catrina.dirac_ukb): restricted to RKB it equals PySCF's DHF to 1e-9 Eh (Dirac-Coulomb and -Gaunt) and its analytic common-gauge RKB shielding (755.634 vs 755.632 ppm, Ne/cc-pVDZ; Gaunt +0.0501 ppm both ways); with unrestricted kinetic balance (Cartesian l+-1 small shells, which contain sigma.p chi and the common-gauge magnetic balance) Ne Dirac-Coulomb 557.79 / 557.96 ppm (unc-cc-pVDZ/TZ) against PySCF GIAO/RMB 558.13 / 558.30; Gaunt correction +0.134 / +0.147 ppm, converging (the RKB correction oscillates, +0.05 / -0.27); common gauge at the nucleus: exact for atoms, gauge-dependent for molecules (London orbitals not yet in this route; their scalar London-derivative integrals exist in libcint)
+- restrictions: native 4c DHF in a scalar basis (catrina.dirac_ukb): restricted to RKB it equals PySCF's DHF to 1e-9 Eh (Dirac-Coulomb and -Gaunt) and its analytic common-gauge RKB shielding (755.634 vs 755.632 ppm, Ne/cc-pVDZ; Gaunt +0.0501 ppm both ways); with unrestricted kinetic balance (Cartesian l+-1 small shells, which contain sigma.p chi and the common-gauge magnetic balance) Ne Dirac-Coulomb 557.79 / 557.96 ppm (unc-cc-pVDZ/TZ) against PySCF GIAO/RMB 558.13 / 558.30; Gaunt correction +0.134 / +0.147 ppm, converging (the RKB correction oscillates, +0.05 / -0.27); atoms: common gauge at the nucleus (exact for them); molecules: see the London-orbital entry below
 - tests: test_dirac_ukb
 - benchmark: none
 - measured: validation not run; smoke not run
 - repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
 
-### Relativistic spin-spin couplings, Breit NMR, Gaunt NMR of molecules with London orbitals, correlated relativistic NMR
+### Four-component NMR shielding of molecules with London orbitals, Dirac-Coulomb and Dirac-Coulomb-Gaunt (native UKB)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: `catrina-methods nmr4c-native hf.xyz --basis 6-31g --atom 1 --gaunt`
+- code: src/catrina/methods_extra.py, src/catrina/dirac_london.py, src/catrina/dirac_ukb.py
+- dependencies: pyscf
+- restrictions: catrina.dirac_london: London phases on every large and small function, analytic field gradient (Pulay-type terms: r-weighted one-electron integrals from a raised Cartesian basis, exact to 2e-16; two-electron terms from libcint int2e_ig1 over the Coulomb and Gaunt classes) and moment derivative by Richardson-extrapolated central differences. RKB + London = PySCF's GIAO DHF shielding: HF/6-31G F 559.2831 / 641.7403 ppm (xx / zz), H 20.5540 / 43.2198 against 559.2831 / 641.7403 and 20.5541 / 43.2198; translating the molecule changes sigma by 1e-4 ppm (common gauge: ~100 ppm); UKB Dirac-Coulomb F 372.83 / 479.41 (PySCF GIAO/RMB 376.58 / 483.18: a different small space); Gaunt correction F -0.074 / +0.067, H -0.030 / +0.002 ppm. Closed shells; cost ~10 min per nucleus with Gaunt for HF/6-31G (two cores)
+- tests: test_dirac_london
+- benchmark: none
+- measured: validation not run; smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Relativistic spin-spin couplings, Breit (retarded) NMR, correlated relativistic NMR
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: ReSpect and DIRAC are the references; Gaunt NMR of atoms is native (catrina.dirac_ukb)
+- restrictions: ReSpect and DIRAC are the references; Gaunt NMR of atoms and molecules (London orbitals) is native (catrina.dirac_ukb, catrina.dirac_london)
 - tests: none
 - benchmark: none
 - measured: validation not run; smoke not run
@@ -2634,13 +2670,37 @@ One record per atlas entry: where the code is, how it is run, what it needs, whe
 - measured: validation not run; smoke not run
 - repair: only internal identities: needs an independent program or published reference (E3)
 
-### On-the-fly molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton
+### Exact cumulative reaction probability with complex absorbing potentials (any 2D geometry)
+
+- status / evidence: **native / E3** (independent program or published/exact reference)
+- command: none
+- code: src/catrina/crp.py, src/catrina/crp_cap.py, src/catrina/vtst.py, src/catrina/rpmd.py, src/catrina/rpmd_collinear.py
+- dependencies: -
+- restrictions: catrina.crp_cap: N(E) = 4 Tr[eps_r G+ eps_p G] on a grid (8th-order finite differences, one sparse LU per energy, randomized trace), transmission-free absorbers; = the Numerov coupled-channel CRP of the curved valley to 1e-4 (0.7 % at 0.6 mEh above threshold); reaches L-shaped A + BC geometries that catrina.crp cannot
+- tests: test_crp_cap
+- benchmark: none
+- measured: validation not run; smoke not run
+- repair: for E4: a benchmark campaign over >= 10 systems, sizes and electronic states
+
+### Molecular RPMD: collinear atom-diatom reactions on an ab initio surface computed by CATRINA, with the exact quantum rate on it
+
+- status / evidence: **native / E2** (internal consistency)
+- command: none
+- code: src/catrina/crp.py, src/catrina/crp_cap.py, src/catrina/vtst.py, src/catrina/rpmd.py, src/catrina/rpmd_collinear.py
+- dependencies: -
+- restrictions: catrina.rpmd_collinear: H + H2 on FCI/cc-pVTZ (675 points, spline within 0.002 kcal/mol of off-grid FCI; barrier 9.938 kcal/mol, 1489i cm-1); mass-scaled Jacobi coordinates; exact n-bead reactant ring polymer; RPMD against the exact CAP rate on the same surface, RPMD/exact = 0.74, 0.70, 0.62, 0.48 at 1000, 500, 300, 200 K (static-factor errors 7, 14, 4, 4 %; recrossing 0.60-0.75; validation/tunnelling/rpmd_collinear_h3.json). Found and fixed: the reactant reference used the plane-projected Hessian (2x too large K with an oblique valley). Not on-the-fly (direct dynamics would need ~1e8 electronic-structure calls); full-dimensional polyatomic RPMD absent
+- tests: test_crp_cap
+- benchmark: none
+- measured: validation not run; smoke not run
+- repair: only internal identities: needs an independent program or published reference (E3)
+
+### On-the-fly full-dimensional molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton
 
 - status / evidence: **absent / E0** (no evidence)
 - command: none
 - code: -
 - dependencies: -
-- restrictions: RPMD in D dimensions on analytic potentials (planar dividing surface) exists
+- restrictions: collinear A + BC on a grid ab initio surface exists (catrina.rpmd_collinear)
 - tests: none
 - benchmark: none
 - measured: validation not run; smoke not run

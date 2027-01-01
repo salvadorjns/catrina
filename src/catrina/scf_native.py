@@ -633,6 +633,8 @@ class NativeSCF:
         # restricted open shell (rhf/rks with 2S != 0): one set of orbitals, nb doubly and na - nb singly occupied.
         # The two-electron part is built as for UHF from the alpha and beta densities of those orbitals and the
         # orbitals come from Roothaan's effective Fock matrix (Guest-Saunders canonicalization, as PySCF's ROHF).
+        # Roothaan, Rev. Mod. Phys. 32, 179 (1960), doi:10.1103/RevModPhys.32.179; Guest & Saunders, Mol. Phys. 28,
+        # 819 (1974), doi:10.1080/00268977400102171.
         # Before this, rhf/rks silently dropped the unpaired electron (nelectron // 2 doubly occupied orbitals).
         self.rohf = self.kind == "r" and int(mol.spin) != 0
         if self.rohf:

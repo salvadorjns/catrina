@@ -191,7 +191,10 @@ class ReducedSurface:
     """Relaxed 2D, adiabatic 2D and 4D reaction-surface potentials from the grids of compute_grids (or any dict
     with the same keys). Units: bohr, Eh, atomic masses."""
 
-    def __init__(self, data, model=None):
+    def __init__(self, data, model=None, e_modes=False):
+        """e_modes=True: the zero-point energy of the four e pairs (curvilinear UMP2 frequencies on the coarse
+        grid, sum of hbar omega over the pairs, negative curvatures counted as zero) is added adiabatically to
+        V_rel, i.e. to every surface built here; energies then count from the reactant with its e zero-point."""
         from scipy.interpolate import RectBivariateSpline
         self.data = data
         mA, mB, mC, mH = data["masses_amu"]
@@ -200,6 +203,13 @@ class ReducedSurface:
         self.Ef = np.array([[data["fine"][f"{a:.3f},{b:.3f}"]["E"] for b in self.r2f] for a in self.r1f])
         self.c1, self.c2 = np.array(data["r1_coarse"], float), np.array(data["r2_coarse"], float)
         cs = [[data["coarse"][f"{a:.3f},{b:.3f}"] for b in self.c2] for a in self.c1]
+        self.e_modes = bool(e_modes)
+        if e_modes:
+            Z = np.array([[float(np.sum(np.clip(p["e_curv"], 0, None))) for p in row] for row in cs])
+            self.zpe_e = RectBivariateSpline(self.c1, self.c2, Z, kx=3, ky=3, s=0)
+            R1, R2 = np.meshgrid(np.clip(self.r1f, self.c1[0], self.c1[-1]),
+                                 np.clip(self.r2f, self.c2[0], self.c2[-1]), indexing="ij")
+            self.Ef = self.Ef + self.zpe_e.ev(R1, R2)
         S = np.array([[p["s"] for p in row] for row in cs])
         K = np.array([[p["K"] for p in row] for row in cs])
         self.s_spl = [RectBivariateSpline(self.c1, self.c2, S[:, :, k], kx=3, ky=3, s=0) for k in range(2)]
@@ -363,3 +373,140 @@ def rpmd_rate_4d(surf, T, nbeads, ts_guess, xi_reactant=None, lowT=None, seed=1,
                imag_freq_cm1=omega_b * 219474.6313632, low_temperature_route=bool(lowT),
                plane_normal=nvec.tolist(), xi_reactant=xi_reactant, normal=normal)
     return out
+
+
+# ------------------------------------------------------------------------------------------------ e modes
+def _c3v_ops(n_axis=3):
+    """Symmetry operations of the A-B-C(H3) complex: list of (3x3 matrix, permutation) with atoms 0..n_axis-1 on
+    the z axis and the three ring atoms after them at phi = 0, 120, 240 degrees."""
+    def rz(t):
+        c, s = math.cos(t), math.sin(t)
+        return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+    sxz = np.diag([1.0, -1.0, 1.0])
+    ops = []
+    for k in range(3):
+        R = rz(2 * math.pi * k / 3)
+        perm = list(range(n_axis)) + [n_axis + (j + k) % 3 for j in range(3)]
+        ops.append((R, perm))
+        # sigma_v = C3^k . sigma(xz): ring atom j -> -j (mod 3), then rotated by k
+        perm_s = list(range(n_axis)) + [n_axis + ((-j) + k) % 3 for j in range(3)]
+        ops.append((R @ sxz, perm_s))
+    return ops
+
+
+def e_mode_basis(X, masses):
+    """Orthonormal mass-weighted displacement vectors (rows, 4 x 3N for A-B-CH3) spanning the internal e(x)
+    coordinates: the e-row-x projection of all Cartesian displacements, with the x translation and the y rotation
+    (same row) removed (Eckart)."""
+    X = np.asarray(X, float)
+    N = len(X)
+    ops = _c3v_ops(N - 3)
+    P = np.zeros((3 * N, 3 * N))
+    for R, perm in ops:
+        O = np.zeros((3 * N, 3 * N))
+        for i in range(N):
+            O[3 * perm[i]:3 * perm[i] + 3, 3 * i:3 * i + 3] = R
+        P += R[0, 0] * O                              # Gamma_e(R)_xx = R_xx for the (x, y) representation
+    P *= 2.0 / 6.0
+    w, U = np.linalg.eigh(0.5 * (P + P.T))
+    B = U[:, w > 0.5].T                                # e_x row, 6 vectors
+    sm = np.repeat(np.sqrt(masses), 3)
+    com = (masses[:, None] * X).sum(0) / masses.sum()
+    Xc = X - com
+    tx = np.zeros((N, 3)); tx[:, 0] = 1.0
+    ry = np.zeros((N, 3)); ry[:, 0] = Xc[:, 2]; ry[:, 2] = -Xc[:, 0]
+    ext = np.array([(tx.ravel() * sm), (ry.ravel() * sm)])
+    ext, _ = np.linalg.qr(ext.T)
+    Bp = B - (B @ ext) @ ext.T
+    w, U = np.linalg.eigh(Bp.T @ Bp)
+    return U[:, w > 0.5].T
+
+
+def a1_internals(X, model):
+    """(r1, r2, d, rho) of any geometry (bohr; atoms A, B, C, H, H, H) as curvilinear internals: r1 = |A - B|,
+    r2 = |B - X| (X the CH3 centre of mass), d = signed distance of C from the plane of the three H, rho = mean
+    distance of the three H from their centroid. On the axis they equal the model's coordinates."""
+    X = np.asarray(X, float)
+    A, B, C, H = X[0], X[1], X[2], X[3:6]
+    cen = H.mean(0)
+    Xc = (model.mC * C + model.mH * H.sum(0)) / model.mX
+    nrm = np.cross(H[1] - H[0], H[2] - H[0])
+    nrm /= np.linalg.norm(nrm)
+    if nrm @ (Xc - B) < 0:
+        nrm = -nrm
+    d = float(nrm @ (cen - C))
+    return np.array([np.linalg.norm(A - B), np.linalg.norm(Xc - B), d, float(np.linalg.norm(H - cen, axis=1).mean())])
+
+
+def e_mode_frequencies(model, energy, r1, r2, s, h=0.4, curvilinear=True):
+    """Harmonic frequencies (a.u., ascending; each doubly degenerate) of the four e modes at the a1 geometry
+    (r1, r2, s), from a 4x4 Hessian in mass-weighted e(x) coordinates by central differences of energies
+    (33 energies); negative curvature returned as -|omega|.
+
+    curvilinear=True: every displaced geometry is brought back (to second order, by a1 displacements) to the
+    same curvilinear a1 internals (a1_internals), so the Hessian is the one at fixed bond lengths. Plain
+    Cartesian displacements lengthen the B-X distance to second order and, away from stationary points, add the
+    a1 gradient times that curvature: at r1 = 10 bohr, r2 = 2.1 the lowest e mode came out 439i cm-1 instead of
+    real (the known Cartesian artefact of reaction-path bend frequencies)."""
+    atoms = model.atoms(r1, r2, s)
+    sym = [a for a, _ in atoms]
+    X = np.array([p for _, p in atoms]) / BOHR_A
+    mass = {"H": model.mH, "C": model.mC}
+    masses = np.array([mass[a] for a in sym]) * AMU
+    masses[0], masses[1] = model.mA * AMU, model.mB * AMU
+    Bv = e_mode_basis(X, masses)
+    isq = np.repeat(1.0 / np.sqrt(masses), 3)
+    q0 = np.array([r1, r2, float(s[0]), float(s[1])])
+
+    def geom(c):
+        return np.array([p for _, p in model.atoms(c[0], c[1], c[2:])]).ravel() / BOHR_A
+    hh = 1e-4
+    Tg = np.array([(geom(q0 + hh * e) - geom(q0 - hh * e)) / (2 * hh) for e in np.eye(4)])      # (4, 3N)
+
+    def E(q):
+        Y = X.ravel() + isq * (q @ Bv)
+        if curvilinear:
+            for _ in range(4):
+                dq = q0 - a1_internals(Y.reshape(-1, 3), model)
+                Y = Y + dq @ Tg
+                if np.abs(dq).max() < 1e-12:
+                    break
+        return energy([(a, tuple(Y[3 * i:3 * i + 3] * BOHR_A)) for i, a in enumerate(sym)])
+    n = len(Bv)
+    e0 = E(np.zeros(n))
+    Hm = np.zeros((n, n))
+    ep = {}
+    for i in range(n):
+        for sgn in (1, -1):
+            q = np.zeros(n); q[i] = sgn * h
+            ep[i, sgn] = E(q)
+        Hm[i, i] = (ep[i, 1] - 2 * e0 + ep[i, -1]) / h ** 2
+    for i in range(n):
+        for j in range(i + 1, n):
+            v = 0.0
+            for si, sj, f in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)):
+                q = np.zeros(n); q[i] = si * h; q[j] = sj * h
+                v += f * E(q)
+            Hm[i, j] = Hm[j, i] = v / (4 * h * h)
+    w = np.linalg.eigvalsh(Hm)
+    return np.sign(w) * np.sqrt(np.abs(w)), Hm
+
+
+def compute_e_modes(path="hch4_grids.json", basis=None, model=None, log=print):
+    """Adds the four curvilinear e-mode frequencies (a.u., UMP2, at s*) to every coarse point of the grid file
+    (key "e_curv"; checkpointed every 18 points)."""
+    data = json.load(open(path))
+    model = model or MethylAxial(*data["masses_amu"][:2], data["masses_amu"][2], data["masses_amu"][3])
+    e_low = _energy_fn("mp2", basis or data["basis"])
+    t0 = time.time()
+    for k, p in data["coarse"].items():
+        if "e_curv" in p:
+            continue
+        r1, r2 = map(float, k.split(","))
+        w, H = e_mode_frequencies(model, e_low, r1, r2, p["s"])
+        p["e_curv"] = w.tolist()
+        if sum("e_curv" in v for v in data["coarse"].values()) % 18 == 0:
+            json.dump(data, open(path, "w"))
+    json.dump(data, open(path, "w"))
+    log(f"e modes: {len(data['coarse'])} points ({time.time() - t0:.0f} s)")
+    return data

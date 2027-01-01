@@ -1054,11 +1054,12 @@ $\sigma_{\rm iso}$(H) is 28.38 and 28.97\,ppm.
 
 For doublets the Curie term of Moon and Patchkovskii,
 $-\mu_{\rm B}\,S(S+1)\,\mathbf g\mathbf A^{\rm T}/(3kT\,g_N\mu_N)$, is added to the orbital shielding. $A$ comes from
-PySCF's UHF hyperfine code and $g$ defaults to $g_e$. For NH$_2$ at 298\,K the H total is 3583.5\,ppm, with
+PySCF's UHF hyperfine code and $g$ defaults to $g_e$. For NH$_2$ at 298\,K the H total is 3585.7\,ppm (orbital part 14.28), with
 $A_{\rm iso}=-134.8$\,MHz (26.5\,ppm per MHz, checked by hand). PySCF's UHF NMR crashes for open shells, and a
 repaired copy disagrees with GHF finite differences, which agree with CATRINA exactly; it is not used. Spins
 $S\geq1$ would need the zero-field splitting, which is not implemented. The route is non-relativistic, and the
-integrals are held in memory, which limits it to about 80 basis functions.
+integrals are held in memory, which limits it to about 80 basis functions. (The NH$_2$ numbers above were
+recomputed after the equal-atom fix of the seventeenth round, section~\ref{sec:seventeenthround}.)
 
 \paragraph{RPMD for more than three atoms.} \texttt{catrina.rpmd\_reduced} treats A + B--X with A, B and the centre
 of mass of X on a symmetry axis. For X = CH$_3$, the four coordinates
@@ -1131,3 +1132,89 @@ all printed digits.
 
 The spectators are harmonic about the relaxed path, the e modes are absent, and the surface is not
 full-dimensional; on-the-fly RPMD remains absent.
+
+\section{The seventeenth round: the e modes of H + CH$_4$, and correlated relativistic London NMR}\label{sec:seventeenthround}
+
+\paragraph{The e modes, adiabatically.} The four-dimensional model of the sixteenth round keeps every a$_1$ motion
+of H + CH$_4$ along the C$_3$ axis. The eight remaining internal motions form four e pairs: the H--H--C bend, the
+CH$_3$ rock, the asymmetric CH$_3$ deformation and the asymmetric CH$_3$ stretch. Their frequencies are computed at
+the 324 points of the coarse grid (UMP2/6-31G**, at $\mathbf s^*$). The coordinates are the e$_x$-row projection of
+all Cartesian displacements, with the $x$ translation and the $y$ rotation removed; the Hessian comes from 33
+energies per point. Their zero-point energy, $\sum\hbar\omega$ over the pairs, is added to every surface of the
+model.
+
+Plain Cartesian displacements lengthen the B--X distance to second order. Away from stationary points this adds
+the a$_1$ gradient times that curvature: at $r_1=10$, $r_2=2.1$\,bohr the lowest e mode came out 439i\,cm$^{-1}$,
+the known artefact of Cartesian reaction-path bend frequencies. Every displaced geometry is therefore brought back
+by a$_1$ displacements to the same curvilinear internals ($|A-B|$, the B to CH$_3$ distance, the umbrella and the
+ring radius).
+
+Checks:
+\begin{itemize}\itemsep0pt
+\item At the reactant the curvilinear frequencies are 1402, 1620 and 3278\,cm$^{-1}$; a full Cartesian UMP2 Hessian
+from analytic gradients gives 1407, 1624 and 3278.
+\item At the saddle they are 555, 1152, 1501 and 3353\,cm$^{-1}$.
+\end{itemize}
+The e zero point raises the barrier from 18.18 to 19.00\,kcal/mol.
+\begin{center}\small
+\begin{tabular}{lrrr}
+\hline
+$T$ (K) & 1000 & 500 & 300\\
+\hline
+relaxed + e: RPMD/exact CAP & 0.83 & 0.82 & 0.94\\
+4D + e: RPMD / adiabatic-sum CAP & 0.62 & 0.57 & 0.21\\
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph{A thermal rate constant.} Full-dimensional harmonic-oscillator, rigid-rotor TST is computed on the same
+data:
+\begin{itemize}\itemsep0pt
+\item TS a$_1$ modes from the four-dimensional Hessian, e pairs from the curvilinear Hessian;
+\item CH$_4$ from the reactant valley inside the grid (at the grid edge the clamped splines spoil finite-difference
+Hessians);
+\item symmetry numbers 12 and 3, and doublet electronic factors.
+\end{itemize}
+It is multiplied by the reduced-model factor $\kappa=K_{\rm RPMD}/K_{\rm hTST}$ of the 4D + e surface. CATRINA
+also computed the barrier at UCCSD(T)/CBS(D,T) on the same geometries: 14.85\,kcal/mol, against 16.12 with
+cc-pVDZ, 15.17 with cc-pVTZ and 18.18 with 6-31G**. The cc-pVQZ reactant would have needed more than the 9\,GB of
+free disk for its out-of-core integrals. With that barrier, the rate constant is the experimental one of
+Sutherland, Su and Michael (2001) times 0.77 (1000\,K), 0.87 (500\,K) and 1.26 (300\,K). Their fit covers
+348--1950\,K, so 300\,K is a small extrapolation. This is a harmonic TST with a reduced-model quantum correction
+and a single-point barrier correction, not a full-dimensional quantum rate.
+
+\paragraph{Four-component London NMR at the MP2 level.} \texttt{catrina.dirac\_london\_fd} (\texttt{catrina-methods
+nmr-london --four-component [--gaunt] --mp2}) computes $\sigma_{kl}$ by finite fields of complex four-component
+Dirac--Coulomb(--Gaunt) HF and no-pair MP2 energies. The London derivative integrals of \texttt{catrina.dirac\_london}
+are linearized in $B$, and $g(b)=g+b(A_{pqrs}+A_{rspq})$. The two-electron Fock matrix is written for arbitrary
+complex class tensors.
+
+Checks:
+\begin{itemize}\itemsep0pt
+\item With the field-free integrals the Fock matrix equals DiracUKB's to $10^{-13}$ (Coulomb and Gaunt).
+\item The finite-field $B$ derivative equals the analytic London gradient, with an $O(b^2)$ error of $10^{-4}$ at
+$b=4\times10^{-3}$.
+\item The HF shielding equals the analytic-$B$ UKB result.
+\item For H$_2$ ($Z=1$) the MP2 shift equals the non-relativistic London MP2 shift to $2\times10^{-4}$\,ppm.
+\end{itemize}
+
+The MP2 energy is not stationary, so its error is first order in the orbital error. The SCF must therefore converge
+the commutator to $10^{-9}$, or to $10^{-12}$ of the largest Fock element where that floor, which grows with $c^2$,
+is higher. A $c\to\infty$ test was not usable, for that reason.
+
+Results for HF/6-31G (Dirac--Coulomb), $\sigma_{\rm iso}$ in ppm:
+\begin{itemize}\itemsep0pt
+\item F: 408.35 (HF) and 420.37 (MP2), against 411.16 and 423.27 non-relativistically;
+\item H: 30.76 and 30.82, against 30.59 and 30.71.
+\end{itemize}
+HCl/STO-3G: $\sigma_{\rm iso}$(H) 33.00 and 33.17 (Dirac--Coulomb) and 32.99 and 33.16 (with Gaunt), against 32.55
+and 32.77 non-relativistically. Bases this small do not converge relativistic corrections: UKB and PySCF's RMB
+differ by 4--5\,ppm for F and Cl, and Cl comes out $-17.6$\,ppm. Every integral class is held in memory, so the
+route is limited to small molecules (HBr/STO-3G needs 17\,GB) and to closed shells.
+
+\paragraph{A bug in every London result for molecules with equal atoms.} The raised copy of the basis ($(r-R)\chi$
+as an $l+1$ function) rescaled libcint's normalization factor shell by shell. Equal atoms share their coefficient
+blocks in \texttt{env}, so those blocks were rescaled once per atom. The check of the raised basis had used HF,
+which has no two equal atoms. The bug affected every London result, non-relativistic and four-component, for H$_2$,
+H$_2$O, NH$_2$ and the like, and the NH$_2$ numbers of the sixteenth round were wrong. They have been recomputed
+above. After the fix, H$_2$O/cc-pVDZ equals PySCF's analytic GIAO for every component, and that is now a test.

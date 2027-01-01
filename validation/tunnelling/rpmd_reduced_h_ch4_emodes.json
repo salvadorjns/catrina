@@ -1,0 +1,186 @@
+{
+ "system": "H + CH4 reduced coordinates (catrina.rpmd_reduced) with the four e pairs added adiabatically: zero-point energy from curvilinear UMP2/6-31G** e frequencies on the 18x18 coarse grid",
+ "exact_relaxed_plus_e": {
+  "300.0": 1.0534448234172136e-17,
+  "500.0": 2.3480005258334095e-12,
+  "1000.0": 1.0127314803893799e-07
+ },
+ "exact_adiabatic_plus_e_by_level": {
+  "00": {
+   "300.0": 6.332467168367496e-22,
+   "500.0": 5.577301302104381e-15,
+   "1000.0": 4.7914665596303985e-09
+  },
+  "10": {
+   "300.0": 8.868935605646963e-24,
+   "500.0": 3.149505706525276e-16,
+   "1000.0": 1.0146951690837703e-09
+  },
+  "01": {
+   "300.0": 1.344432719752303e-28,
+   "500.0": 5.68383327735646e-19,
+   "1000.0": 4.849966836761458e-11
+  },
+  "20": {
+   "300.0": 8.130025173658456e-26,
+   "500.0": 1.7312511710921664e-17,
+   "1000.0": 2.1563692401628408e-10
+  }
+ },
+ "adiabatic_sum": {
+  "300.0": 6.421970871374051e-22,
+  "500.0": 5.910132767795566e-15,
+  "1000.0": 6.070298321098068e-09
+ },
+ "rpmd_relaxed_plus_e": {
+  "1000": {
+   "beads": 16,
+   "K": 8.43647703339713e-08,
+   "static_rel_error": 0.0577631470934213,
+   "recrossing": 0.7241822734444692,
+   "ratio_to_exact": 0.8330418473960574
+  },
+  "500": {
+   "beads": 24,
+   "K": 1.9258585691759793e-12,
+   "static_rel_error": 0.050257453537852555,
+   "recrossing": 0.517462462354345,
+   "ratio_to_exact": 0.8202121541230945
+  },
+  "300": {
+   "beads": 48,
+   "K": 9.907988741173003e-18,
+   "static_rel_error": 0.06708227888420844,
+   "recrossing": 0.22174765179878758,
+   "ratio_to_exact": 0.9405322918606221
+  }
+ },
+ "rpmd_4d_plus_e": {
+  "1000": {
+   "beads": 16,
+   "K": 3.788973569280288e-09,
+   "static_rel_error": 0.026765091572612604,
+   "recrossing": 0.541403319979114,
+   "ratio_to_adiabatic_sum": 0.6241824320414772
+  },
+  "500": {
+   "beads": 24,
+   "K": 3.3689626712119125e-15,
+   "static_rel_error": 0.013287761406673516,
+   "recrossing": 0.6162825188236336,
+   "ratio_to_adiabatic_sum": 0.5700316394869264
+  },
+  "300": {
+   "beads": 48,
+   "K": 1.329524939206152e-22,
+   "static_rel_error": 0.0668774494461147,
+   "recrossing": 0.5466976620656022,
+   "ratio_to_adiabatic_sum": 0.20702755677894963
+  }
+ },
+ "full_dimensional_tst": {
+  "saddle_bonds_bohr": [
+   1.6922303218554142,
+   2.7214374360433373
+  ],
+  "spectators": [
+   0.5012360548442074,
+   1.9832395610871432
+  ],
+  "barrier_kcal": 18.1822151770645,
+  "ts_a1_cm1": [
+   1170.1238951316852,
+   1802.2551226124815,
+   3183.8194300577757
+  ],
+  "ts_e_cm1": [
+   570.4129033808005,
+   1215.8023079742022,
+   1504.7872296961277,
+   3343.953006618811
+  ],
+  "ch4_a1_cm1": [
+   1402.3320961209897,
+   3116.3980775997397,
+   3245.3389548573477
+  ],
+  "ch4_e_cm1": [
+   1402.323097974101,
+   1621.0395053968743,
+   3278.3307138786877
+  ],
+  "rate": {
+   "300": {
+    "k_tst_full_harmonic": 4.795889000594909e-23,
+    "kappa_reduced_model": 18.3886155586045,
+    "k_rpmd_corrected": 8.818975909367972e-22,
+    "k_experiment_sutherland_2001": 1.8650311200538536e-19,
+    "ratio_to_experiment": 0.004728594506837677,
+    "k_rpmd_corrected_cbs_barrier": 2.3447862094824695e-19,
+    "ratio_cbs_barrier_to_experiment": 1.2572370424654162
+   },
+   "500": {
+    "k_tst_full_harmonic": 4.228494842007661e-18,
+    "kappa_reduced_model": 2.409445161311115,
+    "k_rpmd_corrected": 1.0188326436704366e-17,
+    "k_experiment_sutherland_2001": 3.3279443318233344e-16,
+    "ratio_to_experiment": 0.030614473743682858,
+    "k_rpmd_corrected_cbs_barrier": 2.9034470376783895e-16,
+    "ratio_cbs_barrier_to_experiment": 0.8724445928720301
+   },
+   "1000": {
+    "k_tst_full_harmonic": 3.6526411409324487e-14,
+    "kappa_reduced_model": 0.9573308209055421,
+    "k_rpmd_corrected": 3.496785941922217e-14,
+    "k_experiment_sutherland_2001": 2.4306823452932415e-13,
+    "ratio_to_experiment": 0.1438602600086092,
+    "k_rpmd_corrected_cbs_barrier": 1.8667002084891104e-13,
+    "ratio_cbs_barrier_to_experiment": 0.7679737387749482
+   }
+  },
+  "barrier_cbs_dt_kcal": 14.853820679330633
+ },
+ "barrier_cbs": {
+  "geometry": "UCCSD(T)//UMP2/6-31G** saddle of the 4D surface and CH4 + H at r1 = 10 bohr",
+  "levels": {
+   "cc-pvdz": {
+    "ts": {
+     "hf": -40.660074297247085,
+     "corr": -0.20039525908800393,
+     "s": 0.8672144412994385
+    },
+    "reactant": {
+     "hf": -40.69794354349648,
+     "corr": -0.18821953978596648,
+     "s": 0.6952235698699951
+    }
+   },
+   "cc-pvtz": {
+    "ts": {
+     "hf": -40.675646418143224,
+     "corr": -0.23807314144713565,
+     "s": 33.942357778549194
+    },
+    "reactant": {
+     "hf": -40.713213697580166,
+     "corr": -0.22468670616876202,
+     "s": 29.767228364944458
+    }
+   },
+   "cc-pvqz": {
+    "ts": {
+     "hf": -40.6786761004934,
+     "corr": -0.2482921926519887,
+     "s": 882.0093507766724
+    }
+   }
+  },
+  "barrier_kcal": {
+   "cc-pVDZ": 16.122932247971626,
+   "cc-pVTZ": 15.173709427521256,
+   "CBS(D,T)": 14.853820679330633
+  },
+  "note": "cc-pVQZ: the TS ran (882 s); the reactant needed more than the 9 GB of free disk for the out-of-core UCCSD integrals and was not completed"
+ },
+ "experiment": "Sutherland, Su & Michael, Int. J. Chem. Kinet. 33, 669 (2001), doi:10.1002/kin.1064: k = 6.78e-21 T^3.156 exp(-4406/T) cm3 s-1 (348-1950 K; 300 K is a slight extrapolation)"
+}

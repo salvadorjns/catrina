@@ -130,3 +130,31 @@ def test_gradient_everywhere_including_clamped_regions():
         q = np.array([*S.c2d.to_scaled(r1, r2), *(S.cs * s)])
         gn = np.array([(S.V(q + 1e-6 * e) - S.V(q - 1e-6 * e)) / 2e-6 for e in np.eye(4)])
         assert np.abs(S.G(q) - gn).max() <= 1e-5 * max(1.0, np.abs(gn).max())
+
+
+def test_e_mode_basis_and_internals():
+    """Four e(x) vectors, orthonormal, free of the x translation and the y rotation; the
+    curvilinear a1 internals equal the model coordinates on the axis."""
+    m = RR.MethylAxial()
+    at = m.atoms(1.7, 2.8, [0.5, 1.98])
+    X = np.array([p for _, p in at]) / RR.BOHR_A
+    masses = np.array([RR.M_H, RR.M_H, RR.M_C, RR.M_H, RR.M_H, RR.M_H]) * AMU
+    B = RR.e_mode_basis(X, masses)
+    assert B.shape == (4, 18) and np.allclose(B @ B.T, np.eye(4), atol=1e-10)
+    sm = np.repeat(np.sqrt(masses), 3)
+    tx = np.zeros((6, 3)); tx[:, 0] = 1
+    com = (masses[:, None] * X).sum(0) / masses.sum()
+    ry = np.zeros((6, 3)); ry[:, 0] = (X - com)[:, 2]; ry[:, 2] = -(X - com)[:, 0]
+    assert np.abs(B @ (tx.ravel() * sm)).max() < 1e-10 and np.abs(B @ (ry.ravel() * sm)).max() < 1e-10
+    assert RR.a1_internals(X, m) == pytest.approx([1.7, 2.8, 0.5, 1.98], abs=1e-12)
+
+
+def test_e_mode_zero_point_surface():
+    """The e-adiabatic surfaces: barrier 19.00 kcal/mol (18.18 + the e zero-point rise), e frequencies of CH4
+    from the curvilinear UMP2 Hessian (1402, 1620, 3278 cm-1; full Cartesian UMP2 1407, 1624, 3278)."""
+    S = _real()
+    Se = RR.ReducedSurface(S.data, e_modes=True)
+    _, v, _, _ = Se.c2d.saddle((1.69, 2.72))
+    assert v * 627.5095 == pytest.approx(19.00, abs=0.02)
+    p = S.data["coarse"]["10.000,2.200"]["e_curv"]
+    assert np.array(p[1:]) * 219474.63 == pytest.approx([1402, 1620, 3278], abs=3)

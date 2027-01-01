@@ -866,8 +866,12 @@ e("dynamics", "Molecular RPMD for more than three atoms in reduced coordinates (
   "spectator ring-polymer q (0.91 +- 0.07); one bead = 3D quadrature on the same planes (0.97-0.99 at 1000 K); two "
   "reference planes agree to 12 %; 4D RPMD / adiabatic-sum CAP = 0.57, 0.57, 0.32 (1000, 500, 300 K), the first two consistent with harmonic "
   "TST (0.72) times RPMD/exact of the 2D surface: the adiabatic reference misses the mixing of the umbrella into "
-  "the reaction mode. Harmonic spectators about the relaxed path; e modes absent; validation/tunnelling/"
-  "rpmd_reduced_h_ch4.json")
+  "the reaction mode. Harmonic spectators about the relaxed path; validation/tunnelling/rpmd_reduced_h_ch4.json. "
+  "e modes (seventeenth round): curvilinear UMP2 e frequencies on the coarse grid (Cartesian displacements gave "
+  "spurious imaginary bends), zero point added adiabatically (barrier 18.18 -> 19.00 kcal/mol); relaxed+e RPMD/exact "
+  "= 0.83, 0.82, 0.94 at 1000, 500, 300 K; full-dimensional harmonic TST times the 4D+e RPMD factor, with the "
+  "UCCSD(T)/CBS(D,T) barrier (14.85 kcal/mol) computed by CATRINA, = experiment (Sutherland, Su & Michael 2001) "
+  "x 0.77, 0.87, 1.26 at 1000, 500, 300 K; validation/tunnelling/rpmd_reduced_h_ch4_emodes.json")
 e("dynamics", "On-the-fly full-dimensional molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton",
   "absent", "E0", note="collinear A + BC (catrina.rpmd_collinear) and A + B-CH3 in the 4D a1 subspace "
   "(catrina.rpmd_reduced) on grid ab initio surfaces exist")

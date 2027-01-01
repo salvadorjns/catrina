@@ -372,6 +372,27 @@ def t_nmr4c_native(mol, a):
     return out
 
 
+@task("nmr-london", "NMR shielding with London orbitals at the HF and MP2 levels (finite fields), closed and open shells; pNMR for doublets")
+def t_nmr_london(mol, a):
+    from catrina import nmr_london_fd as NL
+    nuc = int(a.atom) - 1
+    mp2 = bool(getattr(a, "mp2", False))
+    if mol.spin == 0:
+        from catrina.correlation import auto_core
+        s = NL.shielding(mol, nuc, mp2=mp2, frozen=auto_core(mol) if a.frozen_core else 0)
+        out = {lev: {"tensor_ppm": s[lev].tolist(), "isotropic_ppm": float(np.trace(s[lev]) / 3)}
+               for lev in (("hf", "mp2") if mp2 else ("hf",))}
+    else:
+        r = NL.paramagnetic_shielding(mol, nuc, temperature=float(getattr(a, "temperature", None) or 298.15), mp2=mp2)
+        out = {k: (v.tolist() if hasattr(v, "tolist") else v) for k, v in r.items()}
+        out["isotropic_ppm"] = float(np.trace(r["total"]) / 3)
+    out["note"] = ("London orbitals on every basis function; sigma = d2E/dB dm by central finite differences of complex "
+                   "SCF (and MP2) energies with the integrals linearized in B (exact for the first B derivative); "
+                   "non-relativistic; doublets: Moon-Patchkovskii sigma_orb - (h mu_B/(g_N mu_N)) S(S+1)/(3kT) g.A^T "
+                   "with g = g_e unless given")
+    return out
+
+
 @task("thc-ccsd", "CCSD with a tensor-hypercontracted (LS-THC) particle-particle ladder, nonrelativistic or X2C spinors")
 def t_thc_ccsd(mol, a):
     from catrina import thc
@@ -781,6 +802,8 @@ def main(argv=None):
     ap.add_argument("--amf-correlation", default="", help="amfx2c: spinor correlation on the corrected Hamiltonian, "
                     "e.g. mp2,ccsd,ccsd(t) (frozen core: --doci-core N doubly occupied orbitals)")
     ap.add_argument("--gaunt", action="store_true", help="nmr4c-native: also with the Gaunt interaction (correction)")
+    ap.add_argument("--mp2", action="store_true", help="nmr-london: also at the MP2 level")
+    ap.add_argument("--temperature", type=float, default=298.15, help="nmr-london (doublets): temperature (K)")
     ap.add_argument("--common-gauge", action="store_true",
                     help="nmr4c-native: common gauge origin at the nucleus instead of London orbitals for molecules")
     ap.add_argument("--thc-points", type=int, default=0, help="thc-ccsd: number of THC points (0: by --thc-tol)")

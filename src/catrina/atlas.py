@@ -533,6 +533,16 @@ e("spectroscopy", "Four-component NMR shielding of molecules with London orbital
   "(common gauge: ~100 ppm); UKB Dirac-Coulomb F 372.83 / 479.41 (PySCF GIAO/RMB 376.58 / 483.18: a different small "
   "space); Gaunt correction F -0.074 / +0.067, H -0.030 / +0.002 ppm. Closed shells; cost ~10 min per nucleus "
   "with Gaunt for HF/6-31G (two cores)")
+e("spectroscopy", "NMR shielding with London orbitals at the MP2 level (closed shells) and UHF/UMP2 orbital shielding with the Curie term of doublets (pNMR)", "native", "E3",
+  "catrina-methods nmr-london hf.xyz --basis cc-pvtz --atom 1 --mp2", "test_nmr_london_fd",
+  "London, J. Phys. Radium 8, 397 (1937); Moon & Patchkovskii, in Calculation of NMR and EPR Parameters (Wiley-VCH, "
+  "2004), ch. 20",
+  "catrina.nmr_london_fd: d2E/dB dm by central finite differences of complex SCF/MP2 energies with London integrals "
+  "linearized in B (first B derivative exact); HF = PySCF analytic GIAO to 1e-3 ppm (HF/6-31G F 375.2337 / 483.0021 "
+  "vs 375.2327 / 483.0021); complex RHF-MP2 and UHF energies = independent GHF spin-orbital references to 1e-9 Eh; "
+  "translation invariance 3e-4 ppm; HF molecule (r 0.917 A, aug-cc-pVTZ, fc) sigma_iso F: HF 414.02, MP2 425.08; "
+  "H: 28.38, 28.97 ppm. PySCF's UHF NMR crashes for open shells, and a repaired copy disagrees with GHF finite "
+  "differences, so it is not used. Non-relativistic; integrals in memory (about 80 basis functions)")
 e("spectroscopy", "Relativistic spin-spin couplings, Breit (retarded) NMR, correlated relativistic NMR",
   "absent", "E0",
   note="ReSpect and DIRAC are the references; Gaunt NMR of atoms and molecules (London orbitals) is native "

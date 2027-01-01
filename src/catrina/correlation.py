@@ -181,7 +181,11 @@ def run(args, mol, ctx, log):
         raise SystemExit(f"--correlation {method}: rhf/uhf references only (spin-adapted solvers); with spin-orbit "
                          f"coupling or four components use ccsd(t), qcisd(t), mp4, the coupled-pair methods or "
                          f"fci/hci")
-    if ctx.get("dirac") is not None:
+    spinor_ref = ctx.get("dirac") is not None or args.method == "ghf" or \
+        getattr(ctx.get("result"), "mo_coeff", np.zeros(1)).dtype.kind == "c"
+    if method == "mp2" and spinor_ref and not fno and os.environ.get("CATRINA_SPINOR_MP2", "direct") != "hamiltonian":
+        out = direct_mp2(args, mol, ctx, log)
+    elif ctx.get("dirac") is not None:
         key = ("4c", _frozen_spinors(args, mol), fno)
         hc = ctx.setdefault("_spinor_H", {})
         if key not in hc:                                   # one Hamiltonian for all methods of this SCF
@@ -833,7 +837,21 @@ def _spinor_ao_eri(mol, C):
 
 def _ghf_hamiltonian(args, mol, ctx):
     """Spin-orbital Hamiltonian from an rhf/uhf/ghf reference (one-electron operator of the SCF)."""
-    from catrina.engine.correlated import SpinorHamiltonian
+    h, C, eps, nelec, nf, pc2e = _ghf_spinors(args, mol, ctx)
+    _memory_check(args, mol, C.shape[1] - nf, log=getattr(args, "_log", print))
+    from catrina.engine.correlated import spinorbital_hamiltonian
+    H = spinorbital_hamiltonian(mol, h, C, nelec, nf)               # frozen core folded, AO integrals batched
+    if pc2e is not None and args.method == "ghf":
+        # the fixed amfX2C term enters the correlated one-electron operator; it stands for a two-electron term, so
+        # the reference energy counts it once (the constant 1/2 Tr(dF D) goes into the core energy)
+        H.ecore -= float(getattr(ctx["scf"], "e_fixed_two_electron", 0.0))
+    args._spinor_C, args._spinor_nf = C, nf                       # the spinors of H (for natural-spinor starts)
+    return H, float(ctx["result"].e_tot)
+
+
+def _ghf_spinors(args, mol, ctx):
+    """(h, C, eps, nelec, nfrozen, pc2e): spin-orbitals (GHF layout) of an rhf/uhf/ghf reference, occupied first,
+    after the virtual cut and (with --fno) the frozen natural spinors."""
     from catrina.scf_native import one_electron
     r = ctx["result"]
     n = mol.nao_nr()
@@ -870,15 +888,62 @@ def _ghf_hamiltonian(args, mol, ctx):
     nf = _frozen_spinors(args, mol)
     if getattr(args, "_fno_now", 0):
         C, eps = frozen_natural_spinors(args, mol, C, eps, nelec, nf, "2c")
-    _memory_check(args, mol, C.shape[1] - nf, log=getattr(args, "_log", print))
-    from catrina.engine.correlated import spinorbital_hamiltonian
-    H = spinorbital_hamiltonian(mol, h, C, nelec, nf)               # frozen core folded, AO integrals batched
-    if pc2e is not None and args.method == "ghf":
-        # the fixed amfX2C term enters the correlated one-electron operator; it stands for a two-electron term, so
-        # the reference energy counts it once (the constant 1/2 Tr(dF D) goes into the core energy)
-        H.ecore -= float(getattr(ctx["scf"], "e_fixed_two_electron", 0.0))
-    args._spinor_C, args._spinor_nf = C, nf                       # the spinors of H (for natural-spinor starts)
-    return H, float(ctx["result"].e_tot)
+    return h, C, eps, nelec, nf, pc2e
+
+
+def _array_budget_mb():
+    """Memory for the arrays of one step (MB): the guard's budget minus what the process holds, at most 85 %."""
+    try:
+        from catrina import memguard
+        b = memguard._STATE.get("budget_mb") or memguard.budget_mb()[0]
+        return max(200.0, 0.6 * memguard.headroom_mb(b)) if b else 1500.0
+    except Exception:                                                 # noqa: BLE001
+        return 1500.0
+
+
+def direct_mp2(args, mol, ctx, log):
+    """Spinor MP2 (2c GHF/X2C or 4c no-pair) without any spinor Hamiltonian: only (ia|jb) is formed, AO integrals
+    in batches, occupied spinors in blocks sized by the memory budget; E2 = 1/4 sum |<ij||ab>|^2 / D over
+    canonical spinors. The full n^4 spinor Hamiltonian that the general route builds needed 32 GB for AuH and
+    120 GB for YbF/x2c-SVPall (tools/heavy_matrix.py); this needs o^2 v^2 at most, in blocks."""
+    from catrina.engine import correlated as CR
+    route = "4c" if ctx.get("dirac") is not None else "2c"
+    if route == "4c":
+        d = ctx["dirac"]
+        npos0 = int(d.n_negative_energy)
+        C = np.asarray(d.mo_coeff)[:, npos0:]
+        C, eps = _virtual_cut(args, C, np.asarray(d.mo_energy)[npos0:], int(mol.nelectron), with_eps=True)
+        nelec, nf = int(mol.nelectron), _frozen_spinors(args, mol)
+        e_ref = float(d.e_tot)
+    else:
+        _h, C, eps, nelec, nf, _pc = _ghf_spinors(args, mol, ctx)
+        e_ref = float(ctx["result"].e_tot)
+    eps = np.asarray(eps, float)
+    Co, Cv = C[:, nf:nelec], C[:, nelec:]
+    eo, ev = eps[nf:nelec], eps[nelec:]
+    no, nv = Co.shape[1], Cv.shape[1]
+    budget = _array_budget_mb()
+    per_i = 3.0 * nv * no * nv * 16 / 1e6                              # block, its antisymmetrized copy, D
+    blk = int(max(1, min(no, budget // max(per_i, 1e-9))))
+    if os.environ.get("CATRINA_MP2_OCC_BLOCK"):                        # tests: force several blocks
+        blk = max(1, min(no, int(os.environ["CATRINA_MP2_OCC_BLOCK"])))
+    log(f"correlation MP2 ({route}, integral-direct): {no} correlated occupied and {nv} virtual spinors, "
+        f"{nf} frozen; (ia|jb) in {int(np.ceil(no / blk))} block(s) of {blk} occupied spinors "
+        f"({blk * per_i / 3:.0f} MB each, budget {budget:.0f} MB)")
+    e2 = 0.0
+    t0 = time.perf_counter()
+    for i0 in range(0, no, blk):
+        i1 = min(no, i0 + blk)
+        g = _ovov(mol, Co[:, i0:i1], Cv, route, Co2=Co, max_block_mb=min(1500.0, 0.3 * budget))
+        anti = g - g.transpose(0, 3, 2, 1)                             # (ia|jb) - (ib|ja)
+        del g
+        dnm = (eo[i0:i1, None, None, None] - ev[None, :, None, None] + eo[None, None, :, None]
+               - ev[None, None, None, :])
+        e2 += 0.25 * float(np.real(np.sum(np.abs(anti) ** 2 / dnm)))
+        del anti, dnm
+    log(f"correlation MP2: E(corr) = {e2:.12f} Eh ({time.perf_counter() - t0:.1f} s)")
+    return {"e_reference": e_ref, "e_scf": e_ref, "e_corr": e2, "e_total": e_ref + e2, "frozen_core_spinors": nf,
+            "route": f"integral-direct spinor MP2 ({route})", "n_spinors": C.shape[1]}
 
 
 def _virtual_cut(args, C, eps, nocc, with_eps=False):
@@ -943,25 +1008,31 @@ def _dirac_hamiltonian(args, mol, d):
     return H, float(d.e_tot if hasattr(d, "e_tot") else np.nan)
 
 
-def _ovov(mol, Co, Cv, route):
+def _ovov(mol, Co, Cv, route, Co2=None, max_block_mb=1500.0):
     """(ia|jb) over occupied Co and virtual Cv spinors, chemists' notation, without any other MO block:
-    2c (GHF layout, spin-free Coulomb) or the no-pair Dirac-Coulomb operator (PySCF 4c layout, LL, SL+LS, SS)."""
+    2c (GHF layout, spin-free Coulomb) or the no-pair Dirac-Coulomb operator (PySCF 4c layout, LL, SL+LS, SS).
+    Co2: the occupied spinors of the second pair (default Co; a block of Co in the first pair batches MP2)."""
     from catrina.engine.correlated import _batched_transform
+    Co2 = Co if Co2 is None else Co2
     if route == "2c":
         from catrina.engine.correlated import _batched_transform_sum
         n = mol.nao_nr()
         loc = mol.ao_loc_nr()
-        sp = ((Co[:n], Cv[:n]), (Co[n:], Cv[n:]))
-        return _batched_transform_sum(mol, "int2e", [(Xo, Xv, Yo, Yv) for Xo, Xv in sp for Yo, Yv in sp], loc)
+        sp1 = ((Co[:n], Cv[:n]), (Co[n:], Cv[n:]))
+        sp2 = ((Co2[:n], Cv[:n]), (Co2[n:], Cv[n:]))
+        return _batched_transform_sum(mol, "int2e", [(Xo, Xv, Yo, Yv) for Xo, Xv in sp1 for Yo, Yv in sp2], loc,
+                                      max_block_mb=max_block_mb)
     from pyscf import lib
     n2c = int(mol.nao_2c())
     c1 = 0.5 / float(lib.param.LIGHT_SPEED)
     loc = mol.ao_loc_2c()
     oL, vL, oS, vS = Co[:n2c], Cv[:n2c], Co[n2c:] * c1, Cv[n2c:] * c1
-    out = _batched_transform(mol, "int2e_spinor", oL, vL, oL, vL, loc)
-    out += _batched_transform(mol, "int2e_spsp1_spinor", oS, vS, oL, vL, loc)
-    out += _batched_transform(mol, "int2e_spsp1_spinor", oS, vS, oL, vL, loc).transpose(2, 3, 0, 1)
-    out += _batched_transform(mol, "int2e_spsp1spsp2_spinor", oS, vS, oS, vS, loc)
+    pL, pS = Co2[:n2c], Co2[n2c:] * c1
+    kw = {"max_block_mb": max_block_mb}
+    out = _batched_transform(mol, "int2e_spinor", oL, vL, pL, vL, loc, **kw)
+    out += _batched_transform(mol, "int2e_spsp1_spinor", oS, vS, pL, vL, loc, **kw)
+    out += _batched_transform(mol, "int2e_spsp1_spinor", pS, vS, oL, vL, loc, **kw).transpose(2, 3, 0, 1)
+    out += _batched_transform(mol, "int2e_spsp1spsp2_spinor", oS, vS, pS, vS, loc, **kw)
     return out
 
 

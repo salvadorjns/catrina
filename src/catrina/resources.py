@@ -186,6 +186,18 @@ def apply(nprocs=None, memory=None, environ=None, pyscf=True, force=False):
         # PySCF reads PYSCF_MAX_MEMORY (MB) for the default Mole.max_memory: the budget minus what the interpreter
         # and the libraries already hold, so that the process as a whole stays inside the budget
         env["PYSCF_MAX_MEMORY"] = f"{arrays_mb:.0f}"
+    elif not env.get("PYSCF_MAX_MEMORY"):
+        # no explicit limit: the guard's budget (85 % of what the machine and its cgroup still offer), not PySCF's
+        # fixed 4000 MB default, which wastes a large node and overcommits a small one
+        try:
+            from catrina import memguard
+            b, _ = memguard.budget_mb(env)
+            if b:
+                arrays_mb = memguard.headroom_mb(b)
+                r["arrays_mb"] = arrays_mb
+                env["PYSCF_MAX_MEMORY"] = f"{arrays_mb:.0f}"
+        except Exception:                                  # noqa: BLE001
+            pass
     if environ is None:
         scratch_dir(env)                     # every temporary file of this run in one folder, removed at the end
     elif not env.get("PYSCF_TMPDIR"):

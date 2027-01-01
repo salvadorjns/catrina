@@ -58,6 +58,33 @@ if _prog.endswith(".exe"):
 _job = _prog == "catrina" and len(_sys.argv) > 1 and not _sys.argv[1].startswith("-") and \
     _sys.argv[1].lower().endswith((".cin", ".inp", ".yaml", ".yml", ".json", ".in"))
 if (_prog.startswith("catrina-") and _prog not in ("catrina-studio", "catrina-view", "catrina-plot")) or _job:
+    # Cores and memory for every program, not only catrina-scf: threads (OMP/BLAS/numba), PySCF's max_memory and
+    # the scratch folder from --nprocs/--memory (taken off the command line for the programs that do not parse
+    # them), the scheduler allocation, CATRINA_NPROCS/CATRINA_MEMORY, or the whole machine. PySCF is not imported
+    # here: it reads the exported variables when it loads.
+    try:
+        from catrina import resources as _rs
+        _own = ("catrina-scf", "catrina-engine", "catrina-submit", "catrina-run", "catrina-pack", "catrina-ext",
+                "catrina-job", "catrina")
+        _np, _mem, _rest, _i = None, None, [], 1
+        while _i < len(_sys.argv):
+            _a = _sys.argv[_i]
+            _key = _a.split("=", 1)[0]
+            if _key in ("--nprocs", "--cores", "--memory", "--ram") and _prog not in _own:
+                _val = _a.split("=", 1)[1] if "=" in _a else (_sys.argv[_i + 1] if _i + 1 < len(_sys.argv) else "")
+                _i += 1 if "=" in _a else 2
+                if _key in ("--nprocs", "--cores"):
+                    _np = int(_val)
+                else:
+                    _mem = _val
+                continue
+            _rest.append(_a)
+            _i += 1
+        if _prog not in _own:
+            _sys.argv = [_sys.argv[0], *_rest]
+        _rs.apply(_np, _mem, pyscf=False)
+    except Exception as _e:                      # noqa: BLE001 - never silent
+        _sys.stderr.write(f"[catrina resources] not applied for {_prog}: {_e!r}\n")
     try:
         from catrina import memguard as _mg
         _mg.install(_prog)

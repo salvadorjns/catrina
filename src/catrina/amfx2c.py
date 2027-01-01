@@ -66,8 +66,29 @@ def x2c_matrices(mol):
     return X, R, 0.5 * (hx + hx.conj().T)
 
 
-def atomic_dhf(symbol, basis, decontract=False, conv_tol=1e-10):
-    """Average-of-configuration four-component DHF of a neutral atom (Dirac-Coulomb, point nucleus)."""
+def cache_dir():
+    """Folder of the persistent atomic four-component densities (CATRINA_CACHE, else ~/.cache/catrina/amfx2c)."""
+    import os
+    from pathlib import Path
+    root = os.environ.get("CATRINA_CACHE") or os.path.join(os.path.expanduser("~"), ".cache", "catrina")
+    d = Path(root) / "amfx2c"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _cache_key(a):
+    import hashlib
+    h = hashlib.sha256()
+    h.update(repr((a._bas[:, :6].tolist(), np.round(a._env[20:], 12).tolist(), _c(), 1)).encode())
+    return h.hexdigest()[:24]
+
+
+def atomic_dhf(symbol, basis, decontract=False, conv_tol=1e-10, use_cache=True):
+    """Average-of-configuration four-component DHF of a neutral atom (Dirac-Coulomb, point nucleus).
+    The density is kept on disk (cache_dir(), keyed by the basis as libcint sees it and the speed of light):
+    an element is computed once per basis, not once per molecule (the Au atom in the decontracted x2c-SVPall basis
+    takes longer than the whole two-component SCF of a gold molecule). Returns (atom, mf); with a cache hit mf is
+    a light object with make_rdm1()."""
     from pyscf import gto, scf
     from pyscf.data import elements
     Z = elements.charge(symbol)
@@ -75,6 +96,32 @@ def atomic_dhf(symbol, basis, decontract=False, conv_tol=1e-10):
               spin=Z % 2, verbose=0)
     if decontract:
         a = decontracted(a)
+    path = None
+    if use_cache:
+        try:
+            path = cache_dir() / f"{symbol}_{_cache_key(a)}.npz"
+            if path.exists():
+                dm = np.load(path)["dm"]
+
+                class _Cached:
+                    def make_rdm1(self):
+                        return dm
+                return a, _Cached()
+        except OSError:
+            path = None
+    a_, mf = _atomic_dhf_run(a, conv_tol)
+    if path is not None:
+        try:
+            np.savez_compressed(str(path) + ".tmp.npz", dm=mf.make_rdm1())
+            import os
+            os.replace(str(path) + ".tmp.npz", path)
+        except OSError:
+            pass
+    return a_, mf
+
+
+def _atomic_dhf_run(a, conv_tol):
+    from pyscf import scf
     mf = scf.DHF(a)
     mf.conv_tol = conv_tol
     mf.verbose = 0

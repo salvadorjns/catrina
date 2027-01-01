@@ -377,6 +377,17 @@ def t_nmr_london(mol, a):
     from catrina import nmr_london_fd as NL
     nuc = int(a.atom) - 1
     mp2 = bool(getattr(a, "mp2", False))
+    if getattr(a, "four_component", False):
+        from catrina import dirac_london_fd as DF
+        if mol.spin != 0:
+            raise SystemExit("catrina-methods nmr-london --four-component: closed shells only")
+        s = DF.shielding(mol, nuc, gaunt=a.gaunt, mp2=mp2)
+        out = {lev: {"tensor_ppm": s[lev].tolist(), "isotropic_ppm": float(np.trace(s[lev]) / 3)}
+               for lev in (("hf", "mp2") if mp2 else ("hf",))}
+        out["note"] = ("four-component Dirac-Coulomb" + ("-Gaunt" if a.gaunt else "") + " HF and no-pair MP2 with "
+                       "London orbitals on every large and small function (UKB); sigma = d2E/dB dm by central "
+                       "finite differences; diagonal components; every integral class in memory (small molecules)")
+        return out
     if mol.spin == 0:
         from catrina.correlation import auto_core
         s = NL.shielding(mol, nuc, mp2=mp2, frozen=auto_core(mol) if a.frozen_core else 0)
@@ -801,8 +812,10 @@ def main(argv=None):
     ap.add_argument("--doci-core", type=int, default=0, help="oo-doci: frozen doubly occupied core orbitals")
     ap.add_argument("--amf-correlation", default="", help="amfx2c: spinor correlation on the corrected Hamiltonian, "
                     "e.g. mp2,ccsd,ccsd(t) (frozen core: --doci-core N doubly occupied orbitals)")
-    ap.add_argument("--gaunt", action="store_true", help="nmr4c-native: also with the Gaunt interaction (correction)")
+    ap.add_argument("--gaunt", action="store_true", help="nmr4c-native, nmr-london --four-component: also with the Gaunt interaction")
     ap.add_argument("--mp2", action="store_true", help="nmr-london: also at the MP2 level")
+    ap.add_argument("--four-component", action="store_true",
+                    help="nmr-london: four-component Dirac-Coulomb (with --gaunt: -Gaunt) HF/MP2, closed shells")
     ap.add_argument("--temperature", type=float, default=298.15, help="nmr-london (doublets): temperature (K)")
     ap.add_argument("--common-gauge", action="store_true",
                     help="nmr4c-native: common gauge origin at the nucleus instead of London orbitals for molecules")

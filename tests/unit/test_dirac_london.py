@@ -13,8 +13,11 @@ Q = lambda *a: None                                                             
 HF = "F 0 0 0; H 0 0 0.917"
 
 
-def test_raised_basis_is_r_times_chi():
-    m = gto.M(atom=HF, basis="6-31g", cart=True, verbose=0)
+@pytest.mark.parametrize("atoms,basis", [(None, "6-31g"), ("O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587", "cc-pvdz")])
+def test_raised_basis_is_r_times_chi(atoms, basis):
+    """Also with equal atoms: their shells share coefficient blocks in env, which were once scaled twice (every
+    London property of molecules with two equal atoms was wrong until this was found)."""
+    m = gto.M(atom=atoms or HF, basis=basis, cart=True, verbose=0)
     r, idx = raised_basis(m)
     from pyscf.gto.mole import conc_mol
     cm = conc_mol(r, m)

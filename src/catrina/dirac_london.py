@@ -49,10 +49,14 @@ def raised_basis(m):
     from pyscf import gto
     r = m.copy()
     bas, env = r._bas.copy(), r._env.copy()
+    done = set()                 # shells of equal atoms share their coefficients in env: scale each block once
     for ib in range(m.nbas):
         l = m.bas_angular(ib)
         bas[ib, gto.ANG_OF] = l + 1
         p0, npr, nct = bas[ib, gto.PTR_COEFF], bas[ib, gto.NPRIM_OF], bas[ib, gto.NCTR_OF]
+        if p0 in done:
+            continue
+        done.add(p0)
         env[p0:p0 + npr * nct] *= _COMMON.get(l, 1.0) / _COMMON.get(l + 1, 1.0)
     r._bas, r._env = bas, env
     r._atm = r._atm.copy()

@@ -22,6 +22,16 @@ def test_hf_equals_pyscf_giao():
         assert s["hf"][2, 2] == pytest.approx(ref[nuc][2, 2], abs=3e-3)
 
 
+def test_hf_equals_pyscf_giao_with_equal_atoms():
+    from pyscf.prop import nmr
+    mol = gto.M(atom="O 0 0 0; H 0 0.757 0.587; H 0 -0.757 0.587", basis="cc-pvdz", verbose=0)
+    ref = nmr.RHF(scf.RHF(mol).run(conv_tol=1e-12)).kernel()
+    for nuc in (0, 1):
+        s = N.shielding(mol, nuc, mp2=False, log=Q)
+        for k in range(3):
+            assert s["hf"][k, k] == pytest.approx(ref[nuc][k, k], abs=3e-3)
+
+
 def test_complex_mp2_and_uhf_energies_against_ghf():
     """At a finite (imaginary) nuclear-moment perturbation the orbitals are complex; the closed-shell MP2 from the
     spatial formula and the open-shell UHF energy equal spin-orbital GHF references built independently."""

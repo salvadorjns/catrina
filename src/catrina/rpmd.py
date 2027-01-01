@@ -211,6 +211,26 @@ def instanton_rate(inst, masses, T, logQr):
 
 
 # ------------------------------------------------------------------------------- RPMD in D dimensions
+def _scan_start(V, x0, E, half=8.0, npts=161):
+    """Start for the constrained minimum on a plane: the lowest point of coarse scans along each in-plane axis
+    (a valley that crosses the planes obliquely lies far from x_ts + xi n on a plane far in the reactant region)."""
+    best, u_best = float(V(x0)), np.zeros(E.shape[1])
+    for a in range(E.shape[1]):
+        for t in np.linspace(-half, half, npts):
+            u = np.zeros(E.shape[1])
+            u[a] = t
+            v = float(V(x0 + E @ u))
+            if v < best:
+                best, u_best = v, u
+    return u_best
+
+
+def _full_hessian(V, x, D, h=1e-4):
+    I = np.eye(D)
+    return np.array([[(V(x + h * (I[i] + I[j])) - V(x + h * (I[i] - I[j])) - V(x - h * (I[i] - I[j]))
+                       + V(x - h * (I[i] + I[j]))) / (4 * h * h) for j in range(D)] for i in range(D)])
+
+
 def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000, ntraj=2000, t_end=3000.0,
                  dt=None, dynamics=True, seed=1, xi_reactant=-4.0, replicas=1, xi_end=0.0):
     """With replicas > 1 the whole calculation is repeated with independent seeds and the error is the spread of
@@ -287,14 +307,18 @@ def rpmd_rate_nd(V, G, x_ts, normal, masses, T, n, hess_ts=None, samples=100000,
         wR, UR = np.linalg.eigh(Hx)
         if np.any(wR <= 0):
             raise RuntimeError("rpmd: the reactant end of the plane family is not a transverse minimum")
-        HpR = E @ (UR * wR) @ UR.T @ E.T
+        # internal ring-polymer modes: the FULL D-dimensional Hessian (the beads are not confined to the plane);
+        # when the reactant valley crosses the planes obliquely (A + BC in mass-scaled coordinates), its stiff
+        # direction has a component along n, and the plane-projected Hessian would underestimate the quantum
+        # confinement of the bead fluctuations (collinear H + H2: K_static 2x too large with 8 beads)
+        HpR = _full_hessian(V, xc, D)
         val = 0.5 * np.sum(np.log(m / (2 * math.pi * beta))) - beta * float(V(xc))
         val += 0.5 * (D - 1) * math.log(2 * math.pi / beta) - 0.5 * float(np.sum(np.log(wR)))
         for kk in range(1, n):
             A0 = bn * np.diag(m) * w[kk] ** 2
             val += 0.5 * (np.linalg.slogdet(A0)[1] - np.linalg.slogdet(A0 + bn * HpR)[1])
         return val
-    uR = plane_min(xi_reactant, np.zeros(D - 1))
+    uR = plane_min(xi_reactant, _scan_start(V, x_ts + xi_reactant * nvec, E))
     log_rho_R = log_rho_harmonic(x_ts + xi_reactant * nvec + E @ uR)
     chains = max(200, min(2000, samples // 400))
     # state Z: (chains, n, D) normal modes, Z[:, 0] = transverse centroid displacement * sqrt(n) (in the plane)
@@ -728,13 +752,14 @@ def rpmd_rate_nd_lowT(V, G, x_ts, normal, masses, T, n, xi_reactant, xi_end=0.0,
     kdiag = np.diag(np.asarray(hess_ts, float)).copy()
     kdiag = kdiag - (kdiag @ (nvec ** 2)) * nvec ** 2                 # no curvature along the reaction direction
     from scipy.optimize import minimize as _min
-    uR = _min(lambda uu: float(V(x_ts + xi_reactant * nvec + E @ uu)), np.zeros(D - 1), method="BFGS").x
+    uR = _min(lambda uu: float(V(x_ts + xi_reactant * nvec + E @ uu)), _scan_start(V, x_ts + xi_reactant * nvec, E),
+              method="BFGS").x
     xR = x_ts + xi_reactant * nvec + E @ uR
     Hx = np.array([[(V(xR + h * (E[:, a] + E[:, b])) - V(xR + h * (E[:, a] - E[:, b]))
                      - V(xR - h * (E[:, a] - E[:, b])) + V(xR - h * (E[:, a] + E[:, b]))) / (4 * h * h)
                     for b in range(D - 1)] for a in range(D - 1)])
     wR, UR = np.linalg.eigh(Hx)
-    HpR = E @ (UR * wR) @ UR.T @ E.T
+    HpR = _full_hessian(V, xR, D)            # internal modes: full Hessian (see rpmd_rate_nd, log_rho_harmonic)
     C = _modes(n)
     w = _omegas(n, bn)
     log_rho_R = 0.5 * np.sum(np.log(m / (2 * math.pi * beta))) - beta * float(V(xR))

@@ -388,11 +388,14 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
     elif method in ("mp2-f12", "ccsd-f12", "ccsd(t)-f12", "ccsd-f12a", "ccsd(t)-f12a", "ccsd-f12b", "ccsd(t)-f12b"):
         # MP2-F12/3C(FIX) with a Slater geminal and CABS singles (catrina.f12; libcint built with its F12 integrals)
         from catrina import f12 as _f12
-        if unr:
-            raise SystemExit(f"--correlation {method}: closed-shell rhf references here")
-        if args.hamiltonian != "nr":
-            raise SystemExit(f"--correlation {method}: the nonrelativistic Hamiltonian only (the CABS Fock operator is "
-                             "built from the kinetic and nuclear-attraction integrals of the OBS+RI basis)")
+        open_shell = bool(unr or int(mol.spin) != 0)
+        rel = args.hamiltonian != "nr"
+        if (open_shell or rel) and method != "mp2-f12":
+            raise SystemExit(f"--correlation {method}: closed-shell rhf references with the nonrelativistic "
+                             "Hamiltonian (open shells and sfX2C-1e: mp2-f12)")
+        if rel and args.hamiltonian != "sfx2c1e":
+            raise SystemExit(f"--correlation {method}: nr or sfx2c1e (the relativistic operator enters the CABS Fock "
+                             "matrices as one sfX2C-1e matrix of the OBS + RI basis)")
         bn = str(getattr(args, "basis", "")).lower()
         ri = getattr(args, "f12_ri", "") or (bn + "-optri" if bn.endswith("-f12") or bn.startswith("aug-cc-p")
                                               else "")
@@ -403,6 +406,23 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
         if beta is None:
             beta = {"d": 0.9, "t": 1.0, "q": 1.1, "5": 1.2}.get(next((c for c in bn.split("pv")[-1][:1]), "t"), 1.0) \
                 if "pv" in bn else 1.0
+        if open_shell or rel:
+            from catrina import f12_open as _f12o
+            res = _f12o.ump2f12(mf, ri, beta=float(beta), frozen=nf, flip=not open_shell,
+                                hamiltonian=args.hamiltonian, log=log)
+            out.update({k: v for k, v in res.items() if k != "e_corr"}, f12_ri_basis=ri,
+                       note=("open-shell MP2-F12/3C(FIX) (catrina.f12_open): spin blocks, SP geminal amplitudes "
+                             "(1/2 opposite spin, 1/4 same spin); ROHF references semicanonical (RMP2-F12), UHF as "
+                             "they are; OBS + CABS singles" if open_shell else
+                             "MP2-F12/3C(FIX) with the sfX2C-1e operator (catrina.f12_open, spin-adapted geminal): "
+                             "one X2C matrix of the OBS + RI basis, the SCF redone with its OBS block; cusp and "
+                             "commutator terms non-relativistic") +
+                       ("; sfX2C-1e" if rel and open_shell else ""))
+            out["e_corr"] = float(res["e_corr"])
+            if rel:
+                out["e_scf_obs_block_x2c"] = res["e_scf"]
+            out["e_total"] = out["e_reference"] + out["e_corr"]
+            return out
         res = _f12.mp2f12(mf, ri, beta=float(beta), frozen=nf, log=log)
         out.update({k: v for k, v in res.items() if k != "e_corr"}, f12_ri_basis=ri,
                    note="MP2-F12/3C(FIX), Slater geminal -exp(-beta r12)/beta, CABS from OBS+OptRI, CABS singles "

@@ -2,6 +2,8 @@
 import numpy as np
 import pytest
 
+from pyscf import gto, scf
+
 from catrina import f12
 
 pytestmark = pytest.mark.skipif(f12.library_path() is None, reason="libcint with F12 integrals not built "
@@ -90,3 +92,43 @@ def test_ccsd_f12a_f12b_water_against_knizia_adler_werner_2009():
     assert a["e_corr_ccsd_f12"] * 1e3 == pytest.approx(-293.22, abs=0.5)
     assert b["e_corr_ccsd_f12"] * 1e3 == pytest.approx(-287.27, abs=0.5)
     assert b["dE_f12b_direct"] == pytest.approx(b["e_f12"] - a["e_f12"], abs=1e-9)
+
+
+def _f12_available():
+    from catrina import f12 as _f
+    return _f.library_path() is not None
+
+
+@pytest.mark.skipif(not _f12_available(), reason="F12 libcint not built")
+def test_open_shell_code_reproduces_closed_shell_with_spin_flip():
+    """Spin-block MP2-F12 (catrina.f12_open) with the spin-flip geminal on an RHF reference = the closed-shell
+    spin-adapted code term by term; without the flip (the SP spin-orbital ansatz of open shells) it differs."""
+    from catrina import f12_open
+    mol = gto.M(atom="O 0 0 0.117; H 0 0.757 -0.467; H 0 -0.757 -0.467", basis="cc-pvdz-f12", verbose=0)
+    mf = scf.RHF(mol).run(conv_tol=1e-11)
+    r = f12.mp2f12(mf, "cc-pvdz-f12-optri", beta=1.0, frozen=1, log=lambda *a: None)
+    u = scf.UHF(mol)
+    u.mo_coeff, u.mo_occ = np.array([mf.mo_coeff] * 2), np.array([mf.mo_occ / 2] * 2)
+    o = f12_open.ump2f12(u, "cc-pvdz-f12-optri", beta=1.0, frozen=1, flip=True, log=lambda *a: None)
+    assert abs(o["e_mp2_corr"] - r["e_mp2_corr"]) < 1e-10
+    assert abs(o["e_f12_doubles"] - r["e_f12_doubles"]) < 1e-10
+    assert abs(o["e_singles"] - r["e_cabs_singles"]) < 1e-10
+
+
+@pytest.mark.skipif(not _f12_available(), reason="F12 libcint not built")
+def test_sfx2c_cabs_singles_recover_the_scf_basis_limit():
+    """sfX2C-1e: the CABS singles equal the lowering of the SCF energy from the OBS to OBS + RI (Ar/cc-pVDZ-F12:
+    the non-relativistically contracted core is poor for X2C, -82 mEh)."""
+    from catrina import f12_open
+    m = gto.M(atom="Ar 0 0 0", basis="cc-pvdz-f12", verbose=0)
+    mf = scf.RHF(m).sfx2c1e().run(conv_tol=1e-11)
+    u = scf.UHF(m)
+    u.mo_coeff, u.mo_occ = np.array([mf.mo_coeff] * 2), np.array([mf.mo_occ / 2] * 2)
+    o = f12_open.ump2f12(u, "cc-pvdz-f12-optri", frozen=5, flip=True, hamiltonian="sfx2c1e", log=lambda *a: None)
+    big, _ = f12._combined(m, "cc-pvdz-f12-optri")
+    big.verbose = 0
+    b = scf.RHF(big).sfx2c1e()
+    dm = np.zeros((big.nao_nr(),) * 2)
+    dm[:m.nao_nr(), :m.nao_nr()] = mf.make_rdm1()
+    b.kernel(dm0=dm)
+    assert o["e_singles"] == pytest.approx(b.e_tot - mf.e_tot, rel=0.02)

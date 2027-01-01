@@ -103,6 +103,51 @@ def _combined(mol, ribasis):
     return gto.conc_mol(mol, ri), mol.nbas
 
 
+
+def _shell_batches(big, sh, max_ao):
+    """Split the shell range sh = (a, b) into consecutive batches of at most max_ao AOs (at least one shell)."""
+    loc = big.ao_loc_nr()
+    out, a = [], sh[0]
+    while a < sh[1]:
+        b = a + 1
+        while b < sh[1] and loc[b + 1] - loc[a] <= max_ao:
+            b += 1
+        out.append((a, b))
+        a = b
+    return out
+
+
+def t4(big, name, sls, Cs, max_mb=256.0):
+    """Chemist-order four-index integrals (p q | r s) of operator `name` over the shell ranges sls (4 tuples),
+    transformed with Cs (4 matrices, rows = the AOs of the corresponding range), without ever holding the AO
+    tensor: batches over the shells of the first and third index, each batch contracted at once. Returns
+    (n0, n1, n2, n3) with n_k = Cs[k].shape[1]."""
+    loc = big.ao_loc_nr()
+    n = [loc[sl[1]] - loc[sl[0]] for sl in sls]
+    per_ao_pair = n[1] * n[3] * 8.0 / 2 ** 20                      # MB per (first AO, third AO) pair
+    side = max(1, int((max_mb / max(per_ao_pair, 1e-12)) ** 0.5))
+    b0s, b2s = _shell_batches(big, sls[0], side), _shell_batches(big, sls[2], side)
+    out = np.zeros((Cs[0].shape[1], Cs[1].shape[1], Cs[2].shape[1], Cs[3].shape[1]))
+    o0, o2 = loc[sls[0][0]], loc[sls[2][0]]
+    for a0, a1 in b0s:
+        r0 = slice(loc[a0] - o0, loc[a1] - o0)
+        for c0, c1 in b2s:
+            r2 = slice(loc[c0] - o2, loc[c1] - o2)
+            g = big.intor(name, shls_slice=(a0, a1) + tuple(sls[1]) + (c0, c1) + tuple(sls[3]))
+            g = g.reshape(loc[a1] - loc[a0], n[1], loc[c1] - loc[c0], n[3])
+            out += np.einsum("mnls,mi,nj,lk,sp->ijkp", g, Cs[0][r0], Cs[1], Cs[2][r2], Cs[3], optimize=True)
+    return out
+
+
+def jk_big(big, D_obs, nbo):
+    """J and K of an OBS density (nbo x nbo) in the combined basis (direct, no four-index tensor in memory)."""
+    from pyscf import scf
+    nb = big.nao_nr()
+    Dp = np.zeros((nb, nb))
+    Dp[:nbo, :nbo] = D_obs
+    vj, vk = scf.hf.get_jk(big, Dp, hermi=1)
+    return vj, vk
+
 def cabs(mol, mf, ribasis, lindep=1e-8):
     """CABS coefficients in the combined (OBS + RI) AO basis: the orthonormal complement of the OBS MOs within the
     span of OBS + RI. Returns (combined molecule, OBS shell count, C_obs (padded), C_cabs)."""
@@ -149,12 +194,7 @@ def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, t
     # Fock and exchange in the RI space (closed shell): f = h + 2J - K, k = K
     D = Co[:nbo] @ Co[:nbo].T
     hcore = big.intor("int1e_kin") + big.intor("int1e_nuc")
-    eJ = big.intor("int2e", shls_slice=allsh + allsh + obs + obs).reshape(big.nao_nr(), big.nao_nr(), nbo, nbo)
-    J = np.einsum("pqrs,rs->pq", eJ, D)
-    del eJ
-    eK = big.intor("int2e", shls_slice=allsh + obs + obs + allsh).reshape(big.nao_nr(), nbo, nbo, big.nao_nr())
-    K = np.einsum("prsq,rs->pq", eK, D)
-    del eK
+    J, K = jk_big(big, D, nbo)
     f = C1.T @ (hcore + 2 * J - K) @ C1
     k = C1.T @ K @ C1
 
@@ -162,24 +202,16 @@ def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, t
         """<i j | op | P Q> with i,j active occupied, P,Q over the RI space (or OBS MOs)."""
         if zeta is not None:
             big.set_f12_zeta(zeta)
-        sl = obs + (allsh if ket_all else obs) + obs + (allsh if ket_all else obs)
-        g = big.intor(name, shls_slice=sl)
-        n2 = big.nao_nr() if ket_all else nbo
-        g = g.reshape(nbo, n2, nbo, n2)
+        k = allsh if ket_all else obs
         Ck = C1 if ket_all else Cobs[:nbo]
         Ca_ = Ca[:nbo]
-        # chemist (i P | j Q) -> physicist <i j | P Q>
-        t = np.einsum("mnls,mi->inls", g, Ca_, optimize=True)
-        t = np.einsum("inls,lj->injs", t, Ca_, optimize=True)
-        t = np.einsum("injs,nP->iPjs", t, Ck, optimize=True)
-        t = np.einsum("iPjs,sQ->iPjQ", t, Ck, optimize=True)
+        # chemist (i P | j Q) -> physicist <i j | P Q>, batched over the AOs of i and j
+        t = t4(big, name, (obs, k, obs, k), (Ca_, Ck, Ca_, Ck))
         return t.transpose(0, 2, 1, 3)
 
     def oooo(name, zeta):
         big.set_f12_zeta(zeta)
-        g = big.intor(name, shls_slice=obs + obs + obs + obs)
-        return ao2mo.incore.general(g, (Ca[:nbo], Ca[:nbo], Ca[:nbo], Ca[:nbo]), compact=False).reshape(
-            nact, nact, nact, nact).transpose(0, 2, 1, 3)
+        return t4(big, name, (obs, obs, obs, obs), (Ca[:nbo],) * 4).transpose(0, 2, 1, 3)
 
     with f12_integrals():
         F = -phys("int2e_stg", beta) / beta                  # <ij|f12|PQ>, P,Q over the RI space
@@ -210,14 +242,12 @@ def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, t
             FGv = -phys("int2e_yp", beta, ket_all=False)[:, :, vir, vir] / beta          # <kl|f12 g|ab>
         Cv = Cobs[:nbo, nocc:nobs]
         Cobs0 = Cobs[:nbo]
-        gobs = ao2mo.incore.general(mol.intor("int2e"), (Cobs0, Cv, Cobs0, Cv), compact=False).reshape(
-            nobs, nobs - nocc, nobs, nobs - nocc)                                         # (p a | q b)
+        gobs = t4(big, "int2e", (obs, obs, obs, obs), (Cobs0, Cv, Cobs0, Cv))                 # (p a | q b)
         Vab = FGv - np.einsum("klpq,paqb->klab", F[:, :, ob, ob], gobs, optimize=True)
         del gobs
         if cabs_in_vab:          # the |ix><ix| + |xi><xi| terms of Eq. (28) of Knizia, Adler & Werner (2009)
-            g = big.intor("int2e", shls_slice=obs + obs + allsh + obs).reshape(nbo, nbo, big.nao_nr(), nbo)
-            W = np.einsum("mnls,mi,na,lQ,sb->iQab", g, Co[:nbo], Cv, Ccabs, Cv, optimize=True)  # (m a | q' b)
-            del g
+            W = t4(big, "int2e", (obs, obs, allsh, obs), (Co[:nbo], Cv, Ccabs, Cv)).transpose(0, 2, 1, 3)
+            # W[i, Q, a, b] = (m a | q' b)
             Fmc, Fcm = F[:, :, o_all, cb], F[:, :, cb, o_all]
             Vab -= np.einsum("klmq,mqab->klab", Fmc, W, optimize=True)
             Vab -= np.einsum("klqm,mqba->klab", Fcm, W, optimize=True)                     # <q'm|g|ab> = <mq'|g|ba>
@@ -244,10 +274,8 @@ def mp2f12(mf, ribasis, beta=1.0, frozen=0, singles=True, log=print, tau=None, t
     fk = f[nfz:nocc] + k[nfz:nocc]                          # (nact, nri)
     with f12_integrals():
         big.set_f12_zeta(2 * beta)
-        g = big.intor("int2e_stg", shls_slice=obs + obs + obs + allsh).reshape(nbo, nbo, nbo, big.nao_nr())
-    F2o1 = np.einsum("mnls,mi,lj,nk,sP->ijkP", g, Ca[:nbo], Ca[:nbo], Ca[:nbo], C1, optimize=True)
-    F2o1 = F2o1 / beta ** 2                                  # (ik|jP) = <ij|F2|kP>
-    del g
+        F2o1 = t4(big, "int2e_stg", (obs, obs, obs, allsh), (Ca[:nbo], Ca[:nbo], Ca[:nbo], C1))   # (i k | j P)
+    F2o1 = F2o1.transpose(0, 2, 1, 3) / beta ** 2            # [i, j, k, P] = <ij|F2|kP>
     # psi4: tmp(l,k,n,m) = sum_I F2(l,k,n,I) fk(m,I);  B(k,l,m,n) += tmp(k,l,m,n) + tmp(l,k,n,m)
     t = np.einsum("lknI,mI->lknm", F2o1, fk, optimize=True)
     B += t + t.transpose(1, 0, 3, 2)

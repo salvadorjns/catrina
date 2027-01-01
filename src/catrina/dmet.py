@@ -1,5 +1,6 @@
 """Density matrix embedding theory, one-shot with a chemical potential fit (Knizia & Chan, Phys. Rev. Lett. 109,
-186404 (2012); J. Chem. Theory Comput. 9, 1428 (2013); Wouters, Jimenez-Hoyos, Sun & Chan, J. Chem. Theory Comput.
+186404 (2012), doi:10.1103/PhysRevLett.109.186404; Knizia & Chan, J. Chem. Theory Comput. 9, 1428
+(2013), doi:10.1021/ct301044e; Wouters, Jimenez-Hoyos, Sun & Chan, J. Chem. Theory Comput.
 12, 2706 (2016)).
 
 Orthonormal basis: Lowdin-orthogonalized AOs. For each fragment A (a set of atoms) the RHF density gamma of the

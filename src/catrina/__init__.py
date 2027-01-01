@@ -54,9 +54,12 @@ if _prog.startswith("catrina") and "--force-memory" in _sys.argv[1:]:
     _os.environ["CATRINA_FORCE_MEMORY"] = "1"
 if _prog.endswith(".exe"):
     _prog = _prog[:-4]
-if _prog.startswith("catrina-") and _prog not in ("catrina-studio", "catrina-view", "catrina-plot"):
+# "catrina job.cin" (the umbrella program with a job file) is a computation too; "catrina" alone opens the interface
+_job = _prog == "catrina" and len(_sys.argv) > 1 and not _sys.argv[1].startswith("-") and \
+    _sys.argv[1].lower().endswith((".cin", ".inp", ".yaml", ".yml", ".json", ".in"))
+if (_prog.startswith("catrina-") and _prog not in ("catrina-studio", "catrina-view", "catrina-plot")) or _job:
     try:
         from catrina import memguard as _mg
         _mg.install(_prog)
-    except Exception:
-        pass
+    except Exception as _e:                      # never silent: a program without its guard says so
+        _sys.stderr.write(f"[catrina memory guard] NOT installed for {_prog}: {_e!r}\n")

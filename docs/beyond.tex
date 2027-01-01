@@ -858,3 +858,63 @@ $9.83\times10^{-20}\pm7\,\%$. The apparent 19\,\% discrepancy of the previous ro
 one-dimensional reference itself, which needed 40\,000 sweeps to converge. Ratios of RPMD to the exact quantum rate
 at 200\,K are 0.57 ($c=0$) and 0.64 ($c=0.6$); the earlier sampler gave 0.24 for $c=0.6$. On-the-fly molecular RPMD
 remains to be wired.
+
+\section{The fourteenth round: memory safety inside cgroups and the bibliography}\label{sec:fourteenthround}
+
+\paragraph{What the audit found.} An external audit of build 386f980 asked for out-of-memory tests inside real
+cgroups. The first finding was real: in the test machine (a cgroup-v1 container nested three levels deep, 6\,GB
+limit) \texttt{psutil} reports 8\,GB, and CATRINA sized its budget from that, so a run could be killed by the
+kernel with no diagnostic. A second finding, that the direct entry points skip the memory guard, was only partly
+right: every \cli{catrina-*} script already installs it (checked with \texttt{CATRINA\_MEMGUARD\_PROBE=1} on the 45
+non-graphical scripts), but \cli{catrina job.cin} did not; it does now, and a failed installation is reported.
+
+\paragraph{cgroups.} \texttt{catrina.cgroups} reads \texttt{/proc/self/cgroup} and, for v1 and v2 and at every level
+from the process up to the controller root, the limit, the use minus the reclaimable inactive file cache, the
+out-of-memory kill counters and the CPU quota. The memory left to a process is the smallest headroom over the levels
+and the machine's available memory; the budget, the watchdog and \texttt{resources.machine()} use it, and the CPU
+quota caps the cores. Unit tests build fake v1 and v2 trees.
+
+\paragraph{The watchdog against fast allocations.} A C routine can take several hundred MB between two polls
+(measured: 400\,MB/s in the grid arrays of an MP2 IQA). The floor on the memory left is now 10\,\% of the machine or
+cgroup (at least 256\,MB, at most 2\,GB); near a limit the watchdog polls every 0.05\,s; after it trips it polls every
+0.02\,s and, if the memory left falls below half the floor while the main thread is still inside a C call, the
+process leaves at once with status 75 (the diagnostic is already written). The grace time for an orderly stop is 5\,s.
+
+\paragraph{Stress tests in real cgroups.} \texttt{tools/cgroup\_stress.py} creates a child cgroup with a memory limit
+under the process's own cgroup, runs a job in it and reads the kernel's own counters. Limits of 4, 2 and 1\,GB (8\,GB
+cannot be tested in a 6\,GB container), results in \texttt{validation/memory/cgroup\_stress.json}:
+\begin{center}\small
+\begin{tabular}{llll}
+\hline
+case & 4\,GB & 2\,GB & 1\,GB\\
+\hline
+FCI of water/cc-pVDZ, forced & 75 (13.5\,GB array refused) & 75 & 75\\
+FCI of water/cc-pVDZ, admission & refused, suggestion & refused & refused\\
+CCSD(T) benzene/cc-pVDZ, forced & finished, 1.8\,GB & finished, 1.8\,GB & 75 (guard)\\
+MP2 IQA ethylene/cc-pVDZ, forced & unfinished in 600\,s, peak 3.7\,GB (before the blocking) & unfinished in 1600\,s, peak 1.05\,GB & 75 (guard)\\
+THC-CCSD water/aug-cc-pVTZ, forced & 75 (guard) & 75 (guard) & 75 (guard)\\
+\hline
+\end{tabular}
+\end{center}
+No case was killed by the kernel. Before the faster watchdog, the MP2 IQA at 1\,GB was killed by the kernel (status $-9$, one
+out-of-memory kill in the cgroup counters).
+
+\paragraph{IQA memory.} The IQA held the second-derivative AO values of the whole grid ($10\,n_g\,n_{\rm AO}$: 1.3\,GB
+for ethylene/cc-pVDZ) and built the spherical harmonics of all grid points with all Legendre recurrences at once
+($+1$\,GB transient). Both are now evaluated in blocks of points; the potential solver can rebuild its per-centre
+harmonics and interpolation weights block by block instead of caching them. \texttt{iqa.iqa\_memory\_mb} estimates
+the working memory (H$_2$O/6-31G coarse: 579 and 669\,MB estimated, 514 and 589\,MB measured); before the run the
+admission first shrinks the blocks, then turns the cache off, and only then refuses with a suggestion. The numbers
+do not change (potentials equal to the last bit; H$_2$O MP2 IQA $-76.11277658$\,E$_h$ as before). Ethylene
+MP2 IQA: peak 2.3\,GB $\to$ 0.75\,GB in its first stages.
+
+\paragraph{\texttt{--force-memory}.} It is meant for a node the user controls: it lets a stage run past its
+estimate, and the guard then only protects the machine (or cgroup) itself. On a shared node, or with other jobs in
+the same cgroup, a forced run can still push those jobs into the kernel's limit; it is experimental in that sense.
+
+\paragraph{Bibliography.} Corrected from the audit: the relativistic coalescence paper of Li, Shao and Liu is no
+longer the reference of the spinor DOCI (it is listed as related, not implemented; the DOCI reference is Bytautas
+et al.\ 2011); the multicollinear kernel is cited as Pu et al., Phys.\ Rev.\ Research 5, 013036 (2023); DMET, Psi4NumPy,
+MMFF94, RDKit (with the release used), NIST-JANAF (4th edition, SRD 13) and the two RPMD rate papers now carry
+complete data and DOIs. Resolving the DOIs of all 246 references automatically needs access to the Crossref API,
+which this build machine does not have.

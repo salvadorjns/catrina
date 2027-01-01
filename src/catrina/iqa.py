@@ -41,6 +41,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+import os
 import numpy as np
 
 GRID_PRESETS = {           # radial points (first row / beyond), Lebedev points, lmax of the Poisson expansion
@@ -51,7 +52,20 @@ GRID_PRESETS = {           # radial points (first row / beyond), Lebedev points,
 
 
 # ------------------------------------------------------------------------------------- spherical harmonics
-def real_sph_harm(lmax, dirs):
+def real_sph_harm(lmax, dirs, chunk=16384):
+    """Orthonormal real spherical harmonics (see _real_sph_harm_block), evaluated in blocks of points: the
+    recurrences hold (lmax+1)(lmax+2)/2 Legendre arrays, which for a whole molecular grid would be several times
+    the output (measured: +1 GB transient for 103 000 points at lmax 16)."""
+    dirs = np.asarray(dirs, float)
+    if len(dirs) <= chunk:
+        return _real_sph_harm_block(lmax, dirs)
+    out = np.empty((len(dirs), (lmax + 1) ** 2))
+    for i in range(0, len(dirs), chunk):
+        out[i:i + chunk] = _real_sph_harm_block(lmax, dirs[i:i + chunk])
+    return out
+
+
+def _real_sph_harm_block(lmax, dirs):
     """Orthonormal real spherical harmonics Y_lm(dirs) for l <= lmax; dirs (n, 3) unit vectors -> (n, (lmax+1)^2).
     Fully normalized associated Legendre recurrences (vectorized over the points): the same functions as the
     SciPy sph_harm_y form below (real_sph_harm_scipy) to round-off, about ten times faster."""
@@ -209,6 +223,7 @@ class MolecularGrid:
         self.level = level
         nrad1, nrad2, nang, lmax = GRID_PRESETS[level]
         self.lmax = lmax
+        self.cache_geometry = True
         self.nlm = (lmax + 1) ** 2
         ang = LebedevGrid.MakeAngularGrid(nang)
         self.dirs = ang[:, :3]
@@ -256,10 +271,11 @@ class MolecularGrid:
         s = self.atoms[a]["start"]
         return slice(s, s + self.atoms[a]["n"] * self.nang)
 
-    def _geometry(self, c):
-        """Y_lm of the directions of all points from centre c and the radial interpolation matrix."""
-        if c not in self._Ycache:
-            d = self.coords - self.centers[c]
+    def _geometry(self, c, sl=None):
+        """Y_lm of the directions of the points (all, or the slice sl, never cached) from centre c and the radial
+        interpolation matrix."""
+        if sl is not None or c not in self._Ycache:
+            d = (self.coords if sl is None else self.coords[sl]) - self.centers[c]
             r = np.linalg.norm(d, axis=1)
             dirs = d / np.where(r > 0, r, 1.0)[:, None]
             Y = real_sph_harm(self.lmax, dirs)
@@ -271,9 +287,16 @@ class MolecularGrid:
                 M = _lagrange_weights(np.arange(1.0, at["n"] + 1), tn, order=8)
             else:
                 M = _lagrange_matrix(np.arange(1.0, at["n"] + 1), tn, order=8)
+            if sl is not None or not self.cache_geometry:     # recomputed per call: slower, bounded memory
+                return Y, (M, r)
             self._Ycache[c] = Y
             self._Mcache[c] = (M, r)
         return self._Ycache[c], self._Mcache[c]
+
+    def geometry_cache_mb(self):
+        """Memory of the cached Y_lm and interpolation weights of all centres (MB)."""
+        ng = len(self.coords)
+        return len(self.centers) * ng * ((self.lmax + 1) ** 2 * 8.0 + 8 * 16.0) / 2 ** 20
 
     # ------------------------------------------------------------------------------------- Poisson solver
     def potential(self, f, chunk=64):
@@ -312,29 +335,35 @@ class MolecularGrid:
                     bound = np.abs(flm[:, sl, :]).max(axis=0)[None] * (r ** 2 / (l + 3))[:, None, None]
                     inner = np.clip(inner, -bound, bound)
                     U[:, sl, :] = 4 * np.pi / (2 * l + 1) * (inner + outer * r[:, None, None] ** l)
-                Y, (M, rq) = self._geometry(c)
-                far = rq > r[-1]
-                # all (l, m) at once: one sparse product with nlm*ns right-hand sides per block of grid points
-                # (instead of nlm sparse products and nlm passes over the grid), then a batched dot over lm
                 Uf = U.reshape(n, self.nlm * ns)
                 tail = (U[-1] * (r[-1] ** (self.lvals + 1))[:, None])                # (nlm, ns)
-                ng = len(rq)
-                if isinstance(M, tuple):                       # numba: fused interpolation + angular sum
-                    Vs = np.ascontiguousarray(V[:, s0:s0 + ns])
-                    _interp_kernel()(Vs, np.ascontiguousarray(Y), M[1], M[0], np.ascontiguousarray(U), far,
-                                     np.ascontiguousarray(tail), rq, self.lvals.astype(np.int64))
-                    V[:, s0:s0 + ns] = Vs
-                    if not self.cache:
-                        self.clear()
-                    continue
-                rows = max(256, int(2.0e7 // max(1, self.nlm * ns)))
-                for g0 in range(0, ng, rows):
-                    g1 = min(ng, g0 + rows)
-                    Ug = np.asarray(M[g0:g1] @ Uf).reshape(g1 - g0, self.nlm, ns)
-                    fb = far[g0:g1]
-                    if fb.any():
-                        Ug[fb] = tail[None] / rq[g0:g1][fb][:, None, None] ** (self.lvals + 1)[None, :, None]
-                    V[g0:g1, s0:s0 + ns] += np.matmul(Y[g0:g1, None, :], Ug)[:, 0, :]
+                npts = len(self.coords)
+                # cached geometry: one pass over all points; otherwise Y_lm and the interpolation weights are
+                # rebuilt for blocks of points, so only one block of them is ever held
+                pblocks = [None] if self.cache_geometry else \
+                    [slice(p0, min(npts, p0 + 16384)) for p0 in range(0, npts, 16384)]
+                for pb in pblocks:
+                    Y, (M, rq) = self._geometry(c, pb)
+                    off = 0 if pb is None else pb.start
+                    far = rq > r[-1]
+                    ng = len(rq)
+                    if isinstance(M, tuple):                   # numba: fused interpolation + angular sum
+                        Vs = np.ascontiguousarray(V[off:off + ng, s0:s0 + ns])
+                        _interp_kernel()(Vs, np.ascontiguousarray(Y), M[1], M[0], np.ascontiguousarray(U), far,
+                                         np.ascontiguousarray(tail), rq, self.lvals.astype(np.int64))
+                        V[off:off + ng, s0:s0 + ns] = Vs
+                        continue
+                    # all (l, m) at once: one sparse product with nlm*ns right-hand sides per block of grid
+                    # points, then a batched dot over lm
+                    rows = max(256, int(2.0e7 // max(1, self.nlm * ns)))
+                    for g0 in range(0, ng, rows):
+                        g1 = min(ng, g0 + rows)
+                        Ug = np.asarray(M[g0:g1] @ Uf).reshape(g1 - g0, self.nlm, ns)
+                        fb = far[g0:g1]
+                        if fb.any():
+                            Ug[fb] = tail[None] / rq[g0:g1][fb][:, None, None] ** (self.lvals + 1)[None, :, None]
+                        V[off + g0:off + g1, s0:s0 + ns] += np.matmul(Y[g0:g1, None, :], Ug)[:, 0, :]
+                    del Y, M
                 if not self.cache:
                     self.clear()
         return V[:, 0] if one else V
@@ -505,6 +534,48 @@ def _analytic_potential_rows(mol, coords, weights, dms, block=2000):
     return out
 
 
+
+def iqa_memory_mb(grid, nmo, block_mb=None, cache=True):
+    """Working memory of one IQA run above the SCF (MB): the cached Y_lm / interpolation weights of all centres,
+    the pair-density blocks, and per grid point the Y_lm of one centre, the AO values, basin weights, nuclear and
+    basin potentials. Measured on H2O/6-31G coarse (75 500 points, cache on): 514 MB with 25 MB blocks and 589 MB
+    with 100 MB blocks; this estimate gives 579 and 669 MB (it errs upwards)."""
+    block = float(block_mb or os.environ.get("CATRINA_IQA_BLOCK_MB", 400))
+    ng = len(grid)
+    nao = grid.mol.nao if hasattr(grid, "mol") else nmo
+    natm = len(grid.centers)
+    per_point = (grid.lmax + 1) ** 2 + 10 * nao + 16 * natm + 50
+    return (grid.geometry_cache_mb() if cache else 0.0) + 1.2 * block + ng * 8.0 * per_point / 2 ** 20
+
+
+def _iqa_admission(grid, nmo, log):
+    """Fit the run in the budget before it starts: smaller pair-density blocks first, then no geometry cache
+    (both slower, same numbers), and only then the usual admission refusal with a suggestion."""
+    from catrina import memguard
+    used = memguard.tree_rss_mb()[0] or 0.0
+    caps = [b - used for b in (memguard.budget_mb()[0],) if b]
+    avail = memguard.available_mb()
+    if avail:
+        caps.append(avail - memguard.floor_mb(memguard.total_mb() or avail))
+    if not caps:
+        return
+    have = 0.85 * min(caps)
+    need = iqa_memory_mb(grid, nmo)
+    if need <= have:
+        return
+    for block, cache in ((100, True), (50, True), (50, False), (25, False)):
+        need = iqa_memory_mb(grid, nmo, block, cache)
+        if need <= have:
+            os.environ["CATRINA_IQA_BLOCK_MB"] = str(block)
+            grid.cache_geometry = cache
+            log(f"IQA memory: blocks of {block} MB" + ("" if cache else ", geometry recomputed per centre")
+                + f" to fit {need:.0f} MB in the {have:.0f} MB left")
+            return
+    os.environ["CATRINA_IQA_BLOCK_MB"] = "25"
+    grid.cache_geometry = False
+    memguard.admit("IQA (QTAIM grid, pair densities)", need, have,
+                   advice="a coarser grid (--iqa-level coarse) or a smaller basis", log=log)
+
 def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbitals=None, e_ref=None,
         partition="qtaim", level="normal", method="", hamiltonian="nr", log=print, checks=True):
     """IQA of a nonrelativistic state.
@@ -527,6 +598,7 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
     natm = mol.natm
     grid = MolecularGrid(mol, level)
     ng = len(grid)
+    _iqa_admission(grid, orbitals.shape[1] if orbitals is not None else np.asarray(mo_coeff).shape[-1], log)
     W = grid.weights
     correlated = rdm2 is not None
     if correlated:
@@ -542,14 +614,23 @@ def iqa(mol, *, mo_coeff=None, mo_occ=None, xc=None, rdm1=None, rdm2=None, orbit
             occ_sets = [mc[s][:, mocc[s] > 0] * np.sqrt(mocc[s][mocc[s] > 0]) for s in range(2)]
         dm_spin = [o @ o.T for o in occ_sets]
         dm_ao = dm_spin[0] + dm_spin[1]
-    ao = numint.eval_ao(mol, grid.coords, deriv=2)
-    ao0 = ao[0]
-    rho = np.einsum("gm,mn,gn->g", ao0, dm_ao, ao0, optimize=True)
-    gd = np.einsum("xgm,mn,gn->xg", ao[1:4], dm_ao, ao0, optimize=True)
-    tau2 = np.einsum("xgm,mn,xgn->g", ao[1:4], dm_ao, ao[1:4], optimize=True)          # sum n |grad phi|^2
-    lap_ao = ao[4] + ao[7] + ao[9]
-    lap_rho = 2 * tau2 + 2 * np.einsum("gm,mn,gn->g", lap_ao, dm_ao, ao0, optimize=True)
-    del ao, lap_ao, gd
+    # density, kinetic density and Laplacian in blocks of points: the second-derivative AO array (10 ng nao) is
+    # never held whole (ethylene/cc-pVDZ normal grid: 1.3 GB whole, a few tens of MB per block)
+    nao_ = mol.nao
+    ao0 = np.empty((ng, nao_))
+    rho, tau2, lap_rho = np.empty(ng), np.empty(ng), np.empty(ng)
+    step = max(512, int(float(os.environ.get("CATRINA_IQA_BLOCK_MB", 400)) * 2 ** 20 / (4 * 10 * 8 * nao_)))
+    for g0 in range(0, ng, step):
+        sl = slice(g0, min(ng, g0 + step))
+        ao = numint.eval_ao(mol, grid.coords[sl], deriv=2)
+        a0 = ao[0]
+        ao0[sl] = a0
+        rho[sl] = np.einsum("gm,mn,gn->g", a0, dm_ao, a0, optimize=True)
+        t2 = np.einsum("xgm,mn,xgn->g", ao[1:4], dm_ao, ao[1:4], optimize=True)      # sum n |grad phi|^2
+        tau2[sl] = t2
+        lap_ao = ao[4] + ao[7] + ao[9]
+        lap_rho[sl] = 2 * t2 + 2 * np.einsum("gm,mn,gn->g", lap_ao, dm_ao, a0, optimize=True)
+        del ao, lap_ao
     # ----- partition
     if partition == "qtaim":
         Wat, pinfo = qtaim_weights(mol, dm_ao, grid, log=log)

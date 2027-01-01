@@ -301,7 +301,7 @@ e("correlation", "Orbital-optimized DOCI (seniority-zero geminals, Newton orbita
   "variational counterpart)")
 e("relativity", "Kramers-paired spinor geminals: two-component (X2C-1e) spinor DOCI with spin-orbit coupling", "native", "E3",
   "catrina-methods spinor-doci he.xyz --basis cc-pvdz --optimize-orbitals", "test_geminals",
-  "Li, Shao & Liu, J. Chem. Phys. 136, 144117 (2012) (relativistic coalescence; the explicitly correlated part is not implemented)",
+  "Bytautas, Henderson, Jimenez-Hoyos, Ellis & Scuseria, J. Chem. Phys. 135, 044119 (2011), doi:10.1063/1.3613706 (DOCI, seniority zero). Related, not implemented here: Li, Shao & Liu, J. Chem. Phys. 136, 144117 (2012), doi:10.1063/1.3702631 (relativistic coalescence conditions for explicitly correlated methods)",
   "two electrons in the natural spinors: = exact two-component FCI to 1e-13 Eh (He, Ne8+); nonrelativistic "
   "Hamiltonian: = spatial DOCI to 1e-14 Eh (H6, three pairs); Kramers-restricted orbital optimization "
   "(--optimize-orbitals: BFGS on the generators [[A, B], [-B*, A*]], analytic gradient = finite differences): He = "
@@ -482,8 +482,9 @@ e("spectroscopy", "Relativistic NMR shielding: four-component DHF, restricted ma
   "translation invariance. Closed shells, Dirac-Coulomb only; DKS: see the next entry")
 e("spectroscopy", "Four-component DKS NMR shielding (London orbitals, RMB, XC basis terms, multicollinear kernel)",
   "native", "E2", "catrina-scf hf.xyz --method dks --xc pbe --basis 6-31g --nmr", "test_nmr4c_dks",
-  "Komorovsky, Repisky, Malkina, Malkin, Malkin Ondik & Kaupp, J. Chem. Phys. 128, 104101 (2008); Li, Pu, Zhang "
-  "& Truhlar (multicollinear kernel, mcfun)",
+  "Komorovsky, Repisky, Malkina, Malkin, Malkin Ondik & Kaupp, J. Chem. Phys. 128, 104101 (2008); Pu, Li, Zhang, "
+  "Jiang, Gao, Xiao, Sun, Zhang & Shao, Phys. Rev. Research 5, 013036 (2023), doi:10.1103/PhysRevResearch.5.013036 "
+  "(multicollinear kernel; package mcfun >= 0.3)",
   "DHF limit = pyscf.prop.nmr.dhf to 1e-12 ppm; LDA and PBE -> nonrelativistic GIAO RKS as 1/c^2 (HF/6-31G: 1.59 "
   "-> 0.030 -> 2.7e-4 ppm); translation invariance 1.4e-7 ppm; Ne isotropic; grid conventions of the London and "
   "magnetic-balance basis derivatives = libcint integrals to 1e-10. No independent 4c DKS program to compare "
@@ -626,7 +627,8 @@ e("topology", "Conceptual DFT: condensed linear response function, Fukui potenti
 e("topology", "Conceptual DFT: hardness kernel eta(r, r'), non-condensed response", "absent", "E0")
 e("topology", "SAPT0 (all terms: elst10, exch10 S^inf and S^2, ind20,r, exch-ind20,r, delta HF, disp20, exch-disp20)",
   "native", "E3", "catrina-methods sapt dimer.xyz --fragment 1-3 --basis aug-cc-pvdz --frozen-core", "test_sapt",
-  "Jeziorski, Moszynski & Szalewicz, Chem. Rev. 94, 1887 (1994); formulas of Psi4NumPy (BSD-3)",
+  "Jeziorski, Moszynski & Szalewicz, Chem. Rev. 94, 1887 (1994); formulas of Psi4NumPy (BSD-3): Smith et al., "
+  "J. Chem. Theory Comput. 14, 3504 (2018), doi:10.1021/acs.jctc.8b00286",
   "water dimer/aug-cc-pVDZ against Psi4 (DF, frozen core), mEh: elst -13.3757 (-13.3754), exch 11.2131 (11.2182), "
   "ind20 -4.5762 (-4.5753), exch-ind 2.4783 (2.4783), disp20 -3.5434 (-3.5429), exch-disp 0.6472 (0.6455), total "
   "-8.5828 (-8.5841); disp20 -> -C6/R^6 at long range")
@@ -697,7 +699,8 @@ e("dynamics", "Classical MD of rigid TIP3P water (RATTLE, NVE / stochastic veloc
   "constraints to 1e-12 A; NVE drift < 1 meV/ps for 64 waters; <T> = 300 K; first g_OO peak 2.71 A (TIP3P 2.77)")
 e("dynamics", "General force fields for organic molecules (MMFF94/94s, UFF) and their MD", "delegated", "E3",
   "catrina-multiscale ff CCCC --md-steps 4000", "test_multiscale",
-  "Halgren, J. Comput. Chem. 17, 490 (1996); RDKit implementation",
+  "Halgren, J. Comput. Chem. 17, 490 (1996), doi:10.1002/(SICI)1096-987X(199604)17:5/6<490::AID-JCC1>3.0.CO;2-P; "
+  "implementation of RDKit (open-source cheminformatics, https://www.rdkit.org; validated with release 2026.09.3)",
   "gradients = finite differences (an RDKit position-caching quirk found by the energy test and worked around); "
   "n-butane gauche - anti 0.78 kcal/mol; NVE drift < 0.03 kcal/mol over 4 ps; thermostat at 300 K")
 e("dynamics", "Biomolecular force fields (AMBER/CHARMM), PME, enhanced sampling, FEP/TI", "absent", "E0",
@@ -734,15 +737,16 @@ e("dynamics", "One-dimensional tunnelling: exact quantum kappa, uniform semiclas
   "exact P(E) = Poeschl-Teller analytic (1e-6); exact kappa = analytic Eckart (3e-5); semiclassical parabola = "
   "Bell (5e-4); instanton action -> WKB action; instanton kappa within 2-15 % of exact below 0.9 Tc")
 e("dynamics", "RPMD below the crossover temperature (1D): mean-force centroid PMF, free-energy-maximum dividing surface, MC-started recrossing", "native",
-  "E3", "", "test_rpmd", "Craig & Manolopoulos, J. Chem. Phys. 123, 034102 (2005)",
+  "E3", "", "test_rpmd", "Craig & Manolopoulos, J. Chem. Phys. 123, 034102 (2005), doi:10.1063/1.1954769",
   "asymmetric Eckart of Craig & Manolopoulos (natural units, 256 beads) against their published RPMD kappa: beta = "
   "2, 4, 6, 8, 10, 12: 1.18, 1.97, 5.31, 27.5, 318, 6380 against 1.2, 2.0, 5.3, 28, 310, 6400 (the last with a "
   "+-32 % statistical error in the static factor); validation/tunnelling/rpmd_asymmetric_eckart_lowT.json. "
   "Preconditioned Crank-Nicolson moves of the internal modes (no importance weights). One dimension; the "
-  "D-dimensional sampler below still uses the older scheme")
+  "D-dimensional version is the entry RPMD in D dimensions below the crossover")
 e("dynamics", "RPMD rate theory (Bennett-Chandler, centroid PMF by exact free-ring-polymer sampling)", "native",
   "E3", "catrina-tunnel eckart --barrier 12.55 --imag-freq 1097 --temperatures 300 --rpmd 32", "test_rpmd",
-  "Craig & Manolopoulos, J. Chem. Phys. 122, 084106 (2005); 123, 034102 (2005)",
+  "Craig & Manolopoulos, J. Chem. Phys. 122, 084106 (2005), doi:10.1063/1.1850093; Craig & Manolopoulos, "
+  "J. Chem. Phys. 123, 034102 (2005), doi:10.1063/1.1954769",
   "parabolic barrier = Bell's kappa within the sampling error (RPMD is exact there); one bead = classical; "
   "symmetric Eckart 4-21 % below the exact quantum kappa (500-200 K), as known for RPMD; D dimensions: see below")
 e("dynamics", "Multidimensional ring-polymer instanton (N beads, D dimensions, fluctuation prefactor)", "native",
@@ -757,7 +761,7 @@ e("dynamics", "Exact 2D quantum cumulative reaction probability and thermal rate
   "Numerov x sinc-DVR with exact discrete channel boundary conditions; unitarity 1e-14; separable = 1D exact x "
   "channels (2e-5); reference for SCT, instanton and RPMD (validation/tunnelling/curved_2d.json)")
 e("dynamics", "RPMD in D dimensions below the crossover (pCN chains, spline mean-force integration, free-energy-maximum plane)", "native",
-  "E3", "", "test_rpmd", "Craig & Manolopoulos, J. Chem. Phys. 123, 034102 (2005)",
+  "E3", "", "test_rpmd", "Craig & Manolopoulos, J. Chem. Phys. 123, 034102 (2005), doi:10.1063/1.1954769",
   "rpmd.rpmd_rate_nd_lowT; separable 2D valley (c = 0) against the exact separable RPMD (1D low-temperature RPMD "
   "x transverse ring-polymer partition function): 300 K, 64 beads 1.570e-15 vs 1.5525e-15 (+1.1 %); 200 K, 96 "
   "beads 9.87e-20 (61 planes) and 9.54e-20 (31 planes) vs 9.83e-20 +- 7 % (the 1D reference needed 40000 sweeps: "
@@ -878,7 +882,8 @@ e("properties", "Magnetizability (GIAO)", "delegated", "E3", f"{S} --method rhf 
 e("properties", "Orbital-relaxed correlated properties (MP2, CCSD)", "native", "E3", "", "test_correlated_properties")
 e("properties", "Geometry optimization (any level)", "native", "E2", f"{S} --method rhf --optimize", "test_inputfile")
 e("properties", "Thermochemistry (ZPE, H, S, G; RRHO)", "native", "E3", f"{S} --method rhf --frequencies",
-  "test_kinetics_thermo", "McQuarrie, Statistical Mechanics (1976); NIST-JANAF table H-064 (water)",
+  "test_kinetics_thermo", "McQuarrie, Statistical Mechanics (Harper & Row, 1976); Chase, NIST-JANAF Thermochemical Tables, 4th ed., "
+  "J. Phys. Chem. Ref. Data Monograph 9 (1998), online as NIST SRD 13, doi:10.18434/T42S31 (water, H2O(g))",
   "S(298.15 K) of H2O within 0.2 J/(mol K) of JANAF with experimental frequencies")
 e("properties", "Equilibrium constants K_p, K_c from thermochemistry", "native", "E2",
   "catrina-network --equilibrium --reactants a.json --products b.json", "test_network", "",

@@ -108,17 +108,22 @@ def machine():
         total, avail = vm.total / 2**20, vm.available / 2**20
     except Exception:
         pass
-    for f in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
-        try:
-            raw = open(f).read().strip()
-            if raw != "max" and int(raw) > 0:
-                lim = int(raw) / 2**20
-                if total is None or lim < total:
-                    total = lim
-                    avail = min(avail, lim) if avail else lim
-        except Exception:
-            continue
-    return {"cores": max(1, int(cpus)), "memory_mb": total, "available_mb": avail}
+    # the cgroup of this process (v1/v2, nested, every ancestor): its limit and the headroom left in it
+    cg = {}
+    try:
+        from catrina import cgroups
+        cg = cgroups.memory()
+        if cg.get("limit_mb"):
+            total = cg["limit_mb"] if total is None else min(total, cg["limit_mb"])
+        if cg.get("headroom_mb") is not None:
+            avail = cg["headroom_mb"] if avail is None else min(avail, cg["headroom_mb"])
+        q = cgroups.cpu_quota()
+        if q:
+            cpus = min(cpus, max(1, int(q)))
+    except Exception:
+        pass
+    return {"cores": max(1, int(cpus)), "memory_mb": total, "available_mb": avail,
+            "cgroup": {k: cg.get(k) for k in ("version", "path", "limit_mb", "headroom_mb", "oom_kills")} if cg else None}
 
 
 def resolve(nprocs=None, memory=None, environ=None):

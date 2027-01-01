@@ -14,8 +14,10 @@ Layers 1 and 3 are installed once when a CATRINA program starts (catrina.program
    and a PySCF C routine whose malloc then failed ended the process with exit(1); with a limit at the budget, a
    working benzene CCSD became a segmentation fault (the direct J/K driver reserves buffers it never fills and
    does not check malloc). Memory in use is what exhausts a machine, and that is what layer 3 watches.
-3. Watchdog thread: every 0.5 s the resident memory of this process and of all its children is compared with the
-   budget, and the free memory of the machine with a floor (3 % of it, at least 200 MB). Past either, the largest
+3. Watchdog thread: every 0.5 s (0.05 s near a limit) the resident memory of this process and of all its children
+   is compared with the budget, and the memory left to it - the smaller of the machine's available memory and the
+   headroom of its cgroup at every level (catrina.cgroups) - with a floor (10 % of the machine or cgroup, at least
+   256 MB). Past either, the largest
    child is terminated, the main thread is interrupted, a diagnostic <program>_memory_abort.json is written
    (peak, budget, what was running) and the program exits with status 75 (EX_TEMPFAIL: rerun with more memory or a
    smaller job). Checkpoints already written stay (SCF .cchk, campaign state).
@@ -61,15 +63,46 @@ def budget_mb(environ=None):
             return float(g["memory_mb"]), f"{g['scheduler']} allocation"
     except Exception:
         pass
+    avail = available_mb()
+    if avail is not None:
+        return 0.85 * avail, "85 % of the memory available at start (machine and cgroup)"
+    return None, "unknown"
+
+
+def available_mb():
+    """Memory this process can still take (MB): the smaller of the machine's available memory and the headroom of
+    its cgroup (catrina.cgroups: limit - use at every level up to the root), or None."""
     ps = _psutil()
+    avail = None
     if ps is not None:
-        vm = ps.virtual_memory()
-        return 0.85 * (vm.available / MB), "85 % of the memory available at start"
+        avail = ps.virtual_memory().available / MB
+    else:
+        try:
+            avail = os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / MB
+        except (ValueError, OSError, AttributeError):
+            avail = None
     try:
-        pages, size = os.sysconf("SC_AVPHYS_PAGES"), os.sysconf("SC_PAGE_SIZE")
-        return 0.85 * pages * size / MB, "85 % of the memory available at start"
-    except (ValueError, OSError, AttributeError):
-        return None, "unknown"
+        from catrina import cgroups
+        h = cgroups.memory().get("headroom_mb")
+        if h is not None:
+            avail = h if avail is None else min(avail, h)
+    except Exception:
+        pass
+    return avail
+
+
+def total_mb():
+    """Memory of the machine or of the cgroup limit, whichever is smaller (MB), or None."""
+    ps = _psutil()
+    tot = ps.virtual_memory().total / MB if ps is not None else None
+    try:
+        from catrina import cgroups
+        lim = cgroups.memory().get("limit_mb")
+        if lim:
+            tot = lim if tot is None else min(tot, lim)
+    except Exception:
+        pass
+    return tot
 
 
 def set_hard_limit(mb):
@@ -116,6 +149,7 @@ def _diagnostic(reason, used, budget, avail):
          "resident_mb": round(used or 0.0, 1), "peak_mb": round(max(_STATE["peak_mb"], used or 0.0), 1),
          "budget_mb": round(budget or 0.0, 1), "budget_source": _STATE.get("source"),
          "machine_available_mb": None if avail is None else round(avail, 1),
+         "cgroup": _cgroup_summary(),
          "suggested_memory": f"{suggest_mb(max(_STATE['peak_mb'], used or 0.0)) / 1024:.0f}GB",
          "advice": f"rerun with more memory (--memory {suggest_mb(max(_STATE['peak_mb'], used or 0.0)) / 1024:.0f}GB "
                    "or more, a larger node), or with --force-memory to go past the budget (the machine's own limit "
@@ -129,6 +163,15 @@ def _diagnostic(reason, used, budget, avail):
     except OSError:
         pass
     return d
+
+
+def _cgroup_summary():
+    try:
+        from catrina import cgroups
+        m = cgroups.memory()
+        return {k: (round(v, 1) if isinstance(v, float) else v) for k, v in m.items() if k != "levels"}
+    except Exception:
+        return None
 
 
 def _trip(reason, used, budget, avail, rows):
@@ -147,8 +190,23 @@ def _trip(reason, used, budget, avail, rows):
     sys.stderr.flush()
     import _thread
     _thread.interrupt_main()
-    # a main thread stuck in one long C call cannot be interrupted: give it 30 s, then leave with the status
-    threading.Timer(30.0, lambda: os._exit(EXIT_MEMORY)).start()
+    # a main thread stuck in one long C call cannot be interrupted: give it a few seconds, then leave with the status
+    threading.Timer(float(os.environ.get("CATRINA_MEMGUARD_GRACE", 5.0)), lambda: os._exit(EXIT_MEMORY)).start()
+
+
+def _emergency(avail, floor):
+    """After the trip the main thread may still be allocating inside a C routine: if the memory left keeps falling
+    below half the floor, leave at once (the diagnostic is already on disk; checkpoints stay)."""
+    sys.stderr.write(f"[catrina memory guard] {avail:.0f} MB left (below {0.5 * floor:.0f} MB) while stopping: "
+                     "immediate exit before the kernel's out-of-memory killer\n")
+    sys.stderr.flush()
+    os._exit(EXIT_MEMORY)
+
+
+def floor_mb(total):
+    """Free-memory floor: 10 % of the machine or cgroup, at least 256 MB, at most 2 GB. Within one poll a C routine
+    can take a few hundred MB (measured: 400 MB/s in the MP2 IQA grid arrays), so the floor has to hold that."""
+    return min(max(256.0, 0.10 * total), 2048.0)
 
 
 def _watch(budget0, interval):
@@ -156,19 +214,33 @@ def _watch(budget0, interval):
     if ps is None:
         return
     me = ps.Process()
-    total = ps.virtual_memory().total / MB
-    floor = max(200.0, 0.03 * total)
-    while not _STATE["tripped"]:
+    total = total_mb() or ps.virtual_memory().total / MB
+    floor = floor_mb(total)
+    _STATE["floor_mb"] = floor
+    while True:
         budget = None if forced() else (_STATE["budget_mb"] or budget0)
         used, rows = tree_rss_mb(me)
+        wait = interval
         if used is not None:
             _STATE["peak_mb"] = max(_STATE["peak_mb"], used)
-            avail = ps.virtual_memory().available / MB
-            if budget and used > budget:
+            avail = available_mb()
+            if avail is None:
+                avail = ps.virtual_memory().available / MB
+            if _STATE["tripped"]:
+                if avail < 0.5 * floor:
+                    _emergency(avail, floor)
+                wait = 0.02
+            elif budget and used > budget:
                 _trip("resident memory above the budget", used, budget, avail, rows)
+                wait = 0.02
             elif avail < floor:
-                _trip(f"the machine has only {avail:.0f} MB free (floor {floor:.0f} MB)", used, budget or 0.0, avail, rows)
-        time.sleep(interval)
+                _trip(f"only {avail:.0f} MB left to this process in the machine or its cgroup (floor {floor:.0f} MB)",
+                      used, budget or 0.0, avail, rows)
+                wait = 0.02
+            elif avail < 4 * floor or (budget and used > 0.8 * budget):
+                # close to a limit a large allocation can cross it between two polls: poll much faster there
+                wait = min(interval, 0.05)
+        time.sleep(wait)
 
 
 def _excepthook(kind, value, tb, _old=sys.excepthook):
@@ -199,6 +271,11 @@ def install(program=None, environ=None, interval=None):
     iv = float(interval or env.get("CATRINA_MEMGUARD_INTERVAL", 0.5))
     t = threading.Thread(target=_watch, args=(b, iv), name="catrina-memguard", daemon=True)
     t.start()
+    if str(env.get("CATRINA_MEMGUARD_PROBE", "")).strip() == "1":
+        # integration tests: every program reports that the guard is on before it computes anything
+        sys.stderr.write(f"[catrina memory guard] installed for {_STATE['program']}: budget "
+                         f"{(b or 0):.0f} MB ({src})\n")
+        sys.stderr.flush()
     return _STATE
 
 

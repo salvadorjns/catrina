@@ -1,0 +1,122 @@
+{
+ "system": "H + CH4 reduced coordinates with the three CH3 e pairs as an explicit harmonic bath (10D: 4 a1 + 6 e coordinates), the H-H-C bend adiabatic",
+ "separable_check_1000K": {
+  "K": 1.069451296768275e-12,
+  "K_static": 1.8360301126707056e-12,
+  "static_rel_error": 0.0873950089662918,
+  "recrossing": 0.613433716263089,
+  "xi_star": 0.0,
+  "beads": 16,
+  "K_harmonic_reactant": 1.126282775186529e-12,
+  "anharmonic_reactant_ratio": 0.9495406662781984,
+  "crossover_temperature": 390.9692143832157,
+  "saddle": [
+   4.2540077277963695,
+   2.7193974705306556,
+   0.8040096818307993,
+   3.5441891934357073,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "barrier": 0.03135816616806416,
+  "imag_freq_cm1": 1707.3752445066445,
+  "low_temperature_route": true,
+  "plane_normal": [
+   -0.48864028512527763,
+   0.824964694087449,
+   -0.2786953050601097,
+   0.05470696664357661,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "xi_reactant": -3.3597448221468373,
+  "normal": "tilted",
+  "q_e_rp": 0.0003581836578839437,
+  "seconds": 1253.2915201187134
+ },
+ "full": {
+  "1000": {
+   "K": 9.753415341497635e-13,
+   "K_static": 1.777887540845153e-12,
+   "static_rel_error": 0.1381012250140305,
+   "recrossing": 0.5777485485291196,
+   "beads": 16,
+   "barrier": 0.03135816616806416,
+   "imag_freq_cm1": 1707.3752445066445
+  },
+  "500": {
+   "K": 4.412838585259782e-23,
+   "K_static": 7.56091585982224e-23,
+   "static_rel_error": 0.008996053360966035,
+   "recrossing": 0.6353252633021157,
+   "beads": 24,
+   "barrier": 0.03135816616806416,
+   "imag_freq_cm1": 1707.3752445066445
+  },
+  "300": {
+   "K": 9.734319259091008e-36,
+   "K_static": 1.973817780910823e-35,
+   "static_rel_error": 0.03411952646859388,
+   "recrossing": 0.56635953225953,
+   "beads": 48,
+   "barrier": 0.03135816616806416,
+   "imag_freq_cm1": 1707.3752445066445
+  }
+ },
+ "tst": {
+  "barrier_10d_kcal": 19.677547173038857,
+  "saddle_cm1": [
+   -1707.375233901802,
+   1174.6840429724386,
+   1212.2073106227394,
+   1212.2073106227394,
+   1503.8604587274538,
+   1503.8604587274538,
+   1716.0137229352229,
+   3183.3947067527192,
+   3342.5814951345787,
+   3342.5814951345787
+  ],
+  "rate": {
+   "1000": {
+    "K_rpmd_10d": 9.753415341497635e-13,
+    "static_rel_error": 0.1381012250140305,
+    "recrossing": 0.5777485485291196,
+    "K_htst_10d": 8.476101051564082e-13,
+    "kappa_10d": 1.150695972377282,
+    "kappa_4d_e_adiabatic": 0.9573308209055421,
+    "k_cbs_barrier_kappa_10d": 2.2437430871727791e-13,
+    "ratio_to_experiment": 0.9230918599946017
+   },
+   "500": {
+    "K_rpmd_10d": 4.412838585259782e-23,
+    "static_rel_error": 0.008996053360966035,
+    "recrossing": 0.6353252633021157,
+    "K_htst_10d": 1.9432964392593372e-23,
+    "kappa_10d": 2.2708005305364938,
+    "kappa_4d_e_adiabatic": 2.409445161311115,
+    "k_cbs_barrier_kappa_10d": 2.736376481777653e-16,
+    "ratio_to_experiment": 0.8222422639739381
+   },
+   "300": {
+    "K_rpmd_10d": 9.734319259091008e-36,
+    "static_rel_error": 0.03411952646859388,
+    "recrossing": 0.56635953225953,
+    "K_htst_10d": 5.046077296360623e-37,
+    "kappa_10d": 19.290864343500406,
+    "kappa_4d_e_adiabatic": 18.3886155586045,
+    "k_cbs_barrier_kappa_10d": 2.4598345937180245e-19,
+    "ratio_to_experiment": 1.3189241548135646
+   }
+  }
+ },
+ "first_attempt": "all four e pairs explicit (12D): K(1000 K) = 2.69e-11, 13x the harmonic estimate, because the H-H-C bend (40 cm-1 at r1 = 10 bohr, the free rotation of H about CH4) could not be sampled on the reactant planes; the bend is now adiabatic"
+}

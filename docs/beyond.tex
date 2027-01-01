@@ -1218,3 +1218,83 @@ blocks in \texttt{env}, so those blocks were rescaled once per atom. The check o
 which has no two equal atoms. The bug affected every London result, non-relativistic and four-component, for H$_2$,
 H$_2$O, NH$_2$ and the like, and the NH$_2$ numbers of the sixteenth round were wrong. They have been recomputed
 above. After the fix, H$_2$O/cc-pVDZ equals PySCF's analytic GIAO for every component, and that is now a test.
+
+\section{The eighteenth round: four-component NMR of doublets, and the e modes of H + CH$_4$ explicitly}\label{sec:eighteenthround}
+
+\paragraph{Four-component pNMR.} For a Kramers doublet without zero-field splitting the shielding is
+\[
+\sigma_{kl}=\sigma^{\rm orb}_{kl}-\frac1{kT}\sum_{u=x,y,z}\Big\langle\frac{\partial H}{\partial B_k}\Big\rangle_u
+\Big\langle\frac{\partial H}{\partial m_l}\Big\rangle_u .
+\]
+The second term is the thermal covariance within the doublet. For an effective spin $\tfrac12$,
+$\sum_u\langle M\rangle_u\langle N\rangle_u=\tfrac12{\rm Tr}(MN)$, with $u$ running over three states whose
+magnetization points along $x$, $y$ and $z$.
+
+\texttt{catrina.dirac\_london\_fd.paramagnetic\_shielding} (and \texttt{catrina-methods nmr-london --four-component}
+for doublets) works as follows:
+\begin{itemize}\itemsep0pt
+\item It builds the three states as Kramers-unrestricted DHF solutions. A non-relativistic UHF guess, whose small
+components come from the kinetic-balance map, is spin-rotated towards each axis and re-converged. A
+core-Hamiltonian guess had put NH$_2$ into a state 0.096\,E$_h$ too high.
+\item $\partial E/\partial B$ is analytic with London orbitals, and $\partial E/\partial m={\rm Tr}(D\,h_m)$.
+\item The same first derivatives give $g$ and $A$.
+\end{itemize}
+The orbital term needed care:
+\begin{itemize}\itemsep0pt
+\item The KU magnetization is a free rotor: the three orientations agree in energy to $10^{-8}$\,E$_h$. The finite
+fields rotate it, and unpinned the orbital term came out at $-334\,468$\,ppm.
+\item $\sigma^{\rm orb}_{kk}$ is therefore taken from the state magnetized along $k$, with the perpendicular
+magnetization pinned by a penalty $\tfrac12\Lambda\sum\langle\Sigma_a\rangle^2$ and extrapolated from $\Lambda=100$
+and 200.
+\item Two time-reversal-symmetric references were tried and dropped. A half-filled Kramers pair carries
+$\tfrac14J$ of self-interaction, which put NH$_2$ 0.19\,E$_h$ too high. An average of configuration with
+Guest--Saunders coupling blocks collapsed into the negative-energy continuum.
+\end{itemize}
+
+Checks:
+\begin{itemize}\itemsep0pt
+\item The H atom gives $g=1.9999636$, against Breit's $\tfrac23(1+2\sqrt{1-\alpha^2})=1.9999645$.
+\item Its $A$ is 1330.0\,MHz, against 1331.6 from non-relativistic UHF.
+\end{itemize}
+For the doublets, the non-relativistic reference is UHF with $g=2$, the Dirac value (ppm and MHz):
+\begin{center}\small
+\begin{tabular}{lrrrr}
+\hline
+H in & $\sigma^{\rm orb}_{\rm iso}$ & Curie$_{\rm iso}$ & $A_{\rm iso}$ & $g$ (4c)\\
+\hline
+NH$_2$/STO-3G, 4c & 17.41 & 3095.1 & $-116.92$ & 1.99986, 2.00391, 2.00062\\
+\quad non-relativistic & 17.46 & 3097.9 & $-117.09$ & 2\\
+PH$_2$/STO-3G, 4c & 29.95 & 2942.5 & $-110.99$ & 1.99995, 2.01078, 2.00202\\
+\quad non-relativistic & 30.19 & 2934.8 & $-110.93$ & 2\\
+\hline
+\end{tabular}
+\end{center}
+The orbital term does not change between $\Lambda=100$ and 200 (0.01\,ppm). The method is at the HF level and
+covers only Kramers doublets; there is no zero-field splitting and no MP2 for the Curie term. The London
+derivative integrals are now computed one component and one shell at a time: PH$_2$ had been killed for lack of
+memory with the three components in one piece.
+
+\paragraph{The e modes of H + CH$_4$ as an explicit bath.} The three CH$_3$ e pairs (rock, deformation and stretch)
+are harmonic coordinates of the RPMD surface, with the curvilinear frequencies of the seventeenth round splined
+along $(r_1,r_2)$; there is no Coriolis or curvature coupling. With the four a$_1$ coordinates this makes 10
+dimensions. The H--H--C bend stays adiabatic. At large $r_1$ it is the free rotation of H about CH$_4$
+(40\,cm$^{-1}$ at 10\,bohr). As an explicit coordinate its ring polymers could not be sampled on the reactant
+planes, and $K$ came out 13 times the harmonic estimate at 1000\,K.
+
+The factor $\kappa=K_{\rm RPMD}/K_{\rm hTST}$ of the 10-dimensional surface is compared with that of the e-adiabatic
+four-dimensional surface, and the rate constant (full-dimensional harmonic TST times $\kappa$, CBS(D,T) barrier)
+with experiment:
+\begin{center}\small
+\begin{tabular}{lrrr}
+\hline
+$T$ (K) & 1000 & 500 & 300\\
+\hline
+$\kappa$, 10D explicit e & 1.15 & 2.27 & 19.3\\
+$\kappa$, 4D + adiabatic e & 0.96 & 2.41 & 18.4\\
+$k$/experiment, explicit e & 0.92 & 0.82 & 1.32\\
+\hline
+\end{tabular}
+\end{center}
+The two treatments agree within the sampling uncertainty of about 15\%. The replica spread underestimates it:
+different reference planes differ by 12\%, and the separable 4D check was off by 9\%. The explicit bath adds the
+thermal excitation of the CH$_3$ e modes at the transition state and their change along the path.

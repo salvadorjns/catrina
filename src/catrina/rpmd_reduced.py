@@ -191,7 +191,7 @@ class ReducedSurface:
     """Relaxed 2D, adiabatic 2D and 4D reaction-surface potentials from the grids of compute_grids (or any dict
     with the same keys). Units: bohr, Eh, atomic masses."""
 
-    def __init__(self, data, model=None, e_modes=False):
+    def __init__(self, data, model=None, e_modes=False, e_explicit=False):
         """e_modes=True: the zero-point energy of the four e pairs (curvilinear UMP2 frequencies on the coarse
         grid, sum of hbar omega over the pairs, negative curvatures counted as zero) is added adiabatically to
         V_rel, i.e. to every surface built here; energies then count from the reactant with its e zero-point."""
@@ -204,6 +204,25 @@ class ReducedSurface:
         self.c1, self.c2 = np.array(data["r1_coarse"], float), np.array(data["r2_coarse"], float)
         cs = [[data["coarse"][f"{a:.3f},{b:.3f}"] for b in self.c2] for a in self.c1]
         self.e_modes = bool(e_modes)
+        self.e_explicit = bool(e_explicit)
+        if e_modes and e_explicit:
+            raise ValueError("ReducedSurface: e modes either adiabatic (e_modes) or explicit (e_explicit)")
+        self.ne = 6 if e_explicit else 0
+        self.D = 4 + self.ne
+        if e_explicit:
+            # the three CH3 e pairs (rock, deformation, stretch: stiff everywhere) explicit; omega^2 floored at
+            # (30 cm-1)^2 where the curvature is negative (three-fragment regions, far above every sampled
+            # energy). The H-H-C bend pair becomes the free rotation of H about CH4 at large r1 (40 cm-1 at
+            # 10 bohr): as a harmonic coordinate its ring polymers could not be sampled on the reactant planes
+            # (K came out 13 times the harmonic estimate), so it stays adiabatic (its zero point added to V_rel).
+            W = np.array([[np.sign(p["e_curv"]) * np.asarray(p["e_curv"]) ** 2 for p in row] for row in cs])
+            W = np.maximum(W, (30.0 / 219474.6313632) ** 2)
+            self.w2_spl = [RectBivariateSpline(self.c1, self.c2, W[:, :, i], kx=3, ky=3, s=0) for i in (1, 2, 3)]
+            Zb = np.array([[max(float(p["e_curv"][0]), 0.0) for p in row] for row in cs])
+            self.zpe_bend = RectBivariateSpline(self.c1, self.c2, Zb, kx=3, ky=3, s=0)
+            R1, R2 = np.meshgrid(np.clip(self.r1f, self.c1[0], self.c1[-1]),
+                                 np.clip(self.r2f, self.c2[0], self.c2[-1]), indexing="ij")
+            self.Ef = self.Ef + self.zpe_bend.ev(R1, R2)
         if e_modes:
             Z = np.array([[float(np.sum(np.clip(p["e_curv"], 0, None))) for p in row] for row in cs])
             self.zpe_e = RectBivariateSpline(self.c1, self.c2, Z, kx=3, ky=3, s=0)
@@ -258,38 +277,65 @@ class ReducedSurface:
         e_as = _row_minimum(self.r1f, self.r2f, Ead)[0] if zero == "adiabatic" else self.e_asymptote
         return RC.CollinearSurface(self.r1f, Ead, self.model.masses(), e_as, grid2=self.r2f)
 
-    # 4D reaction-surface Hamiltonian in coordinates q = (x, y, u1, u2), one mass mu
+    # 4D reaction-surface Hamiltonian in coordinates q = (x, y, u1, u2), one mass mu; with e_explicit the six
+    # coordinates of the CH3 e pairs follow (z = Q / sqrt(mu), Q the mass-weighted e normal coordinates, pairs
+    # (x, y) in order of frequency): V += 1/2 mu sum_i omega_i^2(r1, r2) (z_ix^2 + z_iy^2) (harmonic e bath,
+    # no Coriolis or curvature coupling to the a1 coordinates)
+    def w2(self, r1, r2, dx=0, dy=0):
+        a, b = self._cl(r1, r2)
+        inside = 1.0
+        if dx:
+            inside = (r1 >= self.c1[0]) & (r1 <= self.c1[-1])
+        if dy:
+            inside = (r2 >= self.c2[0]) & (r2 <= self.c2[-1])
+        return np.stack([sp.ev(a, b, dx=dx, dy=dy) * inside for sp in self.w2_spl], axis=-1)
+
+    def _ez2(self, q):
+        z = q[..., 4:]
+        return z[..., 0::2] ** 2 + z[..., 1::2] ** 2                         # (..., 3) per pair
+
     def V(self, q):
         q = np.asarray(q, float)
         r1, r2 = self.c2d.to_bonds(q[..., 0], q[..., 1])
-        dl = q[..., 2:] / self.cs - self.s_star(r1, r2)
+        dl = q[..., 2:4] / self.cs - self.s_star(r1, r2)
         Kq = self.K(r1, r2)
-        return self.c2d.V_bonds(r1, r2) + 0.5 * np.einsum("...i,...ij,...j->...", dl, Kq, dl)
+        v = self.c2d.V_bonds(r1, r2) + 0.5 * np.einsum("...i,...ij,...j->...", dl, Kq, dl)
+        if self.ne:
+            v = v + 0.5 * self.mu * np.sum(self.w2(r1, r2) * self._ez2(q), axis=-1)
+        return v
 
     def G(self, q):
         q = np.asarray(q, float)
         sf = self.c2d
         r1, r2 = sf.to_bonds(q[..., 0], q[..., 1])
-        dl = q[..., 2:] / self.cs - self.s_star(r1, r2)
+        dl = q[..., 2:4] / self.cs - self.s_star(r1, r2)
         Kq = self.K(r1, r2)
         Kd = np.einsum("...ij,...j->...i", Kq, dl)
         g2 = sf.G(q[..., :2])                                    # d V_rel / d(x, y)
         dV = []
+        ez2 = self._ez2(q) if self.ne else None
         for dx, dy in ((1, 0), (0, 1)):
             ds = self.s_star(r1, r2, dx, dy)
             dK = self.K(r1, r2, dx, dy)
-            dV.append(-np.einsum("...i,...i->...", Kd, ds) + 0.5 * np.einsum("...i,...ij,...j->...", dl, dK, dl))
+            t = -np.einsum("...i,...i->...", Kd, ds) + 0.5 * np.einsum("...i,...ij,...j->...", dl, dK, dl)
+            if self.ne:
+                t = t + 0.5 * self.mu * np.sum(self.w2(r1, r2, dx, dy) * ez2, axis=-1)
+            dV.append(t)
         d1, d2 = dV
         gx = g2[..., 0] + d1 / sf.a
         gy = g2[..., 1] - d1 * sf.fC * sf.a + d2 * sf.a
         gu = Kd / self.cs
-        return np.concatenate([gx[..., None], gy[..., None], gu], axis=-1)
+        parts = [gx[..., None], gy[..., None], gu]
+        if self.ne:
+            parts.append(self.mu * np.repeat(self.w2(r1, r2), 2, axis=-1) * q[..., 4:])
+        return np.concatenate(parts, axis=-1)
 
     def hessian(self, q, h=1e-4):
         q = np.asarray(q, float)
-        H = np.zeros((4, 4))
-        for i in range(4):
-            e = np.zeros(4)
+        D = self.D
+        H = np.zeros((D, D))
+        for i in range(D):
+            e = np.zeros(D)
             e[i] = h
             H[:, i] = (self.G(q + e) - self.G(q - e)) / (2 * h)
         return 0.5 * (H + H.T)
@@ -297,7 +343,7 @@ class ReducedSurface:
     def saddle(self, guess_bonds):
         q2, v, _, _ = self.c2d.saddle(guess_bonds)
         r1, r2 = self.c2d.to_bonds(*q2)
-        q = np.concatenate([q2, self.cs * self.s_star(r1, r2)])
+        q = np.concatenate([q2, self.cs * self.s_star(r1, r2), np.zeros(self.ne)])
         for _ in range(50):
             g = self.G(q)
             H = self.hessian(q)
@@ -312,7 +358,8 @@ class ReducedSurface:
 def reactant_point(surf, r1_ref):
     """Point of the 4D reactant valley at r1 = r1_ref: r2 at the reactant minimum, spectators at s*."""
     r2 = surf.r2_e
-    return np.array([*surf.c2d.to_scaled(r1_ref, r2), *(surf.cs * np.asarray(surf.s_star(r1_ref, r2)))])
+    return np.array([*surf.c2d.to_scaled(r1_ref, r2), *(surf.cs * np.asarray(surf.s_star(r1_ref, r2))),
+                     *np.zeros(surf.ne)])
 
 
 def rpmd_rate_4d(surf, T, nbeads, ts_guess, xi_reactant=None, lowT=None, seed=1, normal="tilted", tilt=0.5,
@@ -346,7 +393,8 @@ def rpmd_rate_4d(surf, T, nbeads, ts_guess, xi_reactant=None, lowT=None, seed=1,
             xi_reactant = float(nvec @ (qR - q_ts))
         # product side: the valley at r1 = 1.4 bohr, r2 = 6 bohr must lie at positive xi
         r1P = float(surf.r1f[int(np.argmin(surf.Ef[:, -1]))])
-        qP = np.array([*surf.c2d.to_scaled(r1P, 6.0), *(surf.cs * np.asarray(surf.s_star(r1P, 6.0)))])
+        qP = np.array([*surf.c2d.to_scaled(r1P, 6.0), *(surf.cs * np.asarray(surf.s_star(r1P, 6.0))),
+                       *np.zeros(surf.ne)])
         if nvec @ (qP - q_ts) <= 0:
             raise ValueError("rpmd_rate_4d: the tilted planes do not separate the product valley; lower tilt")
     else:
@@ -357,7 +405,7 @@ def rpmd_rate_4d(surf, T, nbeads, ts_guess, xi_reactant=None, lowT=None, seed=1,
     Tc = omega_b / (2 * math.pi * R.KB_AU)
     if lowT is None:
         lowT = T < Tc
-    masses = [surf.mu] * 4
+    masses = [surf.mu] * surf.D
     H = surf.hessian(q_ts)
     if lowT:
         r = R.rpmd_rate_nd_lowT(surf.V, surf.G, q_ts, nvec, masses, T, nbeads, xi_reactant, hess_ts=H, seed=seed,

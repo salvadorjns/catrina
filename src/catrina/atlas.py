@@ -547,6 +547,7 @@ e("spectroscopy", "Relativistic correlated NMR shielding: four-component Dirac-C
   "(unpinned, the fields rotate the free KU magnetization: -334468 ppm), Curie term from three polarized KU states, "
   "g and A from the same first derivatives; H atom g = 1.9999636 (Breit 1.9999645), A = 1330.0 MHz (UHF 1331.6); "
   "NH2/STO-3G H: orbital 17.41 (NR UHF 17.46), Curie 3095.1 (NR with g = 2: 3097.9), A_iso -116.92 (-117.09) MHz; "
+  "PH2/STO-3G H: 29.95 (30.19), 2942.5 (2934.8), -110.99 (-110.93) MHz, g 1.99995, 2.01078, 2.00202; "
   "HF level, Kramers doublets only (no zero-field splitting)")
 e("spectroscopy", "NMR shielding with London orbitals at the MP2 level (closed shells) and UHF/UMP2 orbital shielding with the Curie term of doublets (pNMR)", "native", "E3",
   "catrina-methods nmr-london hf.xyz --basis cc-pvtz --atom 1 --mp2", "test_nmr_london_fd",
@@ -875,7 +876,11 @@ e("dynamics", "Molecular RPMD for more than three atoms in reduced coordinates (
   "spurious imaginary bends), zero point added adiabatically (barrier 18.18 -> 19.00 kcal/mol); relaxed+e RPMD/exact "
   "= 0.83, 0.82, 0.94 at 1000, 500, 300 K; full-dimensional harmonic TST times the 4D+e RPMD factor, with the "
   "UCCSD(T)/CBS(D,T) barrier (14.85 kcal/mol) computed by CATRINA, = experiment (Sutherland, Su & Michael 2001) "
-  "x 0.77, 0.87, 1.26 at 1000, 500, 300 K; validation/tunnelling/rpmd_reduced_h_ch4_emodes.json")
+  "x 0.77, 0.87, 1.26 at 1000, 500, 300 K; validation/tunnelling/rpmd_reduced_h_ch4_emodes.json. Explicit e "
+  "(eighteenth round): the three CH3 e pairs as a harmonic bath in 10D RPMD (bend adiabatic: as an explicit "
+  "40 cm-1 coordinate at the reactant it could not be sampled, K 13x too large); RPMD/harmonic-TST factor 1.15, "
+  "2.27, 19.3 against 0.96, 2.41, 18.4 with adiabatic e; rate = experiment x 0.92, 0.82, 1.32 "
+  "(validation/tunnelling/rpmd_reduced_h_ch4_explicit_e.json)")
 e("dynamics", "On-the-fly full-dimensional molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton",
   "absent", "E0", note="collinear A + BC (catrina.rpmd_collinear) and A + B-CH3 in the 4D a1 subspace "
   "(catrina.rpmd_reduced) on grid ab initio surfaces exist")

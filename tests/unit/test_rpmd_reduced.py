@@ -158,3 +158,21 @@ def test_e_mode_zero_point_surface():
     assert v * 627.5095 == pytest.approx(19.00, abs=0.02)
     p = S.data["coarse"]["10.000,2.200"]["e_curv"]
     assert np.array(p[1:]) * 219474.63 == pytest.approx([1402, 1620, 3278], abs=3)
+
+
+def test_explicit_e_bath():
+    """10D surface: the three CH3 e pairs explicit (harmonic, frequencies splined along the path), the H-H-C bend
+    adiabatic; gradient = finite differences of V; saddle with one imaginary mode and the e pairs degenerate."""
+    S = RR.ReducedSurface(_real().data, e_explicit=True)
+    assert S.D == 10
+    rng = np.random.default_rng(5)
+    for _ in range(50):
+        r1, r2 = rng.uniform(1.0, 12), rng.uniform(1.6, 6)
+        s = np.array([rng.uniform(0, 0.8), rng.uniform(1.85, 2.1)])
+        q = np.array([*S.c2d.to_scaled(r1, r2), *(S.cs * s), *rng.normal(scale=0.05, size=6)])
+        gn = np.array([(S.V(q + 1e-6 * e) - S.V(q - 1e-6 * e)) / 2e-6 for e in np.eye(10)])
+        assert np.abs(S.G(q) - gn).max() <= 1e-5 * max(1.0, np.abs(gn).max())
+    q, v, w, _ = S.saddle((1.69, 2.72))
+    cm = np.sign(w) * np.sqrt(np.abs(w) / S.mu) * 219474.63
+    assert (w < 0).sum() == 1 and v * 627.5095 == pytest.approx(19.68, abs=0.02)
+    assert cm[2] == pytest.approx(cm[3], abs=1e-3) and cm[8] == pytest.approx(cm[9], abs=1e-3)

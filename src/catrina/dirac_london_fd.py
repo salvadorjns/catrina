@@ -59,8 +59,8 @@ class LondonFD4C:
             from catrina import memguard
             nL, nS = d.nL, d.nS
             n4 = nL ** 4 + 2 * nL ** 2 * nS ** 2 + nS ** 4 + (4 * (nL * nS) ** 2 if gaunt else 0)
-            # int2e_ig1 (3 components, transient) + one kept component + the field-dependent copy, all complex
-            need = 16.0 * n4 * 5 / 2 ** 20
+            # one component of int2e_ig1 + the field-dependent copy (complex) + the plain classes
+            need = 16.0 * n4 * 2.5 / 2 ** 20
             memguard.admit("four-component London finite-field HF/MP2 (integrals in memory)", need,
                            memguard.budget_mb()[0], advice="a smaller basis", log=log)
         except SystemExit:
@@ -78,16 +78,60 @@ class LondonFD4C:
         self.log = log
         self.err_tol = 1e-9
 
+    def _ig1_component(self, k):
+        """-i int2e_ig1, component k only, class by class and shell by shell of the first index (libcint returns
+        the three components together: computing them in one piece needed 3x the memory; PH2/STO-3G was killed)."""
+        d = self.d
+        cm, mol = d.cm, d.mol
+        nb = mol.nbas
+        shL, shS = (0, nb), (nb, cm.nbas)
+        c2s = d._Tt[:d._Tt.shape[0] - d.nS, :d.nL]                # cart (L) -> sph (L), block diagonal by shell
+        ao_loc = cm.ao_loc_nr()
+        nLc = ao_loc[nb]
+
+        def cls(a, b, c, e, which):
+            sub = []
+            for ish in range(a[0], a[1]):
+                x = cm.intor("int2e_ig1", comp=3, shls_slice=(ish, ish + 1) + b + c + e)[k]
+                if which[0]:
+                    rows = slice(ao_loc[ish], ao_loc[ish + 1])
+                    sub.append(("L", rows, x))
+                else:
+                    sub.append(("S", None, x))
+            if which[0]:
+                x = sum(np.einsum("pqrs,pz->zqrs", blk, c2s[rows]) for _, rows, blk in sub)
+            else:
+                x = np.concatenate([blk for _, _, blk in sub], axis=0)
+            for pos in (1, 2, 3):
+                if which[pos]:
+                    x = np.moveaxis(np.tensordot(x, c2s, axes=([pos], [0])), -1, pos)
+            return -1j * x
+        out = {"LLLL": cls(shL, shL, shL, shL, (1, 1, 1, 1)), "LLSS": cls(shL, shL, shS, shS, (1, 1, 0, 0)),
+               "SSLL": cls(shS, shS, shL, shL, (0, 0, 1, 1)), "SSSS": cls(shS, shS, shS, shS, (0, 0, 0, 0))}
+        if d.gaunt:
+            out["LSLS"] = cls(shL, shS, shL, shS, (1, 0, 1, 0))
+        return out
+
+    def gradient(self, D, h_total):
+        """dE/dB at B = 0 (analytic, as LondonUKB.gradient) with the London integrals one component at a time."""
+        d = self.d
+        F = h_total + d.veff(D)
+        W = D @ F @ D
+        g = np.zeros(3)
+        for k in range(3):
+            base = self._ig1_component(k)
+            base["_pq_sign"], base["_rs_sign"] = -1.0, 1.0
+            one = np.einsum("ij,ji->", D, self.lon.hB[k])
+            two = self.lon.e2_all(base, D)
+            ovl = np.einsum("ij,ji->", W, self.lon.SB[k])
+            g[k] = float(np.real(one + two - ovl))
+        return g
+
     def A(self, k):
-        """London two-electron derivative classes for field component k (only that component is kept)."""
+        """London two-electron derivative classes for field component k (only that component is computed)."""
         if self._A is None or self._A[0] != k:
             self._A = None
-            self.lon._ig = None
-            ig = self.lon._ig1()
-            one = {c: np.ascontiguousarray(v[k]) for c, v in ig.items()}
-            self.lon._ig = None
-            del ig
-            self._A = (k, _classes(one, self.gaunt, -1.0, 1.0))
+            self._A = (k, _classes(self._ig1_component(k), self.gaunt, -1.0, 1.0))
         return self._A[1]
 
     def g(self, b, k):
@@ -400,7 +444,7 @@ def paramagnetic_shielding(mol, nucleus=0, temperature=298.15, gaunt=False, rest
             orb_lam[j, k] = (v[1, 1] - v[1, -1] - v[-1, 1] + v[-1, -1]) / (4 * b * m) * 1e6
         orb[k, k] = 2 * orb_lam[1, k] - orb_lam[0, k]
     # Curie part
-    Mu = np.array([L.lon.gradient(D, d.h0) for D, _, _ in states])                      # (u, k)
+    Mu = np.array([L.gradient(D, d.h0) for D, _, _ in states])                          # (u, k)
     Nu = np.array([[float(np.real(np.einsum("ij,ji", D, L.hm[l]))) for l in range(3)] for D, _, _ in states])
     kT = nist.BOLTZMANN * temperature / nist.HARTREE2J
     curie = -np.einsum("uk,ul->kl", Mu, Nu) / kT * 1e6

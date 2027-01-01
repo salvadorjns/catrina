@@ -331,3 +331,34 @@ class DiracSCF:
             etot = etot + ev
             self.e_tot = etot
         return etot
+
+
+def open_shell_guess(mol, log=None):
+    """Spin-polarized four-component starting density for an open shell (2S != 0).
+
+    The no-pair aufbau from a spin-free guess (minao) fills the lowest spinors in Kramers pairs, so an even-electron
+    triplet such as O2 or CH2 converged to the closed-shell-like determinant (O2/cc-pVDZ: 47 mEh above the high-spin
+    state; X2C-GHF found the triplet). Here the large-large block is the converged nonrelativistic UHF density
+    (M_S = S) carried to the spinor basis with PySCF's sph2spinor map, D_LL = U^+ D_so U, and the small-component
+    blocks start at zero; the Kramers-unrestricted SCF then keeps the magnetization."""
+    import numpy as np
+    from pyscf import scf
+    if int(getattr(mol, "spin", 0)) == 0:
+        return None
+    mf = scf.UHF(mol)
+    mf.verbose = 0
+    mf.kernel()
+    da, db = mf.make_rdm1()
+    nao = mol.nao_nr()
+    ca, cb = mol.sph2spinor_coeff()
+    U = np.vstack([ca, cb])                                   # (2 nao, n2c): spin orbitals <- spinors
+    Dso = np.zeros((2 * nao, 2 * nao))
+    Dso[:nao, :nao], Dso[nao:, nao:] = da, db
+    Dll = U.conj().T @ Dso @ U
+    n2c = Dll.shape[0]
+    dm = np.zeros((2 * n2c, 2 * n2c), complex)
+    dm[:n2c, :n2c] = Dll
+    if log:
+        log(f"4c open-shell guess: nonrelativistic UHF density (E = {mf.e_tot:.8f}, <S^2> = "
+            f"{mf.spin_square()[0]:.4f}) in the large-component spinor basis")
+    return dm

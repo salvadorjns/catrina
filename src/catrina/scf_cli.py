@@ -1733,7 +1733,12 @@ def _run(args, p, ctx):
         d = DiracSCF(mol, xc=args.xc if args.method == "dks" else None, conv=args.conv, max_iter=args.max_iter,
                      grid_level=args.grid_level, log=log, interaction=args.interaction, nuclear_model=nmodel,
                      with_ssss={"full": True}.get(getattr(args, "ssss", "full"), getattr(args, "ssss", "full")))
-        e = d.kernel(dm0=_guess(args, mol, log))
+        dm0 = _guess(args, mol, log)
+        if dm0 is None and int(mol.spin) != 0:
+            # open shell: spin-polarized start, else the aufbau keeps Kramers pairs (O2 triplet 59 mEh too high)
+            from catrina.scf_dirac import open_shell_guess
+            dm0 = open_shell_guess(mol, log)
+        e = d.kernel(dm0=dm0)
         ctx["dirac"] = d
         out = {"method": args.method, "hamiltonian": "Dirac-Coulomb (4c)", "xc": args.xc, "converged": d.converged,
                "iterations": d.iterations, "e_tot": e, "energy_terms": d.energy_terms,

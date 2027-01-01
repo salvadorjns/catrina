@@ -1,0 +1,2058 @@
+[
+ {
+  "cell": "ROHF_H2O",
+  "status": 0,
+  "seconds": 0.8,
+  "energy": -76.026831347377,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.026831347377 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHF_H2O_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHF_H2O_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHF_H2O_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHF_H2O_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHF_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method rhf",
+  "method": "R(O)HF",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1,
+  "pyscf_reference": -76.02683134737825,
+  "difference": 1.2505552149377763e-12
+ },
+ {
+  "cell": "ROHF_H2Op",
+  "status": 0,
+  "seconds": 0.8,
+  "energy": -75.62721556663,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.627215566630 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHF_H2Op_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHF_H2Op_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHF_H2Op_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHF_H2Op_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHF_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method rhf",
+  "method": "R(O)HF",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2,
+  "pyscf_reference": -75.6272155666262,
+  "difference": -3.794298208958935e-12
+ },
+ {
+  "cell": "ROHF_OHm",
+  "status": 0,
+  "seconds": 0.9,
+  "energy": -75.330803731713,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.330803731713 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHF_OHm_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHF_OHm_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHF_OHm_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHF_OHm_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHF_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rhf",
+  "method": "R(O)HF",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -75.3308037317138,
+  "difference": 7.958078640513122e-13
+ },
+ {
+  "cell": "ROHF_NO",
+  "status": 0,
+  "seconds": 0.9,
+  "energy": -129.253740012924,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.253740012924 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHF_NO_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHF_NO_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHF_NO_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHF_NO_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHF_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method rhf",
+  "method": "R(O)HF",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2,
+  "pyscf_reference": -129.25374001292903,
+  "difference": 5.030642569181509e-12
+ },
+ {
+  "cell": "ROHF_O2",
+  "status": 0,
+  "seconds": 0.8,
+  "energy": -149.607562121687,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -149.607562121687 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHF_O2_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHF_O2_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHF_O2_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHF_O2_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHF_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rhf",
+  "method": "R(O)HF",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -149.6075621216949,
+  "difference": 7.901235221652314e-12
+ },
+ {
+  "cell": "ROHF_CH2",
+  "status": 0,
+  "seconds": 0.8,
+  "energy": -38.920826587963,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -38.920826587963 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHF_CH2_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHF_CH2_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHF_CH2_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHF_CH2_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHF_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rhf",
+  "method": "R(O)HF",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -38.920826587961905,
+  "difference": -1.0942358130705543e-12
+ },
+ {
+  "cell": "ROHF_HeHp",
+  "status": 0,
+  "seconds": 0.9,
+  "energy": -2.923617942065,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.923617942065 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHF_HeHp_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHF_HeHp_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHF_HeHp_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHF_HeHp_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHF_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method rhf",
+  "method": "R(O)HF",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1,
+  "pyscf_reference": -2.9236179420643147,
+  "difference": -6.852296507986466e-13
+ },
+ {
+  "cell": "ROHF_Lim",
+  "status": 0,
+  "seconds": 0.8,
+  "energy": -7.416818668326,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.416818668326 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHF_Lim_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHF_Lim_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHF_Lim_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHF_Lim_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHF_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rhf",
+  "method": "R(O)HF",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -7.416818668326368,
+  "difference": 3.6770586575585185e-13
+ },
+ {
+  "cell": "ROHF_HBr",
+  "status": 0,
+  "seconds": 1.0,
+  "energy": -2553.192492340094,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2553.192492340094 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHF_HBr_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHF_HBr_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHF_HBr_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHF_HBr_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHF_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method rhf",
+  "method": "R(O)HF",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "ROKSmB3LYP_H2O",
+  "status": 0,
+  "seconds": 1.6,
+  "energy": -76.420272383161,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.420272383161 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2O_rks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2O_rks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2O_rks.log  citations: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2O_rks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method rks --xc b3lyp",
+  "method": "R(O)KS-B3LYP",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1,
+  "pyscf_reference": -76.4202723831591,
+  "difference": -1.9042545318370685e-12
+ },
+ {
+  "cell": "ROKSmB3LYP_H2Op",
+  "status": 0,
+  "seconds": 2.1,
+  "energy": -75.965449580854,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.965449580854 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2Op_rks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2Op_rks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2Op_rks.log  citations: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2Op_rks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROKSmB3LYP_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method rks --xc b3lyp",
+  "method": "R(O)KS-B3LYP",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2,
+  "pyscf_reference": -75.96544958084775,
+  "difference": -6.252776074688882e-12
+ },
+ {
+  "cell": "ROKSmB3LYP_OHm",
+  "status": 0,
+  "seconds": 1.4,
+  "energy": -75.721014728361,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.721014728361 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_OHm_rks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_OHm_rks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_OHm_rks.log  citations: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_OHm_rks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROKSmB3LYP_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rks --xc b3lyp",
+  "method": "R(O)KS-B3LYP",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -75.72101472835995,
+  "difference": -1.0516032489249483e-12
+ },
+ {
+  "cell": "ROKSmB3LYP_NO",
+  "status": 0,
+  "seconds": 2.3,
+  "energy": -129.899422151703,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.899422151703 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_NO_rks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_NO_rks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_NO_rks.log  citations: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_NO_rks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROKSmB3LYP_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method rks --xc b3lyp",
+  "method": "R(O)KS-B3LYP",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2,
+  "pyscf_reference": -129.89942213503173,
+  "difference": -1.6671265257173218e-08
+ },
+ {
+  "cell": "ROKSmB3LYP_O2",
+  "status": 0,
+  "seconds": 2.0,
+  "energy": -150.330207810162,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -150.330207810162 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_O2_rks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_O2_rks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_O2_rks.log  citations: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_O2_rks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROKSmB3LYP_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rks --xc b3lyp",
+  "method": "R(O)KS-B3LYP",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -150.3302078101616,
+  "difference": -3.979039320256561e-13
+ },
+ {
+  "cell": "ROKSmB3LYP_CH2",
+  "status": 0,
+  "seconds": 2.2,
+  "energy": -39.15077978126,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -39.150779781260 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_CH2_rks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_CH2_rks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_CH2_rks.log  citations: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_CH2_rks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROKSmB3LYP_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rks --xc b3lyp",
+  "method": "R(O)KS-B3LYP",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -39.1507797812581,
+  "difference": -1.8971491044794675e-12
+ },
+ {
+  "cell": "ROKSmB3LYP_HeHp",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -2.97884126147,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.978841261470 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HeHp_rks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HeHp_rks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HeHp_rks.log  citations: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HeHp_rks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method rks --xc b3lyp",
+  "method": "R(O)KS-B3LYP",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1,
+  "pyscf_reference": -2.9788412614689213,
+  "difference": -1.078692690725802e-12
+ },
+ {
+  "cell": "ROKSmB3LYP_Lim",
+  "status": 0,
+  "seconds": 1.0,
+  "energy": -7.504398637878,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.504398637878 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_Lim_rks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_Lim_rks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_Lim_rks.log  citations: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_Lim_rks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROKSmB3LYP_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rks --xc b3lyp",
+  "method": "R(O)KS-B3LYP",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -7.5043986378775065,
+  "difference": -4.938272013532696e-13
+ },
+ {
+  "cell": "ROKSmB3LYP_HBr",
+  "status": 0,
+  "seconds": 1.7,
+  "energy": -2555.081442587217,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2555.081442587217 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HBr_rks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HBr_rks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HBr_rks.log  citations: /tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HBr_rks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROKSmB3LYP_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method rks --xc b3lyp",
+  "method": "R(O)KS-B3LYP",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "UHF_H2O",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -76.026831347377,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.026831347377 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHF_H2O_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHF_H2O_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHF_H2O_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHF_H2O_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHF_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method uhf",
+  "method": "UHF",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1,
+  "pyscf_reference": -76.02683134737813,
+  "difference": 1.1368683772161603e-12
+ },
+ {
+  "cell": "UHF_H2Op",
+  "status": 0,
+  "seconds": 0.8,
+  "energy": -75.631727589302,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.631727589302 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHF_H2Op_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHF_H2Op_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHF_H2Op_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHF_H2Op_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHF_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method uhf",
+  "method": "UHF",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2,
+  "pyscf_reference": -75.63172758929817,
+  "difference": -3.836930773104541e-12
+ },
+ {
+  "cell": "UHF_OHm",
+  "status": 0,
+  "seconds": 0.9,
+  "energy": -75.330803731713,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.330803731713 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHF_OHm_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHF_OHm_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHF_OHm_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHF_OHm_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHF_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uhf",
+  "method": "UHF",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -75.33080373171369,
+  "difference": 6.821210263296962e-13
+ },
+ {
+  "cell": "UHF_NO",
+  "status": 0,
+  "seconds": 0.9,
+  "energy": -129.26047239643,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.260472396430 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHF_NO_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHF_NO_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHF_NO_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHF_NO_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHF_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method uhf",
+  "method": "UHF",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2,
+  "pyscf_reference": -129.26047239643486,
+  "difference": 4.860112312599085e-12
+ },
+ {
+  "cell": "UHF_O2",
+  "status": 0,
+  "seconds": 1.0,
+  "energy": -149.627281832349,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -149.627281832349 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHF_O2_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHF_O2_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHF_O2_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHF_O2_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHF_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uhf",
+  "method": "UHF",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -149.62728183235635,
+  "difference": 7.332801033044234e-12
+ },
+ {
+  "cell": "UHF_CH2",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -38.92633243658,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -38.926332436580 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHF_CH2_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHF_CH2_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHF_CH2_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHF_CH2_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHF_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uhf",
+  "method": "UHF",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -38.92633243657828,
+  "difference": -1.7195134205394424e-12
+ },
+ {
+  "cell": "UHF_HeHp",
+  "status": 0,
+  "seconds": 1.0,
+  "energy": -2.923617942065,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.923617942065 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHF_HeHp_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHF_HeHp_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHF_HeHp_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHF_HeHp_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHF_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method uhf",
+  "method": "UHF",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1,
+  "pyscf_reference": -2.9236179420643156,
+  "difference": -6.843414723789465e-13
+ },
+ {
+  "cell": "UHF_Lim",
+  "status": 0,
+  "seconds": 0.9,
+  "energy": -7.416818668326,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.416818668326 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHF_Lim_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHF_Lim_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHF_Lim_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHF_Lim_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHF_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uhf",
+  "method": "UHF",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -7.4168186683263695,
+  "difference": 3.694822225952521e-13
+ },
+ {
+  "cell": "UHF_HBr",
+  "status": 0,
+  "seconds": 1.2,
+  "energy": -2553.192492340093,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2553.192492340093 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHF_HBr_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHF_HBr_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHF_HBr_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHF_HBr_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHF_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method uhf",
+  "method": "UHF",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "ROHFmMP2_H2O",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -76.230696822588,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.026831347377 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmMP2_H2O_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmMP2_H2O_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmMP2_H2O_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmMP2_H2O_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmMP2_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method rhf --correlation mp2",
+  "method": "R(O)HF-MP2",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1,
+  "pyscf_reference": -76.23069682258759,
+  "difference": -4.121147867408581e-13
+ },
+ {
+  "cell": "ROHFmMP2_H2Op",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -75.784893486282,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.627215566630 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmMP2_H2Op_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmMP2_H2Op_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmMP2_H2Op_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmMP2_H2Op_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmMP2_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method rhf --correlation mp2",
+  "method": "R(O)HF-MP2",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2,
+  "pyscf_reference": -75.78489348634628,
+  "difference": 6.427569587685866e-11
+ },
+ {
+  "cell": "ROHFmMP2_OHm",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -75.527706296822,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.330803731714 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmMP2_OHm_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmMP2_OHm_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmMP2_OHm_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmMP2_OHm_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmMP2_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rhf --correlation mp2",
+  "method": "R(O)HF-MP2",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -75.52770629649375,
+  "difference": -3.282565330664511e-10
+ },
+ {
+  "cell": "ROHFmMP2_NO",
+  "status": 0,
+  "seconds": 1.2,
+  "energy": -129.587230241328,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.253740012924 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmMP2_NO_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmMP2_NO_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmMP2_NO_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmMP2_NO_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmMP2_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method rhf --correlation mp2",
+  "method": "R(O)HF-MP2",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2,
+  "pyscf_reference": -129.58723026511248,
+  "difference": 2.378448016315815e-08
+ },
+ {
+  "cell": "ROHFmMP2_O2",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -149.991238293349,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -149.607562121687 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmMP2_O2_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmMP2_O2_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmMP2_O2_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmMP2_O2_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmMP2_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rhf --correlation mp2",
+  "method": "R(O)HF-MP2",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -149.9912382937306,
+  "difference": 3.815898708126042e-10
+ },
+ {
+  "cell": "ROHFmMP2_CH2",
+  "status": 0,
+  "seconds": 1.2,
+  "energy": -39.020455800927,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -38.920826587963 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmMP2_CH2_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmMP2_CH2_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmMP2_CH2_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmMP2_CH2_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmMP2_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rhf --correlation mp2",
+  "method": "R(O)HF-MP2",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -39.02045580133704,
+  "difference": 4.100400019524386e-10
+ },
+ {
+  "cell": "ROHFmMP2_HeHp",
+  "status": 0,
+  "seconds": 1.2,
+  "energy": -2.952920522687,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.923617942065 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmMP2_HeHp_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmMP2_HeHp_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmMP2_HeHp_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmMP2_HeHp_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmMP2_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method rhf --correlation mp2",
+  "method": "R(O)HF-MP2",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1,
+  "pyscf_reference": -2.952920522686291,
+  "difference": -7.0921046813055e-13
+ },
+ {
+  "cell": "ROHFmMP2_Lim",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -7.434118774057,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.416818668326 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmMP2_Lim_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmMP2_Lim_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmMP2_Lim_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmMP2_Lim_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmMP2_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rhf --correlation mp2",
+  "method": "R(O)HF-MP2",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -7.434118774056415,
+  "difference": -5.844214001626824e-13
+ },
+ {
+  "cell": "ROHFmMP2_HBr",
+  "status": 0,
+  "seconds": 1.7,
+  "energy": -2553.342663903944,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2553.192492340095 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmMP2_HBr_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmMP2_HBr_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmMP2_HBr_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmMP2_HBr_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmMP2_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method rhf --correlation mp2",
+  "method": "R(O)HF-MP2",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "ROHFmCCSDT_H2O",
+  "status": 0,
+  "seconds": 1.6,
+  "energy": -76.243070637647,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.026831347377 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_H2O_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_H2O_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_H2O_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_H2O_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmCCSDT_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method rhf --correlation ccsd(t)",
+  "method": "R(O)HF-CCSD(T)",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1,
+  "pyscf_reference": -76.24307063855235,
+  "difference": 9.053593430508045e-10
+ },
+ {
+  "cell": "ROHFmCCSDT_H2Op",
+  "status": 0,
+  "seconds": 3.1,
+  "energy": -75.803413990179,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_H2Op_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_H2Op_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_H2Op_rhf.bibtex",
+   "WARN: RCCSD method does not support ROHF method. ROHF object is converted to UHF object and UCCSD method is called."
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmCCSDT_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method rhf --correlation ccsd(t)",
+  "method": "R(O)HF-CCSD(T)",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2,
+  "pyscf_reference": -75.80341399235006,
+  "difference": 2.171063329114986e-09
+ },
+ {
+  "cell": "ROHFmCCSDT_OHm",
+  "status": 0,
+  "seconds": 1.4,
+  "energy": -75.537197767014,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.330803731714 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_OHm_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_OHm_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_OHm_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_OHm_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmCCSDT_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rhf --correlation ccsd(t)",
+  "method": "R(O)HF-CCSD(T)",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -75.53719776707366,
+  "difference": 5.965716809441801e-11
+ },
+ {
+  "cell": "ROHFmCCSDT_NO",
+  "status": 0,
+  "seconds": 5.4,
+  "energy": -129.601846464774,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_NO_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_NO_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_NO_rhf.bibtex",
+   "WARN: RCCSD method does not support ROHF method. ROHF object is converted to UHF object and UCCSD method is called."
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmCCSDT_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method rhf --correlation ccsd(t)",
+  "method": "R(O)HF-CCSD(T)",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2,
+  "pyscf_reference": -129.60184646550712,
+  "difference": 7.33109573047841e-10
+ },
+ {
+  "cell": "ROHFmCCSDT_O2",
+  "status": 0,
+  "seconds": 4.4,
+  "energy": -149.989354009048,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_O2_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_O2_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_O2_rhf.bibtex",
+   "WARN: RCCSD method does not support ROHF method. ROHF object is converted to UHF object and UCCSD method is called."
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmCCSDT_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rhf --correlation ccsd(t)",
+  "method": "R(O)HF-CCSD(T)",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -149.9893540120194,
+  "difference": 2.9714044558204478e-09
+ },
+ {
+  "cell": "ROHFmCCSDT_CH2",
+  "status": 0,
+  "seconds": 2.1,
+  "energy": -39.042594035712,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_CH2_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_CH2_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_CH2_rhf.bibtex",
+   "WARN: RCCSD method does not support ROHF method. ROHF object is converted to UHF object and UCCSD method is called."
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmCCSDT_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rhf --correlation ccsd(t)",
+  "method": "R(O)HF-CCSD(T)",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -39.042594035674796,
+  "difference": -3.7204017644398846e-11
+ },
+ {
+  "cell": "ROHFmCCSDT_HeHp",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -2.960783135057,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.923617942065 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HeHp_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HeHp_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HeHp_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HeHp_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method rhf --correlation ccsd(t)",
+  "method": "R(O)HF-CCSD(T)",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1,
+  "pyscf_reference": -2.960783135552981,
+  "difference": 4.959810340210424e-10
+ },
+ {
+  "cell": "ROHFmCCSDT_Lim",
+  "status": 0,
+  "seconds": 1.4,
+  "energy": -7.447862922154,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.416818668326 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_Lim_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_Lim_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_Lim_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_Lim_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmCCSDT_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rhf --correlation ccsd(t)",
+  "method": "R(O)HF-CCSD(T)",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -7.447862921763564,
+  "difference": -3.9043612787281745e-10
+ },
+ {
+  "cell": "ROHFmCCSDT_HBr",
+  "status": 0,
+  "seconds": 3.0,
+  "energy": -2553.357980082441,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2553.192492340094 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HBr_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HBr_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HBr_rhf.log  citations: /tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HBr_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/ROHFmCCSDT_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method rhf --correlation ccsd(t)",
+  "method": "R(O)HF-CCSD(T)",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "UKSmPBE0_H2O",
+  "status": 0,
+  "seconds": 2.2,
+  "energy": -76.338759259676,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.338759259676 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UKSmPBE0_H2O_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UKSmPBE0_H2O_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UKSmPBE0_H2O_uks.log  citations: /tmp/catrina_compat_ewmd596c/UKSmPBE0_H2O_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UKSmPBE0_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method uks --xc pbe0",
+  "method": "UKS-PBE0",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1,
+  "pyscf_reference": -76.33875925967551,
+  "difference": -4.831690603168681e-13
+ },
+ {
+  "cell": "UKSmPBE0_H2Op",
+  "status": 0,
+  "seconds": 2.6,
+  "energy": -75.889950896884,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.889950896884 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UKSmPBE0_H2Op_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UKSmPBE0_H2Op_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UKSmPBE0_H2Op_uks.log  citations: /tmp/catrina_compat_ewmd596c/UKSmPBE0_H2Op_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UKSmPBE0_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method uks --xc pbe0",
+  "method": "UKS-PBE0",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2,
+  "pyscf_reference": -75.88995089687774,
+  "difference": -6.266986929404084e-12
+ },
+ {
+  "cell": "UKSmPBE0_OHm",
+  "status": 0,
+  "seconds": 1.8,
+  "energy": -75.639471317358,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.639471317358 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UKSmPBE0_OHm_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UKSmPBE0_OHm_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UKSmPBE0_OHm_uks.log  citations: /tmp/catrina_compat_ewmd596c/UKSmPBE0_OHm_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UKSmPBE0_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uks --xc pbe0",
+  "method": "UKS-PBE0",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -75.63947131735684,
+  "difference": -1.1652900866465643e-12
+ },
+ {
+  "cell": "UKSmPBE0_NO",
+  "status": 0,
+  "seconds": 2.6,
+  "energy": -129.763441900447,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.763441900447 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UKSmPBE0_NO_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UKSmPBE0_NO_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UKSmPBE0_NO_uks.log  citations: /tmp/catrina_compat_ewmd596c/UKSmPBE0_NO_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UKSmPBE0_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method uks --xc pbe0",
+  "method": "UKS-PBE0",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2,
+  "pyscf_reference": -129.76344191268248,
+  "difference": 1.2235489066370064e-08
+ },
+ {
+  "cell": "UKSmPBE0_O2",
+  "status": 0,
+  "seconds": 2.3,
+  "energy": -150.181678233155,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -150.181678233155 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UKSmPBE0_O2_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UKSmPBE0_O2_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UKSmPBE0_O2_uks.log  citations: /tmp/catrina_compat_ewmd596c/UKSmPBE0_O2_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UKSmPBE0_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uks --xc pbe0",
+  "method": "UKS-PBE0",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -150.18167823315727,
+  "difference": 2.2737367544323206e-12
+ },
+ {
+  "cell": "UKSmPBE0_CH2",
+  "status": 0,
+  "seconds": 2.6,
+  "energy": -39.101904053994,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -39.101904053994 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UKSmPBE0_CH2_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UKSmPBE0_CH2_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UKSmPBE0_CH2_uks.log  citations: /tmp/catrina_compat_ewmd596c/UKSmPBE0_CH2_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UKSmPBE0_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uks --xc pbe0",
+  "method": "UKS-PBE0",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -39.10190405399181,
+  "difference": -2.1884716261411086e-12
+ },
+ {
+  "cell": "UKSmPBE0_HeHp",
+  "status": 0,
+  "seconds": 1.6,
+  "energy": -2.961134959797,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.961134959797 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UKSmPBE0_HeHp_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UKSmPBE0_HeHp_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UKSmPBE0_HeHp_uks.log  citations: /tmp/catrina_compat_ewmd596c/UKSmPBE0_HeHp_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UKSmPBE0_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method uks --xc pbe0",
+  "method": "UKS-PBE0",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1,
+  "pyscf_reference": -2.961134959795803,
+  "difference": -1.1968204205459188e-12
+ },
+ {
+  "cell": "UKSmPBE0_Lim",
+  "status": 0,
+  "seconds": 1.6,
+  "energy": -7.47776258822,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.477762588220 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UKSmPBE0_Lim_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UKSmPBE0_Lim_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UKSmPBE0_Lim_uks.log  citations: /tmp/catrina_compat_ewmd596c/UKSmPBE0_Lim_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UKSmPBE0_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uks --xc pbe0",
+  "method": "UKS-PBE0",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -7.477762588220318,
+  "difference": 3.1796787425264483e-13
+ },
+ {
+  "cell": "UKSmPBE0_HBr",
+  "status": 0,
+  "seconds": 2.3,
+  "energy": -2554.749146175684,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2554.749146175684 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UKSmPBE0_HBr_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UKSmPBE0_HBr_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UKSmPBE0_HBr_uks.log  citations: /tmp/catrina_compat_ewmd596c/UKSmPBE0_HBr_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UKSmPBE0_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method uks --xc pbe0",
+  "method": "UKS-PBE0",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "UHFmCCSDT_H2O",
+  "status": 0,
+  "seconds": 3.6,
+  "energy": -76.243070640325,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.026831347377 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2O_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2O_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2O_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2O_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method uhf --correlation ccsd(t)",
+  "method": "UHF-CCSD(T)",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1,
+  "pyscf_reference": -76.24307063889627,
+  "difference": -1.428730911356979e-09
+ },
+ {
+  "cell": "UHFmCCSDT_H2Op",
+  "status": 0,
+  "seconds": 3.9,
+  "energy": -75.803412645266,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.631727589302 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2Op_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2Op_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2Op_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2Op_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHFmCCSDT_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method uhf --correlation ccsd(t)",
+  "method": "UHF-CCSD(T)",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2,
+  "pyscf_reference": -75.80341264575961,
+  "difference": 4.936140385325416e-10
+ },
+ {
+  "cell": "UHFmCCSDT_OHm",
+  "status": 0,
+  "seconds": 1.8,
+  "energy": -75.537197766983,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.330803731713 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHFmCCSDT_OHm_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_OHm_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_OHm_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_OHm_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHFmCCSDT_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uhf --correlation ccsd(t)",
+  "method": "UHF-CCSD(T)",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -75.53719776747963,
+  "difference": 4.966267397321644e-10
+ },
+ {
+  "cell": "UHFmCCSDT_NO",
+  "status": 0,
+  "seconds": 5.8,
+  "energy": -129.601605151615,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.260472396430 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHFmCCSDT_NO_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_NO_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_NO_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_NO_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHFmCCSDT_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method uhf --correlation ccsd(t)",
+  "method": "UHF-CCSD(T)",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2,
+  "pyscf_reference": -129.60160514636587,
+  "difference": -5.249120249573025e-09
+ },
+ {
+  "cell": "UHFmCCSDT_O2",
+  "status": 0,
+  "seconds": 4.0,
+  "energy": -149.989343792896,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -149.627281832349 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHFmCCSDT_O2_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_O2_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_O2_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_O2_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHFmCCSDT_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uhf --correlation ccsd(t)",
+  "method": "UHF-CCSD(T)",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -149.98934379286916,
+  "difference": -2.6830093702301383e-11
+ },
+ {
+  "cell": "UHFmCCSDT_CH2",
+  "status": 0,
+  "seconds": 1.7,
+  "energy": -39.042598200754,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -38.926332436580 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHFmCCSDT_CH2_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_CH2_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_CH2_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_CH2_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHFmCCSDT_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uhf --correlation ccsd(t)",
+  "method": "UHF-CCSD(T)",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3,
+  "pyscf_reference": -39.04259820113201,
+  "difference": 3.780087354243733e-10
+ },
+ {
+  "cell": "UHFmCCSDT_HeHp",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -2.960783135598,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.923617942065 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHFmCCSDT_HeHp_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_HeHp_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_HeHp_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_HeHp_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHFmCCSDT_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method uhf --correlation ccsd(t)",
+  "method": "UHF-CCSD(T)",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1,
+  "pyscf_reference": -2.960783135504207,
+  "difference": -9.379297338796277e-11
+ },
+ {
+  "cell": "UHFmCCSDT_Lim",
+  "status": 0,
+  "seconds": 1.5,
+  "energy": -7.447862922687,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.416818668326 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHFmCCSDT_Lim_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_Lim_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_Lim_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_Lim_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHFmCCSDT_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uhf --correlation ccsd(t)",
+  "method": "UHF-CCSD(T)",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1,
+  "pyscf_reference": -7.44786292294429,
+  "difference": 2.572893009755717e-10
+ },
+ {
+  "cell": "UHFmCCSDT_HBr",
+  "status": 0,
+  "seconds": 7.0,
+  "energy": -2553.357980082661,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2553.192492340093 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/UHFmCCSDT_HBr_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_HBr_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_HBr_uhf.log  citations: /tmp/catrina_compat_ewmd596c/UHFmCCSDT_HBr_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/UHFmCCSDT_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method uhf --correlation ccsd(t)",
+  "method": "UHF-CCSD(T)",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "RHFmCASSCF44_H2O",
+  "status": 0,
+  "seconds": 2.4,
+  "energy": -76.07774758003,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.026831347377 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_H2O_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_H2O_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_H2O_rhf.log  citations: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_H2O_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/RHFmCASSCF44_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method rhf --correlation casscf --cas 4,4",
+  "method": "RHF-CASSCF(4,4)",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "RHFmCASSCF44_H2Op",
+  "status": 1,
+  "seconds": 0.9,
+  "energy": null,
+  "refused": true,
+  "ok": true,
+  "tail": [
+   "  LUMO      -0.1344971757 Eh      -3.659855 eV",
+   "  HOMO-LUMO gap 15.372178 eV   (0.5649171068 Eh)",
+   "active space (4,4): the 5 inactive electrons must be an even number (doubly occupied orbitals); with 9 electrons use e.g. (5,4) or (3,4)"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/RHFmCASSCF44_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method rhf --correlation casscf --cas 4,4",
+  "method": "RHF-CASSCF(4,4)",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2
+ },
+ {
+  "cell": "RHFmCASSCF44_OHm",
+  "status": 0,
+  "seconds": 3.8,
+  "energy": -75.378459965359,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.330803731714 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_OHm_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_OHm_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_OHm_rhf.log  citations: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_OHm_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/RHFmCASSCF44_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rhf --correlation casscf --cas 4,4",
+  "method": "RHF-CASSCF(4,4)",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "RHFmCASSCF44_NO",
+  "status": 1,
+  "seconds": 1.0,
+  "energy": null,
+  "refused": true,
+  "ok": true,
+  "tail": [
+   "  LUMO       0.1096422416 Eh       2.983517 eV",
+   "  HOMO-LUMO gap 6.107450 eV   (0.2244446504 Eh)",
+   "active space (4,4): the 11 inactive electrons must be an even number (doubly occupied orbitals); with 15 electrons use e.g. (5,4) or (3,4)"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/RHFmCASSCF44_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method rhf --correlation casscf --cas 4,4",
+  "method": "RHF-CASSCF(4,4)",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2
+ },
+ {
+  "cell": "RHFmCASSCF44_O2",
+  "status": 0,
+  "seconds": 3.2,
+  "energy": -149.625590104102,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -149.607562121687 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_O2_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_O2_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_O2_rhf.log  citations: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_O2_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/RHFmCASSCF44_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rhf --correlation casscf --cas 4,4",
+  "method": "RHF-CASSCF(4,4)",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "RHFmCASSCF44_CH2",
+  "status": 0,
+  "seconds": 1.9,
+  "energy": -38.937951336634,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -38.920826587963 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_CH2_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_CH2_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_CH2_rhf.log  citations: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_CH2_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/RHFmCASSCF44_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method rhf --correlation casscf --cas 4,4",
+  "method": "RHF-CASSCF(4,4)",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "RHFmCASSCF44_HeHp",
+  "status": 1,
+  "seconds": 0.8,
+  "energy": null,
+  "refused": true,
+  "ok": true,
+  "tail": [
+   "  LUMO      -0.2552573742 Eh      -6.945907 eV",
+   "  HOMO-LUMO gap 37.463757 eV   (1.3767676856 Eh)",
+   "active space (4,4): 4 active electrons, but the molecule has 2"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/RHFmCASSCF44_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method rhf --correlation casscf --cas 4,4",
+  "method": "RHF-CASSCF(4,4)",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "RHFmCASSCF44_Lim",
+  "status": 0,
+  "seconds": 1.2,
+  "energy": -7.439297443662,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.416818668326 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_Lim_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_Lim_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_Lim_rhf.log  citations: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_Lim_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/RHFmCASSCF44_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method rhf --correlation casscf --cas 4,4",
+  "method": "RHF-CASSCF(4,4)",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "RHFmCASSCF44_HBr",
+  "status": 0,
+  "seconds": 3.2,
+  "energy": -2553.220528858684,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2553.192492340095 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_HBr_rhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_HBr_rhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_HBr_rhf.log  citations: /tmp/catrina_compat_ewmd596c/RHFmCASSCF44_HBr_rhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/RHFmCASSCF44_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method rhf --correlation casscf --cas 4,4",
+  "method": "RHF-CASSCF(4,4)",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "sfX2CmUHFmMP2_H2O",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -76.279402152484,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.075495123383 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2O_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2O_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2O_uhf.log  citations: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2O_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method uhf --hamiltonian sfx2c1e --correlation mp2",
+  "method": "sfX2C-UHF-MP2",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "sfX2CmUHFmMP2_H2Op",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -75.833679840937,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.680562911817 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2Op_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2Op_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2Op_uhf.log  citations: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2Op_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method uhf --hamiltonian sfx2c1e --correlation mp2",
+  "method": "sfX2C-UHF-MP2",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2
+ },
+ {
+  "cell": "sfX2CmUHFmMP2_OHm",
+  "status": 0,
+  "seconds": 1.2,
+  "energy": -75.576463623107,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.379513407873 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_OHm_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_OHm_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_OHm_uhf.log  citations: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_OHm_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uhf --hamiltonian sfx2c1e --correlation mp2",
+  "method": "sfX2C-UHF-MP2",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "sfX2CmUHFmMP2_NO",
+  "status": 0,
+  "seconds": 1.2,
+  "energy": -129.657187935335,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.336946146213 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_NO_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_NO_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_NO_uhf.log  citations: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_NO_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method uhf --hamiltonian sfx2c1e --correlation mp2",
+  "method": "sfX2C-UHF-MP2",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2
+ },
+ {
+  "cell": "sfX2CmUHFmMP2_O2",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -150.074571513883,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -149.725159657852 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_O2_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_O2_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_O2_uhf.log  citations: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_O2_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uhf --hamiltonian sfx2c1e --correlation mp2",
+  "method": "sfX2C-UHF-MP2",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "sfX2CmUHFmMP2_CH2",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -39.035065995737,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -38.940444557246 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_CH2_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_CH2_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_CH2_uhf.log  citations: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_CH2_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uhf --hamiltonian sfx2c1e --correlation mp2",
+  "method": "sfX2C-UHF-MP2",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "sfX2CmUHFmMP2_HeHp",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -2.953014463349,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.923708503341 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HeHp_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HeHp_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HeHp_uhf.log  citations: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HeHp_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method uhf --hamiltonian sfx2c1e --correlation mp2",
+  "method": "sfX2C-UHF-MP2",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "sfX2CmUHFmMP2_Lim",
+  "status": 0,
+  "seconds": 1.4,
+  "energy": -7.434799379748,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.417500426921 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_Lim_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_Lim_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_Lim_uhf.log  citations: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_Lim_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uhf --hamiltonian sfx2c1e --correlation mp2",
+  "method": "sfX2C-UHF-MP2",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "sfX2CmUHFmMP2_HBr",
+  "status": 0,
+  "seconds": 1.5,
+  "energy": -2605.04747143843,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2604.898840475716 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HBr_uhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HBr_uhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HBr_uhf.log  citations: /tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HBr_uhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/sfX2CmUHFmMP2_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method uhf --hamiltonian sfx2c1e --correlation mp2",
+  "method": "sfX2C-UHF-MP2",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "X2CmGHF_H2O",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -76.075497264364,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.075497264364 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/X2CmGHF_H2O_ghf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/X2CmGHF_H2O_ghf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/X2CmGHF_H2O_ghf.log  citations: /tmp/catrina_compat_ewmd596c/X2CmGHF_H2O_ghf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/X2CmGHF_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method ghf --hamiltonian x2c1e",
+  "method": "X2C-GHF",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "X2CmGHF_H2Op",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -75.680567041142,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.680567041142 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/X2CmGHF_H2Op_ghf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/X2CmGHF_H2Op_ghf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/X2CmGHF_H2Op_ghf.log  citations: /tmp/catrina_compat_ewmd596c/X2CmGHF_H2Op_ghf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/X2CmGHF_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method ghf --hamiltonian x2c1e",
+  "method": "X2C-GHF",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2
+ },
+ {
+  "cell": "X2CmGHF_OHm",
+  "status": 0,
+  "seconds": 1.2,
+  "energy": -75.37951611546,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.379516115460 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/X2CmGHF_OHm_ghf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/X2CmGHF_OHm_ghf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/X2CmGHF_OHm_ghf.log  citations: /tmp/catrina_compat_ewmd596c/X2CmGHF_OHm_ghf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/X2CmGHF_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method ghf --hamiltonian x2c1e",
+  "method": "X2C-GHF",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "X2CmGHF_NO",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -129.335709207929,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.335709207929 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/X2CmGHF_NO_ghf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/X2CmGHF_NO_ghf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/X2CmGHF_NO_ghf.log  citations: /tmp/catrina_compat_ewmd596c/X2CmGHF_NO_ghf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/X2CmGHF_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method ghf --hamiltonian x2c1e",
+  "method": "X2C-GHF",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2
+ },
+ {
+  "cell": "X2CmGHF_O2",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -149.725166081772,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -149.725166081772 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/X2CmGHF_O2_ghf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/X2CmGHF_O2_ghf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/X2CmGHF_O2_ghf.log  citations: /tmp/catrina_compat_ewmd596c/X2CmGHF_O2_ghf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/X2CmGHF_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method ghf --hamiltonian x2c1e",
+  "method": "X2C-GHF",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "X2CmGHF_CH2",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -38.94044483491,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -38.940444834910 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/X2CmGHF_CH2_ghf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/X2CmGHF_CH2_ghf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/X2CmGHF_CH2_ghf.log  citations: /tmp/catrina_compat_ewmd596c/X2CmGHF_CH2_ghf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/X2CmGHF_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method ghf --hamiltonian x2c1e",
+  "method": "X2C-GHF",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "X2CmGHF_HeHp",
+  "status": 0,
+  "seconds": 1.0,
+  "energy": -2.923708503339,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.923708503339 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/X2CmGHF_HeHp_ghf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/X2CmGHF_HeHp_ghf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/X2CmGHF_HeHp_ghf.log  citations: /tmp/catrina_compat_ewmd596c/X2CmGHF_HeHp_ghf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/X2CmGHF_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method ghf --hamiltonian x2c1e",
+  "method": "X2C-GHF",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "X2CmGHF_Lim",
+  "status": 0,
+  "seconds": 0.9,
+  "energy": -7.417500426921,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.417500426921 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/X2CmGHF_Lim_ghf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/X2CmGHF_Lim_ghf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/X2CmGHF_Lim_ghf.log  citations: /tmp/catrina_compat_ewmd596c/X2CmGHF_Lim_ghf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/X2CmGHF_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method ghf --hamiltonian x2c1e",
+  "method": "X2C-GHF",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "X2CmGHF_HBr",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -2604.828202795155,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2604.828202795155 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/X2CmGHF_HBr_ghf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/X2CmGHF_HBr_ghf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/X2CmGHF_HBr_ghf.log  citations: /tmp/catrina_compat_ewmd596c/X2CmGHF_HBr_ghf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/X2CmGHF_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method ghf --hamiltonian x2c1e",
+  "method": "X2C-GHF",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DKH2mUKS_H2O",
+  "status": 0,
+  "seconds": 2.2,
+  "energy": -76.381362215541,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.381362215541 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DKH2mUKS_H2O_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DKH2mUKS_H2O_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DKH2mUKS_H2O_uks.log  citations: /tmp/catrina_compat_ewmd596c/DKH2mUKS_H2O_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DKH2mUKS_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method uks --xc pbe --hamiltonian dkh2",
+  "method": "DKH2-UKS",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DKH2mUKS_H2Op",
+  "status": 0,
+  "seconds": 2.0,
+  "energy": -75.92955798577,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.929557985770 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DKH2mUKS_H2Op_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DKH2mUKS_H2Op_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DKH2mUKS_H2Op_uks.log  citations: /tmp/catrina_compat_ewmd596c/DKH2mUKS_H2Op_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DKH2mUKS_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method uks --xc pbe --hamiltonian dkh2",
+  "method": "DKH2-UKS",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2
+ },
+ {
+  "cell": "DKH2mUKS_OHm",
+  "status": 0,
+  "seconds": 1.9,
+  "energy": -75.681287169323,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.681287169323 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DKH2mUKS_OHm_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DKH2mUKS_OHm_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DKH2mUKS_OHm_uks.log  citations: /tmp/catrina_compat_ewmd596c/DKH2mUKS_OHm_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DKH2mUKS_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uks --xc pbe --hamiltonian dkh2",
+  "method": "DKH2-UKS",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DKH2mUKS_NO",
+  "status": 0,
+  "seconds": 5.9,
+  "energy": -129.84598435455,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.845984354550 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DKH2mUKS_NO_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DKH2mUKS_NO_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DKH2mUKS_NO_uks.log  citations: /tmp/catrina_compat_ewmd596c/DKH2mUKS_NO_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DKH2mUKS_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method uks --xc pbe --hamiltonian dkh2",
+  "method": "DKH2-UKS",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2
+ },
+ {
+  "cell": "DKH2mUKS_O2",
+  "status": 0,
+  "seconds": 2.1,
+  "energy": -150.290068334228,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -150.290068334228 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DKH2mUKS_O2_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DKH2mUKS_O2_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DKH2mUKS_O2_uks.log  citations: /tmp/catrina_compat_ewmd596c/DKH2mUKS_O2_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DKH2mUKS_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uks --xc pbe --hamiltonian dkh2",
+  "method": "DKH2-UKS",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "DKH2mUKS_CH2",
+  "status": 0,
+  "seconds": 2.3,
+  "energy": -39.102773850104,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -39.102773850104 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DKH2mUKS_CH2_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DKH2mUKS_CH2_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DKH2mUKS_CH2_uks.log  citations: /tmp/catrina_compat_ewmd596c/DKH2mUKS_CH2_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DKH2mUKS_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method uks --xc pbe --hamiltonian dkh2",
+  "method": "DKH2-UKS",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "DKH2mUKS_HeHp",
+  "status": 0,
+  "seconds": 1.3,
+  "energy": -2.959273029401,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.959273029401 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DKH2mUKS_HeHp_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DKH2mUKS_HeHp_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DKH2mUKS_HeHp_uks.log  citations: /tmp/catrina_compat_ewmd596c/DKH2mUKS_HeHp_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DKH2mUKS_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method uks --xc pbe --hamiltonian dkh2",
+  "method": "DKH2-UKS",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DKH2mUKS_Lim",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -7.473057346091,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.473057346091 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DKH2mUKS_Lim_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DKH2mUKS_Lim_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DKH2mUKS_Lim_uks.log  citations: /tmp/catrina_compat_ewmd596c/DKH2mUKS_Lim_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DKH2mUKS_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method uks --xc pbe --hamiltonian dkh2",
+  "method": "DKH2-UKS",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DKH2mUKS_HBr",
+  "status": 0,
+  "seconds": 2.2,
+  "energy": -2606.278748499014,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2606.278748499014 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DKH2mUKS_HBr_uks_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DKH2mUKS_HBr_uks_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DKH2mUKS_HBr_uks.log  citations: /tmp/catrina_compat_ewmd596c/DKH2mUKS_HBr_uks.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DKH2mUKS_HBr.xyz --basis cc-pvdz-dk --charge 0 --multiplicity 1 --method uks --xc pbe --hamiltonian dkh2",
+  "method": "DKH2-UKS",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DHF_H2O",
+  "status": 0,
+  "seconds": 3.0,
+  "energy": -76.081633217425,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -76.081633217425 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DHF_H2O_dhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DHF_H2O_dhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DHF_H2O_dhf.log  citations: /tmp/catrina_compat_ewmd596c/DHF_H2O_dhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DHF_H2O.xyz --basis cc-pvdz --charge 0 --multiplicity 1 --method dhf",
+  "method": "DHF",
+  "species": "H2O",
+  "charge": 0,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DHF_H2Op",
+  "status": 0,
+  "seconds": 2.9,
+  "energy": -75.686752316946,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.686752316946 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DHF_H2Op_dhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DHF_H2Op_dhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DHF_H2Op_dhf.log  citations: /tmp/catrina_compat_ewmd596c/DHF_H2Op_dhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DHF_H2Op.xyz --basis cc-pvdz --charge 1 --multiplicity 2 --method dhf",
+  "method": "DHF",
+  "species": "H2O+",
+  "charge": 1,
+  "multiplicity": 2
+ },
+ {
+  "cell": "DHF_OHm",
+  "status": 0,
+  "seconds": 2.2,
+  "energy": -75.385612127965,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -75.385612127965 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DHF_OHm_dhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DHF_OHm_dhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DHF_OHm_dhf.log  citations: /tmp/catrina_compat_ewmd596c/DHF_OHm_dhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DHF_OHm.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method dhf",
+  "method": "DHF",
+  "species": "OH-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DHF_NO",
+  "status": 0,
+  "seconds": 9.7,
+  "energy": -129.346656320936,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -129.346656320936 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DHF_NO_dhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DHF_NO_dhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DHF_NO_dhf.log  citations: /tmp/catrina_compat_ewmd596c/DHF_NO_dhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DHF_NO.xyz --basis cc-pvdz --charge 0 --multiplicity 2 --method dhf",
+  "method": "DHF",
+  "species": "NO",
+  "charge": 0,
+  "multiplicity": 2
+ },
+ {
+  "cell": "DHF_O2",
+  "status": 0,
+  "seconds": 4.5,
+  "energy": -149.737468559902,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -149.737468559902 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DHF_O2_dhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DHF_O2_dhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DHF_O2_dhf.log  citations: /tmp/catrina_compat_ewmd596c/DHF_O2_dhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DHF_O2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method dhf",
+  "method": "DHF",
+  "species": "O2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "DHF_CH2",
+  "status": 0,
+  "seconds": 2.4,
+  "energy": -38.942320239206,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -38.942320239206 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DHF_CH2_dhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DHF_CH2_dhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DHF_CH2_dhf.log  citations: /tmp/catrina_compat_ewmd596c/DHF_CH2_dhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DHF_CH2.xyz --basis cc-pvdz --charge 0 --multiplicity 3 --method dhf",
+  "method": "DHF",
+  "species": "CH2",
+  "charge": 0,
+  "multiplicity": 3
+ },
+ {
+  "cell": "DHF_HeHp",
+  "status": 0,
+  "seconds": 1.0,
+  "energy": -2.923738544351,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2.923738544351 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DHF_HeHp_dhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DHF_HeHp_dhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DHF_HeHp_dhf.log  citations: /tmp/catrina_compat_ewmd596c/DHF_HeHp_dhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DHF_HeHp.xyz --basis cc-pvdz --charge 1 --multiplicity 1 --method dhf",
+  "method": "DHF",
+  "species": "HeH+",
+  "charge": 1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DHF_Lim",
+  "status": 0,
+  "seconds": 1.1,
+  "energy": -7.417634692208,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -7.417634692208 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DHF_Lim_dhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DHF_Lim_dhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DHF_Lim_dhf.log  citations: /tmp/catrina_compat_ewmd596c/DHF_Lim_dhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DHF_Lim.xyz --basis cc-pvdz --charge -1 --multiplicity 1 --method dhf",
+  "method": "DHF",
+  "species": "Li-",
+  "charge": -1,
+  "multiplicity": 1
+ },
+ {
+  "cell": "DHF_HBr",
+  "status": 0,
+  "seconds": 79.3,
+  "energy": -2605.586659483233,
+  "refused": false,
+  "ok": true,
+  "tail": [
+   "E = -2605.586659483233 Eh  converged=True  -> /tmp/catrina_compat_ewmd596c/DHF_HBr_dhf_scf.json",
+   "  report: /tmp/catrina_compat_ewmd596c/DHF_HBr_dhf_report.html",
+   "  output: /tmp/catrina_compat_ewmd596c/DHF_HBr_dhf.log  citations: /tmp/catrina_compat_ewmd596c/DHF_HBr_dhf.bibtex"
+  ],
+  "command": "/tmp/catrina_compat_ewmd596c/DHF_HBr.xyz --basis dyall-v2z --charge 0 --multiplicity 1 --method dhf",
+  "method": "DHF",
+  "species": "HBr",
+  "charge": 0,
+  "multiplicity": 1
+ }
+]

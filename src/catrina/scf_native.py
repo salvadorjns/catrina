@@ -630,6 +630,13 @@ class NativeSCF:
         if self.method not in ("rhf", "uhf", "ghf", "rks", "uks", "gks"):
             raise ValueError(f"unknown SCF method {method!r}")
         self.kind = {"rhf": "r", "rks": "r", "uhf": "u", "uks": "u", "ghf": "g", "gks": "g"}[self.method]
+        # restricted open shell (rhf/rks with 2S != 0): one set of orbitals, nb doubly and na - nb singly occupied.
+        # The two-electron part is built as for UHF from the alpha and beta densities of those orbitals and the
+        # orbitals come from Roothaan's effective Fock matrix (Guest-Saunders canonicalization, as PySCF's ROHF).
+        # Before this, rhf/rks silently dropped the unpaired electron (nelectron // 2 doubly occupied orbitals).
+        self.rohf = self.kind == "r" and int(mol.spin) != 0
+        if self.rohf:
+            self.kind = "u"
         self.dft = self.method.endswith("ks")
         if self.dft and not xc:
             raise ValueError("Kohn-Sham methods need an exchange-correlation functional (xc)")
@@ -806,7 +813,7 @@ class NativeSCF:
         if r.converged or _os.environ.get("CATRINA_SOSCF", "1") == "0" or self.eri.mode not in ("exact", "sgx"):
             return r
         try:
-            dm_n, e_n, ok = self._newton_density(np.asarray(r.dm))
+            dm_n, e_n, ok = self._newton_density(np.asarray(getattr(r, "dm_spin", r.dm)))
         except Exception as exc:
             self.log(f"native SCF: second-order SCF not available ({type(exc).__name__}: {exc})")
             return r
@@ -835,6 +842,8 @@ class NativeSCF:
         h, s = one_electron(mol, self.hamiltonian, so, self.nuclear_model)
         cls = {("r", False): scf.RHF, ("u", False): scf.UHF, ("g", False): scf.GHF,
                ("r", True): dft.RKS, ("u", True): dft.UKS, ("g", True): dft.GKS}[(self.kind, bool(self.dft))]
+        if self.rohf:
+            cls = dft.ROKS if self.dft else scf.ROHF
         mf = cls(mol)
         if self.dft:
             mf.xc = self.xc
@@ -848,6 +857,22 @@ class NativeSCF:
         mf = mf.newton()
         mf.kernel(dm0=dm)
         return np.asarray(mf.make_rdm1()), float(mf.e_tot), bool(mf.converged)
+
+    @staticmethod
+    def _roothaan(Fa, Fb, Da, Db, s):
+        """Roothaan's effective Fock matrix of ROHF (Guest-Saunders): core-core, open-open and virtual-virtual
+        blocks of (Fa + Fb)/2, core-open of Fb, open-virtual of Fa, core-virtual of (Fa + Fb)/2."""
+        fc = 0.5 * (Fa + Fb)
+        n = s.shape[0]
+        pc, po, pv = Db @ s, (Da - Db) @ s, np.eye(n) - Da @ s
+        f = 0.5 * (pc.conj().T @ fc @ pc + po.conj().T @ fc @ po + pv.conj().T @ fc @ pv)
+        f = f + po.conj().T @ Fb @ pc + po.conj().T @ Fa @ pv + pv.conj().T @ fc @ pc
+        return f + f.conj().T
+
+    def _occupy_ro(self, e, C):
+        na, nb = self.mol.nelec
+        occ = np.zeros(len(e)); occ[:nb] = 2.0; occ[nb:na] = 1.0
+        return occ, np.array([C[:, :na] @ C[:, :na].conj().T, C[:, :nb] @ C[:, :nb].conj().T])
 
     def _kernel_diis(self, dm0=None):
         mol = self.mol
@@ -877,6 +902,8 @@ class NativeSCF:
             etot = e1 + ej + ek + exc + enuc
             Fs = F if self.kind == "u" else [F]
             Ds = dm if self.kind == "u" else [dm]
+            if self.rohf:
+                Fs, Ds = [self._roothaan(F[0], F[1], dm[0], dm[1], s)], [dm[0] + dm[1]]
             errs = [X.conj().T @ (Fk @ Dk @ s - s @ Dk @ Fk) @ X for Fk, Dk in zip(Fs, Ds)]
             gnorm = max(float(np.abs(e_).max()) for e_ in errs)
             newF = list(diis(np.array(Fs), np.array(errs))) if it > 1 else list(Fs)
@@ -935,28 +962,48 @@ class NativeSCF:
             for Fk in newF:
                 Fo = X.conj().T @ Fk @ X
                 if self.level_shift:
-                    Do = X.conj().T @ s @ (Ds[len(es)] if self.kind == "u" else dm) @ s @ X
+                    Do = X.conj().T @ s @ (Ds[len(es)] if self.kind == "u" or self.rohf else dm) @ s @ X
                     Fo = Fo - self.level_shift * Do / (2.0 if self.kind == "r" else 1.0)
                 e, c = np.linalg.eigh(Fo)
                 es.append(e); Cs.append(X @ c)
-            if self.kind == "u":
+            if self.rohf:
+                occ, dm = self._occupy_ro(es[0], Cs[0])
+            elif self.kind == "u":
                 occ, dm = self._occupy(np.array(es), np.array(Cs))
             else:
                 occ, dm = self._occupy(es[0], Cs[0])
         # final orbitals from the final Fock matrix (no DIIS extrapolation)
         F, e1, ej, ek, exc = self._fock(h, dm)
         Fs = F if self.kind == "u" else [F]
+        if self.rohf:
+            Fs = [self._roothaan(F[0], F[1], dm[0], dm[1], s)]
         es, Cs = [], []
         for Fk in Fs:
             e, c = np.linalg.eigh(X.conj().T @ Fk @ X)
             es.append(e); Cs.append(X @ c)
-        if self.kind == "u":
+        if self.kind == "u" and not self.rohf:
             mo_e, mo_c = np.array(es), np.array(Cs)
         else:
             mo_e, mo_c = es[0], Cs[0]
-        occ, _ = self._occupy(mo_e, mo_c)
+        if self.rohf:
+            # the density stays that of the converged alpha/beta pair (the diagonalization of the final effective
+            # Fock matrix only canonicalizes within the core, open and virtual spaces)
+            occ, dm_c = self._occupy_ro(mo_e, mo_c)
+            dm_spin = np.asarray(dm_c)
+            dm_out = dm_spin[0] + dm_spin[1]
+        else:
+            occ, _ = self._occupy(mo_e, mo_c)
+            dm_out = dm
         res = SCFResult(self.method, self.hamiltonian, self.xc, dict(self.eri.info), conv, len(history),
-                        e1 + ej + ek + exc + enuc, enuc, e1, ej, ek, exc, mo_e, mo_c, occ, dm, history=history)
+                        e1 + ej + ek + exc + enuc, enuc, e1, ej, ek, exc, mo_e, mo_c, occ, dm_out, history=history)
+        if self.rohf:
+            sz = 0.5 * int(self.mol.spin)
+            res.s2 = sz * (sz + 1)                     # a restricted open-shell determinant is a spin eigenfunction
+            res.dm_spin = dm_spin
+            res.restricted_open_shell = True
+            self.result = res
+            res.convergence_note = getattr(self, "convergence_note", "")
+            return res
         res.s2 = self._spin_square(res, s)
         res.convergence_note = getattr(self, "convergence_note", "")
         self.result = res

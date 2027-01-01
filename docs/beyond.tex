@@ -918,3 +918,16 @@ et al.\ 2011); the multicollinear kernel is cited as Pu et al., Phys.\ Rev.\ Res
 MMFF94, RDKit (with the release used), NIST-JANAF (4th edition, SRD 13) and the two RPMD rate papers now carry
 complete data and DOIs. Resolving the DOIs of all 246 references automatically needs access to the Crossref API,
 which this build machine does not have.
+
+\paragraph{Compatibility matrix: closed shells, cations, anions, radicals, triplets.} \texttt{tools/compat\_matrix.py}
+runs twelve routes (R(O)HF, R(O)KS, UHF, UKS, MP2, ROHF- and UHF-CCSD(T), CASSCF, sfX2C-MP2, X2C-GHF, DKH2-UKS,
+DHF) on nine species (H$_2$O, H$_2$O$^+$, OH$^-$, NO, O$_2$ and CH$_2$ triplets, HeH$^+$, Li$^-$, HBr); the
+nonrelativistic cells agree with PySCF to $2.4\times10^{-8}$\,E$_h$ or better (same basis, Gaussian nuclei). It found
+three real errors, now fixed: \cli{--method rhf} or \cli{rks} with an odd number of electrons dropped the unpaired
+electron (H$_2$O$^+$ came out 1.03\,E$_h$ too high, without a warning); CATRINA's own SCF now has a restricted
+open-shell branch (Roothaan's effective Fock matrix in the Guest--Saunders form; ROHF and ROKS equal PySCF to
+$10^{-13}$\,E$_h$). ROHF-CCSD(T) and ROHF-CASSCF failed in bookkeeping steps. The four-component DHF of an
+even-electron open shell (O$_2$, CH$_2$ triplets) converged to the Kramers-paired determinant 59 and 68\,mE$_h$ above
+the high-spin state; it now starts from the UHF density carried to the large-component spinor basis. Results:
+\texttt{validation/compat/}.
+

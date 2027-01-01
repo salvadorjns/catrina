@@ -515,6 +515,8 @@ def _scalar_route(method, args, mol, ctx, fc, cas, log):
         if not s.converged:
             raise SystemExit("CCSD did not converge")
         out["e_corr"] = float(s.e_corr)
+        # an open-shell restricted reference (ROHF/ROKS) runs as UCCSD in PySCF: spin-resolved amplitudes
+        unr = unr or isinstance(s.t1, tuple)
         out["t1_diagnostic"] = float(cc.ccsd.get_t1_diagnostic(s.t1)) if not unr else None
         if out["t1_diagnostic"] is not None:
             out["T1_diagnostic"] = out["t1_diagnostic"]
@@ -691,7 +693,9 @@ def _cas_start_orbitals(mf, unr, frozen):
     s = mp.MP2(mf, frozen=frozen)
     s.verbose = 0
     s.kernel()
-    d = s.make_rdm1()                                                   # MO basis
+    d = np.asarray(s.make_rdm1())                                       # MO basis
+    if d.ndim == 3:        # open-shell restricted reference: PySCF runs ROMP2 as UMP2 on the same orbitals
+        d = d[0] + d[1]
     occ, U = np.linalg.eigh(d)
     order = np.argsort(-occ)
     return "MP2 natural orbitals", np.asarray(mf.mo_coeff) @ U[:, order]

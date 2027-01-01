@@ -884,16 +884,17 @@ process leaves at once with status 75 (the diagnostic is already written). The g
 under the process's own cgroup, runs a job in it and reads the kernel's own counters. Limits of 4, 2 and 1\,GB (8\,GB
 cannot be tested in a 6\,GB container), results in \texttt{validation/memory/cgroup\_stress.json}:
 \begin{center}\small
-\begin{tabular}{llll}
+\begin{tabular}{p{0.34\linewidth}p{0.2\linewidth}p{0.18\linewidth}p{0.14\linewidth}}
 \hline
-case & 4\,GB & 2\,GB & 1\,GB\\
+case (forced unless noted) & 4\,GB & 2\,GB & 1\,GB\\
 \hline
-FCI of water/cc-pVDZ, forced & 75 (13.5\,GB array refused) & 75 & 75\\
-FCI of water/cc-pVDZ, admission & refused, suggestion & refused & refused\\
-CCSD(T) benzene/cc-pVDZ, forced & finished, 1.8\,GB & finished, 1.8\,GB & 75 (guard)\\
-MP2 IQA ethylene/cc-pVDZ, forced & unfinished in 600\,s, peak 3.7\,GB (before the blocking) & unfinished in 1600\,s, peak 1.05\,GB & 75 (guard)\\
-THC-CCSD water/aug-cc-pVTZ, forced & 75 (guard) & 75 (guard) & 75 (guard)\\
+FCI water/cc-pVDZ & 75 (13.5\,GB array) & 75 & 75\\
+FCI water/cc-pVDZ, admission & refused & refused & refused\\
+CCSD(T) benzene/cc-pVDZ & done, 1.8\,GB & done, 1.8\,GB & 75\\
+MP2 IQA ethylene/cc-pVDZ & $>$600\,s, 3.7\,GB$^a$ & $>$1600\,s, 1.05\,GB & 75\\
+THC-CCSD water/aug-cc-pVTZ & 75 & 75 & 75\\
 \hline
+\multicolumn{4}{l}{\footnotesize 75 = stopped by the guard or a refused allocation, with a diagnostic; $^a$ before the IQA blocking.}
 \end{tabular}
 \end{center}
 No case was killed by the kernel. Before the faster watchdog, the MP2 IQA at 1\,GB was killed by the kernel (status $-9$, one

@@ -90,7 +90,7 @@ def _levels(base, path):
 
 def memory(root="/"):
     """{'version', 'path', 'limit_mb', 'usage_mb', 'headroom_mb', 'high_mb', 'oom_kills', 'levels'} (MB; None
-    when there is no cgroup limit). headroom_mb is the smallest limit - (usage - inactive file cache) over the
+    when there is no cgroup limit). headroom_mb is the smallest limit - (usage - reclaimable file cache) over the
     levels: the memory this process can still take before some cgroup on its path reaches its limit."""
     m = membership(root)
     res = {"version": None, "path": None, "limit_mb": None, "usage_mb": None, "headroom_mb": None,
@@ -105,7 +105,7 @@ def memory(root="/"):
             st = _stat(os.path.join(d, "memory.stat"))
             ev = _stat(os.path.join(d, "memory.events"))
             res["oom_kills"] = max(res["oom_kills"], ev.get("oom_kill", 0))
-            _level(res, d, lim, high, cur, st.get("inactive_file", 0))
+            _level(res, d, lim, high, cur, _reclaimable(st, 2))
         return res
     v1 = m["memory"]
     if v1 is not None:
@@ -119,9 +119,26 @@ def memory(root="/"):
                 st = _stat(os.path.join(d, "memory.stat"))
                 oc = _stat(os.path.join(d, "memory.oom_control"))
                 res["oom_kills"] = max(res["oom_kills"], oc.get("oom_kill", 0))
-                inact = st.get("total_inactive_file", st.get("inactive_file", 0))
-                _level(res, d, lim, None, cur, inact, soft=soft)
+                _level(res, d, lim, None, cur, _reclaimable(st, 1), soft=soft)
     return res
+
+
+def _reclaimable(st, version):
+    """Page cache the kernel can drop or write back before the cgroup hits its limit: all file cache except
+    shared memory and file pages mapped by processes (libraries, memory-mapped arrays). Counting only the
+    inactive part (as kubelet does) treats a scratch file that was just written (HDF5 fitted integrals: 2.8 GB
+    of active file cache) as memory in use; the guard then stopped a run whose resident size was 2.9 GB."""
+    if version == 1:
+        cache = st.get("total_cache", st.get("cache", 0))
+        keep = st.get("total_shmem", st.get("shmem", 0)) + st.get("total_mapped_file", st.get("mapped_file", 0))
+        if not cache:
+            return st.get("total_inactive_file", st.get("inactive_file", 0))
+    else:
+        cache = st.get("file", 0)
+        keep = st.get("shmem", 0) + st.get("file_mapped", 0)
+        if not cache:
+            return st.get("inactive_file", 0)
+    return max(cache - keep, st.get("inactive_file", 0) if version == 2 else st.get("total_inactive_file", 0), 0)
 
 
 def _level(res, d, lim, high, cur, inactive, soft=None):

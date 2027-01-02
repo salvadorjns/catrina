@@ -73,3 +73,13 @@ def test_iqa_memory_estimate_shrinks():
     big = iqa.iqa_memory_mb(g, 13)
     small = iqa.iqa_memory_mb(g, 13, block_mb=25, cache=False)
     assert small < 0.3 * big
+
+
+def test_fresh_scratch_file_cache_is_reclaimable():
+    """A just-written scratch file sits in the ACTIVE file cache: it is reclaimable (shared memory and mapped files
+    are not). The UO2++ eamfX2C run was stopped at 2.9 GB resident because 2.8 GB of such cache counted as used."""
+    from catrina import cgroups
+    st = {"total_cache": 3549237248, "total_shmem": 17313792, "total_mapped_file": 143667200,
+          "total_inactive_file": 685428736, "total_active_file": 2846502912}
+    assert cgroups._reclaimable(st, 1) == 3549237248 - 17313792 - 143667200
+    assert cgroups._reclaimable({"file": 10, "shmem": 2, "file_mapped": 3, "inactive_file": 1}, 2) == 5

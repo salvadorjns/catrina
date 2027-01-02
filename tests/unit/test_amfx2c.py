@@ -80,3 +80,18 @@ def test_eamfx2c_in_native_scf_matches_standalone_route():
     r = s.kernel()
     ref = amfx2c.scf(mol, "eamf")
     assert abs(r.e_tot - ref["e_tot"]) < 1e-7
+
+
+@pytest.mark.slow
+def test_krypton_atom_on_native_4c_engine(tmp_path, monkeypatch):
+    """The atomic DHF of amfX2C runs on CATRINA's 4c engine (PySCF's DHF stalled at -2264 Eh for Kr in the
+    decontracted x2c-SVPall basis); eamfX2C reproduces it to 1.8 mEh (X2C-1e: several Eh off), with the exact
+    and the density-fitted 4c J/K equal to 6e-5 Eh."""
+    from pyscf import gto
+    from catrina import amfx2c as A
+    monkeypatch.setenv("CATRINA_CACHE", str(tmp_path))
+    m = gto.M(atom="Kr 0 0 0", basis="x2c-svpall", verbose=0)
+    r = A.scf(m, "eamf")
+    a, mf = A.atomic_dhf("Kr", "x2c-svpall", decontract=True, use_cache=False)
+    assert mf.converged and mf.e_tot == pytest.approx(-2788.4178, abs=1e-3)
+    assert abs(r["e_tot"] - mf.e_tot) < 3e-3

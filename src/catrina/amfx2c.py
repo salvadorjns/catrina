@@ -124,47 +124,31 @@ def _use_df(mol):
     """Density-fitted Dirac-Coulomb J/K for large four-component problems (the heavy atoms of amfX2C: the
     decontracted Au atom took longer than 15 minutes exact), unless CATRINA_AMF_EXACT=1."""
     import os
-    return os.environ.get("CATRINA_AMF_EXACT", "0") != "1" and mol.nao_2c() > 150
+    return os.environ.get("CATRINA_AMF_EXACT", "0") != "1" and \
+        mol.nao_2c() > int(os.environ.get("CATRINA_AMF_DF_MIN", "150"))
 
 
 def _jk4c(mol, D4):
     from pyscf.scf import dhf
     if _use_df(mol):
         from pyscf import df
-        from pyscf.df import df_jk
-        from catrina.scf_dirac import make_df4c
-        return df_jk.r_get_jk(make_df4c(mol, df.make_auxbasis(mol)), D4, hermi=1)
+        from catrina.scf_dirac import make_df4c, df4c_jk
+        return df4c_jk(make_df4c(mol, df.make_auxbasis(mol)), D4, hermi=1)
     return dhf.get_jk_coulomb(mol, D4)
 
 
 def _atomic_dhf_run(a, conv_tol):
-    from pyscf import scf
-    mf = scf.DHF(a)
-    if _use_df(a):
-        from pyscf import df
-        from catrina.scf_dirac import make_df4c
-        mf = mf.density_fit()
-        mf.with_df = make_df4c(a, df.make_auxbasis(a))
-    mf.conv_tol = conv_tol
-    mf.verbose = 0
-    n2c, ne = a.nao_2c(), a.nelectron
-
-    def get_occ(mo_energy=None, mo_coeff=None):
-        e = mo_energy[n2c:]
-        occ = np.zeros_like(mo_energy)
-        ef = np.sort(e)[ne - 1]
-        low, deg = e < ef - 1e-4, np.abs(e - ef) < 1e-4
-        o = np.zeros(len(e))
-        o[low] = 1.0
-        o[deg] = (ne - low.sum()) / deg.sum()
-        occ[n2c:] = o
-        return occ
-    mf.get_occ = get_occ
+    """Average-of-configuration atomic DHF on CATRINA's four-component engine (catrina.scf_dirac.DiracSCF):
+    canonical orthogonalization and the no-pair aufbau by index, which a decontracted heavy-element basis needs
+    (PySCF's DHF, generalized eigensolver and energy threshold for the positronic states, stalled far from the
+    solution for Kr and Au in decontracted x2c-SVPall: -2264 instead of -2788 Eh for Kr), and density-fitted
+    J/K (df4c_jk) for large atoms."""
+    from catrina.scf_dirac import DiracSCF
+    mf = DiracSCF(a, conv=max(conv_tol, 1e-10), conv_grad=1e-6, max_iter=150,
+                  two_electron="df" if _use_df(a) else "exact", auxbasis="auto")
+    mf.average_of_configuration = True
     mf.kernel()
-    if not mf.converged:
-        mf.level_shift = 0.3
-        mf.max_cycle = 200
-        mf.kernel(mf.make_rdm1())
+    mf.make_rdm1 = lambda *args, **kw: mf.dm
     return a, mf
 
 

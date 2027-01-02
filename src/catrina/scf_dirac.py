@@ -40,6 +40,9 @@ class DiracSCF:
                  store_path=None, auxbasis=None,
                  log=None):
         self.mol, self.xc = mol, xc
+        # average-of-configuration occupation (atoms of amfX2C): the N-th electronic level and every level within
+        # 1e-4 Eh of it share the electrons left over, so the density stays spherical; None = integer aufbau
+        self.average_of_configuration = False
         self.nuclear_model = nuclear_model           # catrina.nuclear_qed.NuclearModel (Fermi, Uehling) or None
         self.interaction = interaction.lower()
         # two-electron Coulomb part: exact libcint contraction, or pivoted Cholesky vectors of the 4c spinor pair
@@ -151,7 +154,7 @@ class DiracSCF:
         coul, gb = self._screening() if (self.store is None and self.dfobj is None) else ((None, None, None), None)
         if self.dfobj is not None:
             from pyscf.df import df_jk
-            J, K = df_jk.r_get_jk(self.dfobj, dm, hermi=1)
+            J, K = df4c_jk(self.dfobj, dm, hermi=1)
         elif self.store is not None:
             J, K = self.store.jk_4c(dm)
         else:
@@ -180,6 +183,20 @@ class DiracSCF:
         J, K = self._jk(dm)
         exc, vxc = self._xc(dm)
         return J, K, float(exc), vxc
+
+    def _density(self, C, e, n_neg, nelec):
+        if not self.average_of_configuration:
+            Co = C[:, n_neg:n_neg + nelec]
+            return Co @ Co.conj().T
+        ee = e[n_neg:]
+        ef = ee[nelec - 1]
+        low = int(np.sum(ee < ef - 1e-4))
+        deg = int(np.sum(np.abs(ee - ef) <= 1e-4))
+        occ = np.zeros(low + deg)
+        occ[:low] = 1.0
+        occ[low:] = (nelec - low) / deg
+        Co = C[:, n_neg:n_neg + low + deg]
+        return (Co * occ) @ Co.conj().T
 
     def kernel(self, dm0=None):
         from pyscf.scf import dhf
@@ -274,7 +291,7 @@ class DiracSCF:
                 e, c = np.linalg.eigh(X.conj().T @ Fd @ X)
                 C = X @ c
                 occ = slice(n_neg, n_neg + nelec)
-                dm = C[:, occ] @ C[:, occ].conj().T
+                dm = self._density(C, e, n_neg, nelec)
                 continue
             # stalled gradient: an open-shell Kramers-unrestricted state (e.g. the 5s1 of Ag) or a stretched bond
             # (CO + 2.8 A: |g| ~ 7e-6, E moving by < 1e-8 per iteration from DIIS noise) can sit at a point where
@@ -333,7 +350,7 @@ class DiracSCF:
             e, c = np.linalg.eigh(X.conj().T @ Fd @ X)
             C = X @ c
             occ = slice(n_neg, n_neg + nelec)                # electronic (positive-energy) solutions
-            dm_new = C[:, occ] @ C[:, occ].conj().T
+            dm_new = self._density(C, e, n_neg, nelec)
             dm = 0.6 * dm_new + 0.4 * dm if slow else dm_new
         e, c = np.linalg.eigh(X.conj().T @ F @ X)
         C = X @ c
@@ -454,3 +471,59 @@ def make_df4c(mol, auxbasis, max_memory_mb=None, log=None):
     dfo.auxmol = auxmol
     dfo._cderi = tuple(paths)
     return dfo
+
+
+def df4c_jk(dfobj, dm, hermi=1, max_block_mb=None):
+    """Density-fitted Dirac-Coulomb J and K for a Hermitian four-component density, with exchange built from
+    the density's factor D = L diag(w) L^H (rank r, about the number of electrons) instead of the full matrix:
+    K_XY = sum_P (B_P^X L_X) diag(w) (B_P^Y L_Y)^H, cost naux n^2 r instead of PySCF's three naux n^3 products
+    (r_get_jk). Same conventions as pyscf.df.df_jk.r_get_jk (SS blocks scaled by 1/(2c)); non-Hermitian
+    densities go to PySCF."""
+    from pyscf import lib
+    from pyscf.df import df_jk
+    dm = np.asarray(dm)
+    if hermi != 1 or dm.ndim != 2:
+        return df_jk.r_get_jk(dfobj, dm, hermi=hermi)
+    mol = dfobj.mol
+    n2c = mol.nao_2c()
+    c1 = .5 / lib.param.LIGHT_SPEED
+    d = np.asarray(dm, dtype=np.complex128).copy()
+    d[:n2c, n2c:] *= c1
+    d[n2c:, :n2c] *= c1
+    d[n2c:, n2c:] *= c1 ** 2
+    d = .5 * (d + d.conj().T)
+    w, U = np.linalg.eigh(d)
+    keep = np.abs(w) > 1e-12 * max(1.0, np.abs(w).max())
+    w, U = w[keep], U[:, keep]
+    LL, LS = np.ascontiguousarray(U[:n2c]), np.ascontiguousarray(U[n2c:])
+    dll, dss = d[:n2c, :n2c], d[n2c:, n2c:]
+    vj = np.zeros((2 * n2c, 2 * n2c), np.complex128)
+    vk = np.zeros_like(vj)
+    r = LL.shape[1]
+    budget = float(max_block_mb or max(200.0, 0.2 * (dfobj.max_memory - lib.current_memory()[0])))
+    blk = max(1, int(budget * 1e6 / (16 * (n2c * n2c + 4 * n2c * r))))
+    for erill, eriss in dfobj.loop(blksize=blk):
+        for k0 in range(0, erill.shape[0], blk):
+            el, es = erill[k0:k0 + blk], eriss[k0:k0 + blk]
+            Bl = lib.unpack_tril(el, 1)
+            Bs = lib.unpack_tril(es, 1)
+            rho = np.einsum("pij,ji->p", Bl, dll) + np.einsum("pij,ji->p", Bs, dss)
+            vj[:n2c, :n2c] += lib.unpack_tril(rho @ el, 1)
+            vj[n2c:, n2c:] += lib.unpack_tril(rho @ es, 1)
+            XL = Bl @ LL                                     # (p, n, r)
+            XS = Bs @ LS
+            del Bl, Bs
+            XLw = XL * w
+            XSw = XS * w
+            XL2 = XL.transpose(1, 0, 2).reshape(n2c, -1)
+            XS2 = XS.transpose(1, 0, 2).reshape(n2c, -1)
+            XLw2 = XLw.transpose(1, 0, 2).reshape(n2c, -1)
+            XSw2 = XSw.transpose(1, 0, 2).reshape(n2c, -1)
+            vk[:n2c, :n2c] += XLw2 @ XL2.conj().T
+            vk[:n2c, n2c:] += XLw2 @ XS2.conj().T
+            vk[n2c:, n2c:] += XSw2 @ XS2.conj().T
+    vj[n2c:, n2c:] *= c1 ** 2
+    vk[:n2c, n2c:] *= c1
+    vk[n2c:, n2c:] *= c1 ** 2
+    vk[n2c:, :n2c] = vk[:n2c, n2c:].conj().T
+    return vj, vk

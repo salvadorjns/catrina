@@ -34,3 +34,28 @@ def _e(tmp_path, eri):
 @pytest.mark.slow
 def test_hbr_df_close_to_exact(tmp_path):
     assert _e(tmp_path, "df") == pytest.approx(_e(tmp_path, "exact"), abs=1e-4)     # 2.5e-5 Eh measured
+
+
+def test_occupied_factor_jk_equals_pyscf():
+    from pyscf import df, gto, scf
+    from pyscf.df import df_jk
+    from catrina import scf_dirac as SD
+    mol = gto.M(atom="H 0 0 0; F 0 0 0.917", basis="6-31g", verbose=0)
+    d = SD.make_df4c(mol, df.make_auxbasis(mol))
+    mf = scf.DHF(mol)
+    mf.kernel()
+    dm = mf.make_rdm1()
+    j0, k0 = df_jk.r_get_jk(d, dm, hermi=1)
+    j1, k1 = SD.df4c_jk(d, dm, max_block_mb=0.05)
+    assert np.abs(j0 - j1).max() < 1e-10 and np.abs(k0 - k1).max() < 1e-10
+
+
+def test_average_of_configuration_atom_native_engine():
+    """Atomic 4c DHF of amfX2C on CATRINA's engine, spherical open shell (Na 3s1 averaged over its Kramers pair)."""
+    from catrina import amfx2c as A
+    a, mf = A.atomic_dhf("Na", "x2c-svpall", decontract=True, use_cache=False)
+    assert mf.converged
+    e = mf.mo_energy[mf.n_negative_energy:]
+    assert abs(e[10] - e[11]) < 1e-8                   # 3s Kramers pair, half an electron each
+    # numerical DHF limit -162.078 (NR HF -161.859); the decontracted SVP basis lies above it
+    assert -162.078 < mf.e_tot < -161.9

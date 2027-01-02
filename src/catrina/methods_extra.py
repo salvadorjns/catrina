@@ -670,30 +670,47 @@ def t_mcpdft(mol, a):
             "converged": bool(mc.converged)}
 
 
-@task("zfs", "zero-field splitting D, E: the spin-spin part (UHF)")
+@task("zfs", "zero-field splitting D, E for S >= 1: spin-spin (ROHF) + spin-orbit (X2C spinor CASCI with the eamfX2C correction, or the mean-field magnetic anisotropy)")
 def t_zfs(mol, a):
     from pyscf.prop.zfs import uhf as Z
+    from catrina import zfs_x2c as ZX
+    if mol.spin < 2:
+        raise SystemExit("zfs: S >= 1 (multiplicity 3 or higher)")
+    from pyscf import scf as _scf
     mf = mean_field(mol, "uhf", a.xc, a.hamiltonian)
     z = Z.ZFS(mf)
     z.verbose = 0
-    ss = np.asarray(Z.direct_spin_spin(z, mol, mf.make_rdm1()))
-    # the spin-orbit part (Z.make_soc) is broken in PySCF 2.15 (undefined names in make_soc/solve_mo1): it is not
-    # used, and the result is the spin-spin part only
-    cm = 219474.6313705
-
-    def DE(T):
-        w = np.linalg.eigvalsh(T) - np.trace(T) / 3
-        k = int(np.argmax(np.abs(w)))
-        D = 1.5 * w[k]
-        rest = w + D / 3
-        rest[k] = 0
-        return float(D * cm), float(np.abs(rest).max() * cm)
+    # spin-spin from the restricted (ROHF, scalar X2C) spin density: the UHF one is spin-contaminated and
+    # overestimates it (O2/cc-pVDZ: UHF 2.51, ROHF 1.51 cm-1; MCSCF 1.455, Vahtras et al. 2002)
+    ro = _scf.ROHF(mol).sfx2c1e()
+    ro.verbose, ro.conv_tol = 0, 1e-11
+    ro.kernel()
+    ss = np.asarray(Z.direct_spin_spin(z, mol, ro.make_rdm1()))
+    # PySCF's own spin-orbit part (Z.make_soc) is broken in PySCF 2.15 (undefined names) and is second-order
+    # Breit-Pauli perturbation theory: the spin-orbit part comes from catrina.zfs_x2c instead
+    cm = ZX.CM
     out = {}
-    for name, T in (("spin_spin", ss),):
-        D, E = DE(T)
-        out[name] = {"D_cm1": D, "E_cm1": E, "tensor_cm1": (T * cm).tolist(),
-                     "symmetric": bool(np.allclose(T, T.T, atol=1e-10))}
-    out["note"] = "spin-spin part only; the spin-orbit part is not included"
+    D, E, _ = ZX.D_E(ss)
+    out["spin_spin"] = {"D_cm1": D * cm, "E_cm1": E * cm, "tensor_cm1": (ss * cm).tolist(),
+                        "method": "ROHF (sfX2C-1e) spin density, Breit-Pauli spin-spin operator (PySCF direct_spin_spin)"}
+    route = getattr(a, "zfs_soc", "casci")
+    amf = (getattr(a, "zfs_amf", "eamf") or None)
+    amf = None if amf == "none" else amf
+    if route != "none":
+        if route == "casci":
+            r = ZX.so_casci_zfs(mol, amf=amf, cas_extra=(a.zfs_cas_closed, a.zfs_cas_virtual), log=print)
+        else:
+            r = ZX.spin_orbit_zfs(mol, amf=amf, log=print)
+        out["spin_orbit"] = r
+        tot = ss * cm + np.asarray(r["tensor_cm1"])
+        Dt, Et, ax = ZX.D_E(tot)
+        out["total"] = {"D_cm1": Dt, "E_cm1": Et, "tensor_cm1": tot.tolist(), "axis": ax.tolist()}
+        print(f"ZFS: spin-spin D = {D * cm:.4f}, spin-orbit D = {r['D_cm1']:.4f} ({route}, "
+              f"{amf or 'X2C-1e'}), total D = {Dt:.4f}, E = {Et:.4f} cm-1")
+    out["note"] = ("spin-spin: ROHF spin density with the Breit-Pauli operator; spin-orbit: " +
+                   {"casci": "X2C spinor CASCI on sfX2C ROHF orbitals (levels and D, E)",
+                    "meanfield": "magnetic anisotropy of the pinned KU X2C energy (about half of D for 3Sigma- diatomics)",
+                    "none": "not included"}[route])
     return out
 
 
@@ -867,6 +884,12 @@ def main(argv=None):
     ap.add_argument("--qmc-seed", type=int, default=7)
     ap.add_argument("--fciqmc-initiator", type=float, default=3.0,
                     help="fciqmc: initiator threshold n_add (0 = the original, unbiased FCIQMC)")
+    ap.add_argument("--zfs-soc", default="casci", choices=("casci", "meanfield", "none"),
+                    help="zfs: spin-orbit part from an X2C spinor CASCI (default), the mean-field anisotropy, or none")
+    ap.add_argument("--zfs-amf", default="eamf", choices=("eamf", "amf", "none"),
+                    help="zfs: two-electron spin-orbit picture-change correction of the X2C Hamiltonian")
+    ap.add_argument("--zfs-cas-closed", type=int, default=3, help="zfs casci: doubly occupied spatial orbitals added")
+    ap.add_argument("--zfs-cas-virtual", type=int, default=1, help="zfs casci: virtual spatial orbitals added")
     ap.add_argument("--nmr-atoms", default="", help="nmr-x2c: nuclei (1-based; default all)")
     ap.add_argument("--nmr-frozen", type=int, default=0, help="nmr-x2c --mp2: lowest spinors kept uncorrelated")
     ap.add_argument("--nmr-amf", default="", choices=("", "amf", "eamf"),

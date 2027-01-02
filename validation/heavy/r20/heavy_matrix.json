@@ -1,0 +1,142 @@
+{
+ "AuH | sfX2C-HF": {
+  "status": "ok",
+  "seconds": 3.5,
+  "peak_rss_mb_upper": 231.6,
+  "tail": "    67  0.0000       5.6346917688         153.327774\n    68  0.0000       5.6346917688         153.327774\n    69  0.0000       5.6432032947         153.559385\n    70  0.0000       5.6432032947         153.559385\n    71  0.0000       5.7222962856         155.711614\n  HOMO      -0.3520153467 Eh      -9.578826 eV\n  LUMO       0.0259637037 Eh       0.706508 eV\n  HOMO-LUMO gap 10.285334 eV   (0.3779790505 Eh)\ncheckpoint (restart file): m_rhf.cchk\nE = -19008.390078399720 Eh  converged=True  -> m_rhf_scf.json\n  report: m_rhf_report.html\n  output: m_rhf.log  citations: m_rhf.bibtex",
+  "command": "catrina-scf m.xyz --method rhf --hamiltonian sfx2c1e --basis x2c-svpall --charge 0 --multiplicity 1"
+ },
+ "AuH | X2C-1e spinor HF": {
+  "status": "ok",
+  "seconds": 5.0,
+  "peak_rss_mb_upper": 247.7,
+  "tail": "   138  0.0000       5.7500638039         156.467207\n   139  0.0000       5.7568310878         156.651354\n   140  0.0000       5.7568310878         156.651354\n   141  0.0000       5.8071047869         158.019371\n   142  0.0000       5.8071047869         158.019371\n  HOMO      -0.3511750975 Eh      -9.555961 eV\n  LUMO       0.0276406644 Eh       0.752141 eV\n  HOMO-LUMO gap 10.308102 eV   (0.3788157620 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -18996.970777057883 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex",
+  "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --basis x2c-svpall --charge 0 --multiplicity 1"
+ },
+ "AuH | eamfX2C spinor HF": {
+  "status": "ok",
+  "seconds": 52.0,
+  "peak_rss_mb_upper": 2295.1,
+  "tail": "   138  0.0000       5.7326545415         155.993477\n   139  0.0000       5.7394137818         156.177405\n   140  0.0000       5.7394137818         156.177405\n   141  0.0000       5.7905314986         157.568389\n   142  0.0000       5.7905314986         157.568389\n  HOMO      -0.3518020354 Eh      -9.573021 eV\n  LUMO       0.0275016457 Eh       0.748358 eV\n  HOMO-LUMO gap 10.321379 eV   (0.3793036812 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -19004.086415502145 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex",
+  "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --amfx2c eamf --basis x2c-svpall --charge 0 --multiplicity 1"
+ },
+ "AuH | DHF (4c)": {
+  "status": "ok",
+  "seconds": 168.7,
+  "peak_rss_mb_upper": 2363.9,
+  "tail": "   318  0.0000  107753.8010687479     2932130.300355\n   319  0.0000  246667.1241745147     6712154.390100\n   320  0.0000  246667.1241763645     6712154.390150\n   321  0.0000  659976.1927754015    17958867.094768\n   322  0.0000  659976.1927760282    17958867.094785\n  HOMO      -0.3518205589 Eh      -9.573525 eV\n  LUMO       0.0249047030 Eh       0.677691 eV\n  HOMO-LUMO gap 10.251217 eV   (0.3767252619 Eh)\ncheckpoint (restart file): m_dhf.cchk\nE = -19034.782140158710 Eh  converged=True  -> m_dhf_scf.json\n  report: m_dhf_report.html\n  output: m_dhf.log  citations: m_dhf.bibtex",
+  "command": "catrina-scf m.xyz --method dhf --basis x2c-svpall --charge 0 --multiplicity 1"
+ },
+ "AuH | NMR X2C finite field": {
+  "status": "timeout",
+  "seconds": 1800.0,
+  "peak_rss_mb_upper": 2363.9,
+  "tail": "",
+  "command": "catrina-methods nmr-x2c m.xyz --nmr-atoms 2 --basis x2c-svpall --charge 0 --multiplicity 1"
+ },
+ "YbF | sfX2C-HF": {
+  "status": "ok",
+  "seconds": 4.7,
+  "peak_rss_mb_upper": 2363.9,
+  "tail": "    95  0.0000      57.3343064418        1560.145958\n    96  0.0000      57.3343064418        1560.145958\n    97  0.0000      57.3352206798        1560.170835\n    98  0.0000      57.3352206798        1560.170835\n    99  0.0000      57.3354661772        1560.177516\n  HOMO      -0.2015220025 Eh      -5.483693 eV   (alpha)\n  LUMO       0.0096070741 Eh       0.261422 eV   (beta)\n  HOMO-LUMO gap 5.745115 eV   (0.2111290765 Eh)\ncheckpoint (restart file): m_uhf.cchk\nE = -14153.574585852381 Eh  converged=True  -> m_uhf_scf.json\n  report: m_uhf_report.html\n  output: m_uhf.log  citations: m_uhf.bibtex",
+  "command": "catrina-scf m.xyz --method uhf --hamiltonian sfx2c1e --basis x2c-svpall --charge 0 --multiplicity 2"
+ },
+ "YbF | X2C-1e spinor HF": {
+  "status": "ok",
+  "seconds": 9.6,
+  "peak_rss_mb_upper": 2363.9,
+  "tail": "   194  0.0000      58.3235735093        1587.065286\n   195  0.0000      58.3242662111        1587.084135\n   196  0.0000      58.3243096743        1587.085318\n   197  0.0000      58.3245504906        1587.091871\n   198  0.0000      58.3246165351        1587.093668\n  HOMO      -0.2021788413 Eh      -5.501567 eV\n  LUMO       0.0094681132 Eh       0.257640 eV\n  HOMO-LUMO gap 5.759207 eV   (0.2116469545 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -14148.340256623504 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex",
+  "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --basis x2c-svpall --charge 0 --multiplicity 2"
+ },
+ "YbF | eamfX2C spinor HF": {
+  "status": "ok",
+  "seconds": 334.4,
+  "peak_rss_mb_upper": 2505.9,
+  "tail": "   194  0.0000      58.1860000881        1583.321723\n   195  0.0000      58.1866951105        1583.340635\n   196  0.0000      58.1867414110        1583.341895\n   197  0.0000      58.1869519593        1583.347624\n   198  0.0000      58.1870196506        1583.349466\n  HOMO      -0.2023000332 Eh      -5.504864 eV\n  LUMO       0.0094171988 Eh       0.256255 eV\n  HOMO-LUMO gap 5.761119 eV   (0.2117172320 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -14152.926448209211 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex",
+  "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --amfx2c eamf --basis x2c-svpall --charge 0 --multiplicity 2"
+ },
+ "YbF | NMR X2C finite field": {
+  "status": "timeout",
+  "seconds": 1800.0,
+  "peak_rss_mb_upper": 2505.9,
+  "tail": "",
+  "command": "catrina-methods nmr-x2c m.xyz --nmr-atoms 2 --basis x2c-svpall --charge 0 --multiplicity 2"
+ },
+ "YbF | DHF (4c)": {
+  "status": "ok",
+  "seconds": 873.6,
+  "peak_rss_mb_upper": 2388.8,
+  "tail": "   368  0.0000   92040.6524229562     2504553.743414\n   369  0.0000  214908.9247476058     5847969.759017\n   370  0.0000  214908.9247687311     5847969.759592\n   371  0.0000  588379.0312387951    16010609.078079\n   372  0.0000  588379.0312439736    16010609.078220\n  HOMO      -0.2031877979 Eh      -5.529022 eV\n  LUMO       0.0108994859 Eh       0.296590 eV\n  HOMO-LUMO gap 5.825612 eV   (0.2140872838 Eh)\ncheckpoint (restart file): m_dhf.cchk\nE = -14166.498194347021 Eh  converged=True  -> m_dhf_scf.json\n  report: m_dhf_report.html\n  output: m_dhf.log  citations: m_dhf.bibtex",
+  "command": "catrina-scf m.xyz --method dhf --basis x2c-svpall --charge 0 --multiplicity 2"
+ },
+ "YbF | ZFS X2C CASCI": {
+  "status": "not applicable (S = 1/2)",
+  "seconds": 0.9,
+  "peak_rss_mb_upper": 2388.8,
+  "tail": "zfs: S >= 1 (multiplicity 3 or higher)",
+  "command": "catrina-methods zfs m.xyz  --basis x2c-svpall --charge 0 --multiplicity 2"
+ },
+ "Se2 | sfX2C-HF": {
+  "status": "ok",
+  "seconds": 1.7,
+  "peak_rss_mb_upper": 2388.8,
+  "tail": "    60  0.0000       3.5430856560          96.412272\n    61  0.0000       3.6424883119          99.117156\n    62  0.0000       3.6424883119          99.117156\n    63  0.0000       3.7262994205         101.397773\n    64  0.0000       3.7978234480         103.344041\n  HOMO      -0.3551407533 Eh      -9.663872 eV   (alpha)\n  LUMO      -0.0047214684 Eh      -0.128478 eV   (beta)\n  HOMO-LUMO gap 9.535395 eV   (0.3504192849 Eh)\ncheckpoint (restart file): m_uhf.cchk\nE = -4855.330760016026 Eh  converged=True  -> m_uhf_scf.json\n  report: m_uhf_report.html\n  output: m_uhf.log  citations: m_uhf.bibtex",
+  "command": "catrina-scf m.xyz --method uhf --hamiltonian sfx2c1e --basis x2c-svpall --charge 0 --multiplicity 3"
+ },
+ "Se2 | X2C-1e spinor HF": {
+  "status": "ok",
+  "seconds": 2.7,
+  "peak_rss_mb_upper": 2388.8,
+  "tail": "   124  0.0000       3.6481107094          99.270150\n   125  0.0000       3.7159896600         101.117230\n   126  0.0000       3.7268604894         101.413040\n   127  0.0000       3.7895540278         103.119018\n   128  0.0000       3.7986606598         103.366822\n  HOMO      -0.3488486734 Eh      -9.492656 eV\n  LUMO      -0.0079444279 Eh      -0.216179 eV\n  HOMO-LUMO gap 9.276477 eV   (0.3409042455 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -4855.221942139939 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex",
+  "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --basis x2c-svpall --charge 0 --multiplicity 3"
+ },
+ "Se2 | eamfX2C spinor HF": {
+  "status": "ok",
+  "seconds": 37.3,
+  "peak_rss_mb_upper": 2388.8,
+  "tail": "   124  0.0000       3.6468114995          99.234796\n   125  0.0000       3.7160383983         101.118556\n   126  0.0000       3.7269690135         101.415993\n   127  0.0000       3.7893870095         103.114474\n   128  0.0000       3.7986039112         103.365278\n  HOMO      -0.3493492197 Eh      -9.506277 eV\n  LUMO      -0.0077127933 Eh      -0.209876 eV\n  HOMO-LUMO gap 9.296401 eV   (0.3416364264 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -4856.028335107566 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex",
+  "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --amfx2c eamf --basis x2c-svpall --charge 0 --multiplicity 3"
+ },
+ "Se2 | DHF (4c)": {
+  "status": "ok",
+  "seconds": 49.0,
+  "peak_rss_mb_upper": 2388.8,
+  "tail": "   232  0.0000   23488.4632097074      639153.644724\n   233  0.0000   79023.4759991233     2150338.327913\n   234  0.0000   79023.4760050575     2150338.328074\n   235  0.0000   79023.4876040602     2150338.643699\n   236  0.0000   79023.4876099899     2150338.643860\n  HOMO      -0.3495348240 Eh      -9.511327 eV\n  LUMO      -0.0087826109 Eh      -0.238987 eV\n  HOMO-LUMO gap 9.272340 eV   (0.3407522131 Eh)\ncheckpoint (restart file): m_dhf.cchk\nE = -4856.488413000824 Eh  converged=True  -> m_dhf_scf.json\n  report: m_dhf_report.html\n  output: m_dhf.log  citations: m_dhf.bibtex",
+  "command": "catrina-scf m.xyz --method dhf --basis x2c-svpall --charge 0 --multiplicity 3"
+ },
+ "Se2 | ZFS X2C CASCI": {
+  "status": "ok",
+  "seconds": 53.0,
+  "peak_rss_mb_upper": 4605.7,
+  "tail": "8856591681e-13, 2.1926887693684902e-13], [-6.791698856591541e-13, -0.055576734028423155, -4.3482836475090944e-12], [2.1926887693685016e-13, -4.348283647509094e-12, 0.11115346806023861]], 'method': 'ROHF (sfX2C-1e) spin density, Breit-Pauli spin-spin operator (PySCF direct_spin_spin)'}\n  spin_orbit                   {'D_cm1': 442.3497874567548, 'E_cm1': 7.440372941990702e-10, 'tensor_cm1': [[-147.44992915154873, -2.4409780038927584e-10, -1.2531328198292279e-09], [-2.4409780038927584e-10, -147.4499291529544, 1.5912455752579977e-09], [-1.2531328198292279e-09, 1.5912455752579977e-09, 294.89985830450314]], 'axis': [-2.8328325709227824e-12, 3.5975666889953573e-12, 1.0], 'levels_cm1': [0.0, 459.22744656692277, 459.2274467665338], 'S_expect': [np.float64(1.8952897717845956), np.float64(2.00183957278177), np.float64(2.0018395727818947)], 'gap_to_next_cm1': 4257.099686026016, 'active': {'electrons': 8, 'spinors': 12}, 'amf': 'eamf'}\n  total                        {'D_cm1': 442.5165176588449, 'E_cm1': 7.426308457070263e-10, 'tensor_cm1': [[-147.50550588558053, -2.44776970274935e-10, -1.2529135509522911e-09], [-2.44776970274935e-10, -147.50550588698283, 1.5868972916104887e-09], [-1.2529135509522911e-09, 1.5868972916104887e-09, 295.0110117725634]], 'axis': [-2.8315960719532227e-12, 3.5860203695392556e-12, 1.0]}\n  note                         spin-spin: ROHF spin density with the Breit-Pauli operator; spin-orbit: X2C spinor CASCI on sfX2C ROHF orbitals (levels and D, E)\nwritten: m_zfs.json",
+  "command": "catrina-methods zfs m.xyz  --basis x2c-svpall --charge 0 --multiplicity 3"
+ },
+ "UO2++ | sfX2C-HF": {
+  "status": "ok",
+  "seconds": 167.6,
+  "peak_rss_mb_upper": 191.2,
+  "tail": "   344  0.0000  898883.2986416694    24459860.629406\n   345  0.0000 1243489.8371400922    33837082.251380\n   346  0.0000 1243489.8371400929    33837082.251380\n   347  0.0000 1243489.8375422433    33837082.262323\n   348  0.0000 1700391.0841493716    46269998.560023\n  HOMO      -1.0445812548 Eh     -28.424504 eV\n  LUMO      -0.4207924544 Eh     -11.450346 eV\n  HOMO-LUMO gap 16.974158 eV   (0.6237888004 Eh)\ncheckpoint (restart file): m_rhf.cchk\nE = -28130.200974586165 Eh  converged=True  -> m_rhf_scf.json\n  report: m_rhf_report.html\n  output: m_rhf.log  citations: m_rhf.bibtex",
+  "command": "catrina-scf m.xyz --method rhf --hamiltonian sfx2c1e --basis dyall-v2z --charge 2 --multiplicity 1"
+ },
+ "UO2++ | X2C-1e spinor HF": {
+  "status": "ok",
+  "seconds": 708.7,
+  "peak_rss_mb_upper": 448.3,
+  "tail": "   692  0.0000 1290420.3333610117    35114126.110763\n   693  0.0000 1290420.3336097994    35114126.117533\n   694  0.0000 1290420.3336098031    35114126.117533\n   695  0.0000 1700394.4585199116    46270090.381323\n   696  0.0000 1700394.4585199230    46270090.381323\n  HOMO      -1.0293890773 Eh     -28.011104 eV\n  LUMO      -0.4222908287 Eh     -11.491119 eV\n  HOMO-LUMO gap 16.519985 eV   (0.6070982486 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -28190.824077803158 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex",
+  "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --basis dyall-v2z --charge 2 --multiplicity 1"
+ },
+ "UO2++ | eamfX2C spinor HF": {
+  "status": "timeout",
+  "seconds": 1800.0,
+  "peak_rss_mb_upper": 448.3,
+  "tail": "native SCF ghf/x2c1e it   2  E = -28200.484147308700  dE = -8.93e+01  |g| = 4.39e-01  rms(g) = 1.18e-02  rms(dP) = 4.58e-03  DIIS 1  52.28 s\n      E(1e) = -39005.1053908174  E(J) = 10842.3872616792  E(K) = -505.9322094636  E(XC) = 0.0000000000\nnative SCF ghf/x2c1e it   3  E = -28167.528408577702  dE = +3.30e+01  |g| = 1.05e+00  rms(g) = 2.30e-02  rms(dP) = 6.10e-03  DIIS 2  52.18 s\n      E(1e) = -39739.1580195209  E(J) = 11618.8689825039  E(K) = -515.4055628537  E(XC) = 0.0000000000\nnative SCF ghf/x2c1e it   4  E = -28200.787011573138  dE = -3.33e+01  |g| = 2.37e-01  rms(g) = 5.15e-03  rms(dP) = 6.02e-03  DIIS 3  38.66 s\n      E(1e) = -39006.1361238700  E(J) = 10842.8913529245  E(K) = -505.7084319206  E(XC) = 0.0000000000\nnative SCF ghf/x2c1e it   5  E = -28202.310403068132  dE = -1.52e+00  |g| = 4.94e-02  rms(g) = 1.01e-03  rms(dP) = 2.20e-03  DIIS 4  40.04 s\n      E(1e) = -39101.9750809501  E(J) = 10937.9737239542  E(K) = -506.4752373652  E(XC) = 0.0000000000\nnative SCF ghf/x2c1e it   6  E = -28202.376573793397  dE = -6.62e-02  |g| = 2.48e-02  rms(g) = 3.76e-04  rms(dP) = 7.80e-04  DIIS 5  43.54 s\n      E(1e) = -39127.8506254975  E(J) = 10963.9889981022  E(K) = -506.6811376911  E(XC) = 0.0000000000\nnative SCF ghf/x2c1e it   7  E = -28202.386336560096  dE = -9.76e-03  |g| = 5.60e-03  rms(g) = 7.95e-05  rms(dP) = 2.18e-04  DIIS 6  48.67 s\n      E(1e) = -39122.0235888811  E(J) = 10958.1344315246  E(K) = -506.6633704966  E(XC) = 0.0000000000",
+  "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --amfx2c eamf --basis dyall-v2z --charge 2 --multiplicity 1"
+ },
+ "UO2++ | DHF (4c)": {
+  "status": "stopped",
+  "seconds": 2500,
+  "note": "4 iterations in ~40 min (11.6 GB fitted integrals read from disk every iteration, 5 min per iteration; energy still moving by 100 Eh): stopped by hand, est. > 2 h",
+  "command": "catrina-scf m.xyz --method dhf --basis dyall-v2z --charge 2 --multiplicity 1"
+ },
+ "_machine": "2 cores, 8 GB (cgroup); limit 1800 s (UO2++ DHF 3600 s, stopped)"
+}

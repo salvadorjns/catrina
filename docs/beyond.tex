@@ -1495,10 +1495,35 @@ TST needs no change: the saddle bend is harmonic, and the reactant has CH$_4$ ro
 a bend. The rotor remains adiabatic (its ground level), with no coupling to the a$_1$ coordinates beyond the
 parametric one.
 
+\paragraph{The heavy-element matrix again.} The routes that had timed out in the nineteenth round, rerun on the same
+machine (2 cores, 8\,GB; 1800\,s limit; \texttt{validation/heavy/r20/heavy\_matrix.json}):
+\begin{itemize}\itemsep0pt
+\item AuH/x2c-SVPall: four-component DHF 169\,s (timed out before), eamfX2C 52\,s (cached atoms; timed out).
+\item YbF/x2c-SVPall: eamfX2C 334\,s; four-component DHF 874\,s. Its SCF had alternated between the 4f$^{14}$6s and
+4f$^{13}$6s$^2$-like occupations, 13\,E$_h$ apart, for 80 iterations in spite of the level shift and the damping.
+Twelve iterations into the rescue the occupations are now frozen by maximum overlap (initial MOM, Barca, Gilbert
+and Gill 2018) with the lowest iterate; it converges to $-14166.498194$\,E$_h$ in 49 cycles. On stretched CO it
+reaches the same state as before, in 35 instead of 50 cycles. The guess energy no longer counts as the lowest
+iterate (it had switched the rescue on at once).
+\item Se$_2$/x2c-SVPall (triplet, new): sfX2C 2\,s, X2C 3\,s, eamfX2C 37\,s, four-component DHF 49\,s, zero-field
+splitting 53\,s.
+\item UO$_2^{2+}$/dyall-v2z (new): sfX2C 168\,s, X2C 709\,s; eamfX2C did not finish in 1800\,s. The four-component DHF ran at about 5\,min per
+iteration (11.6\,GB of fitted integrals read from disk each time) and was stopped after 4 iterations.
+\item Still too slow at 1800\,s: the X2C London NMR of AuH (all nine components, Richardson) and of the YbF doublet.
+\end{itemize}
+The fitted integrals of UO$_2^{2+}$ take 11.6\,GB of scratch. A first run filled the disk, together with 750\,MB
+files left behind by killed runs. The scratch is now removed on SIGTERM and SIGHUP as well as at exit. A fit that the
+free disk cannot hold is refused, and the SCF falls back to exact integral-direct $J/K$.
+
 \paragraph{Still open.}
 \begin{itemize}\itemsep0pt
 \item The field-dependent two-electron picture change of the Zeeman operator (the X2C $g$ shifts).
 \item CASSCF orbitals for the spinor CASCI.
 \item The zero-field splitting inside the pNMR Curie term for $S\geq1$ on the X2C route.
 \item Four-component (not X2C) open-shell London NMR beyond the in-memory size.
+\item Four-component DHF of actinide molecules in large bases: the fitted integrals do not fit in 8\,GB, and
+reading them from disk every iteration is slow. Candidates are a Cholesky or occupied-space (semi-direct) $K$, and
+atom-pair screening of the fit.
+\item X2C London NMR of the heaviest molecules in under 30\,min: all nine components with Richardson
+extrapolation is 73 SCFs.
 \end{itemize}

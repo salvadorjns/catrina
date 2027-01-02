@@ -1298,3 +1298,71 @@ $k$/experiment, explicit e & 0.92 & 0.82 & 1.32\\
 The two treatments agree within the sampling uncertainty of about 15\%. The replica spread underestimates it:
 different reference planes differ by 12\%, and the separable 4D check was off by 9\%. The explicit bath adds the
 thermal excitation of the CH$_3$ e modes at the transition state and their change along the path.
+
+\section{The nineteenth round: generality for heavy elements and for the machine}\label{sec:nineteenthround}
+
+This round stopped adding corrections for particular molecules. It asked instead which routes run at all for
+6th-row, lanthanide and actinide molecules on the target machine (2 cores, 8\,GB), and fixed what failed for
+structural reasons.
+
+\paragraph{The heavy-element matrix.} \texttt{tools/heavy\_matrix.py} runs every relativistic route as a user
+would, from the command line, with a wall-time limit, and records the status, the time and the peak memory
+(\texttt{validation/heavy/heavy\_matrix.json}). On AuH and YbF with x2c-SVPall (900\,s limit, 1800\,s for the
+reruns):
+\begin{itemize}\itemsep0pt
+\item \textbf{Run in seconds to minutes:} sfX2C-1e and X2C-1e spinor HF, and X2C EFGs.
+\item \textbf{Refused with a clear memory message:} the in-memory native four-component London NMR (2.6\,TB for
+YbF).
+\item \textbf{Timed out (slow, but no crash):} four-component DHF (about 600\,s for AuH and 2100\,s for YbF per
+SCF, by the estimate), PySCF's four-component NMR and EPR on top of it, and eamfX2C.
+\end{itemize}
+
+\paragraph{Fixed for structural reasons.}
+\begin{itemize}\itemsep0pt
+\item \emph{Spinor MP2.} It built the full $n^4$ spinor Hamiltonian first: 32\,GB for AuH and 120\,GB for YbF. It is
+now integral-direct, 2c and 4c no-pair. Only $(ia|jb)$ is formed, with the AO integrals in batches and the
+occupied spinors in blocks sized by the memory budget. It equals the Hamiltonian route to $10^{-10}$\,E$_h$, in one
+block or several. AuH now runs in 175\,s and YbF in 486\,s.
+\item \emph{London NMR.} The non-relativistic finite-field code held the complex four-index tensors (7.2\,GB for
+YbF). It now chooses by itself between these tensors and integral-direct $J/K$ (libcint's plain and
+\texttt{int2e\_ig1} integrals, four contractions), with MP2 from batched $(ia|jb)$. The two agree to
+$2\times10^{-5}$\,ppm.
+\item \emph{Two-component X2C-1e NMR with London spinors} (\texttt{catrina-methods nmr-x2c}, now the default). The
+GIAO restricted-magnetic-balance one-electron matrices of PySCF are decoupled exactly at every field. The field
+also enters the two-electron integrals through \texttt{int2e\_g1\_spinor}, with all four contractions. PySCF's CPHF
+contraction keeps only the bra pair: enough at the field-free density, but at a finite field and moment the
+density carries a current. Without the ket-pair terms, $\sigma_{xx}$(F) in HF came out at $4.6\times10^5$\,ppm.
+\end{itemize}
+Checks of the X2C London route:
+\begin{itemize}\itemsep0pt
+\item One-electron X2C equals the four-component finite fields.
+\item Translating the molecule changes $\sigma$ by $10^{-5}$\,ppm.
+\item HF/6-31G, F: 377.02 and 483.11\,ppm, against PySCF's analytic four-component GIAO 376.58 and 483.18; the
+difference is the X2C-1e two-electron picture change.
+\end{itemize}
+A PySCF pitfall: overriding \texttt{get\_veff} while the SCF builds the Fock matrix incrementally added the field
+term again every cycle. The GIAO two-electron contraction now uses the anti-Hermitian/Hermitian pair symmetry, 2.5
+times faster than none. AuH at HF/x2c-SVPall gives $\sigma_{xx}$(H) = 103.75 and $\sigma_{zz}$ = 46.57\,ppm (isotropic
+84.7\,ppm), in 2.1\,h on 2 cores; PySCF's four-component DHF of the same molecule took 45\,min before its NMR
+response started.
+
+\paragraph{The machine.} Until now only \texttt{catrina-scf} applied the cores and the memory. Now every CATRINA
+program does:
+\begin{itemize}\itemsep0pt
+\item It takes \texttt{--nprocs/--memory}, taken off the command line for programs that do not parse them.
+\item It sets the OpenMP/BLAS threads and PySCF's \texttt{max\_memory} from the memory guard's budget. Without a
+limit, PySCF had used its fixed 4000\,MB on any machine, too much for a small one and too little for a large one.
+\item The guard is installed after the limits, so it sees them.
+\end{itemize}
+The amfX2C atomic four-component densities are kept on disk (\texttt{CATRINA\_CACHE}, keyed by the basis as
+libcint sees it and the speed of light), computed once per element and basis.
+
+\paragraph{Still to generalize.}
+\begin{itemize}\itemsep0pt
+\item Four-component SCF for heavy molecules: density fitting, or a default X2C route.
+\item The eamfX2C molecular four-component Fock build in the decontracted basis.
+\item Open-shell X2C London NMR (the pinning of the four-component route).
+\item X2C MP2 at finite fields.
+\item Zero-field splitting for $S\geq1$, and Curie terms at the MP2 level, on this general engine instead of on
+molecule-specific codes.
+\end{itemize}

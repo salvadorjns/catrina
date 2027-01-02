@@ -1,0 +1,146 @@
+{
+ "machine": "2 cores, 8 GB (cgroup)",
+ "timeout_s": "900 (reruns 1800)",
+ "cells": {
+  "AuH | sfX2C-HF": {
+   "status": "ok",
+   "seconds": 8.1,
+   "peak_rss_mb_upper": 230.9,
+   "command": "catrina-scf m.xyz --method rhf --hamiltonian sfx2c1e --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": "5.6432032947         153.559385\n    71  0.0000       5.7222962856         155.711614\n  HOMO      -0.3520153467 Eh      -9.578826 eV\n  LUMO       0.0259637037 Eh       0.706508 eV\n  HOMO-LUMO gap 10.285334 eV   (0.3779790504 Eh)\ncheckpoint (restart file): m_rhf.cchk\nE = -19008.390078342200 Eh  converged=True  -> m_rhf_scf.json\n  report: m_rhf_report.html\n  output: m_rhf.log  citations: m_rhf.bibtex"
+  },
+  "AuH | X2C-1e spinor HF": {
+   "status": "ok",
+   "seconds": 14.7,
+   "peak_rss_mb_upper": 246.3,
+   "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": "5.8071047869         158.019371\n   142  0.0000       5.8071047869         158.019371\n  HOMO      -0.3511750975 Eh      -9.555961 eV\n  LUMO       0.0276406644 Eh       0.752141 eV\n  HOMO-LUMO gap 10.308102 eV   (0.3788157620 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -18996.970777119932 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex"
+  },
+  "AuH | eamfX2C spinor HF": {
+   "status": "timeout",
+   "seconds": 900.0,
+   "peak_rss_mb_upper": 15.4,
+   "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --amfx2c eamf --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": "Memory and cost estimate (array sizes from the dimensions; times = operation count / measured GEMM rate: a lower bound, real runs add integral evaluation and Python overhead)\n  budget: 2340 MB (40 % of the free memory)\n  SCF                                                              30.5 MB  >=    0.0 s  conventional (in-core); 8 densities per J/K pass"
+  },
+  "AuH | DHF (4c)": {
+   "status": "timeout",
+   "seconds": 900.0,
+   "peak_rss_mb_upper": 15.6,
+   "command": "catrina-scf m.xyz --method dhf --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": "luation and Python overhead)\n  budget: 3003 MB (40 % of the free memory)\n  SCF (Dirac-Coulomb, integral-direct with screening)              75.9 MB  >=  611.5 s  direct J/K over libcint spinor integrals; incremental Fock\nnative 4c DHF it   1 E = -42849.863721423848 |g| = 7.38e+03\nnative 4c DHF it   2 E = -19034.739704312353 |g| = 9.98e+00\nnative 4c DHF it   3 E = -19034.776532460488 |g| = 2.91e-02"
+  },
+  "AuH | EFG X2C": {
+   "status": "ok",
+   "seconds": 188.1,
+   "peak_rss_mb_upper": 303.0,
+   "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --efg --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": "5.8071047869         158.019371\n   142  0.0000       5.8071047869         158.019371\n  HOMO      -0.3511750975 Eh      -9.555961 eV\n  LUMO       0.0276406644 Eh       0.752141 eV\n  HOMO-LUMO gap 10.308102 eV   (0.3788157620 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -18996.970777057875 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex"
+  },
+  "AuH | NMR 4c DHF": {
+   "status": "timeout",
+   "seconds": 900.0,
+   "peak_rss_mb_upper": 303.0,
+   "command": "catrina-scf m.xyz --method dhf --nmr --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": "easured GEMM rate: a lower bound, real runs add integral evaluation and Python overhead)\n  budget: 2914 MB (40 % of the free memory)\n  SCF (Dirac-Coulomb, integral-direct with screening)              75.9 MB  >= 1144.7 s  direct J/K over libcint spinor integrals; incremental Fock\nnative 4c DHF it   1 E = -42849.863721423855 |g| = 7.38e+03\nnative 4c DHF it   2 E = -19034.739704312335 |g| = 9.98e+00"
+  },
+  "AuH | NMR X2C finite field": {
+   "status": "timeout",
+   "seconds": 900.0,
+   "peak_rss_mb_upper": 303.0,
+   "command": "catrina-methods nmr-x2c m.xyz --nmr-atoms 2 --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": ""
+  },
+  "AuH | NMR London 4c (native)": {
+   "status": "refused",
+   "seconds": 1.7,
+   "peak_rss_mb_upper": 303.0,
+   "command": "catrina-methods nmr-london m.xyz --atom 2 --four-component --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": "native 4c DHF (UKB, integrals in memory): estimated 1299.4 GB, budget 4.4 GB. Suggested: run with --memory 1625GB (or on a node with that much); or a smaller basis. To run anyway: --force-memory on the command line, ForceMemory in a job card, or 'Run even if the memory estimate does not fit' in the interface."
+  },
+  "AuH | NMR London NR": {
+   "status": "ok",
+   "seconds": 393.8,
+   "peak_rss_mb_upper": 2319.6,
+   "command": "catrina-methods nmr-london m.xyz --atom 2 --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": "_ppm': 19.87412664069173}\n  note                         London orbitals on every basis function; sigma = d2E/dB dm by central finite differences of complex SCF (and MP2) energies with the integrals linearized in B (exact for the first B derivative); non-relativistic; doublets: Moon-Patchkovskii sigma_orb - (h mu_B/(g_N mu_N)) S(S+1)/(3kT) g.A^T with g = g_e unless given\nwritten: m_nmr-london.json"
+  },
+  "AuH | X2C-1e MP2": {
+   "status": "ok",
+   "seconds": 174.9,
+   "peak_rss_mb_upper": 1908.0,
+   "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --correlation mp2 --basis x2c-svpall --charge 0 --multiplicity 1",
+   "tail": " 1 block(s) of 80 occupied spinors (394 MB each, budget 2351 MB)\ncorrelation MP2: E(corr) = -0.417980350002 Eh (30.3 s)\ncorrelation MP2: E(ref) = -18996.970777057875  E(corr) = -0.417980350002  E(total) = -18997.388757407876 Eh\ncheckpoint (restart file): m_ghf.cchk\nE = -18996.970777057875 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex"
+  },
+  "YbF | sfX2C-HF": {
+   "status": "ok",
+   "seconds": 12.1,
+   "peak_rss_mb_upper": 376.0,
+   "command": "catrina-scf m.xyz --method uhf --hamiltonian sfx2c1e --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "  1560.170835\n    99  0.0000      57.3354661772        1560.177516\n  HOMO      -0.2015220025 Eh      -5.483693 eV   (alpha)\n  LUMO       0.0096070741 Eh       0.261422 eV   (beta)\n  HOMO-LUMO gap 5.745115 eV   (0.2111290765 Eh)\ncheckpoint (restart file): m_uhf.cchk\nE = -14153.574585852832 Eh  converged=True  -> m_uhf_scf.json\n  report: m_uhf_report.html\n  output: m_uhf.log  citations: m_uhf.bibtex"
+  },
+  "YbF | X2C-1e spinor HF": {
+   "status": "ok",
+   "seconds": 29.9,
+   "peak_rss_mb_upper": 376.6,
+   "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "58.3245504906        1587.091871\n   198  0.0000      58.3246165351        1587.093668\n  HOMO      -0.2021788413 Eh      -5.501567 eV\n  LUMO       0.0094681132 Eh       0.257640 eV\n  HOMO-LUMO gap 5.759207 eV   (0.2116469545 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -14148.340256623989 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex"
+  },
+  "YbF | eamfX2C spinor HF": {
+   "status": "timeout",
+   "seconds": 900.0,
+   "peak_rss_mb_upper": 15.5,
+   "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --amfx2c eamf --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "Memory and cost estimate (array sizes from the dimensions; times = operation count / measured GEMM rate: a lower bound, real runs add integral evaluation and Python overhead)\n  budget: 2343 MB (40 % of the free memory)\n  SCF                                                             104.3 MB  >=    0.1 s  conventional (in-core); 8 densities per J/K pass"
+  },
+  "YbF | DHF (4c)": {
+   "status": "timeout",
+   "seconds": 900.0,
+   "peak_rss_mb_upper": 15.7,
+   "command": "catrina-scf m.xyz --method dhf --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "tion and Python overhead)\n  budget: 2990 MB (40 % of the free memory)\n  SCF (Dirac-Coulomb, integral-direct with screening)             101.4 MB  >= 2128.0 s  direct J/K over libcint spinor integrals; incremental Fock\n4c open-shell guess: nonrelativistic UHF density (E = -13490.34373589, <S^2> = 0.7504) in the large-component spinor basis\nnative 4c DHF it   1 E = -26979.153201351586 |g| = 5.46e+03"
+  },
+  "YbF | EFG X2C": {
+   "status": "ok",
+   "seconds": 259.3,
+   "peak_rss_mb_upper": 452.2,
+   "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --efg --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "58.3245504906        1587.091871\n   198  0.0000      58.3246165351        1587.093668\n  HOMO      -0.2021788413 Eh      -5.501567 eV\n  LUMO       0.0094681132 Eh       0.257640 eV\n  HOMO-LUMO gap 5.759207 eV   (0.2116469545 Eh)\ncheckpoint (restart file): m_ghf.cchk\nE = -14148.340256623518 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex"
+  },
+  "YbF | NMR London 4c (native)": {
+   "status": "refused",
+   "seconds": 0.8,
+   "peak_rss_mb_upper": 452.2,
+   "command": "catrina-methods nmr-london m.xyz --atom 2 --four-component --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "native 4c DHF (UKB, integrals in memory): estimated 2614.0 GB, budget 4.7 GB. Suggested: run with --memory 3269GB (or on a node with that much); or a smaller basis. To run anyway: --force-memory on the command line, ForceMemory in a job card, or 'Run even if the memory estimate does not fit' in the interface."
+  },
+  "YbF | EPR g 4c": {
+   "status": "timeout",
+   "seconds": 900.0,
+   "peak_rss_mb_upper": 452.2,
+   "command": "catrina-scf m.xyz --method dhf --gtensor --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "tion and Python overhead)\n  budget: 2940 MB (40 % of the free memory)\n  SCF (Dirac-Coulomb, integral-direct with screening)             101.4 MB  >= 3280.9 s  direct J/K over libcint spinor integrals; incremental Fock\n4c open-shell guess: nonrelativistic UHF density (E = -13490.34373589, <S^2> = 0.7504) in the large-component spinor basis\nnative 4c DHF it   1 E = -26979.153201353925 |g| = 5.46e+03"
+  },
+  "YbF | EPR A 4c": {
+   "status": "timeout",
+   "seconds": 900.0,
+   "peak_rss_mb_upper": 452.2,
+   "command": "catrina-scf m.xyz --method dhf --hyperfine 2 --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "tion and Python overhead)\n  budget: 2795 MB (40 % of the free memory)\n  SCF (Dirac-Coulomb, integral-direct with screening)             101.4 MB  >= 1592.8 s  direct J/K over libcint spinor integrals; incremental Fock\n4c open-shell guess: nonrelativistic UHF density (E = -13490.34373589, <S^2> = 0.7504) in the large-component spinor basis\nnative 4c DHF it   1 E = -26979.153201343419 |g| = 5.46e+03"
+  },
+  "YbF | X2C-1e MP2": {
+   "status": "ok",
+   "seconds": 486.2,
+   "peak_rss_mb_upper": 3200.4,
+   "command": "catrina-scf m.xyz --method ghf --hamiltonian x2c1e --correlation mp2 --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "3 block(s) of 39 occupied spinors (698 MB each, budget 2146 MB)\ncorrelation MP2: E(corr) = -1.273978817707 Eh (281.3 s)\ncorrelation MP2: E(ref) = -14148.340256623527  E(corr) = -1.273978817707  E(total) = -14149.614235441233 Eh\ncheckpoint (restart file): m_ghf.cchk\nE = -14148.340256623527 Eh  converged=True  -> m_ghf_scf.json\n  report: m_ghf_report.html\n  output: m_ghf.log  citations: m_ghf.bibtex"
+  },
+  "YbF | NMR London NR": {
+   "status": "timeout",
+   "seconds": 1800.0,
+   "peak_rss_mb_upper": 3200.4,
+   "command": "catrina-methods nmr-london m.xyz --atom 2 --basis x2c-svpall --charge 0 --multiplicity 2",
+   "tail": "London finite fields: integral-direct two-electron terms (the four-index tensors do not fit in memory)"
+  }
+ }
+}

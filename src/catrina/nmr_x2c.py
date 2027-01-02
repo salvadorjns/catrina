@@ -234,3 +234,178 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
             if log:
                 log(f"  sigma[{'xyz'[b]}{'xyz'[m]}] = {sig[b, m] * nist.ALPHA ** 2 * 1e6:.4f} ppm")
     return sig * nist.ALPHA ** 2 * 1e6
+
+
+# ---------------------------------------------------------------------------------------------- open shells
+class OpenShellX2C:
+    """Kramers-unrestricted X2C-1e (optionally with the amfX2C/eamfX2C correction) in London spinors at finite
+    field B and nuclear moment mu, with an optional pin of the magnetization (penalty 1/2 Lambda sum_(a perp u)
+    <sigma_a>^2, zero at the field-free state polarized along u; catrina.dirac_london_fd does the same in four
+    components). The spin operator is the large-component sigma (int1e_sigma_spinor): the pin only has to hold
+    the orientation, and it vanishes at the solution, so its picture change does not enter the energies."""
+
+    def __init__(self, mol, nucleus, amf=None, conv=1e-11, log=None):
+        from pyscf.x2c import x2c
+        self.mol, self.nucleus, self.conv = mol, nucleus, conv
+        self.n2c, self.nel = mol.nao_2c(), mol.nelectron
+        self.mats = magnetic_matrices(mol, nucleus, None)
+        self.sigma = mol.intor("int1e_sigma_spinor")
+        self._mf = x2c.UHF(mol)
+        self.dF = None
+        if amf:
+            from catrina import amfx2c
+            _, self.dF, _ = amfx2c.build(mol, amf, log)
+
+    def hamiltonian(self, B, mu):
+        n2c = self.n2c
+        h, S = _field(self.mats, B, mu)
+        h2, _ = x2c_decouple(h, S, n2c)
+        if self.dF is not None:
+            h2 = h2 + self.dF
+        return np.ascontiguousarray(h2), np.ascontiguousarray(S[:n2c, :n2c])
+
+    def guess(self, axis=2):
+        """Non-relativistic UHF density with the spin along axis (x, y or z), in the spinor basis."""
+        from pyscf import scf
+        mol = self.mol
+        mf = scf.UHF(mol)
+        mf.verbose = 0
+        mf.kernel()
+        da, db = mf.make_rdm1()
+        nao = mol.nao_nr()
+        Dg = np.zeros((2 * nao, 2 * nao), complex)
+        Dg[:nao, :nao], Dg[nao:, nao:] = da, db
+        if axis != 2:
+            from catrina.dirac_ukb import PAULI as P
+            import math
+            n = [np.array([0, 1.0, 0]), np.array([-1.0, 0, 0])][axis]        # rotate z onto x (about y), y (about -x)
+            u = math.cos(math.pi / 4) * np.eye(2) - 1j * math.sin(math.pi / 4) * np.einsum("k,kab->ab", n, P)
+            U = np.kron(u, np.eye(nao))
+            Dg = U @ Dg @ U.conj().T
+        ca, cb = mol.sph2spinor_coeff()
+        T = np.vstack([ca, cb])
+        return T.conj().T @ Dg @ T
+
+    def magnetization(self, D):
+        return np.real([np.einsum("ij,ji->", D, s) for s in self.sigma])
+
+    def scf(self, B=np.zeros(3), mu=np.zeros(3), dm0=None, pin=None, max_cycle=300):
+        B, mu = np.asarray(B, float), np.asarray(mu, float)
+        h, S = self.hamiltonian(B, mu)
+        london = np.any(B)
+        w, U = np.linalg.eigh(S)
+        keep = w > 1e-9 * w.max()
+        X = U[:, keep] / np.sqrt(w[keep])
+        nel = self.nel
+        if pin is not None:
+            u, lam = np.asarray(pin[0], float), float(pin[1])
+            perp = [a for a in range(3) if abs(u[a]) < 0.5]
+
+        def occupy(F):
+            e, V = np.linalg.eigh(X.conj().T @ F @ X)
+            C = X @ V[:, :nel]
+            return C @ C.conj().T
+
+        def fock(D):
+            vj, vk = self._mf.get_jk(self.mol, D, hermi=1)
+            G = vj - vk
+            if london:
+                G = G + np.einsum("k,kij->ij", B, _giao_g1(self.mol, D))
+            F = h + G
+            E = float(np.real(np.einsum("ij,ji->", D, h) + 0.5 * np.einsum("ij,ji->", D, G)))
+            if pin is not None:
+                for a in perp:
+                    sa = float(np.real(np.einsum("ij,ji->", D, self.sigma[a])))
+                    F = F + lam * sa * self.sigma[a]
+                    E += 0.5 * lam * sa * sa
+            return F, E + float(self.mol.energy_nuc())
+        D = occupy(h) if dm0 is None else dm0
+        fs, es, E_old = [], [], None
+        for _ in range(max_cycle):
+            F, E = fock(D)
+            err = X.conj().T @ (F @ D @ S - S @ D @ F) @ X
+            if E_old is not None and abs(E - E_old) < self.conv and np.abs(err).max() < 1e-8:
+                break
+            fs.append(F)
+            es.append(err)
+            if len(fs) > 10:
+                fs.pop(0)
+                es.pop(0)
+            nd = len(fs)
+            M = -np.ones((nd + 1, nd + 1))
+            M[nd, nd] = 0
+            for i in range(nd):
+                for j in range(nd):
+                    M[i, j] = np.real(np.vdot(es[i], es[j]))
+            rhs = np.zeros(nd + 1)
+            rhs[nd] = -1
+            try:
+                cv = np.linalg.solve(M, rhs)[:nd]
+                Fd = sum(c * f for c, f in zip(cv, fs))
+            except np.linalg.LinAlgError:
+                Fd = F
+            D, E_old = occupy(Fd), E
+        else:
+            raise RuntimeError(f"open-shell X2C SCF did not converge (dE {abs(E - E_old):.1e})")
+        if self.dF is not None:
+            E -= float(0.5 * np.real(np.einsum("ij,ji->", self.dF, D)))   # amfX2C: counted once
+        return E, D
+
+
+def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, mu=5e-5, pin=100.0, log=None):
+    """X2C shielding of a doublet (Kramers pair, no zero-field splitting) with London spinors:
+
+        sigma_kl = sigma_orb,kl - (1/kT) sum_u <dH/dB_k>_u <dH/dm_l>_u,
+
+    as catrina.dirac_london_fd.paramagnetic_shielding in four components: three Kramers-unrestricted states
+    polarized along x, y, z (the magnetization held by the pin); first derivatives by central finite fields (the
+    pin's contribution is of second order); sigma_orb,kk by the mixed finite difference on the state magnetized
+    along k, at the pin Lambda and 2 Lambda, extrapolated linearly in 1/Lambda. Returns also g (4 <dH/dB>) and A
+    (MHz). The field enters X(B), R(B) and the two-electron integrals (int2e_g1_spinor); amf adds the atomic
+    mean-field two-electron spin-orbit and picture-change correction (field-free)."""
+    from pyscf.data import nist
+    from pyscf.data.gyro import get_nuc_g_factor
+    if mol.nelectron % 2 == 0:
+        raise ValueError("paramagnetic_shielding: doublets (odd electron count)")
+    log = log or (lambda s: None)
+    a2 = nist.ALPHA ** 2
+    W = OpenShellX2C(mol, nucleus, amf=amf, log=log)
+    states = []
+    for k in range(3):
+        u = np.eye(3)[k]
+        E, D = W.scf(dm0=W.guess(k), pin=(u, pin))
+        E, D = W.scf(dm0=D)                                           # free: it stays along u
+        mv = W.magnetization(D)
+        log(f"  KU doublet along {'xyz'[k]}: E = {E:.10f}  <sigma> = " + " ".join(f"{x:+.5f}" for x in mv))
+        states.append((D, E, mv))
+    Mu, Nu = np.zeros((3, 3)), np.zeros((3, 3))
+    for j, (D, _, _) in enumerate(states):
+        pj = (np.eye(3)[j], pin)
+        for k in range(3):
+            e = np.eye(3)[k]
+            Mu[j, k] = (W.scf(B=b * e, dm0=D, pin=pj)[0] - W.scf(B=-b * e, dm0=D, pin=pj)[0]) / (2 * b)
+            Nu[j, k] = (W.scf(mu=mu * e, dm0=D, pin=pj)[0] - W.scf(mu=-mu * e, dm0=D, pin=pj)[0]) / (2 * mu) * a2
+    orb = np.zeros((3, 3))
+    orb_lam = np.zeros((2, 3))
+    for k in range(3):
+        e = np.eye(3)[k]
+        D = states[k][0]
+        for j, lam in enumerate((pin, 2 * pin)):
+            v = {}
+            for sb in (1, -1):
+                for sm in (1, -1):
+                    v[sb, sm] = W.scf(B=sb * b * e, mu=sm * mu * e, dm0=D, pin=(e, lam))[0]
+            orb_lam[j, k] = (v[1, 1] - v[1, -1] - v[-1, 1] + v[-1, -1]) / (4 * b * mu) * a2 * 1e6
+        orb[k, k] = 2 * orb_lam[1, k] - orb_lam[0, k]
+        log(f"  sigma_orb[{'xyz'[k]}{'xyz'[k]}] = {orb[k, k]:.4f} ppm (Lambda, 2 Lambda: {orb_lam[0, k]:.4f}, "
+            f"{orb_lam[1, k]:.4f})")
+    kT = nist.BOLTZMANN * temperature / nist.HARTREE2J
+    curie = -np.einsum("uk,ul->kl", Mu, Nu) / kT * 1e6
+    gN = get_nuc_g_factor(mol.atom_symbol(nucleus))
+    mu_N = 0.5 * nist.E_MASS / nist.PROTON_MASS
+    A = 2.0 * gN * mu_N * Nu.T * nist.HARTREE2J / nist.PLANCK / 1e6
+    total = orb + curie
+    return {"orbital": orb, "orbital_at_lambda": orb_lam.tolist(), "temperature_dependent": curie, "total": total,
+            "g": 4.0 * Mu.T, "A_MHz": A, "isotropic_ppm": float(np.trace(total) / 3),
+            "E_ku": [e for _, e, _ in states], "magnetization": [list(m) for _, _, m in states],
+            "temperature": temperature, "amf": amf}

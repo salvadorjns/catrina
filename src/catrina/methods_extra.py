@@ -825,7 +825,7 @@ def main(argv=None):
     ap.add_argument("--four-component", action="store_true",
                     help="nmr-london: four-component Dirac-Coulomb (with --gaunt: -Gaunt) HF/MP2 (closed shells), "
                          "HF pNMR with g and A (doublets)")
-    ap.add_argument("--temperature", type=float, default=298.15, help="nmr-london (doublets): temperature (K)")
+    ap.add_argument("--temperature", type=float, default=298.15, help="nmr-london and nmr-x2c (doublets): temperature (K)")
     ap.add_argument("--common-gauge", action="store_true",
                     help="nmr4c-native: common gauge origin at the nucleus instead of London orbitals for molecules")
     ap.add_argument("--thc-points", type=int, default=0, help="thc-ccsd: number of THC points (0: by --thc-tol)")
@@ -1016,11 +1016,26 @@ def t_magnetizability(mol, a):
 @task("nmr-x2c", "two-component X2C-1e NMR shielding (finite fields, field-dependent decoupling; London spinors by default, or the common gauge at each nucleus)")
 def t_nmr_x2c(mol, a):
     from catrina import nmr_x2c as X
-    if mol.spin:
-        raise SystemExit("nmr-x2c: closed shells")
     atoms = [int(x) - 1 for x in a.nmr_atoms.split(",")] if a.nmr_atoms else list(range(mol.natm))
     gauge = "nucleus" if a.common_gauge else "london"
     amf = getattr(a, "nmr_amf", "") or None
+    if mol.spin:
+        if mol.spin != 1:
+            raise SystemExit("nmr-x2c: closed shells and doublets (S = 1/2; S >= 1 needs the zero-field splitting)")
+        if gauge != "london":
+            raise SystemExit("nmr-x2c (doublets): London spinors only")
+        rows = {}
+        T = float(getattr(a, "temperature", None) or 298.15)
+        for at in atoms:
+            r = X.paramagnetic_shielding(mol, at, temperature=T, amf=amf, log=print)
+            lab = f"{mol.atom_pure_symbol(at)}{at + 1}"
+            rows[lab] = {k: (np.asarray(v).tolist() if isinstance(v, np.ndarray) else v) for k, v in r.items()}
+            print(f"X2C pNMR {lab}: sigma = {r['isotropic_ppm']:.3f} ppm (orbital {np.trace(r['orbital']) / 3:.3f}, "
+                  f"Curie {np.trace(r['temperature_dependent']) / 3:.3f} at {T} K), A_iso = "
+                  f"{np.trace(r['A_MHz']) / 3:.3f} MHz, g = {np.round(np.linalg.svd(r['g'], compute_uv=False), 5)}")
+        return {"paramagnetic_shielding": rows, "gauge": "london", "amf": amf, "temperature": T,
+                "note": "Kramers-unrestricted X2C doublet: three states polarized along x, y, z with the magnetization "
+                        "pinned; orbital term by finite fields, Curie term from the first derivatives"}
     rows = {}
     for at in atoms:
         t = X.shielding(mol, at, gauge=gauge, amf=amf)

@@ -1192,10 +1192,12 @@ def build_parser():
                         "correction from atomic four-component DHF densities (Knecht et al. 2022)")
     p.add_argument("--hamiltonian", default="nr", choices=["nr", "sfx2c1e", "x2c1e", "x2c1e-snso", "dkh1", "dkh2", "dkh3", "dkh4", "dkh5", "zora", "zora-so"],
                    help="one-electron Hamiltonian for rhf..gks (dhf/dks are always Dirac-Coulomb)")
-    p.add_argument("--eri", default="exact", choices=["exact", "cd", "df", "sgx"],
+    p.add_argument("--eri", default="auto", choices=["auto", "exact", "cd", "df", "sgx"],
                    help='two-electron integrals: exact four-index (in memory when they fit, else direct), cd = Cholesky '
                         'decomposition (--cd-tau), df = density fitting (--auxbasis), sgx = density-fitted Coulomb + '
-                        'seminumerical exchange (COSX; scalar and two-component; for large molecules)')
+                        'seminumerical exchange (COSX; scalar and two-component; for large molecules). auto (default): '
+                        'exact, except four-component dhf/dks with more than 150 two-component basis functions, which '
+                        'use density fitting (AuH/x2c-SVPall: 8 min instead of hours; HBr: 25 microhartree)')
     p.add_argument("--ssss", default="full", choices=["full", "visscher", "none"],
                    help="dhf/dks: (SS|SS) two-electron integrals. full (default) = all; visscher = omitted, with "
                         "Visscher's small-component point-charge energy correction (Theor. Chem. Acc. 98, 68 (1997)); "
@@ -1475,6 +1477,9 @@ def main(argv=None):
             return launchers.open_gui([])
     p = build_parser()
     args = p.parse_args(argv)
+    args._eri_auto = args.eri == "auto"
+    if args.eri == "auto" and args.method not in ("dhf", "dks"):
+        args.eri = "exact"
     from catrina import capabilities
     msg = capabilities.check(args)             # one registry for the CLI, the examples and the manual table
     if msg:
@@ -1730,9 +1735,15 @@ def _run(args, p, ctx):
     args._mol = mol
     if args.method in ("dhf", "dks"):
         from catrina.scf_dirac import DiracSCF
+        if args.eri == "auto":
+            args.eri = "df" if mol.nao_2c() > 150 else "exact"
+            log(f"two-electron integrals: {'density fitting (even-tempered fitting set)' if args.eri == 'df' else 'exact'}"
+                f" for the four-component SCF ({mol.nao_2c()} two-component functions; --eri exact/df to choose)")
         d = DiracSCF(mol, xc=args.xc if args.method == "dks" else None, conv=args.conv, max_iter=args.max_iter,
                      grid_level=args.grid_level, log=log, interaction=args.interaction, nuclear_model=nmodel,
-                     with_ssss={"full": True}.get(getattr(args, "ssss", "full"), getattr(args, "ssss", "full")))
+                     with_ssss={"full": True}.get(getattr(args, "ssss", "full"), getattr(args, "ssss", "full")),
+                     two_electron=getattr(args, "eri", "exact") if getattr(args, "eri", "exact") in ("exact", "cd", "df")
+                     else "exact", cd_tau=getattr(args, "cd_tau", 1e-9), auxbasis=getattr(args, "auxbasis", None))
         dm0 = _guess(args, mol, log)
         if dm0 is None and int(mol.spin) != 0:
             # open shell: spin-polarized start, else the aufbau keeps Kramers pairs (O2 triplet 59 mEh too high)

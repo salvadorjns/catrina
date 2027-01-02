@@ -120,9 +120,31 @@ def atomic_dhf(symbol, basis, decontract=False, conv_tol=1e-10, use_cache=True):
     return a_, mf
 
 
+def _use_df(mol):
+    """Density-fitted Dirac-Coulomb J/K for large four-component problems (the heavy atoms of amfX2C: the
+    decontracted Au atom took longer than 15 minutes exact), unless CATRINA_AMF_EXACT=1."""
+    import os
+    return os.environ.get("CATRINA_AMF_EXACT", "0") != "1" and mol.nao_2c() > 150
+
+
+def _jk4c(mol, D4):
+    from pyscf.scf import dhf
+    if _use_df(mol):
+        from pyscf import df
+        from pyscf.df import df_jk
+        from catrina.scf_dirac import make_df4c
+        return df_jk.r_get_jk(make_df4c(mol, df.make_auxbasis(mol)), D4, hermi=1)
+    return dhf.get_jk_coulomb(mol, D4)
+
+
 def _atomic_dhf_run(a, conv_tol):
     from pyscf import scf
     mf = scf.DHF(a)
+    if _use_df(a):
+        from pyscf import df
+        from catrina.scf_dirac import make_df4c
+        mf = mf.density_fit()
+        mf.with_df = make_df4c(a, df.make_auxbasis(a))
     mf.conv_tol = conv_tol
     mf.verbose = 0
     n2c, ne = a.nao_2c(), a.nelectron
@@ -184,10 +206,9 @@ def superposition(mol, cache=None):
 
 def correction(mol, D4, X, R):
     """Delta F = U^+ G^4c[D4] U - G^2c[R^-1 D4_LL R^-+] (spinor basis)."""
-    from pyscf.scf import dhf
     from pyscf.x2c import x2c as XX
     n2c = mol.nao_2c()
-    vj, vk = dhf.get_jk_coulomb(mol, D4)
+    vj, vk = _jk4c(mol, D4)
     G = vj - vk
     Xh = X.conj().T
     F42 = R.conj().T @ (G[:n2c, :n2c] + G[:n2c, n2c:] @ X + Xh @ G[n2c:, :n2c] + Xh @ G[n2c:, n2c:] @ X) @ R

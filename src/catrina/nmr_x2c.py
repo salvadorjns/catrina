@@ -212,10 +212,21 @@ class LondonDF:
         p = L.shape[0]
         J = np.einsum("pij,p->ij", A, np.einsum("pkl,lk->p", L, D)) + \
             np.einsum("pkl,p->kl", L, np.einsum("pij,ji->p", A, D))
-        AD = A @ D                                                     # (p, i, k)
-        K1 = AD.transpose(1, 0, 2).reshape(n, p * n) @ L.reshape(p * n, n)
-        LD = L @ D
-        K2 = LD.transpose(1, 0, 2).reshape(n, p * n) @ A.reshape(p * n, n)
+        # exchange from the factor D = U w U^H (rank about N): K1 = sum_P (A_P U) w (L_P U)^H,
+        # K2 = sum_P (L_P U) w (A_P^H U)^H (L_P Hermitian); p n^2 r instead of p n^3
+        Dh = 0.5 * (D + D.conj().T)
+        w, U = np.linalg.eigh(Dh)
+        keep = np.abs(w) > 1e-12 * max(1.0, np.abs(w).max())
+        w, U = w[keep], U[:, keep]
+        r = len(w)
+
+        def flat(M):
+            return (M.reshape(p * n, n) @ U).reshape(p, n, r).transpose(1, 0, 2).reshape(n, p * r)
+        Y, Xl = flat(A), flat(L)
+        Z = flat(np.ascontiguousarray(A.conj().transpose(0, 2, 1)))
+        wt = np.tile(w, p)
+        K1 = (Y * wt) @ Xl.conj().T
+        K2 = (Xl * wt) @ Z.conj().T
         return J - K1 - K2
 
 

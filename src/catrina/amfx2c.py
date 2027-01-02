@@ -132,8 +132,11 @@ def _jk4c(mol, D4):
     from pyscf.scf import dhf
     if _use_df(mol):
         from pyscf import df
-        from catrina.scf_dirac import make_df4c, df4c_jk
-        return df4c_jk(make_df4c(mol, df.make_auxbasis(mol)), D4, hermi=1)
+        from catrina.scf_dirac import make_df4c, df4c_jk, _ScratchFull
+        try:
+            return df4c_jk(make_df4c(mol, df.make_auxbasis(mol)), D4, hermi=1)
+        except _ScratchFull:
+            pass                                   # neither memory nor disk: exact integral-direct below
     return dhf.get_jk_coulomb(mol, D4)
 
 

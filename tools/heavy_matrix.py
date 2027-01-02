@@ -19,7 +19,7 @@ SPECIES = {
     # name: (xyz body, charge, multiplicity, basis)
     "AuH": ("Au 0 0 0\nH 0 0 1.524", 0, 1, "x2c-svpall"),
     "YbF": ("Yb 0 0 0\nF 0 0 2.016", 0, 2, "x2c-svpall"),
-    "UO2++": ("U 0 0 0\nO 0 0 1.70\nO 0 0 -1.70", 2, 1, "sarc-dkh2"),
+    "UO2++": ("U 0 0 0\nO 0 0 1.70\nO 0 0 -1.70", 2, 1, "dyall-v2z"),
     "Se2": ("Se 0 0 0\nSe 0 0 2.166", 0, 3, "x2c-svpall"),
 }
 

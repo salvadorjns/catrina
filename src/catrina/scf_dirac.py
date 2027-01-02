@@ -70,7 +70,12 @@ class DiracSCF:
             if not (auxbasis and str(auxbasis).lower() not in ("auto", "default", "none")):
                 # even-tempered fitting set generated from the orbital basis (any element, no fitted set needed)
                 auxbasis = _df.make_auxbasis(mol)
-            self.dfobj = make_df4c(mol, auxbasis, log=log)
+            try:
+                self.dfobj = make_df4c(mol, auxbasis, log=log)
+            except _ScratchFull as exc:
+                # neither memory nor scratch disk holds the fitted integrals: the exact integral-direct route
+                (log or print)(f"  --eri df: {exc}; falling back to exact integral-direct J/K")
+                self.two_electron, self.dfobj = "exact", None
             if with_ssss not in (True, "full"):
                 (log or (lambda s: None))("  --eri df: the (SS|SS) class comes with the fitted (P|SS) integrals; "
                                           "--ssss is not used")
@@ -425,6 +430,38 @@ def open_shell_guess(mol, log=None):
     return dm
 
 
+class _ScratchFull(RuntimeError):
+    pass
+
+
+def _remove_on_signal(paths):
+    """Scratch files are removed at exit and on SIGTERM/SIGHUP (a killed run left 750 MB files behind)."""
+    import atexit
+    import os
+    import signal
+    import sys
+
+    def clean(*_):
+        for p in paths:
+            try:
+                os.path.exists(p) and os.remove(p)
+            except OSError:
+                pass
+    atexit.register(clean)
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        try:
+            old = signal.getsignal(sig)
+
+            def handler(signum, frame, old=old):
+                clean()
+                if callable(old):
+                    old(signum, frame)
+                sys.exit(128 + signum)
+            signal.signal(sig, handler)
+        except (ValueError, OSError):            # not the main thread
+            pass
+
+
 def make_df4c(mol, auxbasis, max_memory_mb=None, log=None):
     """Density-fitting object for the Dirac-Coulomb J/K (PySCF's DF4C interface: loop() over (P|LL), (P|SS)
     blocks). PySCF builds DF4C in memory only (NotImplementedError beyond it); here the three-index integrals
@@ -463,11 +500,17 @@ def make_df4c(mol, auxbasis, max_memory_mb=None, log=None):
     ao_loc2 = auxmol.ao_loc_nr()
     ao_loc = np.append(ao_loc1, ao_loc2[1:] + ao_loc1[-1])
     scratch = os.environ.get("PYSCF_TMPDIR") or tempfile.gettempdir()
+    import shutil
+    free_mb = shutil.disk_usage(scratch).free / 1e6
+    if need > 0.8 * free_mb:
+        raise _ScratchFull(f"{need / 1e3:.1f} GB of fitted integrals, {free_mb / 1e3:.1f} GB free in {scratch}")
     paths = []
+    _remove_on_signal(paths)
     blk_mb = max(64.0, 0.25 * budget)
     for name, intor in (("ll", "int3c2e_spinor"), ("ss", "int3c2e_spsp1_spinor")):
         fd, path = tempfile.mkstemp(prefix=f"catrina_df4c_{name}_", suffix=".h5", dir=scratch)
         os.close(fd)
+        paths.append(path)
         with h5py.File(path, "w") as f:
             dset = f.create_dataset(dfo._dataname, (naux_eff, npair), dtype=np.complex128)
             i0 = 0
@@ -490,10 +533,6 @@ def make_df4c(mol, auxbasis, max_memory_mb=None, log=None):
                 dset[:, p0:p1] = blk
                 del j3c, blk
                 i0 = i1
-        paths.append(path)
-    import atexit
-    for pth in paths:
-        atexit.register(lambda p=pth: os.path.exists(p) and os.remove(p))
     dfo.auxmol = auxmol
     dfo._cderi = tuple(paths)
     return dfo

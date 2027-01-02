@@ -59,3 +59,18 @@ def test_average_of_configuration_atom_native_engine():
     assert abs(e[10] - e[11]) < 1e-8                   # 3s Kramers pair, half an electron each
     # numerical DHF limit -162.078 (NR HF -161.859); the decontracted SVP basis lies above it
     assert -162.078 < mf.e_tot < -161.9
+
+
+@pytest.mark.slow
+def test_maximum_overlap_rescue_same_state(tmp_path):
+    """Occupation flipping in the 4c SCF: 12 iterations into the rescue the occupations are frozen by maximum
+    overlap (YbF/x2c-SVPall alternated 13 Eh apart for 80 iterations; with it: -14166.498194 Eh, 49 cycles).
+    Stretched CO reaches the same state with and without it (-112.4212149 Eh)."""
+    xyz = tmp_path / "co.xyz"
+    xyz.write_text("2\n\nC 0 0 0\nO 0 0 1.93\n")
+    out = {}
+    for mom in ("1", "0"):
+        p = subprocess.run(f"catrina-scf {xyz} --method dhf --basis cc-pvdz", shell=True, capture_output=True,
+                           text=True, env=dict(os.environ, OMP_NUM_THREADS="2", CATRINA_SCF_MOM=mom), timeout=1500)
+        out[mom] = float(re.findall(r"SCF RESULT\s+E = (-?\d+\.\d+)", p.stdout + p.stderr)[-1])
+    assert out["1"] == pytest.approx(out["0"], abs=1e-7)

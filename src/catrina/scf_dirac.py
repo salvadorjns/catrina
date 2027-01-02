@@ -185,8 +185,19 @@ class DiracSCF:
         return J, K, float(exc), vxc
 
     def _density(self, C, e, n_neg, nelec):
+        mom = getattr(self, "_mom", None)
+        if mom is not None and not self.average_of_configuration:
+            # initial maximum overlap (Barca, Gilbert & Gill, J. Chem. Theory Comput. 14, 1501 (2018)): the
+            # electronic solutions with the largest projection on the reference occupied space
+            ref, S = mom
+            p = np.sum(np.abs(ref.conj().T @ S @ C[:, n_neg:]) ** 2, axis=0)
+            pick = n_neg + np.sort(np.argsort(-p)[:nelec])
+            Co = C[:, pick]
+            self._occ_last = Co
+            return Co @ Co.conj().T
         if not self.average_of_configuration:
             Co = C[:, n_neg:n_neg + nelec]
+            self._occ_last = Co
             return Co @ Co.conj().T
         ee = e[n_neg:]
         ef = ee[nelec - 1]
@@ -240,6 +251,7 @@ class DiracSCF:
         n_inc = 0
         n_resets, e_best, rescue, shift_prev, rescue_shift = 0, float("inf"), False, None, False
         self.rescue = None
+        self._mom, self._occ_last, best_occ = None, None, None
         self.stage_log = []
         self.n_gaunt_breit_builds = 0
         for it in range(1, self.max_iter + 1):
@@ -322,7 +334,21 @@ class DiracSCF:
             if e_old is not None and etot > e_old + 1.0:
                 diis = _DIIS()                               # extrapolation went astray: restart the subspace
                 n_resets += 1
-            e_best = min(e_best, etot)
+            if it > 1:                  # the guess density is not an SCF iterate (its energy can be far too low)
+                if etot < e_best and getattr(self, "_occ_last", None) is not None:
+                    best_occ = self._occ_last
+                e_best = min(e_best, etot)
+            # occupation flipping (YbF: 4f14 6s1 and 4f13 6s2 alternating every iteration, 13 Eh apart, for 80
+            # iterations with shift and damping): 12 iterations into the rescue the occupations are frozen by
+            # maximum overlap with the lowest-energy iterate so far, with plain DIIS
+            if (rescue and self._mom is None and it >= self.rescue["from_iteration"] + 12 and g > 1e-2
+                    and best_occ is not None and _os.environ.get("CATRINA_SCF_MOM", "1") != "0"):
+                self._mom = (best_occ, S)
+                self.rescue["mom_from_iteration"] = it
+                rescue_shift = False
+                diis = _DIIS()
+                self.log(f"native 4c: occupations still flip (|g| = {g:.1e}); maximum overlap with the lowest-energy "
+                         f"iterate (E = {e_best:.6f}) from now on")
             # oscillating SCF (stretched bonds: CO and N2 at R_e + 0.8 ... 2.8 A cycled with period 5 between
             # -92 and -109 Eh for 200 iterations): level shift and density damping without extrapolation until the
             # gradient is below 5e-2, then DIIS with the shift until 1e-3, then plain DIIS (ORCA's SlowConv idea)
@@ -335,7 +361,7 @@ class DiracSCF:
                          f"1e-3, then DIIS alone")
                 diis = _DIIS()
             e_old = etot
-            slow = rescue and g > 5e-2
+            slow = rescue and g > 5e-2 and self._mom is None
             if rescue_shift and g < 1e-3:
                 rescue_shift = False         # off for good: switching it on and off again restarts the oscillation
             shift = self.level_shift if g > 1e-4 else 0.0

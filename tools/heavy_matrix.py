@@ -97,7 +97,7 @@ def main():
                 continue
             args = args.format(hf="uhf" if mult > 1 else "rhf")
             if prog == "catrina-methods":
-                task, rest = args.split(" ", 1)
+                task, _, rest = args.partition(" ")
                 cmd = f"{prog} {task} m.xyz {rest} --basis {basis} --charge {q} --multiplicity {mult}"
             else:
                 cmd = f"{prog} m.xyz {args} --basis {basis} --charge {q} --multiplicity {mult}"

@@ -142,15 +142,100 @@ def _giao_g1(mol, D):
     return J - K
 
 
+def london_mp2(mol, C, e, nocc, B, frozen=0, max_block_mb=None):
+    """MP2 correlation energy of two-component spinors at a finite field with London spinors: the
+    antisymmetrized (ia|jb) from the two-electron integrals linearized in B,
+        (pq|rs)(B) = (pq|rs) + sum_k B_k (A^k_pqrs + A^k_rspq),   A = int2e_g1_spinor,
+    transformed in batches of shells of the first index (memory budget); E2 = 1/4 sum |<ij||ab>|^2 / D."""
+    from catrina.nmr_london_fd import _transform
+    ao_loc = mol.ao_loc_2c()
+    Co, Cv = C[:, frozen:nocc], C[:, nocc:]
+    eo, ev = e[frozen:nocc], e[nocc:]
+    mb = None if max_block_mb is None else 0.5 * max_block_mb
+    g = _transform(mol, "int2e_spinor", None, Co, Cv, Co, Cv, ao_loc, max_block_mb=mb)
+    for k in range(3):
+        if B[k] != 0:
+            a = _transform(mol, "int2e_g1_spinor", k, Co, Cv, Co, Cv, ao_loc, max_block_mb=mb)
+            g = g + B[k] * (a + a.transpose(2, 3, 0, 1))
+    t = g - g.transpose(0, 3, 2, 1)                                   # <ij||ab> = (ia|jb) - (ib|ja)
+    d = eo[:, None, None, None] - ev[None, :, None, None] + eo[None, None, :, None] - ev[None, None, None, :]
+    return float(0.25 * np.real(np.sum(t * t.conj() / d)))
+
+
+class LondonDF:
+    """Density-fitted London two-electron term of the two-component Coulomb interaction:
+        A^k_pqrs = sum_P L'^k_P,pq L_P,rs,   L = J^-1/2 (P|pq) (int3c2e_spinor),
+        L'^k = -i J^-1/2 (P|pq)'_k (int3c2e_ig1_spinor, the field derivative of the London bra pair),
+    the auxiliary functions carrying no London phase (their metric is field-free); J and K of both pair terms
+    (A_pqrs + A_rspq) as in _giao_g1. Cost naux n^3 for the direction of the field only, instead of the n^4 of
+    int2e_g1_spinor for all three; HF/6-31G: 1e-5 of the largest element (5e-6 relative)."""
+
+    def __init__(self, mol, auxbasis=None):
+        import scipy.linalg as sl
+        from pyscf import df
+        from pyscf.df import addons, incore
+        aux = addons.make_auxmol(mol, auxbasis or df.make_auxbasis(mol))
+        n = mol.nao_2c()
+        c = sl.cholesky(aux.intor("int2c2e_sph", hermi=1), lower=True)
+
+        def fit(a):
+            return sl.solve_triangular(c, a.reshape(-1, a.shape[-1]).T, lower=True).reshape(-1, n, n)
+        self.L = fit(incore.aux_e2(mol, aux, "int3c2e_spinor", aosym="s1"))
+        raw = incore.aux_e2(mol, aux, "int3c2e_ig1_spinor", aosym="s1", comp=3)
+        self.Lp = np.array([-1j * fit(raw[k]) for k in range(3)])
+        self.naux, self.n = self.L.shape[0], n
+
+    @staticmethod
+    def need_mb(mol, auxbasis=None):
+        from pyscf import df
+        from pyscf.df import addons
+        naux = addons.make_auxmol(mol, auxbasis or df.make_auxbasis(mol)).nao_nr()
+        return 4 * naux * mol.nao_2c() ** 2 * 16 * 2 / 1e6
+
+    def g1(self, D, k):
+        L, A, n = self.L, self.Lp[k], self.n
+        p = L.shape[0]
+        J = np.einsum("pij,p->ij", A, np.einsum("pkl,lk->p", L, D)) + \
+            np.einsum("pkl,p->kl", L, np.einsum("pij,ji->p", A, D))
+        AD = A @ D                                                     # (p, i, k)
+        K1 = AD.transpose(1, 0, 2).reshape(n, p * n) @ L.reshape(p * n, n)
+        LD = L @ D
+        K2 = LD.transpose(1, 0, 2).reshape(n, p * n) @ A.reshape(p * n, n)
+        return J - K1 - K2
+
+
+def _london_two_electron(mol, D, B, dfo=None):
+    """sum_k B_k g1_k(D): density-fitted (LondonDF) or exact (_giao_g1)."""
+    if dfo is not None:
+        return sum(B[k] * dfo.g1(D, k) for k in range(3) if B[k] != 0)
+    return np.einsum("k,kij->ij", B, _giao_g1(mol, D))
+
+
+def _want_df(mol, df):
+    if df in (True, False):
+        return df
+    from catrina import memguard
+    try:
+        bud = memguard._STATE.get("budget_mb") or memguard.budget_mb()[0] or 2000.0
+    except Exception:                                                  # noqa: BLE001
+        bud = 2000.0
+    return mol.nao_2c() > 60 and LondonDF.need_mb(mol) < 0.5 * bud
+
+
 def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=True, four_component=False, conv=1e-12, log=None,
-              components=None, gauge="nucleus", amf=None):
+              components=None, gauge="nucleus", amf=None, mp2=False, frozen=0, df="auto"):
     """Shielding tensor (ppm) of one nucleus. four_component=True (non-interacting only) gives the 4c reference by
     the same finite fields. gauge: "nucleus" (common origin at the nucleus, or origin), or "london" (GIAO
     spinors: origin-independent for molecules; the field also enters the two-electron integrals, through
     int2e_g1_spinor). amf: None, "amf" or "eamf": the field-free atomic mean-field picture-change correction
-    (catrina.amfx2c) added to every two-component Hamiltonian."""
+    (catrina.amfx2c) added to every two-component Hamiltonian. mp2: add the MP2 correlation energy of the
+    field-dependent spinors at every field point (london_mp2; frozen = number of lowest spinors kept
+    uncorrelated); the SCF is then converged tightly, since the MP2 energy is not stationary. df: density-fitted
+    London two-electron term (LondonDF; "auto": above 60 spinor functions when it fits in memory)."""
     from pyscf import lib
     from pyscf.data import nist
+    if mp2 and not interacting:
+        raise ValueError("mp2 needs interacting electrons")
     london = gauge == "london"
     if london:
         origin = None
@@ -160,6 +245,7 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
     n2c = mol.nao_2c()
     nel = mol.nelectron
     mf2 = None
+    dfo = LondonDF(mol) if (london and interacting and _want_df(mol, df)) else None
     dm_ref = None
     if interacting:
         if four_component:
@@ -186,6 +272,8 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
         mf = x2c.UHF(mol)
         mf.verbose = 0
         mf.conv_tol = conv
+        if mp2:
+            mf.conv_tol_grad = 1e-9
         if dF is not None:
             h2 = h2 + dF
         h2 = np.ascontiguousarray(h2)
@@ -198,8 +286,7 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
             def get_veff(mol_=None, dm=None, *a, **k):
                 # full rebuild (no incremental dm_last / vhf_last: the field term would be added again every cycle)
                 v = veff0(mol_ if mol_ is not None else mol, dm)
-                g1 = _giao_g1(mol, dm)
-                return v + np.einsum("k,kij->ij", B, g1)
+                return v + _london_two_electron(mol, dm, B, dfo)
             mf.get_veff = get_veff
         mf.kernel(dm0=dm_ref)
         if dm_ref is None:
@@ -207,6 +294,8 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
         e = float(mf.e_tot)
         if dF is not None:
             e -= float(0.5 * np.real(np.einsum("ij,ji->", dF, mf.make_rdm1())))
+        if mp2:
+            e += london_mp2(mol, mf.mo_coeff, mf.mo_energy, nel, B if london else np.zeros(3), frozen)
         return e
     if interacting:
         energy(np.zeros(3), np.zeros(3))
@@ -244,8 +333,9 @@ class OpenShellX2C:
     components). The spin operator is the large-component sigma (int1e_sigma_spinor): the pin only has to hold
     the orientation, and it vanishes at the solution, so its picture change does not enter the energies."""
 
-    def __init__(self, mol, nucleus, amf=None, conv=1e-11, log=None):
+    def __init__(self, mol, nucleus, amf=None, conv=1e-11, log=None, df="auto"):
         from pyscf.x2c import x2c
+        self.dfo = LondonDF(mol) if _want_df(mol, df) else None
         self.mol, self.nucleus, self.conv = mol, nucleus, conv
         self.n2c, self.nel = mol.nao_2c(), mol.nelectron
         self.mats = magnetic_matrices(mol, nucleus, None)
@@ -310,7 +400,7 @@ class OpenShellX2C:
             vj, vk = self._mf.get_jk(self.mol, D, hermi=1)
             G = vj - vk
             if london:
-                G = G + np.einsum("k,kij->ij", B, _giao_g1(self.mol, D))
+                G = G + _london_two_electron(self.mol, D, B, self.dfo)
             F = h + G
             E = float(np.real(np.einsum("ij,ji->", D, h) + 0.5 * np.einsum("ij,ji->", D, G)))
             if pin is not None:

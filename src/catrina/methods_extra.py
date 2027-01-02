@@ -821,7 +821,7 @@ def main(argv=None):
     ap.add_argument("--amf-correlation", default="", help="amfx2c: spinor correlation on the corrected Hamiltonian, "
                     "e.g. mp2,ccsd,ccsd(t) (frozen core: --doci-core N doubly occupied orbitals)")
     ap.add_argument("--gaunt", action="store_true", help="nmr4c-native, nmr-london --four-component: also with the Gaunt interaction")
-    ap.add_argument("--mp2", action="store_true", help="nmr-london: also at the MP2 level")
+    ap.add_argument("--mp2", action="store_true", help="nmr-london and nmr-x2c (closed shells): also at the MP2 level")
     ap.add_argument("--four-component", action="store_true",
                     help="nmr-london: four-component Dirac-Coulomb (with --gaunt: -Gaunt) HF/MP2 (closed shells), "
                          "HF pNMR with g and A (doublets)")
@@ -868,6 +868,7 @@ def main(argv=None):
     ap.add_argument("--fciqmc-initiator", type=float, default=3.0,
                     help="fciqmc: initiator threshold n_add (0 = the original, unbiased FCIQMC)")
     ap.add_argument("--nmr-atoms", default="", help="nmr-x2c: nuclei (1-based; default all)")
+    ap.add_argument("--nmr-frozen", type=int, default=0, help="nmr-x2c --mp2: lowest spinors kept uncorrelated")
     ap.add_argument("--nmr-amf", default="", choices=("", "amf", "eamf"),
                     help="nmr-x2c: add the atomic mean-field (amf) or extended (eamf) picture-change correction")
     ap.add_argument("--omegas", default="0,0.05,0.1", help="magnetizability: frequencies (au)")
@@ -1037,11 +1038,16 @@ def t_nmr_x2c(mol, a):
                 "note": "Kramers-unrestricted X2C doublet: three states polarized along x, y, z with the magnetization "
                         "pinned; orbital term by finite fields, Curie term from the first derivatives"}
     rows = {}
+    mp2 = bool(getattr(a, "mp2", False))
     for at in atoms:
         t = X.shielding(mol, at, gauge=gauge, amf=amf)
         lab = f"{mol.atom_pure_symbol(at)}{at + 1}"
         rows[lab] = {"tensor_ppm": t.tolist(), "isotropic_ppm": float(np.trace(t) / 3)}
         print(f"X2C-1e shielding {lab}: {np.trace(t) / 3:.3f} ppm ({'London spinors' if gauge == 'london' else 'common gauge origin at the nucleus'})")
+        if mp2:
+            t2 = X.shielding(mol, at, gauge=gauge, amf=amf, mp2=True, frozen=int(getattr(a, "nmr_frozen", 0) or 0))
+            rows[lab].update({"mp2_tensor_ppm": t2.tolist(), "mp2_isotropic_ppm": float(np.trace(t2) / 3)})
+            print(f"X2C-1e MP2 shielding {lab}: {np.trace(t2) / 3:.3f} ppm")
     return {"shielding": rows, "gauge": gauge, "amf": amf,
             "note": "X2C-1e (nonrelativistic two-electron operator" + (f" + {amf}X2C picture-change correction" if amf else "")
                     + "), restricted magnetic balance, decoupling at every field point; London spinors (GIAO) with the "

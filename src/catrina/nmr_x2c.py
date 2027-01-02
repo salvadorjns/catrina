@@ -355,7 +355,8 @@ class OpenShellX2C:
         return np.ascontiguousarray(h2), np.ascontiguousarray(S[:n2c, :n2c])
 
     def guess(self, axis=2):
-        """Non-relativistic UHF density with the spin along axis (x, y or z), in the spinor basis."""
+        """Non-relativistic UHF density with the spin along axis (0, 1, 2 for x, y, z, or a direction vector),
+        in the spinor basis."""
         from pyscf import scf
         mol = self.mol
         mf = scf.UHF(mol)
@@ -365,16 +366,30 @@ class OpenShellX2C:
         nao = mol.nao_nr()
         Dg = np.zeros((2 * nao, 2 * nao), complex)
         Dg[:nao, :nao], Dg[nao:, nao:] = da, db
-        if axis != 2:
+        tgt = np.eye(3)[axis] if np.ndim(axis) == 0 else np.asarray(axis, float) / np.linalg.norm(axis)
+        if not np.allclose(tgt, [0, 0, 1]):
             from catrina.dirac_ukb import PAULI as P
             import math
-            n = [np.array([0, 1.0, 0]), np.array([-1.0, 0, 0])][axis]        # rotate z onto x (about y), y (about -x)
-            u = math.cos(math.pi / 4) * np.eye(2) - 1j * math.sin(math.pi / 4) * np.einsum("k,kab->ab", n, P)
+            n = np.cross([0, 0, 1.0], tgt)
+            if np.linalg.norm(n) < 1e-12:
+                n = np.array([1.0, 0, 0])
+            n /= np.linalg.norm(n)
+            ang = math.acos(max(-1.0, min(1.0, float(tgt[2]))))
+            u = math.cos(ang / 2) * np.eye(2) - 1j * math.sin(ang / 2) * np.einsum("k,kab->ab", n, P)
             U = np.kron(u, np.eye(nao))
             Dg = U @ Dg @ U.conj().T
         ca, cb = mol.sph2spinor_coeff()
         T = np.vstack([ca, cb])
         return T.conj().T @ Dg @ T
+
+    def _perp_ops(self, u):
+        """sigma . e for two unit vectors e perpendicular to u."""
+        u = np.asarray(u, float) / np.linalg.norm(u)
+        t = np.eye(3)[int(np.argmin(np.abs(u)))]
+        e1 = np.cross(u, t)
+        e1 /= np.linalg.norm(e1)
+        e2 = np.cross(u, e1)
+        return [np.einsum("k,kij->ij", e, self.sigma) for e in (e1, e2)]
 
     def magnetization(self, D):
         return np.real([np.einsum("ij,ji->", D, s) for s in self.sigma])
@@ -393,7 +408,7 @@ class OpenShellX2C:
         nel = self.nel
         if pin is not None:
             u, lam = np.asarray(pin[0], float), float(pin[1])
-            perp = [a for a in range(3) if abs(u[a]) < 0.5]
+            perp = self._perp_ops(u)
 
         def occupy(F):
             e, V = np.linalg.eigh(X.conj().T @ F @ X)
@@ -408,9 +423,9 @@ class OpenShellX2C:
             F = h + G
             E = float(np.real(np.einsum("ij,ji->", D, h) + 0.5 * np.einsum("ij,ji->", D, G)))
             if pin is not None:
-                for a in perp:
-                    sa = float(np.real(np.einsum("ij,ji->", D, self.sigma[a])))
-                    F = F + lam * sa * self.sigma[a]
+                for Sa in perp:
+                    sa = float(np.real(np.einsum("ij,ji->", D, Sa)))
+                    F = F + lam * sa * Sa
                     E += 0.5 * lam * sa * sa
             return F, E + float(self.mol.energy_nuc())
         D = occupy(h) if dm0 is None else dm0
@@ -448,9 +463,9 @@ class OpenShellX2C:
             C = X @ V
             Fp = F
             if pin is not None:
-                for a in perp:
-                    sa = float(np.real(np.einsum("ij,ji->", D, self.sigma[a])))
-                    Fp = Fp - lam * sa * self.sigma[a]
+                for Sa in perp:
+                    sa = float(np.real(np.einsum("ij,ji->", D, Sa)))
+                    Fp = Fp - lam * sa * Sa
             Co, Cv = C[:, :nel], C[:, nel:]
             eo, Uo = np.linalg.eigh(Co.conj().T @ Fp @ Co)
             ev, Uv = np.linalg.eigh(Cv.conj().T @ Fp @ Cv)

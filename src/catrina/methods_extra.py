@@ -821,7 +821,7 @@ def main(argv=None):
     ap.add_argument("--amf-correlation", default="", help="amfx2c: spinor correlation on the corrected Hamiltonian, "
                     "e.g. mp2,ccsd,ccsd(t) (frozen core: --doci-core N doubly occupied orbitals)")
     ap.add_argument("--gaunt", action="store_true", help="nmr4c-native, nmr-london --four-component: also with the Gaunt interaction")
-    ap.add_argument("--mp2", action="store_true", help="nmr-london and nmr-x2c (closed shells): also at the MP2 level")
+    ap.add_argument("--mp2", action="store_true", help="nmr-london and nmr-x2c: also at the MP2 level (nmr-x2c doublets: everything at MP2, Curie term included)")
     ap.add_argument("--four-component", action="store_true",
                     help="nmr-london: four-component Dirac-Coulomb (with --gaunt: -Gaunt) HF/MP2 (closed shells), "
                          "HF pNMR with g and A (doublets)")
@@ -1028,7 +1028,8 @@ def t_nmr_x2c(mol, a):
         rows = {}
         T = float(getattr(a, "temperature", None) or 298.15)
         for at in atoms:
-            r = X.paramagnetic_shielding(mol, at, temperature=T, amf=amf, log=print)
+            r = X.paramagnetic_shielding(mol, at, temperature=T, amf=amf, log=print, mp2=bool(getattr(a, "mp2", False)),
+                                         frozen=int(getattr(a, "nmr_frozen", 0) or 0))
             lab = f"{mol.atom_pure_symbol(at)}{at + 1}"
             rows[lab] = {k: (np.asarray(v).tolist() if isinstance(v, np.ndarray) else v) for k, v in r.items()}
             print(f"X2C pNMR {lab}: sigma = {r['isotropic_ppm']:.3f} ppm (orbital {np.trace(r['orbital']) / 3:.3f}, "

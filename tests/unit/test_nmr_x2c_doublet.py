@@ -29,3 +29,21 @@ def test_nh2_against_four_component():
     assert np.trace(r["orbital"]) / 3 == pytest.approx(17.41, abs=0.05)
     assert np.trace(r["temperature_dependent"]) / 3 == pytest.approx(3095.1, rel=1e-3)
     assert np.trace(r["A_MHz"]) / 3 == pytest.approx(-116.92, abs=0.1)
+
+
+@pytest.mark.slow
+def test_mp2_curie_term_reaches_nonrelativistic_ump2():
+    """MP2 level (semicanonical spinors of the pinned state with the physical Fock matrix): at c = 1000 the
+    hyperfine coupling scales from HF to MP2 as the nonrelativistic UMP2 spin density at the proton (finite
+    Fermi-contact field: 0.71670), and the orbital term equals the UMP2 London value (13.273 ppm)."""
+    from pyscf import lib
+    mol = gto.M(atom="N 0 0 0.140; H 0 0.803 -0.488; H 0 -0.803 -0.488", basis="6-31g", spin=1, verbose=0)
+    c0 = lib.param.LIGHT_SPEED
+    try:
+        lib.param.LIGHT_SPEED = 1000.0
+        hf = X.paramagnetic_shielding(mol, 1)
+        m2 = X.paramagnetic_shielding(mol, 1, mp2=True)
+    finally:
+        lib.param.LIGHT_SPEED = c0
+    assert np.trace(m2["A_MHz"]) / np.trace(hf["A_MHz"]) == pytest.approx(0.71670, abs=2e-4)
+    assert np.trace(m2["orbital"]) / 3 == pytest.approx(13.273, abs=0.05)

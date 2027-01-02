@@ -379,7 +379,11 @@ class OpenShellX2C:
     def magnetization(self, D):
         return np.real([np.einsum("ij,ji->", D, s) for s in self.sigma])
 
-    def scf(self, B=np.zeros(3), mu=np.zeros(3), dm0=None, pin=None, max_cycle=300):
+    def scf(self, B=np.zeros(3), mu=np.zeros(3), dm0=None, pin=None, max_cycle=300, mp2=False, frozen=0):
+        """Returns (E, D); with mp2 the energy includes the MP2 correlation energy of the field-dependent
+        spinors, evaluated with the physical Fock matrix (without the pin), semicanonical in the occupied and
+        virtual spaces of the pinned solution: the pin's constraint force (of first order in the field) then
+        enters only through the non-Brillouin singles, of second order."""
         B, mu = np.asarray(B, float), np.asarray(mu, float)
         h, S = self.hamiltonian(B, mu)
         london = np.any(B)
@@ -414,7 +418,7 @@ class OpenShellX2C:
         for _ in range(max_cycle):
             F, E = fock(D)
             err = X.conj().T @ (F @ D @ S - S @ D @ F) @ X
-            if E_old is not None and abs(E - E_old) < self.conv and np.abs(err).max() < 1e-8:
+            if E_old is not None and abs(E - E_old) < self.conv and np.abs(err).max() < (1e-10 if mp2 else 1e-8):
                 break
             fs.append(F)
             es.append(err)
@@ -439,10 +443,24 @@ class OpenShellX2C:
             raise RuntimeError(f"open-shell X2C SCF did not converge (dE {abs(E - E_old):.1e})")
         if self.dF is not None:
             E -= float(0.5 * np.real(np.einsum("ij,ji->", self.dF, D)))   # amfX2C: counted once
+        if mp2:
+            ew, V = np.linalg.eigh(X.conj().T @ F @ X)
+            C = X @ V
+            Fp = F
+            if pin is not None:
+                for a in perp:
+                    sa = float(np.real(np.einsum("ij,ji->", D, self.sigma[a])))
+                    Fp = Fp - lam * sa * self.sigma[a]
+            Co, Cv = C[:, :nel], C[:, nel:]
+            eo, Uo = np.linalg.eigh(Co.conj().T @ Fp @ Co)
+            ev, Uv = np.linalg.eigh(Cv.conj().T @ Fp @ Cv)
+            Cs = np.hstack([Co @ Uo, Cv @ Uv])
+            E += london_mp2(self.mol, Cs, np.concatenate([eo, ev]), nel, B, frozen)
         return E, D
 
 
-def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, mu=5e-5, pin=100.0, log=None):
+def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, mu=5e-5, pin=100.0, log=None,
+                           mp2=False, frozen=0):
     """X2C shielding of a doublet (Kramers pair, no zero-field splitting) with London spinors:
 
         sigma_kl = sigma_orb,kl - (1/kT) sum_u <dH/dB_k>_u <dH/dm_l>_u,
@@ -452,7 +470,8 @@ def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, m
     pin's contribution is of second order); sigma_orb,kk by the mixed finite difference on the state magnetized
     along k, at the pin Lambda and 2 Lambda, extrapolated linearly in 1/Lambda. Returns also g (4 <dH/dB>) and A
     (MHz). The field enters X(B), R(B) and the two-electron integrals (int2e_g1_spinor); amf adds the atomic
-    mean-field two-electron spin-orbit and picture-change correction (field-free)."""
+    mean-field two-electron spin-orbit and picture-change correction (field-free). mp2: every energy, hence
+    the orbital term, g, A and the Curie term, at the MP2 level (OpenShellX2C.scf(mp2=True))."""
     from pyscf.data import nist
     from pyscf.data.gyro import get_nuc_g_factor
     if mol.nelectron % 2 == 0:
@@ -473,8 +492,8 @@ def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, m
         pj = (np.eye(3)[j], pin)
         for k in range(3):
             e = np.eye(3)[k]
-            Mu[j, k] = (W.scf(B=b * e, dm0=D, pin=pj)[0] - W.scf(B=-b * e, dm0=D, pin=pj)[0]) / (2 * b)
-            Nu[j, k] = (W.scf(mu=mu * e, dm0=D, pin=pj)[0] - W.scf(mu=-mu * e, dm0=D, pin=pj)[0]) / (2 * mu) * a2
+            Mu[j, k] = (W.scf(B=b * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0] - W.scf(B=-b * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0]) / (2 * b)
+            Nu[j, k] = (W.scf(mu=mu * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0] - W.scf(mu=-mu * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0]) / (2 * mu) * a2
     orb = np.zeros((3, 3))
     orb_lam = np.zeros((2, 3))
     for k in range(3):
@@ -484,7 +503,7 @@ def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, m
             v = {}
             for sb in (1, -1):
                 for sm in (1, -1):
-                    v[sb, sm] = W.scf(B=sb * b * e, mu=sm * mu * e, dm0=D, pin=(e, lam))[0]
+                    v[sb, sm] = W.scf(B=sb * b * e, mu=sm * mu * e, dm0=D, pin=(e, lam), mp2=mp2, frozen=frozen)[0]
             orb_lam[j, k] = (v[1, 1] - v[1, -1] - v[-1, 1] + v[-1, -1]) / (4 * b * mu) * a2 * 1e6
         orb[k, k] = 2 * orb_lam[1, k] - orb_lam[0, k]
         log(f"  sigma_orb[{'xyz'[k]}{'xyz'[k]}] = {orb[k, k]:.4f} ppm (Lambda, 2 Lambda: {orb_lam[0, k]:.4f}, "
@@ -498,4 +517,4 @@ def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, m
     return {"orbital": orb, "orbital_at_lambda": orb_lam.tolist(), "temperature_dependent": curie, "total": total,
             "g": 4.0 * Mu.T, "A_MHz": A, "isotropic_ppm": float(np.trace(total) / 3),
             "E_ku": [e for _, e, _ in states], "magnetization": [list(m) for _, _, m in states],
-            "temperature": temperature, "amf": amf}
+            "temperature": temperature, "amf": amf, "mp2": mp2}

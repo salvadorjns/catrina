@@ -187,14 +187,128 @@ def _row_minimum(g1, g2, E):
     return float(r.fun), float(r.x)
 
 
+def bend_G(r1, r2, model):
+    """Wilson G element (1/(amu bohr^2), in atomic units of mass) of the linear A-B-X bend: 1/(m_A r1^2) +
+    1/(m_X r2^2) + (1/r1 + 1/r2)^2 / m_B (X the CH3 centre of mass)."""
+    mA, mB, mX = (m * AMU for m in model.masses())
+    return 1 / (mA * r1 ** 2) + 1 / (mX * r2 ** 2) + (1 / r1 + 1 / r2) ** 2 / mB
+
+
+def rotor_zpe(omega, G, lmax=240):
+    """Ground level of the linear-triatomic bend as a two-dimensional hindered rotor,
+        H = (G/2) L^2 + k (1 - cos theta),   k = sign(omega) omega^2 / G   (m = 0 levels),
+    in the Legendre basis (<l|cos|l+1> = (l+1)/sqrt((2l+1)(2l+3))): the harmonic bend pair (zero point
+    hbar omega) for a stiff bend, the free rotor (zero point 0) when k -> 0, and a finite, lower level for a
+    negative curvature (bent minimum) that the harmonic pair cannot describe. omega in Eh (negative =
+    imaginary), G in atomic units; vectorized."""
+    from scipy.linalg import eigh_tridiagonal
+    om = np.atleast_1d(np.asarray(omega, float))
+    Gv = np.broadcast_to(np.asarray(G, float), om.shape)
+    l = np.arange(lmax + 1, dtype=float)
+    off = (l[:-1] + 1) / np.sqrt((2 * l[:-1] + 1) * (2 * l[:-1] + 3))
+    out = np.empty(om.shape)
+    for i, (w, g) in enumerate(zip(om.ravel(), Gv.ravel())):
+        k = np.sign(w) * w * w / g
+        out.ravel()[i] = eigh_tridiagonal(0.5 * g * l * (l + 1) + k, -k * off, select="i",
+                                          select_range=(0, 0), eigvals_only=True)[0]
+    return out.reshape(np.shape(omega)) if np.ndim(omega) else float(out[0])
+
+
+BEND_ANGLES = (0, 10, 20, 30, 45, 60, 75, 90, 110, 130, 150, 180)
+
+
+def bend_scan(data, level="mp2", basis=None, angles=BEND_ANGLES, log=print):
+    """V(theta) of the A-B-X bend at every coarse point: A moved on the circle of radius r1 about B (CH3 at
+    the relaxed spectator geometry s*), energies relative to theta = 0; geometries with two nuclei closer than
+    0.8 bohr are skipped (None; theta = 0 always computed). Stored as data['coarse'][key]['bend_V'] (Eh) with data['bend_angles']."""
+    m = MethylAxial(*data["masses_amu"])
+    energy = _energy_fn(level, basis or data.get("basis", "6-31g**"))
+    for key, p in data["coarse"].items():
+        if "bend_V" in p:
+            continue
+        r1, r2 = map(float, key.split(","))
+        at = m.atoms(r1, r2, p["s"])
+        zB = at[1][1][2]
+        row = []
+        for th in angles:
+            t = math.radians(th)
+            a = [at[0]] + list(at[1:])
+            a[0] = ("H", (r1 * math.sin(t) * BOHR_A, 0.0, zB - r1 * math.cos(t) * BOHR_A))
+            X = np.array([x[1] for x in a]) / BOHR_A
+            dmin = min(np.linalg.norm(X[0] - X[j]) for j in range(1, len(X)))
+            try:
+                row.append(energy(a) if (dmin > 0.8 or th == 0) else None)
+            except Exception:                                          # noqa: BLE001
+                row.append(None)
+        e0 = row[0]
+        p["bend_V"] = [None if x is None else x - e0 for x in row]
+        log(f"  bend scan {key}: " + " ".join("-" if x is None else f"{x * 219474.63:.0f}" for x in p["bend_V"]))
+    data["bend_angles"] = list(angles)
+    return data
+
+
+def rotor_level(Vfun, G, lmax=160, nq=400):
+    """Ground level of H = (G/2) L^2 + V(theta) (m = 0) in the normalized Legendre basis, V by Gauss-Legendre
+    quadrature in x = cos theta."""
+    from numpy.polynomial import legendre as Lg
+    x, w = Lg.leggauss(nq)
+    P = np.zeros((lmax + 1, nq))
+    P[0], P[1] = 1.0, x
+    for l in range(1, lmax):
+        P[l + 1] = ((2 * l + 1) * x * P[l] - l * P[l - 1]) / (l + 1)
+    P *= np.sqrt((2 * np.arange(lmax + 1) + 1) / 2)[:, None]
+    l = np.arange(lmax + 1, dtype=float)
+    H = (P * (w * Vfun(x))) @ P.T + np.diag(0.5 * G * l * (l + 1))
+    return float(np.linalg.eigvalsh(H)[0])
+
+
+def scanned_rotor_zpe(data, key, model):
+    """Bend zero point from the scanned V(theta) (monotone interpolation in theta, held constant past the last
+    computed angle) with the kinetic factor G_eff = omega_e^2 / V''(0): the e-mode frequency of the full
+    curvilinear Hessian is kept exactly in the harmonic limit, and the coupling of the bend to the CH3 rock
+    enters as a smaller G (at large r1 the rotor tends to CH4 tumbling, not to a point-mass CH3: the
+    triatomic G is 2.1 times G_eff at r1 = 6 bohr). Points without a positive curvature use the triatomic G
+    scaled by the median ratio."""
+    from scipy.interpolate import PchipInterpolator
+    p = data["coarse"][key]
+    th = np.radians(np.array(data["bend_angles"], float))
+    V = np.array([np.nan if v is None else v for v in p["bend_V"]], float)
+    ok = np.isfinite(V)
+    th, V = th[ok], V[ok]
+    # the bend only: past the first angle where V falls by more than 50 cm-1 below its running maximum, A is
+    # entering another channel (it binds to CH3 when r2 is long, or another UHF solution was found); V is
+    # held at its maximum there (a wall for the bend)
+    run = np.maximum.accumulate(V)
+    bad = np.where(V < run - 50 / 219474.63)[0]
+    if len(bad):
+        th, V = th[:bad[0]], V[:bad[0]]
+    f = PchipInterpolator(th, V, extrapolate=False)
+    tmax, vmax = th[-1], float(V.max())
+
+    def Vfun(x):
+        t = np.arccos(np.clip(x, -1, 1))
+        return np.where(t <= tmax, f(np.minimum(t, tmax)), vmax)
+    r1, r2 = map(float, key.split(","))
+    Gt = bend_G(r1, r2, model)
+    k0 = 2 * V[1] / th[1] ** 2 if len(V) > 1 else 0.0
+    w = float(p["e_curv"][0])
+    ratio = (w * w / (k0 * Gt)) if (w > 0 and k0 > 0) else None
+    return Vfun, Gt, ratio
+
+
 class ReducedSurface:
     """Relaxed 2D, adiabatic 2D and 4D reaction-surface potentials from the grids of compute_grids (or any dict
     with the same keys). Units: bohr, Eh, atomic masses."""
 
-    def __init__(self, data, model=None, e_modes=False, e_explicit=False):
+    def __init__(self, data, model=None, e_modes=False, e_explicit=False, bend="harmonic"):
         """e_modes=True: the zero-point energy of the four e pairs (curvilinear UMP2 frequencies on the coarse
         grid, sum of hbar omega over the pairs, negative curvatures counted as zero) is added adiabatically to
-        V_rel, i.e. to every surface built here; energies then count from the reactant with its e zero-point."""
+        V_rel, i.e. to every surface built here; energies then count from the reactant with its e zero-point.
+        bend: the H-H-C bend pair as a harmonic pair ("harmonic", zero point hbar omega, negative curvature
+        counted as zero), as a two-dimensional hindered rotor in k (1 - cos theta) ("rotor", rotor_zpe with the
+        A-B-X Wilson G), or as a rotor in the scanned bending potential ("scanned-rotor", bend_scan and
+        scanned_rotor_zpe: the free rotation of H about CH4 at large r1, the e-mode harmonic pair near the
+        saddle, anharmonic in between)."""
         from scipy.interpolate import RectBivariateSpline
         self.data = data
         mA, mB, mC, mH = data["masses_amu"]
@@ -204,6 +318,27 @@ class ReducedSurface:
         self.c1, self.c2 = np.array(data["r1_coarse"], float), np.array(data["r2_coarse"], float)
         cs = [[data["coarse"][f"{a:.3f},{b:.3f}"] for b in self.c2] for a in self.c1]
         self.e_modes = bool(e_modes)
+        if bend not in ("harmonic", "rotor", "scanned-rotor"):
+            raise ValueError("bend: harmonic, rotor or scanned-rotor")
+        self.bend = bend
+        rot = {}
+        if bend == "scanned-rotor":
+            if "bend_angles" not in data:
+                raise ValueError("bend='scanned-rotor' needs bend_scan(data) first")
+            info = {k: scanned_rotor_zpe(data, k, self.model) for k in data["coarse"]}
+            rs = [v[2] for v in info.values() if v[2] is not None]
+            med = float(np.median(rs))
+            self.bend_G_ratio = {"median": med, "min": float(min(rs)), "max": float(max(rs))}
+            for k, (Vf, Gt, ra) in info.items():
+                rot[k] = rotor_level(Vf, Gt * float(np.clip(ra if ra is not None else med, 0.2, 1.5)))
+
+        def bend_zpe(p, a, b):
+            w = float(p["e_curv"][0])
+            if bend == "scanned-rotor":
+                return rot[f"{a:.3f},{b:.3f}"]
+            if bend == "rotor":
+                return rotor_zpe(w, bend_G(a, b, self.model))
+            return max(w, 0.0)
         self.e_explicit = bool(e_explicit)
         if e_modes and e_explicit:
             raise ValueError("ReducedSurface: e modes either adiabatic (e_modes) or explicit (e_explicit)")
@@ -218,13 +353,14 @@ class ReducedSurface:
             W = np.array([[np.sign(p["e_curv"]) * np.asarray(p["e_curv"]) ** 2 for p in row] for row in cs])
             W = np.maximum(W, (30.0 / 219474.6313632) ** 2)
             self.w2_spl = [RectBivariateSpline(self.c1, self.c2, W[:, :, i], kx=3, ky=3, s=0) for i in (1, 2, 3)]
-            Zb = np.array([[max(float(p["e_curv"][0]), 0.0) for p in row] for row in cs])
+            Zb = np.array([[bend_zpe(p, a, b) for p, b in zip(row, self.c2)] for row, a in zip(cs, self.c1)])
             self.zpe_bend = RectBivariateSpline(self.c1, self.c2, Zb, kx=3, ky=3, s=0)
             R1, R2 = np.meshgrid(np.clip(self.r1f, self.c1[0], self.c1[-1]),
                                  np.clip(self.r2f, self.c2[0], self.c2[-1]), indexing="ij")
             self.Ef = self.Ef + self.zpe_bend.ev(R1, R2)
         if e_modes:
-            Z = np.array([[float(np.sum(np.clip(p["e_curv"], 0, None))) for p in row] for row in cs])
+            Z = np.array([[bend_zpe(p, a, b) + float(np.sum(np.clip(p["e_curv"][1:], 0, None))) for p, b in
+                           zip(row, self.c2)] for row, a in zip(cs, self.c1)])
             self.zpe_e = RectBivariateSpline(self.c1, self.c2, Z, kx=3, ky=3, s=0)
             R1, R2 = np.meshgrid(np.clip(self.r1f, self.c1[0], self.c1[-1]),
                                  np.clip(self.r2f, self.c2[0], self.c2[-1]), indexing="ij")

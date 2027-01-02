@@ -192,6 +192,21 @@ class LondonDF:
         naux = addons.make_auxmol(mol, auxbasis or df.make_auxbasis(mol)).nao_nr()
         return 4 * naux * mol.nao_2c() ** 2 * 16 * 2 / 1e6
 
+    def jk(self, D):
+        """Field-free two-component Coulomb J - K from the same fit (exchange from the factor of D): every
+        field point then uses the same fitted interaction, so the finite differences stay consistent."""
+        L, n = self.L, self.n
+        p = L.shape[0]
+        Dh = 0.5 * (D + D.conj().T)
+        w, U = np.linalg.eigh(Dh)
+        keep = np.abs(w) > 1e-12 * max(1.0, np.abs(w).max())
+        w, U = w[keep], U[:, keep]
+        J = np.einsum("pij,p->ij", L, np.einsum("pkl,lk->p", L, Dh))
+        X = (L.reshape(p * n, n) @ U).reshape(p, n, -1)                # (p, i, r)
+        X2 = X.transpose(1, 0, 2).reshape(n, -1)
+        K = (X2 * np.tile(w, p)) @ X2.conj().T
+        return J - K
+
     def g1(self, D, k):
         L, A, n = self.L, self.Lp[k], self.n
         p = L.shape[0]
@@ -288,7 +303,13 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
         S2b = np.ascontiguousarray(S[:n2c, :n2c]) if london else S2
         mf.get_hcore = lambda *a, **k: h2
         mf.get_ovlp = lambda *a, **k: S2b
-        if london and np.any(B):
+        if dfo is not None:
+            def get_veff(mol_=None, dm=None, *a, **k):
+                # density-fitted J - K at every field point (the same fit everywhere), plus the London term
+                v = dfo.jk(dm)
+                return v + _london_two_electron(mol, dm, B, dfo) if np.any(B) else v
+            mf.get_veff = get_veff
+        elif london and np.any(B):
             veff0 = mf.get_veff
 
             def get_veff(mol_=None, dm=None, *a, **k):
@@ -461,8 +482,11 @@ class OpenShellX2C:
             return C @ C.conj().T
 
         def fock(D):
-            vj, vk = self._mf.get_jk(self.mol, D, hermi=1)
-            G = vj - vk
+            if self.dfo is not None:
+                G = self.dfo.jk(D)
+            else:
+                vj, vk = self._mf.get_jk(self.mol, D, hermi=1)
+                G = vj - vk
             if london:
                 G = G + _london_two_electron(self.mol, D, B, self.dfo)
             F = h + G

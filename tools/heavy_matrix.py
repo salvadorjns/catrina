@@ -20,6 +20,7 @@ SPECIES = {
     "AuH": ("Au 0 0 0\nH 0 0 1.524", 0, 1, "x2c-svpall"),
     "YbF": ("Yb 0 0 0\nF 0 0 2.016", 0, 2, "x2c-svpall"),
     "UO2++": ("U 0 0 0\nO 0 0 1.70\nO 0 0 -1.70", 2, 1, "sarc-dkh2"),
+    "Se2": ("Se 0 0 0\nSe 0 0 2.166", 0, 3, "x2c-svpall"),
 }
 
 ROUTES = {
@@ -31,7 +32,9 @@ ROUTES = {
     "X2C-1e MP2": ("catrina-scf", "--method ghf --hamiltonian x2c1e --correlation mp2", True, True),
     "EFG X2C": ("catrina-scf", "--method ghf --hamiltonian x2c1e --efg", True, True),
     "NMR 4c DHF": ("catrina-scf", "--method dhf --nmr", False, True),
-    "NMR X2C finite field": ("catrina-methods", "nmr-x2c --nmr-atoms 2", False, True),
+    "NMR X2C finite field": ("catrina-methods", "nmr-x2c --nmr-atoms 2", True, True),
+    "NMR X2C eamf": ("catrina-methods", "nmr-x2c --nmr-atoms 2 --nmr-amf eamf", True, True),
+    "ZFS X2C CASCI": ("catrina-methods", "zfs", True, False),
     "NMR London 4c (native)": ("catrina-methods", "nmr-london --atom 2 --four-component", True, True),
     "NMR London NR": ("catrina-methods", "nmr-london --atom 2", True, True),
     "EPR g 4c": ("catrina-scf", "--method dhf --gtensor", True, False),

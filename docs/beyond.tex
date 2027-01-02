@@ -1366,3 +1366,139 @@ libcint sees it and the speed of light), computed once per element and basis.
 \item Zero-field splitting for $S\geq1$, and Curie terms at the MP2 level, on this general engine instead of on
 molecule-specific codes.
 \end{itemize}
+
+\section{The twentieth round: the general relativistic engine}\label{sec:twentiethround}
+
+The nineteenth round listed what still worked only for light or small molecules. This round closes that list on
+one engine: the four-component SCF with density fitting, the eamfX2C correction, and the open-shell and correlated
+two-component London route. The zero-field splitting, the Curie term at MP2 and the H--H--C bend of H + CH$_4$ are
+then built on it.
+
+\paragraph{Four-component SCF with density fitting.} \texttt{catrina-scf --method dhf} had silently ignored
+\texttt{--eri}: it now honours it. The default \texttt{--eri auto} picks density fitting for four-component
+problems with more than 150 two-component functions.
+\begin{itemize}\itemsep0pt
+\item PySCF's \texttt{DF4C} builds the three-index integrals only in memory. CATRINA builds them in blocks of
+shells, fitted with the Cholesky factor of the metric, and writes them to HDF5 when they do not fit. The result
+equals the in-core build exactly.
+\item Exchange is built from the factor $D=L\,{\rm diag}(w)\,L^\dagger$ of the density (rank about $N$):
+$K_{XY}=\sum_P(B_P^XL_X)\,{\rm diag}(w)\,(B_P^YL_Y)^\dagger$. This costs $N_{\rm aux}n^2r$ instead of PySCF's three
+$N_{\rm aux}n^3$ products, three times faster for the Au atom, and equals \texttt{r\_get\_jk} to $10^{-15}$.
+\item HBr/x2c-SVPall: exact 45\,s, fitted 13\,s, $\Delta E=2.5\times10^{-5}$\,E$_h$. AuH (Au decontracted for the
+kinetic balance): 501\,s, $E=-19034.782140$\,E$_h$; the exact route had not finished one SCF in 20\,min.
+\end{itemize}
+
+\paragraph{eamfX2C in reasonable time.} Its cost was the average-of-configuration atomic DHF in the decontracted
+basis. PySCF's DHF, with a generalized eigensolver and an energy threshold for the positronic states, did not
+converge there at all: Kr/decontracted x2c-SVPall stalled at $-2264$\,E$_h$ (the DHF energy is $-2788$). The atoms
+now run on CATRINA's own four-component engine (\texttt{DiracSCF}: canonical orthogonalization, the no-pair
+aufbau by index, and a new average-of-configuration occupation). Large atoms use the fitted $J/K$, and the
+densities are cached on disk.
+\begin{itemize}\itemsep0pt
+\item Kr: $-2788.4178$\,E$_h$ in 21\,s (converged, 10 iterations); Au: $-19037.4964$\,E$_h$ in 247\,s; Na averaged
+over its 3s Kramers pair.
+\item eamfX2C of a Kr atom reproduces its DHF to 1.8\,mE$_h$; exact and fitted four-component $J/K$ differ by
+$6\times10^{-5}$\,E$_h$.
+\item AuH/x2c-SVPall: 410\,s with a cold cache, 55\,s with the atoms cached (it had not finished in 15\,min).
+\item AuH, fully decontracted, same basis for all three: X2C-1e $-19031.5619$, eamfX2C $-19038.1886$, fitted 4c DHF
+$-19038.1314$\,E$_h$. The correction removes 99\,\% of the X2C-1e error of 6.57\,E$_h$.
+\end{itemize}
+
+\paragraph{X2C London NMR: doublets, MP2, density fitting.}
+\begin{itemize}\itemsep0pt
+\item \emph{Doublets.} Three Kramers-unrestricted X2C states are polarized along $x$, $y$, $z$, with the
+magnetization pinned by the penalty of the four-component route. The orbital term comes from finite fields at
+$\Lambda$ and $2\Lambda$. The Curie term, $g$ and $A$ come from central first derivatives; the pin enters them only
+at second order. The H atom gives $g=1.9999636$ (Breit 1.9999645) and $A=1330.09$\,MHz (4c 1330.0).
+NH$_2$/STO-3G, H: orbital 17.39, Curie 3095.7\,ppm, $A_{\rm iso}=-116.90$\,MHz, against 4c DHF 17.41, 3095.1 and
+$-116.92$.
+\item \emph{$g$ shifts.} X2C-1e overestimates them: NH$_2$ $g_{yy}$ is 2.00644 (eamfX2C 2.00534) against 4c
+2.00391. The amfX2C correction is field-free; the two-electron picture change of the Zeeman operator is not in
+it.
+\item \emph{MP2 at finite field.} At every field point the MP2 energy of the field-dependent spinors is added, with
+$(pq|rs)(B)=(pq|rs)+\sum_kB_k(A^k_{pqrs}+A^k_{rspq})$ in the amplitudes. HF/6-31G, $\sigma_{zz}$(F) at
+$c=1000$: 482.4204\,ppm, against the non-relativistic London MP2 482.4196; at the true $c$: 482.5994.
+\item \emph{MP2 Curie term.} For doublets, every energy is at the MP2 level. The Fock matrix is taken without the
+pin and made semicanonical in the occupied and virtual spaces. The pin's constraint force is of first order in the
+field, so it then enters only through the non-Brillouin singles, at second order. At $c=1000$ the MP2/HF ratio of
+the NH$_2$/6-31G hyperfine coupling is 0.71670, equal to the non-relativistic UMP2/UHF spin-density ratio at the
+proton (finite Fermi-contact field). The orbital term is 13.296\,ppm against the UMP2 London value of 13.273.
+\item \emph{Density fitting.} The London two-electron term is fitted with \texttt{int3c2e\_ig1\_spinor}: the
+auxiliary functions carry no phase, so only the pair is differentiated. It is evaluated for the direction of the
+field only. HCl/cc-pVTZ: 3 times faster, $10^{-4}$\,ppm; HF/6-31G: 0.03\,ppm. It is chosen automatically above 60
+spinor functions.
+\end{itemize}
+
+\paragraph{Zero-field splitting for any $S\geq1$.} \texttt{catrina-methods zfs} works as follows.
+\begin{itemize}\itemsep0pt
+\item \emph{Spin--orbit part.} A spinor CASCI (catrina's GAS-CI) with the X2C Hamiltonian: X2C-1e plus the eamfX2C
+two-electron spin--orbit correction. The orbitals are spin-free sfX2C ROHF. The active space is the open shells,
+three closed and one virtual spatial orbital (8 electrons in 12 spinors for the chalcogen dimers). The lowest
+$2S+1$ roots are the sublevels. $D$ and $E$ are fitted from the levels and their $\langle S_aS_b\rangle$, through
+$\sum_k(E_k-\bar E)\langle Q_{cd}\rangle_k={\rm Tr}(H_{\rm spin}Q_{cd})$, exact for pure spin states.
+\item \emph{Spin--spin part.} From the ROHF spin density. The UHF one is spin-contaminated: O$_2$/cc-pVDZ gives
+2.51 with UHF and 1.51\,cm$^{-1}$ with ROHF, against 1.455 from MCSCF.
+\end{itemize}
+The splitting (cm$^{-1}$), X2C-1e $\to$ eamfX2C, against experiment (the X2C CASSCF of arXiv:2602.24236 used larger
+bases and optimized orbitals):
+\begin{center}\small
+\begin{tabular}{lrrrr}
+\hline
+ & X2C-1e & eamfX2C & + spin--spin & experiment\\
+\hline
+O$_2$/cc-pVDZ & 5.16 & 2.73 & 4.23 & 3.96\\
+S$_2$/x2c-SVPall & 26.1 & 18.6 & & 23.5\\
+Se$_2$/x2c-SVPall & 533 & 459 & & 510\\
+Te$_2$/x2c-SVPall & 1975 & 1831 & & 1975\\
+\hline
+\end{tabular}
+\end{center}
+The two-electron term removes 47\,\% of the O$_2$ splitting; the X2C CASSCF finds 48\,\%. A cheaper mean-field route
+is kept (\texttt{--zfs-soc meanfield}): the anisotropy of the energy of pinned KU X2C states, $E(\mathbf n)=E_0+
+S(S-\tfrac12)\,\mathbf n\cdot D\cdot\mathbf n$ over nine directions. It gives only about half of $D$ for the
+$^3\Sigma^-$ dimers: with X2C-1e, O$_2$ 2.97, S$_2$ 16.4 and Se$_2$ 273, against 5.16, 26.1 and 533 from the CASCI. A single determinant cannot mix the $0^+$
+component with $^1\Sigma^+$, so the CASCI is the default.
+
+\paragraph{The H--H--C bend of H + CH$_4$ as a rotor.} In the 10-dimensional RPMD surface the bend stayed an
+adiabatic harmonic pair, with zero point $\hbar\omega$. At large $r_1$ it is the free rotation of H about CH$_4$,
+where the harmonic pair is wrong: 45\,cm$^{-1}$ of spurious zero point at 10\,bohr, and imaginary curvatures counted
+as zero. It is now a two-dimensional hindered rotor at every point of the coarse grid,
+\[ H=\tfrac12G_{\rm eff}\,L^2+V(\theta)\qquad(m=0,\ \text{Legendre basis}). \]
+\begin{itemize}\itemsep0pt
+\item $V(\theta)$ is scanned at UMP2/6-31G** (324 points, 12 angles from 0 to 180$^\circ$, H moved on the circle of
+radius $r_1$ about the transferred H).
+\item Past the first drop of more than 50\,cm$^{-1}$ below the running maximum (H entering the CH$_3$ channel at long
+$r_2$) the potential is held at its maximum.
+\item $G_{\rm eff}=\omega_e^2/V''(0)$, so the curvilinear e-mode frequency is kept exactly in the harmonic limit. The
+ratio to the triatomic Wilson $G$ is 0.41 at the saddle and 0.48 at $r_1=6$\,bohr (median 0.38): the bend carries the
+CH$_3$ rock, and at large $r_1$ it tends to the tumbling of CH$_4$, not of a point-mass CH$_3$.
+\end{itemize}
+Without the scan, a $k(1-\cos\theta)$ model with the same curvature lowered the saddle bend from 555 to
+517\,cm$^{-1}$. The scanned potential is stiffer than harmonic there, so that model was rejected. The scanned rotor
+gives 554\,cm$^{-1}$ at the saddle, 111 (harmonic 105) at $r_1=4$\,bohr, $-5$ (harmonic 46) at 10\,bohr, and 2 for the
+free H$_2$ rotation at $r_1=0.9$, $r_2=10$ (harmonic 68). The 10D barrier rises from 19.68 to 19.82\,kcal/mol. RPMD on
+the same grids and settings, rates as in the eighteenth round:
+\begin{center}\small
+\begin{tabular}{lrrr}
+\hline
+$T$ (K) & 1000 & 500 & 300\\
+\hline
+$\kappa$, bend as rotor & 1.09 & 2.03 & 16.7\\
+$\kappa$, bend harmonic & 1.15 & 2.27 & 19.3\\
+$k$/experiment, rotor & 0.88 & 0.73 & 1.14\\
+$k$/experiment, harmonic & 0.92 & 0.82 & 1.32\\
+\hline
+\end{tabular}
+\end{center}
+The static errors are 8, 11 and 4\,\%, so the change is within them at 1000 and 500\,K. The full-dimensional harmonic
+TST needs no change: the saddle bend is harmonic, and the reactant has CH$_4$ rotation and H translation instead of
+a bend. The rotor remains adiabatic (its ground level), with no coupling to the a$_1$ coordinates beyond the
+parametric one.
+
+\paragraph{Still open.}
+\begin{itemize}\itemsep0pt
+\item The field-dependent two-electron picture change of the Zeeman operator (the X2C $g$ shifts).
+\item CASSCF orbitals for the spinor CASCI.
+\item The zero-field splitting inside the pNMR Curie term for $S\geq1$ on the X2C route.
+\item Four-component (not X2C) open-shell London NMR beyond the in-memory size.
+\end{itemize}

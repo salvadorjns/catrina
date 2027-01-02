@@ -388,7 +388,11 @@ e("relativity", "amfX2C and eamfX2C: two-electron scalar and spin-orbit picture-
   "1.9e-4 Eh (X2C-1e 0.44 / 0.30); spinor MP2/CISD/CCSD/CCSD(T) on the corrected Hamiltonian "
   "(--amf-correlation): Ar MP2 within 8e-5 Eh of CATRINA's 4c no-pair MP2 (X2C-1e 0.05); in catrina-scf's own GHF "
   "(--hamiltonian x2c1e --amfx2c eamf): Ar SCF equal to the standalone route within 1e-7 Eh and spinor MP2 "
-  "-528.814456796 Eh in both; property routes not yet")
+  "-528.814456796 Eh in both. Twentieth round: the atomic average-of-configuration DHF runs on CATRINA's 4c "
+  "engine (PySCF's DHF stalled at -2264 instead of -2788 Eh for Kr in decontracted x2c-SVPall), density-fitted "
+  "4c J/K for large atoms, atomic densities cached on disk; AuH/x2c-SVPall eamfX2C 410 s (55 s cached; it had not "
+  "finished in 15 min); fully decontracted AuH: eamfX2C -19038.1886, 4c DF-DHF -19038.1314, X2C-1e -19031.5619 Eh; "
+  "used by nmr-x2c --nmr-amf and zfs")
 e("relativity", "Screened-nucleus spin-orbit (SNSO)", "native", "E2", f"{S} --method ghf --hamiltonian x2c1e-snso",
   "test_decomposition", "Boettger, Phys. Rev. B 62, 7809 (2000)")
 e("relativity", "BSS, IOTC", "absent", "E0", note="X2C is the exact-decoupling formulation CATRINA uses")
@@ -479,6 +483,18 @@ e("spectroscopy", "Frequency-dependent magnetizability (TDHF/RPA, common gauge)"
   "Helgaker, Jaszunski & Ruud, Chem. Rev. 99, 293 (1999)",
   "omega = 0 = pyscf.prop.magnetizability (common gauge) to 2e-11 au; direct solution = sum over all RPA states "
   "(1e-15); poles = TDHF excitation energies (1e-13); RHF only, no GIAO at finite frequency")
+e("spectroscopy", "Zero-field splitting of any S >= 1 with spin-orbit coupling to all orders: X2C spinor CASCI "
+  "(X2C-1e + eamfX2C two-electron spin-orbit) plus the ROHF spin-spin term", "native", "E2",
+  "catrina-methods zfs o2.xyz --basis cc-pvdz --multiplicity 3", "test_zfs_x2c",
+  "Knecht, Repisky, Jensen & Saue, J. Chem. Phys. 157, 114106 (2022); X2C CASSCF of the chalcogen dimers, "
+  "arXiv:2602.24236 (2026); Vahtras et al. (O2 spin-spin 1.455 cm-1); van Wuellen, J. Phys. Chem. A 113, 11535 (2009)",
+  "catrina.zfs_x2c: sfX2C ROHF orbitals, active = open shells + 3 closed + 1 virtual spatial orbitals as spinors, "
+  "2S+1 lowest roots, D and E from the levels and <S_a S_b>. Splitting (cm-1), X2C-1e -> eamfX2C, against "
+  "experiment: O2/cc-pVDZ 5.16 -> 2.73 (+ spin-spin 1.51 = 4.23; exp 3.96), S2 26.1 -> 18.6 (23.5), Se2 533 -> 459 "
+  "(510), Te2 1975 -> 1831 (1975), x2c-SVPall; the two-electron term removes 47 % for O2 (X2C CASSCF: 48 %). "
+  "Orbitals not optimized (CASCI), double-zeta bases. The mean-field route (--zfs-soc meanfield: magnetic "
+  "anisotropy of pinned KU X2C states) gives about half of D for 3Sigma- states (a single determinant cannot mix "
+  "the 0+ component with 1Sigma+)")
 e("spectroscopy", "Paramagnetic NMR shielding (orbital + contact + pseudocontact, ZFS for S > 1/2)", "native", "E3",
   f"{S} --method uhf --multiplicity 2 --pnmr 2", "test_pnmr",
   "Van den Heuvel & Soncini, J. Chem. Phys. 138, 054113 (2013); Vaara, Rouf & Mares, J. Chem. Theory Comput. 11, "
@@ -512,8 +528,14 @@ e("spectroscopy", "Two-component (X2C-1e) NMR shielding by finite fields with fi
   "c = 1e3, difference ~ 1/c^2; true c: 94-130 % of the 4c relativistic shift (no 2e spin-orbit). London spinors "
   "(nineteenth round, default): GIAO-RMB one-electron matrices decoupled at every field, the field in the two-electron "
   "integrals (int2e_g1_spinor, all four contractions, integral-direct); origin-independent to 1e-5 ppm; HF/6-31G F "
-  "377.02/483.11 vs 4c GIAO 376.58/483.18; AuH/x2c-SVPall H 103.75/46.57 ppm in 2.1 h on 2 cores; optional amf/eamf; "
-  "closed shells")
+  "377.02/483.11 vs 4c GIAO 376.58/483.18; AuH/x2c-SVPall H 103.75/46.57 ppm in 2.1 h on 2 cores; optional amf/eamf. "
+  "Twentieth round: MP2 at finite field (--mp2; field-dependent spinors, linearized London integrals in the "
+  "amplitudes): HF/6-31G F zz at c = 1000 482.4204 vs NR London MP2 482.4196 ppm (482.5994 at the true c); "
+  "density-fitted London two-electron term (HCl/cc-pVTZ 3x faster, 1e-4 ppm); doublets: KU states polarized along "
+  "x, y, z with the magnetization pinned, orbital + Curie terms, g and A, at HF or MP2: H atom g = Breit's value, "
+  "A 1330.09 MHz (4c 1330.0); NH2/STO-3G orbital 17.39, Curie 3095.7 ppm, A -116.90 MHz (4c DHF 17.41, 3095.1, "
+  "-116.92); MP2/HF hyperfine ratio = NR UMP2 spin-density ratio (0.71670) at c = 1000; X2C-1e overestimates g "
+  "shifts (NH2 g_yy 2.00644, eamf 2.00534, 4c 2.00391): the field-dependent two-electron picture change is missing")
 e("spectroscopy", "Four-component NMR shielding with the Gaunt interaction (native UKB Dirac-Hartree-Fock, atoms)", "native", "E3",
   "catrina-methods nmr4c-native ne.xyz --basis unc-cc-pvtz --atom 1 --gaunt", "test_dirac_ukb",
   "Komorovsky et al., J. Chem. Phys. 128, 104101 (2008); Cheng, Xiao & Liu, J. Chem. Phys. 130, 144102 (2009)",
@@ -883,7 +905,10 @@ e("dynamics", "Molecular RPMD for more than three atoms in reduced coordinates (
   "(eighteenth round): the three CH3 e pairs as a harmonic bath in 10D RPMD (bend adiabatic: as an explicit "
   "40 cm-1 coordinate at the reactant it could not be sampled, K 13x too large); RPMD/harmonic-TST factor 1.15, "
   "2.27, 19.3 against 0.96, 2.41, 18.4 with adiabatic e; rate = experiment x 0.92, 0.82, 1.32 "
-  "(validation/tunnelling/rpmd_reduced_h_ch4_explicit_e.json)")
+  "(validation/tunnelling/rpmd_reduced_h_ch4_explicit_e.json). Twentieth round: the H-H-C bend as a 2D hindered rotor "
+  "in the scanned UMP2 bending potential (324 points x 12 angles, G_eff from the e-mode frequency): saddle 554 "
+  "cm-1 (harmonic 555), free rotation at large r1; kappa 1.09, 2.03, 16.7, rate = experiment x 0.88, 0.73, 1.14 "
+  "(validation/tunnelling/rpmd_reduced_h_ch4_bend_rotor.json)")
 e("dynamics", "On-the-fly full-dimensional molecular RPMD (interpolated bimolecular dividing surfaces), quantum instanton",
   "absent", "E0", note="collinear A + BC (catrina.rpmd_collinear) and A + B-CH3 in the 4D a1 subspace "
   "(catrina.rpmd_reduced) on grid ab initio surfaces exist")

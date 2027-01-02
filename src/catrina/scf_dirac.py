@@ -161,8 +161,16 @@ class DiracSCF:
         interaction = interaction or self.interaction
         coul, gb = self._screening() if (self.store is None and self.dfobj is None) else ((None, None, None), None)
         if self.dfobj is not None:
-            from pyscf.df import df_jk
-            J, K = (sfdf4c_jk if isinstance(self.dfobj, SpinFreeDF4C) else df4c_jk)(self.dfobj, dm, hermi=1)
+            fjk = sfdf4c_jk if isinstance(self.dfobj, SpinFreeDF4C) else df4c_jk
+            mix, cache = getattr(self, "_mix", None), getattr(self, "_jk_cache", None)
+            if mix is not None and dm is mix[0] and cache is not None and cache[0] is mix[4]:
+                # damped density a D_new + b D_prev: J and K are linear, and those of D_prev are at hand; the
+                # fitted exchange costs n^2 r with r the rank of the density, which damping would double
+                Jn, Kn = fjk(self.dfobj, mix[2], hermi=1)
+                J, K = mix[1] * Jn + mix[3] * cache[1], mix[1] * Kn + mix[3] * cache[2]
+            else:
+                J, K = fjk(self.dfobj, dm, hermi=1)
+            self._jk_cache = (dm, J, K)
         elif self.store is not None:
             J, K = self.store.jk_4c(dm)
         else:
@@ -320,10 +328,12 @@ class DiracSCF:
             # (1e-5 by default, PySCF's own sqrt(conv_tol) criterion) and has not dropped by 10 % in 10 iterations;
             # the run records it. CATRINA_SCF_STRICT=1 keeps iterating to max_iter instead.
             stalled = False
-            if (de is not None and len(hist) > 11 and g < 100 * self.conv_grad
+            # numerical floor: 6 iterations without energy change or 10 % progress of the gradient (an iteration of
+            # UO2++/dyall-v2z costs a minute; the floor there is 1.95e-7 against the requested 1e-7)
+            if (de is not None and len(hist) > 7 and g < 100 * self.conv_grad
                     and _os.environ.get("CATRINA_SCF_STRICT", "0") != "1"
-                    and all(h_["dE"] is not None and abs(h_["dE"]) < max(self.conv, 1e-8) for h_ in hist[-10:])
-                    and min(h_["max_gradient"] for h_ in hist[-10:]) > 0.9 * hist[-11]["max_gradient"]):
+                    and all(h_["dE"] is not None and abs(h_["dE"]) < max(self.conv, 1e-8) for h_ in hist[-6:])
+                    and min(h_["max_gradient"] for h_ in hist[-6:]) > 0.9 * hist[-7]["max_gradient"]):
                 stalled = True
             if de is not None and (abs(de) < self.conv or stalled) and (g < self.conv_grad or stalled):
                 if not full or not fresh_b:
@@ -336,7 +346,7 @@ class DiracSCF:
                 if g >= self.conv_grad:
                     self.gradient_stalled = g
                     hist[-1]["gradient_stalled"] = True
-                    self.log(f"native 4c: energy converged (|dE| < {max(self.conv, 1e-8):.0e} for 10 iterations); the gradient "
+                    self.log(f"native 4c: energy converged (|dE| < {max(self.conv, 1e-8):.0e} for 6 iterations); the gradient "
                              f"stalled at {g:.2e} (> {self.conv_grad:.0e}, < {100 * self.conv_grad:.0e}): accepted")
                 break
             if e_old is not None and etot > e_old + 1.0:
@@ -385,7 +395,13 @@ class DiracSCF:
             C = X @ c
             occ = slice(n_neg, n_neg + nelec)                # electronic (positive-energy) solutions
             dm_new = self._density(C, e, n_neg, nelec)
-            dm = 0.6 * dm_new + 0.4 * dm if slow else dm_new
+            if slow:
+                dm_prev = dm
+                dm = 0.6 * dm_new + 0.4 * dm_prev
+                self._mix = (dm, 0.6, dm_new, 0.4, dm_prev)
+            else:
+                dm = dm_new
+                self._mix = None
         e, c = np.linalg.eigh(X.conj().T @ F @ X)
         C = X @ c
         self.e_tot, self.converged, self.iterations, self.history = etot, conv, len(hist), hist

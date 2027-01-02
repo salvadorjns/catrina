@@ -47,3 +47,26 @@ def test_mp2_curie_term_reaches_nonrelativistic_ump2():
         lib.param.LIGHT_SPEED = c0
     assert np.trace(m2["A_MHz"]) / np.trace(hf["A_MHz"]) == pytest.approx(0.71670, abs=2e-4)
     assert np.trace(m2["orbital"]) / 3 == pytest.approx(13.273, abs=0.05)
+
+
+def test_spin_susceptibility_axial_triplet():
+    """chi over the zero-field levels: Curie law for D = 0; S = 1 axial D: Boltzmann zz and Van Vleck xx."""
+    kT, D = 1e-3, 2e-4
+    c = X.spin_susceptibility(1.0, np.diag([-D / 3, -D / 3, 2 * D / 3]), kT)
+    b = 1 / kT
+    assert c[2, 2] == pytest.approx(2 * b * np.exp(-b * D) / (1 + 2 * np.exp(-b * D)), rel=1e-6)
+    assert c[0, 0] == pytest.approx(2 / D * (1 - np.exp(-b * D)) / (1 + 2 * np.exp(-b * D)), rel=1e-6)
+    assert np.allclose(X.spin_susceptibility(1.5, np.zeros((3, 3)), kT) * kT, 1.5 * 2.5 / 3 * np.eye(3))
+
+
+def test_triplet_nh_with_zero_field_splitting():
+    """NH (3Sigma-): pinned high-spin KU states, D from the spinor CASCI + ROHF spin-spin (2.23 cm-1; exp 1.86);
+    at 298 K the split levels change the Curie term by 0.1 % (D << kT)."""
+    mol = gto.M(atom="N 0 0 0; H 0 0 1.036", basis="6-31g", spin=2, verbose=0)
+    law = X.paramagnetic_shielding(mol, 1, zfs="none")
+    z = X.paramagnetic_shielding(mol, 1, zfs="casci")
+    assert z["zfs"]["D_cm1"] == pytest.approx(2.23, abs=0.05)
+    assert np.allclose(np.diag(law["chi_kT"]), 2 / 3)
+    c0, c1 = np.trace(law["temperature_dependent"]), np.trace(z["temperature_dependent"])
+    assert 0 < (c1 - c0) / c0 < 3e-3
+    assert np.allclose(np.diag(law["g"])[:2], 2.00184, atol=2e-5)

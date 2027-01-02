@@ -223,7 +223,7 @@ def _want_df(mol, df):
 
 
 def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=True, four_component=False, conv=1e-12, log=None,
-              components=None, gauge="nucleus", amf=None, mp2=False, frozen=0, df="auto"):
+              components=None, gauge="nucleus", amf=None, mp2=False, frozen=0, df="auto", hellmann_feynman=None):
     """Shielding tensor (ppm) of one nucleus. four_component=True (non-interacting only) gives the 4c reference by
     the same finite fields. gauge: "nucleus" (common origin at the nucleus, or origin), or "london" (GIAO
     spinors: origin-independent for molecules; the field also enters the two-electron integrals, through
@@ -231,9 +231,15 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
     (catrina.amfx2c) added to every two-component Hamiltonian. mp2: add the MP2 correlation energy of the
     field-dependent spinors at every field point (london_mp2; frozen = number of lowest spinors kept
     uncorrelated); the SCF is then converged tightly, since the MP2 energy is not stationary. df: density-fitted
-    London two-electron term (LondonDF; "auto": above 60 spinor functions when it fits in memory)."""
+    London two-electron term (LondonDF; "auto": above 60 spinor functions when it fits in memory).
+    hellmann_feynman (default for HF): the SCF energy is variational and the nuclear moment enters only the
+    decoupled one-electron matrix, so dE/dmu_l(B) = Tr[D(B) dh2(B)/dmu_l], with dh2/dmu by finite differences of
+    the one-electron decoupling (no SCF); sigma_kl = d/dB_k of it, by central differences with Richardson
+    extrapolation: 4 SCFs per field direction give all three columns (12 SCFs for the tensor instead of 72)."""
     from pyscf import lib
     from pyscf.data import nist
+    if hellmann_feynman is None:
+        hellmann_feynman = interacting and not mp2 and not four_component
     if mp2 and not interacting:
         raise ValueError("mp2 needs interacting electrons")
     london = gauge == "london"
@@ -257,6 +263,8 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
         from catrina import amfx2c
         _, dF, _ = amfx2c.build(mol, amf, log)
 
+    last = {}
+
     def energy(B, mu):
         nonlocal dm_ref
         h, S = _field(mats, B, mu)
@@ -272,8 +280,8 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
         mf = x2c.UHF(mol)
         mf.verbose = 0
         mf.conv_tol = conv
-        if mp2:
-            mf.conv_tol_grad = 1e-9
+        if mp2 or hellmann_feynman:
+            mf.conv_tol_grad = 1e-9          # both use the density (the MP2 energy and Tr D dh/dmu are not stationary)
         if dF is not None:
             h2 = h2 + dF
         h2 = np.ascontiguousarray(h2)
@@ -289,8 +297,9 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
                 return v + _london_two_electron(mol, dm, B, dfo)
             mf.get_veff = get_veff
         mf.kernel(dm0=dm_ref)
+        last["D"] = mf.make_rdm1()
         if dm_ref is None:
-            dm_ref = mf.make_rdm1()
+            dm_ref = last["D"]
         e = float(mf.e_tot)
         if dF is not None:
             e -= float(0.5 * np.real(np.einsum("ij,ji->", dF, mf.make_rdm1())))
@@ -314,6 +323,30 @@ def shielding(mol, nucleus, origin=None, step=1e-2, step_mu=None, interacting=Tr
             v += sb * sm * energy(B, mu)
         return v / (4 * hh * hm)
     sig = np.zeros((3, 3))
+    if hellmann_feynman:
+        def dEdmu(B):
+            energy(B, np.zeros(3))
+            D = last["D"]
+            g = np.zeros(3)
+            for m in range(3):
+                e = np.zeros(3)
+                e[m] = step_m
+                hp, _ = x2c_decouple(*_field(mats, B, e), n2c)
+                hm, _ = x2c_decouple(*_field(mats, B, -e), n2c)
+                g[m] = float(np.real(np.einsum("ij,ji->", D, (hp - hm) / (2 * step_m))))
+            return g
+
+        def col(b, hh):
+            e = np.zeros(3)
+            e[b] = hh
+            return (dEdmu(e) - dEdmu(-e)) / (2 * hh)
+        for b in range(3):
+            if components is not None and not any(c[0] == b for c in components):
+                continue
+            sig[b] = (4 * col(b, step / 2) - col(b, step)) / 3
+            if log:
+                log("  sigma[" + "xyz"[b] + "*] = " + " ".join(f"{x * nist.ALPHA ** 2 * 1e6:.4f}" for x in sig[b]) + " ppm")
+        return sig * nist.ALPHA ** 2 * 1e6
     for b in range(3):
         for m in range(3):
             if components is not None and (b, m) not in components:
@@ -381,6 +414,18 @@ class OpenShellX2C:
         ca, cb = mol.sph2spinor_coeff()
         T = np.vstack([ca, cb])
         return T.conj().T @ Dg @ T
+
+    def dEdmu(self, B, D, h=1e-4):
+        """Hellmann-Feynman derivative Tr[D dh2(B)/dmu_l] (the moment enters only the decoupled one-electron
+        matrix; the pin does not depend on it)."""
+        g = np.zeros(3)
+        for m in range(3):
+            e = np.zeros(3)
+            e[m] = h
+            hp, _ = self.hamiltonian(B, e)
+            hm, _ = self.hamiltonian(B, -e)
+            g[m] = float(np.real(np.einsum("ij,ji->", D, (hp - hm) / (2 * h))))
+        return g
 
     def _perp_ops(self, u):
         """sigma . e for two unit vectors e perpendicular to u."""
@@ -474,8 +519,32 @@ class OpenShellX2C:
         return E, D
 
 
+def spin_susceptibility(S, D, kT):
+    """chi_uv = -d<S_v>/dh_u of H = S.D.S + h.S at h = 0, thermally averaged over the 2S+1 zero-field levels
+    (D in Eh, traceless): the Curie term S(S+1)/(3kT) delta_uv for D = 0, and for a split multiplet the
+    Boltzmann populations plus the Van Vleck (field-induced mixing) terms, as in the pNMR theory of Soncini and
+    Van den Heuvel (J. Chem. Phys. 138, 021103 (2013)). Evaluated by exact diagonalization and a central
+    difference in h (the matrix is (2S+1)-dimensional)."""
+    from catrina.zfs_x2c import spin_matrices
+    Sm = spin_matrices(S)
+    H0 = sum(D[a, c] * Sm[a] @ Sm[c] for a in range(3) for c in range(3))
+
+    def avg(hv):
+        e, V = np.linalg.eigh(H0 + sum(hv[k] * Sm[k] for k in range(3)))
+        w = np.exp(-(e - e.min()) / kT)
+        w /= w.sum()
+        return np.array([float(np.real(np.sum(w * np.einsum("in,ij,jn->n", V.conj(), Sm[v], V)))) for v in range(3)])
+    h = 1e-4 * kT
+    chi = np.zeros((3, 3))
+    for u in range(3):
+        e = np.zeros(3)
+        e[u] = h
+        chi[u] = -(avg(e) - avg(-e)) / (2 * h)
+    return 0.5 * (chi + chi.T)
+
+
 def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, mu=5e-5, pin=100.0, log=None,
-                           mp2=False, frozen=0):
+                           mp2=False, frozen=0, zfs="casci"):
     """X2C shielding of a doublet (Kramers pair, no zero-field splitting) with London spinors:
 
         sigma_kl = sigma_orb,kl - (1/kT) sum_u <dH/dB_k>_u <dH/dm_l>_u,
@@ -485,36 +554,54 @@ def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, m
     pin's contribution is of second order); sigma_orb,kk by the mixed finite difference on the state magnetized
     along k, at the pin Lambda and 2 Lambda, extrapolated linearly in 1/Lambda. Returns also g (4 <dH/dB>) and A
     (MHz). The field enters X(B), R(B) and the two-electron integrals (int2e_g1_spinor); amf adds the atomic
-    mean-field two-electron spin-orbit and picture-change correction (field-free). mp2: every energy, hence
-    the orbital term, g, A and the Curie term, at the MP2 level (OpenShellX2C.scf(mp2=True))."""
+    mean-field two-electron spin-orbit and picture-change correction (field-free). At the HF level the
+    moment derivatives are Hellmann-Feynman (OpenShellX2C.dEdmu, no SCF): 3 + 18 + 12 SCFs instead of
+    3 + 36 + 24. mp2: every energy, hence
+    the orbital term, g, A and the Curie term, at the MP2 level (OpenShellX2C.scf(mp2=True)).
+
+    S >= 1: the states are the pinned high-spin KU states (M_S = S along x, y, z), g_ku = 2 <dH/dB_k>_u / S and
+    A'_lu = <dH/dm_l>_u / S, and the Curie term becomes sigma_kl = -sum_uv (g_ku/2) chi_uv A'_lv with chi from
+    spin_susceptibility over the zero-field-split levels. zfs: "casci" (catrina.zfs_x2c.so_casci_zfs plus the
+    ROHF spin-spin term), "meanfield", "none" (Curie law), or a 3x3 tensor in cm-1."""
     from pyscf.data import nist
     from pyscf.data.gyro import get_nuc_g_factor
-    if mol.nelectron % 2 == 0:
-        raise ValueError("paramagnetic_shielding: doublets (odd electron count)")
+    if mol.spin < 1:
+        raise ValueError("paramagnetic_shielding: open shells (S >= 1/2)")
     log = log or (lambda s: None)
+    Sspin = mol.spin / 2
     a2 = nist.ALPHA ** 2
     W = OpenShellX2C(mol, nucleus, amf=amf, log=log)
     states = []
     for k in range(3):
         u = np.eye(3)[k]
         E, D = W.scf(dm0=W.guess(k), pin=(u, pin))
-        E, D = W.scf(dm0=D)                                           # free: it stays along u
+        if mol.spin == 1:
+            E, D = W.scf(dm0=D)                                       # free: a Kramers doublet stays along u
         mv = W.magnetization(D)
         log(f"  KU doublet along {'xyz'[k]}: E = {E:.10f}  <sigma> = " + " ".join(f"{x:+.5f}" for x in mv))
         states.append((D, E, mv))
     Mu, Nu = np.zeros((3, 3)), np.zeros((3, 3))
     for j, (D, _, _) in enumerate(states):
         pj = (np.eye(3)[j], pin)
+        if not mp2:
+            Nu[j] = W.dEdmu(np.zeros(3), D) * a2                      # Hellmann-Feynman: no SCF
         for k in range(3):
             e = np.eye(3)[k]
             Mu[j, k] = (W.scf(B=b * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0] - W.scf(B=-b * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0]) / (2 * b)
-            Nu[j, k] = (W.scf(mu=mu * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0] - W.scf(mu=-mu * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0]) / (2 * mu) * a2
+            if mp2:
+                Nu[j, k] = (W.scf(mu=mu * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0]
+                            - W.scf(mu=-mu * e, dm0=D, pin=pj, mp2=mp2, frozen=frozen)[0]) / (2 * mu) * a2
     orb = np.zeros((3, 3))
     orb_lam = np.zeros((2, 3))
     for k in range(3):
         e = np.eye(3)[k]
         D = states[k][0]
         for j, lam in enumerate((pin, 2 * pin)):
+            if not mp2:
+                gp = W.dEdmu(b * e, W.scf(B=b * e, dm0=D, pin=(e, lam))[1])[k]
+                gm = W.dEdmu(-b * e, W.scf(B=-b * e, dm0=D, pin=(e, lam))[1])[k]
+                orb_lam[j, k] = (gp - gm) / (2 * b) * a2 * 1e6
+                continue
             v = {}
             for sb in (1, -1):
                 for sm in (1, -1):
@@ -524,12 +611,31 @@ def paramagnetic_shielding(mol, nucleus, temperature=298.15, amf=None, b=5e-3, m
         log(f"  sigma_orb[{'xyz'[k]}{'xyz'[k]}] = {orb[k, k]:.4f} ppm (Lambda, 2 Lambda: {orb_lam[0, k]:.4f}, "
             f"{orb_lam[1, k]:.4f})")
     kT = nist.BOLTZMANN * temperature / nist.HARTREE2J
-    curie = -np.einsum("uk,ul->kl", Mu, Nu) / kT * 1e6
+    G = Mu / Sspin                              # G_uk = <dH/dB_k>_u / S = mu_B g_ku  (mu_B = 1/2)
+    Ap = Nu / Sspin                             # A'_ul = <dH/dm_l>_u / S
+    zinfo = None
+    if mol.spin == 1:
+        chi = np.eye(3) / (4 * kT)
+    else:
+        from catrina import zfs_x2c as ZX
+        if isinstance(zfs, str) and zfs == "none":
+            Dcm = np.zeros((3, 3))
+        elif isinstance(zfs, str):
+            r = (ZX.so_casci_zfs(mol, amf=amf, log=log) if zfs == "casci" else ZX.spin_orbit_zfs(mol, amf=amf, log=log))
+            Dcm = np.asarray(r["tensor_cm1"]) + ZX.spin_spin_tensor(mol)
+            zinfo = {"route": zfs, "D_cm1": ZX.D_E(Dcm)[0], "E_cm1": ZX.D_E(Dcm)[1], "tensor_cm1": Dcm.tolist()}
+        else:
+            Dcm = np.asarray(zfs, float)
+        chi = spin_susceptibility(Sspin, Dcm / ZX.CM, kT)
+        log(f"  spin susceptibility chi*kT (Curie law {Sspin * (Sspin + 1) / 3:.4f}): " +
+            " ".join(f"{x:.4f}" for x in np.diag(chi) * kT))
+    curie = -np.einsum("uk,uv,vl->kl", G, chi, Ap) * 1e6
     gN = get_nuc_g_factor(mol.atom_symbol(nucleus))
     mu_N = 0.5 * nist.E_MASS / nist.PROTON_MASS
-    A = 2.0 * gN * mu_N * Nu.T * nist.HARTREE2J / nist.PLANCK / 1e6
+    A = gN * mu_N * Ap.T * nist.HARTREE2J / nist.PLANCK / 1e6
     total = orb + curie
     return {"orbital": orb, "orbital_at_lambda": orb_lam.tolist(), "temperature_dependent": curie, "total": total,
-            "g": 4.0 * Mu.T, "A_MHz": A, "isotropic_ppm": float(np.trace(total) / 3),
+            "g": 2.0 * G.T, "A_MHz": A, "isotropic_ppm": float(np.trace(total) / 3), "S": Sspin,
+            "chi_kT": (chi * kT).tolist(), "zfs": zinfo,
             "E_ku": [e for _, e, _ in states], "magnetization": [list(m) for _, _, m in states],
             "temperature": temperature, "amf": amf, "mp2": mp2}

@@ -1044,23 +1044,23 @@ def t_nmr_x2c(mol, a):
     gauge = "nucleus" if a.common_gauge else "london"
     amf = getattr(a, "nmr_amf", "") or None
     if mol.spin:
-        if mol.spin != 1:
-            raise SystemExit("nmr-x2c: closed shells and doublets (S = 1/2; S >= 1 needs the zero-field splitting)")
         if gauge != "london":
             raise SystemExit("nmr-x2c (doublets): London spinors only")
         rows = {}
         T = float(getattr(a, "temperature", None) or 298.15)
         for at in atoms:
             r = X.paramagnetic_shielding(mol, at, temperature=T, amf=amf, log=print, mp2=bool(getattr(a, "mp2", False)),
-                                         frozen=int(getattr(a, "nmr_frozen", 0) or 0))
+                                         frozen=int(getattr(a, "nmr_frozen", 0) or 0),
+                                         zfs=getattr(a, "zfs_soc", "casci") if mol.spin > 1 else "none")
             lab = f"{mol.atom_pure_symbol(at)}{at + 1}"
             rows[lab] = {k: (np.asarray(v).tolist() if isinstance(v, np.ndarray) else v) for k, v in r.items()}
             print(f"X2C pNMR {lab}: sigma = {r['isotropic_ppm']:.3f} ppm (orbital {np.trace(r['orbital']) / 3:.3f}, "
                   f"Curie {np.trace(r['temperature_dependent']) / 3:.3f} at {T} K), A_iso = "
                   f"{np.trace(r['A_MHz']) / 3:.3f} MHz, g = {np.round(np.linalg.svd(r['g'], compute_uv=False), 5)}")
         return {"paramagnetic_shielding": rows, "gauge": "london", "amf": amf, "temperature": T,
-                "note": "Kramers-unrestricted X2C doublet: three states polarized along x, y, z with the magnetization "
-                        "pinned; orbital term by finite fields, Curie term from the first derivatives"}
+                "note": "Kramers-unrestricted X2C: three states polarized along x, y, z with the magnetization "
+                        "pinned; orbital term by finite fields, Curie term from the first derivatives; S >= 1: "
+                        "thermal spin susceptibility over the zero-field-split levels (--zfs-soc)"}
     rows = {}
     mp2 = bool(getattr(a, "mp2", False))
     for at in atoms:

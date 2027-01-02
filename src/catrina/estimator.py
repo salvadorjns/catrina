@@ -52,7 +52,17 @@ def estimate(mol, method="rhf", hamiltonian="nr", eri="exact", correlation=(), n
                     "seconds_rough": round(flops / rate, 1), "fits": mb <= budget})
 
     # ---------------------------------------------------------------- SCF
-    if four:
+    if four and (eri == "df" or (eri == "auto" and mol.nao_2c() > 150)):
+        nao = n
+        naux = 4 * nao
+        r = mol.nelectron
+        mb = 5 * naux * nao * (nao + 1) // 2 * 8 / MB
+        add("SCF (Dirac-Coulomb, density fitting: real spin-structured three-index integrals)",
+            min(mb, 0.6 * budget) + 12 * (4 * nao) ** 2 * 16 / MB,
+            "fitted J/K, exchange from the occupied factor; " + ("in memory" if mb < 0.6 * budget else
+                                                                 "%.1f GB on scratch disk" % (mb / 1e3)),
+            30 * naux * (2 * nao) ** 2 * r * 8)
+    elif four:
         ns = mol.nao_2c()                                   # large-component spinors (small: same count, RKB)
         nb = 2 * ns
         dense = (ns ** 4) * 3 * 16 / MB / 8               # LL, SL, SS classes, 8-fold-ish symmetry, complex

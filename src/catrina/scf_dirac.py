@@ -71,7 +71,10 @@ class DiracSCF:
                 # even-tempered fitting set generated from the orbital basis (any element, no fitted set needed)
                 auxbasis = _df.make_auxbasis(mol)
             try:
-                self.dfobj = make_df4c(mol, auxbasis, log=log)
+                if mol.cart or __import__("os").environ.get("CATRINA_DF4C_SPINOR") == "1":
+                    self.dfobj = make_df4c(mol, auxbasis, log=log)
+                else:                                  # real spin-structured storage (3.2 x smaller), same J/K
+                    self.dfobj = SpinFreeDF4C(mol, auxbasis, log=log)
             except _ScratchFull as exc:
                 # neither memory nor scratch disk holds the fitted integrals: the exact integral-direct route
                 (log or print)(f"  --eri df: {exc}; falling back to exact integral-direct J/K")
@@ -159,7 +162,7 @@ class DiracSCF:
         coul, gb = self._screening() if (self.store is None and self.dfobj is None) else ((None, None, None), None)
         if self.dfobj is not None:
             from pyscf.df import df_jk
-            J, K = df4c_jk(self.dfobj, dm, hermi=1)
+            J, K = (sfdf4c_jk if isinstance(self.dfobj, SpinFreeDF4C) else df4c_jk)(self.dfobj, dm, hermi=1)
         elif self.store is not None:
             J, K = self.store.jk_4c(dm)
         else:
@@ -590,5 +593,213 @@ def df4c_jk(dfobj, dm, hermi=1, max_block_mb=None):
     vj[n2c:, n2c:] *= c1 ** 2
     vk[:n2c, n2c:] *= c1
     vk[n2c:, n2c:] *= c1 ** 2
+    vk[n2c:, :n2c] = vk[:n2c, n2c:].conj().T
+    return vj, vk
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Spin-structured density fitting of the Dirac-Coulomb interaction: real integrals, 3.2 times less storage
+class SpinFreeDF4C:
+    """Fitted Dirac-Coulomb three-index integrals stored as REAL spin-free and spin-dependent parts.
+
+    In the spin-orbital basis chi_mu |sigma> (spinors phi_p = sum T[sigma mu, p] chi_mu |sigma>, T unitary for
+    spherical functions) the large-component and small-component (sigma.p chi) pair densities are
+
+        B^L_P = I (x) (mu nu|P),     B^S_P = I (x) (p mu . p nu|P) + i sum_k sigma_k (x) (p mu x p nu|P)_k
+
+    (int3c2e_sph, int3c2e_pvp1_sph, int3c2e_pvxp1_sph; checked against int3c2e_spinor and
+    int3c2e_spsp1_spinor to 1e-14). The spinor integrals are T^H B T. Five real packed sets of naux x nao(nao+1)/2
+    (the first two symmetric, the p x p ones antisymmetric) replace two complex sets of naux x n2c(n2c+1)/2:
+    5 x 8 / (2 x 16 x 4) = 1/3.2 of the memory or disk (UO2++/dyall-v2z: 3.6 instead of 11.6 GB), and the
+    products are real x complex."""
+
+    def __init__(self, mol, auxbasis, max_memory_mb=None, log=None):
+        import os
+        import shutil
+        import tempfile
+        import scipy.linalg
+        from pyscf import gto, lib
+        from pyscf.df import addons
+        log = log or (lambda s: None)
+        self.mol = mol
+        self.auxmol = auxmol = addons.make_auxmol(mol, auxbasis)
+        nao = self.nao = mol.nao_nr()
+        naux = auxmol.nao_nr()
+        npair = nao * (nao + 1) // 2
+        ca, cb = mol.sph2spinor_coeff()
+        self.T = np.vstack([ca, cb])
+        self.max_memory = float(max_memory_mb or mol.max_memory)
+        j2c = auxmol.intor("int2c2e_sph", hermi=1)
+        try:
+            low = scipy.linalg.cholesky(j2c, lower=True)
+            fit = lambda x: scipy.linalg.solve_triangular(low, x, lower=True)      # noqa: E731
+            self.naux = naux
+        except scipy.linalg.LinAlgError:
+            w, v = scipy.linalg.eigh(j2c)
+            keep = w > 1e-7
+            M = (v[:, keep] / np.sqrt(w[keep])).T
+            fit = lambda x: M @ x                                                  # noqa: E731
+            self.naux = int(keep.sum())
+        need = 5 * self.naux * npair * 8 / 1e6
+        budget = float(max_memory_mb or (mol.max_memory - lib.current_memory()[0]) * .8)
+        self.in_core = need < 0.6 * budget
+        self.need_mb = need
+        atm, bas, env = gto.mole.conc_env(mol._atm, mol._bas, mol._env, auxmol._atm, auxmol._bas, auxmol._env)
+        ao_loc1 = mol.ao_loc_nr()
+        ao_loc = np.append(ao_loc1, auxmol.ao_loc_nr()[1:] + ao_loc1[-1])
+        self.paths = []
+        if self.in_core:
+            self.data = np.empty((5, self.naux, npair))
+        else:
+            import h5py
+            scratch = os.environ.get("PYSCF_TMPDIR") or tempfile.gettempdir()
+            free_mb = shutil.disk_usage(scratch).free / 1e6
+            if need > 0.8 * free_mb:
+                raise _ScratchFull(f"{need / 1e3:.1f} GB of fitted integrals, {free_mb / 1e3:.1f} GB free in {scratch}")
+            fd, path = tempfile.mkstemp(prefix="catrina_sfdf4c_", suffix=".h5", dir=scratch)
+            os.close(fd)
+            self.paths.append(path)
+            _remove_on_signal(self.paths)
+            self._h5 = h5py.File(path, "w")
+            self.data = self._h5.create_dataset("cderi", (5, self.naux, npair), dtype=np.float64)
+        log(f"  DF4C (spin-structured, real): {self.naux} fitting functions, {need / 1e3:.2f} GB "
+            f"({'in memory' if self.in_core else 'on disk'})")
+        blk_mb = max(64.0, 0.15 * budget)
+        i0 = 0
+        while i0 < mol.nbas:
+            i1 = i0 + 1
+            while i1 < mol.nbas:
+                a1 = ao_loc1[i1 + 1]
+                rows = a1 * (a1 + 1) // 2 - ao_loc1[i0] * (ao_loc1[i0] + 1) // 2
+                if rows * naux * 8 * 4 / 1e6 > blk_mb:
+                    break
+                i1 += 1
+            p0 = ao_loc1[i0] * (ao_loc1[i0] + 1) // 2
+            shl = (i0, i1, 0, i1, mol.nbas, mol.nbas + auxmol.nbas)
+            k = 0
+            for intor, comp in (("int3c2e_sph", 1), ("int3c2e_pvp1_sph", 1), ("int3c2e_pvxp1_sph", 3)):
+                j3 = gto.moleintor.getints3c(intor, atm, bas, env, shl, comp, "s2ij", ao_loc=ao_loc)
+                j3 = j3.reshape(comp, -1, naux)
+                for c in range(comp):
+                    blk = fit(j3[c].T)
+                    self.data[k, :, p0:p0 + blk.shape[1]] = blk
+                    k += 1
+                del j3
+            i0 = i1
+        if not self.in_core:
+            self._h5.flush()
+
+    def loop(self, blk):
+        for p0 in range(0, self.naux, blk):
+            yield np.asarray(self.data[:, p0:p0 + blk, :])
+
+    def close(self):
+        import os
+        if getattr(self, "_h5", None) is not None:
+            self._h5.close()
+            self._h5 = None
+        for p in self.paths:
+            if os.path.exists(p):
+                os.remove(p)
+
+
+def _rmm(A, L):
+    """Real (p, n, n) times complex (n, r), as two real GEMMs of (p n, n) x (n, r)."""
+    p, n, _ = A.shape
+    A2 = A.reshape(p * n, n)
+    out = np.empty((p * n, L.shape[1]), complex)
+    out.real = A2 @ L.real
+    out.imag = A2 @ L.imag
+    return out.reshape(p, n, L.shape[1])
+
+
+def _herk_acc(K, Y, sign):
+    """K += sign * Y Y^H with ZHERK (half the flops of a GEMM), the full Hermitian matrix."""
+    from scipy.linalg import blas
+    if Y.shape[1] == 0:
+        return
+    C = blas.zherk(1.0, Y, lower=0)
+    C = np.triu(C) + np.triu(C, 1).conj().T
+    K += sign * C
+
+
+def sfdf4c_jk(sfo, dm, hermi=1, max_block_mb=None):
+    """Dirac-Coulomb J and K from SpinFreeDF4C, in the spin-orbital basis (J and K transformed back with T):
+    the same conventions and results as df4c_jk (SS scaled by 1/(2c)), exchange from the factor of the
+    density."""
+    from pyscf import lib
+    mol, T, nao = sfo.mol, sfo.T, sfo.nao
+    n2c = mol.nao_2c()
+    c1 = .5 / lib.param.LIGHT_SPEED
+    d = np.asarray(dm, dtype=np.complex128).copy()
+    d[:n2c, n2c:] *= c1
+    d[n2c:, :n2c] *= c1
+    d[n2c:, n2c:] *= c1 ** 2
+    d = .5 * (d + d.conj().T)
+    w, U = np.linalg.eigh(d)
+    keep = np.abs(w) > 1e-12 * max(1.0, np.abs(w).max())
+    w, U = w[keep], U[:, keep]
+    r = len(w)
+    GL, GS = T @ U[:n2c], T @ U[n2c:]                          # spin-orbital factors (2 nao, r)
+    dL = T @ d[:n2c, :n2c] @ T.conj().T
+    dS = T @ d[n2c:, n2c:] @ T.conj().T
+    a, b = slice(0, nao), slice(nao, 2 * nao)
+    sL = (dL[a, a] + dL[b, b]).real                             # spin-free parts (the symmetric real parts count)
+    sS = (dS[a, a] + dS[b, b]).real
+    # sum_{st} (sigma_k)_{st} dS^{ts}: x = dS^{ba} + dS^{ab}, y = -i dS^{ba} + i dS^{ab}, z = dS^{aa} - dS^{bb}
+    M = [dS[b, a] + dS[a, b], -1j * dS[b, a] + 1j * dS[a, b], dS[a, a] - dS[b, b]]
+    JL = np.zeros((nao, nao))
+    JS0 = np.zeros((nao, nao))
+    JSk = np.zeros((3, nao, nao))
+    KLL = np.zeros((2 * nao, 2 * nao), complex)
+    KLS = np.zeros_like(KLL)
+    KSS = np.zeros_like(KLL)
+    budget = float(max_block_mb or max(200.0, 0.2 * (sfo.max_memory - lib.current_memory()[0])))
+    blk = max(1, int(budget * 1e6 / (8 * 5 * nao * nao + 16 * 8 * nao * r)))
+    for raw in sfo.loop(blk):
+        p = raw.shape[1]
+        A = lib.unpack_tril(raw[0].reshape(p, -1), 1)
+        Bp = lib.unpack_tril(raw[1].reshape(p, -1), 1)
+        Bx = [lib.unpack_tril(raw[2 + k].reshape(p, -1), 2) for k in range(3)]
+        rho = np.einsum("pij,ji->p", A, sL) + np.einsum("pij,ji->p", Bp, sS)
+        rho = rho + sum(np.real(1j * np.einsum("pij,ji->p", Bx[k], M[k])) for k in range(3))
+        JL += np.einsum("p,pij->ij", rho, A)
+        JS0 += np.einsum("p,pij->ij", rho, Bp)
+        for k in range(3):
+            JSk[k] += np.einsum("p,pij->ij", rho, Bx[k])
+        XL = np.concatenate([_rmm(A, GL[a]), _rmm(A, GL[b])], axis=1)          # (p, 2 nao, r)
+        Pa, Pb = _rmm(Bp, GS[a]), _rmm(Bp, GS[b])
+        Xa_, Xb_ = _rmm(Bx[0], GS[a]), _rmm(Bx[0], GS[b])
+        Ya, Yb = _rmm(Bx[1], GS[a]), _rmm(Bx[1], GS[b])
+        Za, Zb = _rmm(Bx[2], GS[a]), _rmm(Bx[2], GS[b])
+        top = Pa + 1j * (Za + Xb_ - 1j * Yb)
+        bot = Pb + 1j * (Xa_ + 1j * Ya - Zb)
+        XS = np.concatenate([top, bot], axis=1)
+        del A, Bp, Bx, Pa, Pb, Xa_, Xb_, Ya, Yb, Za, Zb, top, bot
+        XL2 = XL.transpose(1, 0, 2).reshape(2 * nao, -1)
+        XS2 = XS.transpose(1, 0, 2).reshape(2 * nao, -1)
+        wl = np.tile(w, p)
+        KLS += (XL2 * wl) @ XS2.conj().T
+        pos, neg = wl > 0, wl < 0
+        sq = np.sqrt(np.abs(wl))
+        for X2, Kacc in ((XL2, KLL), (XS2, KSS)):
+            Y = X2 * sq
+            if neg.any():
+                _herk_acc(Kacc, np.ascontiguousarray(Y[:, pos]), 1.0)
+                _herk_acc(Kacc, np.ascontiguousarray(Y[:, neg]), -1.0)
+            else:
+                _herk_acc(Kacc, Y, 1.0)
+        del XL, XS, XL2, XS2
+    sg = [np.array([[0, 1], [1, 0]]), np.array([[0, -1j], [1j, 0]]), np.array([[1, 0], [0, -1]])]
+    JLg = np.kron(np.eye(2), JL)
+    JSg = np.kron(np.eye(2), JS0) + 1j * sum(np.kron(sg[k], JSk[k]) for k in range(3))
+    Th = T.conj().T
+    vj = np.zeros((2 * n2c, 2 * n2c), complex)
+    vk = np.zeros_like(vj)
+    vj[:n2c, :n2c] = Th @ JLg @ T
+    vj[n2c:, n2c:] = Th @ JSg @ T * c1 ** 2
+    vk[:n2c, :n2c] = Th @ KLL @ T
+    vk[:n2c, n2c:] = Th @ KLS @ T * c1
+    vk[n2c:, n2c:] = Th @ KSS @ T * c1 ** 2
     vk[n2c:, :n2c] = vk[:n2c, n2c:].conj().T
     return vj, vk

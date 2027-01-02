@@ -175,3 +175,18 @@ def so_casci_zfs(mol, amf="eamf", cas_extra=(3, 1), log=None):
     return {"D_cm1": Dv * CM, "E_cm1": Ev * CM, "tensor_cm1": (Dt * CM).tolist(), "axis": axis.tolist(),
             "levels_cm1": [float((x - e[0]) * CM) for x in e[:nroots]], "S_expect": [np.trace(t) for t in Tk],
             "gap_to_next_cm1": gap, "active": {"electrons": ne, "spinors": na}, "amf": amf}
+
+
+def spin_spin_tensor(mol):
+    """Breit-Pauli spin-spin D tensor (cm-1) from the ROHF (scalar X2C) spin density (PySCF direct_spin_spin):
+    the UHF density is spin-contaminated (O2/cc-pVDZ: UHF 2.51, ROHF 1.51 cm-1; MCSCF 1.455)."""
+    from pyscf import scf
+    from pyscf.prop.zfs import uhf as Z
+    u = scf.UHF(mol)
+    u.verbose = 0
+    ro = scf.ROHF(mol).sfx2c1e()
+    ro.verbose, ro.conv_tol = 0, 1e-11
+    ro.kernel()
+    z = Z.ZFS(u)
+    z.verbose = 0
+    return np.asarray(Z.direct_spin_spin(z, mol, ro.make_rdm1())) * CM
